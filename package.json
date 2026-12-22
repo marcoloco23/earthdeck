@@ -42,6 +42,7 @@
   "files": [
     "dist",
     "schema",
+    "watchlists/reference",
     "README.md",
     "LICENSE"
   ],

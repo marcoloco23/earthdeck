@@ -1,0 +1,105 @@
+{
+  "id": "kilauea-lower-east-rift-2018",
+  "title": "Lava, Kīlauea lower East Rift Zone (Hawaii, USA), May and June 2018",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "From 3 May 2018 lava broke out in Leilani Estates, 40 km from Kīlauea's summit, and flowed to the sea until early September, covering more than 700 structures. Lava is not a fire: a correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "2018 lower East Rift Zone Eruption and Summit Collapse",
+      "url": "https://www.usgs.gov/volcanoes/kilauea/science/2018-lower-east-rift-zone-eruption-and-summit-collapse-kilauea",
+      "publisher": "US Geological Survey",
+      "supports": "Lava broke out in Leilani Estates on 3 May 2018; more than 700 structures covered."
+    },
+    {
+      "title": "Thermal Hotspots Seen in Hawaii's Kilauea Eruption",
+      "url": "https://nesdis.noaa.gov/news/thermal-hotspots-seen-hawaiis-kilauea-eruption",
+      "publisher": "NOAA NESDIS",
+      "supports": "VIIRS thermal image of 4 May 2018 showing the eruption's hotspots."
+    }
+  ],
+  "place": {
+    "name": "Leilani Estates and Kapoho (Puna, Hawaii, USA)",
+    "bbox": [
+      -155.05,
+      19.35,
+      -154.75,
+      19.65
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event for a fire rule: an eruption.",
+  "notes": "The hardest volcano case: the lava is far outside the 10 km circle around the volcano's summit, hundreds of megawatts strong every night, and among houses.",
+  "widelyReported": null,
+  "window": {
+    "from": "2018-05-20",
+    "to": "2018-06-10",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 22,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-05-20"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 44,
+      "distinct": 23
+    }
+  },
+  "sweeps": {
+    "planned": 22,
+    "run": 22,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:31:24.558Z"
+}

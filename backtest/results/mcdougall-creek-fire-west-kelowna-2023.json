@@ -1,0 +1,166 @@
+{
+  "id": "mcdougall-creek-fire-west-kelowna-2023",
+  "title": "British Columbia 2023: the McDougall Creek fire at West Kelowna",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "The McDougall Creek fire was discovered on 15 August 2023 about 10 km north-west of West Kelowna. On the evening of 17 August wind drove it into West Kelowna and across Okanagan Lake to Kelowna. It burned 13,970 hectares; at least 35,000 people were under evacuation orders on 19 August.",
+  "citations": [
+    {
+      "title": "McDougall Creek fire",
+      "url": "https://en.wikipedia.org/wiki/McDougall_Creek_fire",
+      "publisher": "Wikipedia",
+      "supports": "Discovered at 5:59 pm on 15 August 2023 about 10 km northwest of West Kelowna; evacuation orders in West Kelowna on 17 August; jumped Okanagan Lake at about 9:55 pm on 17 August; 13,970.4 hectares; provincial state of emergency on 18 August; at least 35,000 people under evacuation orders on 19 August (onset, date widely reported)."
+    },
+    {
+      "title": "2023 Canadian wildfires",
+      "url": "https://en.wikipedia.org/wiki/2023_Canadian_wildfires",
+      "publisher": "Wikipedia",
+      "supports": "West Kelowna evacuated as the McDougall Creek fire grew; provincial emergency imposed on 18 August; at least 35,000 people under evacuation order on 19 August."
+    }
+  ],
+  "place": {
+    "name": "West Kelowna and Kelowna (Okanagan, British Columbia, Canada)",
+    "bbox": [
+      -119.8,
+      49.78,
+      -119.3,
+      50.08
+    ]
+  },
+  "onset": "2023-08-15",
+  "onsetNote": null,
+  "notes": "Dry interior conifer forest above a city on a lake. Both citations are Wikipedia articles; the BC Wildfire Service page for the fire could not be loaded on 2026-12-23. The fire reached the houses in the evening of 17 August local time, which is 18 August in UTC; the first night overpass after that is about 10:00 UTC on 18 August.",
+  "widelyReported": "2023-08-17",
+  "window": {
+    "from": "2023-08-11",
+    "to": "2023-08-24",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2023-08-18",
+  "firstConfirmed": "2023-08-18",
+  "lagDays": {
+    "openedVsOnset": 3,
+    "confirmedVsOnset": 3,
+    "openedVsReported": 1,
+    "confirmedVsReported": 1
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-noaa21",
+    "datetime": "2023-08-16T10:15:00Z",
+    "summary": "329 detections of any strength by VIIRS on NOAA-21, 2023-08-16 to 2023-08-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.6 km, farthest 4.8 km; closest in time 8.5 h)."
+  },
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2023-08-18",
+      "firstConfirmed": "2023-08-18",
+      "firstObservedAt": "2023-08-18",
+      "title": "Fire burning through the night at Kelowna, Regional District of Central Okanagan, British Columbia (Canada): 194 strong detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2023-08-16T10:15:00Z",
+        "summary": "329 detections of any strength by VIIRS on NOAA-21, 2023-08-16 to 2023-08-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.6 km, farthest 4.8 km; closest in time 8.5 h)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 8,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-11"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "nominatim",
+      "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 21,
+      "distinct": 14
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "osm": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 14,
+    "run": 8,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2023-08-18",
+      "rule": "extreme_fire",
+      "what": "opened"
+    },
+    {
+      "day": "2023-08-18",
+      "rule": "extreme_fire",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T23:31:24.380Z"
+}

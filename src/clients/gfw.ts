@@ -341,3 +341,21 @@ export async function viirsHotDetections(apiKey: string, bbox: BBox, dateFrom: s
   }
   return out;
 }
+
+/**
+ * The same, with each detection's time of day: [longitude, latitude, day, HHMM (UTC)]. A separate query so the
+ * requests `viirsHotDetections` makes stay as they are. The table stores the time as text without leading zeros
+ * ("750" is 07:50, "30" is 00:30; verified live 2026-12-22), so it is padded here and never compared in SQL.
+ */
+export async function viirsHotDetectionsTimed(apiKey: string, bbox: BBox, dateFrom: string, dateTo: string, minFrp: number): Promise<[lon: number, lat: number, day: string, hhmm: string][]> {
+  assertBBox(bbox);
+  if (!Number.isFinite(minFrp)) throw new OverviewError("minFrp must be a number");
+  const sql = `SELECT longitude, latitude, alert__date, alert__time_utc FROM results WHERE alert__date >= '${dateFrom}' AND alert__date <= '${dateTo}' AND "frp__MW" >= ${minFrp}`;
+  const rows = await gfwQuery(apiKey, GFW_FIRES_DATASET, sql, bboxToPolygon(bbox));
+  const out: [number, number, string, string][] = [];
+  for (const r of rows) {
+    const [lon, lat, day, time] = [Number(r.longitude), Number(r.latitude), String(r.alert__date ?? "").slice(0, 10), String(r.alert__time_utc ?? "").trim()];
+    if (Number.isFinite(lon) && Number.isFinite(lat) && /^\d{4}-\d{2}-\d{2}$/.test(day) && /^\d{1,4}$/.test(time)) out.push([lon, lat, day, time.padStart(4, "0")]);
+  }
+  return out;
+}

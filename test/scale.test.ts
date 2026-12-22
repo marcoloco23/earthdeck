@@ -17,7 +17,7 @@ import { mockFetch } from "./helpers.js";
 
 const NOW = "2026-09-26T12:00:00Z";
 const DAY = "2026-09-26";
-const CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 } } };
+const CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 }, EXTREME_FIRE: { firms: 400, gfw: 20 } } };
 
 /** n quiet fire AOIs (one fires_in call each when quiet). */
 function fireList(n: number, prefix = "a"): Watchlist {
@@ -245,9 +245,10 @@ test("quota governor: a confirm-only provider defers confirmation, never the det
 });
 
 test("quota: per-rule sub-caps from EARTHDECK_MAX_<PROVIDER>_CALLS_<RULE>", () => {
-  assert.deepEqual(capsFromEnv({}).perRule, { METHANE_ANOMALY: { cdse: 10 } }, "methane defaults to 10 CDSE calls");
+  assert.deepEqual(capsFromEnv({}).perRule, { METHANE_ANOMALY: { cdse: 10 }, EXTREME_FIRE: { firms: 400, gfw: 20 } }, "methane defaults to 10 CDSE calls; extreme_fire to its four world screens and their second looks");
   assert.deepEqual(capsFromEnv({ EARTHDECK_MAX_CDSE_CALLS_METHANE_ANOMALY: "4", EARTHDECK_MAX_FIRMS_CALLS_FLARING: "120", EARTHDECK_MAX_GFW_CALLS_FOREST_LOSS: "" }).perRule, {
     METHANE_ANOMALY: { cdse: 4 },
+    EXTREME_FIRE: { firms: 400, gfw: 20 },
     FLARING: { firms: 120 },
   });
   assert.equal(ruleKey("methane-anomaly"), "METHANE_ANOMALY");

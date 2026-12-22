@@ -1,0 +1,172 @@
+{
+  "id": "valparaiso-vina-del-mar-fires-2024",
+  "title": "Chile 2024: the Valparaíso and Viña del Mar fires",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "Fires detected at about midday on 2 February 2024 near the Lago Peñuelas reserve ran into the outskirts of Viña del Mar, Quilpué and Villa Alemana that evening and night. 131 deaths were counted by 12 February and 138 in later reporting; thousands of homes were destroyed.",
+  "citations": [
+    {
+      "title": "Megaincendio de Valparaíso: PDI concluye que funcionario de Conaf ordenó anotar alertas de evacuación falsas en la bitácora",
+      "url": "https://www.ciperchile.cl/2026/07/25/megaincendio-de-valparaiso-pdi-concluye-que-funcionario-de-conaf-ordeno-anotar-alertas-de-evacuacion-falsas-en-la-bitacora/",
+      "publisher": "CIPER Chile",
+      "supports": "A CONAF tower detected the fire at about 12:06 on 2 February 2024 at Las Tablas; 138 deaths (onset)."
+    },
+    {
+      "title": "Emergency: Wildfires in Chile, Humanitarian Flash Note No. 1",
+      "url": "https://www.unicef.org/media/153111/file/Chile-Humanitarian-Flash-Report-(Wildfire)-No.1-12-February-2024.pdf",
+      "publisher": "UNICEF",
+      "supports": "State of catastrophe declared for two provinces in the early hours of 3 February 2024; 131 deaths by 12 February (date widely reported)."
+    },
+    {
+      "title": "Inferno Scars Valparaíso",
+      "url": "https://science.nasa.gov/earth/earth-observatory/inferno-scars-valparaiso-152417",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Satellites first saw the fires on 2 February 2024; 131 deaths; more than 14,000 buildings damaged or destroyed."
+    }
+  ],
+  "place": {
+    "name": "Viña del Mar, Quilpué and Villa Alemana (Valparaíso, Chile)",
+    "bbox": [
+      -71.65,
+      -33.25,
+      -71.25,
+      -32.9
+    ]
+  },
+  "onset": "2024-02-02",
+  "onsetNote": null,
+  "notes": "City outskirts in Mediterranean scrub and plantations. Part of the burned area is inside the Lago Peñuelas National Reserve; the built-up area is outside it.",
+  "widelyReported": "2024-02-03",
+  "window": {
+    "from": "2024-01-29",
+    "to": "2024-02-09",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2024-02-03",
+  "firstConfirmed": "2024-02-03",
+  "lagDays": {
+    "openedVsOnset": 1,
+    "confirmedVsOnset": 1,
+    "openedVsReported": 0,
+    "confirmedVsReported": 0
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-noaa21",
+    "datetime": "2024-02-02T18:10:00Z",
+    "summary": "107 detections of any strength by VIIRS on NOAA-21, 2024-02-02 to 2024-02-03, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.7 km, farthest 5 km; closest in time 10.9 h)."
+  },
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2024-02-03",
+      "firstConfirmed": "2024-02-03",
+      "firstObservedAt": "2024-02-03",
+      "title": "Fire burning through the night at Viña del Mar, Provincia de Valparaíso, Valparaiso Region (Chile): 21 strong detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2024-02-02T18:10:00Z",
+        "summary": "107 detections of any strength by VIIRS on NOAA-21, 2024-02-02 to 2024-02-03, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.7 km, farthest 5 km; closest in time 10.9 h)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 6,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-01-29"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "nominatim",
+      "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 17,
+      "distinct": 12
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "osm": {
+      "network": 1,
+      "cached": 1,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 12,
+    "run": 6,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2024-02-03",
+      "rule": "extreme_fire",
+      "what": "opened"
+    },
+    {
+      "day": "2024-02-03",
+      "rule": "extreme_fire",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T23:31:21.052Z"
+}

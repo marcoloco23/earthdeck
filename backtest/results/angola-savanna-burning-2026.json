@@ -1,0 +1,105 @@
+{
+  "id": "angola-savanna-burning-2026",
+  "title": "Dry season burning, north-east Angola, 2026",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "The savannas of Angola, DR Congo and Zambia burn every dry season: 'vast areas of the continent burn every year', and by mid-June the season is under way. A correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "Fires in Central and Southern Africa",
+      "url": "https://science.nasa.gov/earth/earth-observatory/fires-in-central-and-southern-africa",
+      "publisher": "NASA Earth Observatory",
+      "supports": "'Vast areas of the continent burn every year'; Angola, DR Congo and Zambia in July."
+    },
+    {
+      "title": "Fires in Central Africa",
+      "url": "https://science.nasa.gov/earth/earth-observatory/fires-in-central-africa-18501/",
+      "publisher": "NASA Earth Observatory",
+      "supports": "'The annual fire season was underway in mid-June' in Angola, DR Congo, Zambia and Tanzania."
+    }
+  ],
+  "place": {
+    "name": "Lunda Norte and Malanje (north-east Angola)",
+    "bbox": [
+      18,
+      -9,
+      19.2,
+      -8
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: seasonal savanna burning, every dry season.",
+  "notes": "African savanna at the height of its burning season, among the densest fire activity on Earth by day.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-06-20",
+    "to": "2026-07-20",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 31,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-06-20"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 62,
+      "distinct": 32
+    }
+  },
+  "sweeps": {
+    "planned": 31,
+    "run": 31,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:31:24.490Z"
+}

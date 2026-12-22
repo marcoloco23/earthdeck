@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "id": "uiseong-andong-fires-2025",
+ "kind": "event",
+ "title": "South Korea 2025: the Uiseong and Andong fires",
+ "summary": "A fire that started in Uiseong County at about 11:24 KST on 22 March 2025 spread east over the following days through Andong towards the coast, in the worst wildfire outbreak South Korea has recorded. Across all the fires of that outbreak 30 people died, about 48,000 hectares burned and more than 6,000 structures were damaged or destroyed.",
+ "citations": [
+  {
+   "title": "Negligence responsible for weekend's devastating wildfires, authorities say",
+   "publisher": "Korea JoongAng Daily",
+   "url": "https://www.koreajoongangdaily.com/news/2025-03-24/national/socialAffairs/Negligence-responsible-for-weekends-devastating-wildfires-authorities-say/2268755",
+   "supports": "The Uiseong fire began at about 11:24 a.m. on Saturday 22 March 2025 (onset)."
+  },
+  {
+   "title": "Gov't declares state of disaster for wildfires in southeast; 4 found dead",
+   "publisher": "The Korea Times",
+   "url": "https://www.koreatimes.co.kr/amp/southkorea/environment-animals/20250322/govt-declares-state-of-disaster-for-wildfires-in-southeast-4-found-dead",
+   "supports": "State of disaster declared on 22 March 2025 (date widely reported)."
+  },
+  {
+   "title": "Deadly South Korean wildfires may have been set in family grave rite",
+   "publisher": "NBC News / Associated Press",
+   "url": "https://www.nbcnews.com/news/world/deadly-south-korean-wildfires-may-set-family-grave-rite-rcna198813",
+   "supports": "30 dead, about 48,000 hectares, more than 6,000 structures damaged or destroyed."
+  }
+ ],
+ "place": {
+  "name": "Uiseong and Andong (North Gyeongsang, South Korea)",
+  "bbox": [
+   128.4,
+   36.25,
+   129.0,
+   36.6
+  ]
+ },
+ "onset": "2025-03-22",
+ "widelyReported": "2025-03-22",
+ "window": {
+  "from": "2025-03-18",
+  "to": "2025-03-30",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "Temperate pine forest and villages. The fire ran for days before its strongest nights (25 and 26 March). Missed, and kept in the record: on those nights NOAA-20 recorded a fire of 15 strong detections, none within 2 km of the built-up area of a place of 1,000 people or more. The fire burned villages; the rule looks only at fires at such places."
+}

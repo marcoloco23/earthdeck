@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "id": "palisades-fire-2025",
+ "kind": "event",
+ "title": "Los Angeles 2025: the Palisades Fire",
+ "summary": "The Palisades Fire broke out on 7 January 2025 in the Santa Monica Mountains above Pacific Palisades during a severe Santa Ana wind event and burned through Pacific Palisades and into Malibu. California's governor proclaimed a state of emergency the same day.",
+ "citations": [
+  {
+   "title": "Governor Newsom proclaims state of emergency, meets with first responders in Pacific Palisades amid dangerous fire weather",
+   "publisher": "Office of the Governor of California",
+   "url": "https://www.gov.ca.gov/2025/01/07/governor-newsom-proclaims-state-of-emergency-meets-with-first-responders-in-pacific-palisades-amid-dangerous-fire-weather/",
+   "supports": "State of emergency proclaimed on 7 January 2025 for the Palisades Fire (onset, date widely reported)."
+  },
+  {
+   "title": "Los Angeles wildfires timeline: Palisades, Eaton and more",
+   "publisher": "ABC News / Good Morning America",
+   "url": "https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473",
+   "supports": "The sequence of the Los Angeles fires from 7 January 2025."
+  }
+ ],
+ "place": {
+  "name": "Pacific Palisades and Malibu (Los Angeles County, California, USA)",
+  "bbox": [
+   -118.75,
+   33.98,
+   -118.45,
+   34.15
+  ]
+ },
+ "onset": "2025-01-07",
+ "widelyReported": "2025-01-07",
+ "window": {
+  "from": "2025-01-03",
+  "to": "2025-01-14",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "Chaparral at the edge of a city. Much of the fire is inside the Santa Monica Mountains National Recreation Area, which fires_in_protected does not watch."
+}

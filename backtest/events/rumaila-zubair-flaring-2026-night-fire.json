@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "id": "rumaila-zubair-flaring-2026-night-fire",
+ "kind": "non_event",
+ "title": "Gas flaring, Rumaila and Zubair (Basra, Iraq), August 2026",
+ "summary": "The Rumaila and Zubair oil fields flare gas every night, beside the cities of Basra and Az Zubayr; flares near Zubair are among the 100 brightest in the world. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "My encounter with gas flares in Iraq",
+   "publisher": "World Bank Blogs",
+   "url": "https://blogs.worldbank.org/en/climatechange/my-encounter-gas-flares-iraq",
+   "supports": "Large flares at Rumaila; routine flaring across Iraq."
+  },
+  {
+   "title": "Gas Flaring in Iraq",
+   "publisher": "NASA Earth Observatory",
+   "url": "https://science.nasa.gov/earth/earth-observatory/gas-flaring-in-iraq-83178",
+   "supports": "Flares near Zubair are among the 100 brightest in the world; routine at oil sites."
+  }
+ ],
+ "place": {
+  "name": "Rumaila and Zubair fields (Basra, Iraq)",
+  "bbox": [
+   47.0,
+   30.0,
+   47.8,
+   30.8
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: routine gas flaring, every night.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-08-01",
+  "to": "2026-08-21",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "Before 2026-10-01 the flare registry cannot be read in a replay (it did not exist), so here the span test and the place's own record have to keep the rule quiet on their own."
+}

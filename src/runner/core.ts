@@ -24,14 +24,19 @@ import { baseline, countCases, metricsFor, outcomeSince, parseQuotaDays, type Me
 /** The hand-written watchlists (`watchlists/<name>.json`). */
 export const WATCHLISTS = ["amazon", "congo-borneo", "controls", "methane", "flaring", "indicators", "weather", "good-news", "marine"] as const;
 /**
- * A sweep target: one hand-written list, `all-handwritten` (all of those), `all-generated`
- * (every file in `watchlists/generated/`), or one generated list `generated/<name>`.
+ * Lists swept in a run of their own, never as part of `all-handwritten`: `extreme-fire` is 101 tiles that share
+ * one world-wide request, and the hand-written run already takes 8 to 12 of its 12.5 minutes.
  */
-export type WatchlistName = (typeof WATCHLISTS)[number] | "all-handwritten" | "all-generated" | `generated/${string}`;
+export const OWN_RUN_WATCHLISTS = ["extreme-fire"] as const;
+/**
+ * A sweep target: one hand-written list, `all-handwritten` (all of those), `all-generated`
+ * (every file in `watchlists/generated/`), one generated list `generated/<name>`, or a list with a run of its own.
+ */
+export type WatchlistName = (typeof WATCHLISTS)[number] | (typeof OWN_RUN_WATCHLISTS)[number] | "all-handwritten" | "all-generated" | `generated/${string}`;
 export type JobName = "sweep" | "analyst" | "export" | "digest" | "discover" | "corrections";
 
 const GENERATED = /^generated\/[a-z0-9][a-z0-9-]{0,63}$/;
-const watchlistSchema = z.union([z.enum(WATCHLISTS), z.literal("all-handwritten"), z.literal("all-generated"), z.string().regex(GENERATED, "expected a hand-written name, all-handwritten, all-generated or generated/<name>")]) as z.ZodType<WatchlistName>;
+const watchlistSchema = z.union([z.enum(WATCHLISTS), z.enum(OWN_RUN_WATCHLISTS), z.literal("all-handwritten"), z.literal("all-generated"), z.string().regex(GENERATED, "expected a hand-written name, all-handwritten, all-generated or generated/<name>")]) as z.ZodType<WatchlistName>;
 
 const payloadSchema = z
   .object({

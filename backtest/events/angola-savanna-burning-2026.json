@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "id": "angola-savanna-burning-2026",
+ "kind": "non_event",
+ "title": "Dry season burning, north-east Angola, 2026",
+ "summary": "The savannas of Angola, DR Congo and Zambia burn every dry season: 'vast areas of the continent burn every year', and by mid-June the season is under way. A correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "Fires in Central and Southern Africa",
+   "publisher": "NASA Earth Observatory",
+   "url": "https://science.nasa.gov/earth/earth-observatory/fires-in-central-and-southern-africa",
+   "supports": "'Vast areas of the continent burn every year'; Angola, DR Congo and Zambia in July."
+  },
+  {
+   "title": "Fires in Central Africa",
+   "publisher": "NASA Earth Observatory",
+   "url": "https://science.nasa.gov/earth/earth-observatory/fires-in-central-africa-18501/",
+   "supports": "'The annual fire season was underway in mid-June' in Angola, DR Congo, Zambia and Tanzania."
+  }
+ ],
+ "place": {
+  "name": "Lunda Norte and Malanje (north-east Angola)",
+  "bbox": [
+   18.0,
+   -9.0,
+   19.2,
+   -8.0
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: seasonal savanna burning, every dry season.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-06-20",
+  "to": "2026-07-20",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "African savanna at the height of its burning season, among the densest fire activity on Earth by day."
+}

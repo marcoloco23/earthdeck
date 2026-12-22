@@ -65,6 +65,7 @@ export interface MapData {
 const KIND_BY_RULE: Record<string, MapKind> = {
   forest_loss: "forest",
   fires_in_protected: "fire",
+  extreme_fire: "fire",
   flaring: "flaring",
   flaring_stopped: "flaring-stopped",
   methane_anomaly: "methane",
@@ -73,6 +74,7 @@ const KIND_BY_RULE: Record<string, MapKind> = {
 const TOPIC_BY_RULE: Record<string, MapTopic> = {
   forest_loss: "forest",
   fires_in_protected: "fire",
+  extreme_fire: "fire",
   flaring: "flaring",
   flaring_stopped: "good",
   methane_anomaly: "methane",

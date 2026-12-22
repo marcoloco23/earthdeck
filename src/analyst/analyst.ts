@@ -143,6 +143,7 @@ export function novelty(f: Finding): number {
       if (typeof v.deltaPpb === "number") boost = v.deltaPpb / numParam(p.minAnomalyPpb, 20);
       break;
     case "fires_in_protected":
+    case "extreme_fire":
       if (typeof v.detections === "number") boost = v.detections / numParam(p.minDetections, 5);
       break;
   }

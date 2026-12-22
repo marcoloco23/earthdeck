@@ -158,9 +158,9 @@ export function storedQuestion(e: Evidence): StoredQuestion | null {
   const stored = p.detections.map((d) => JSON.stringify(d));
   // { tool, args } beside the detection rows the tool itself returned (flaring@2.0).
   if (typeof q.tool === "string" && isObj(q.args)) return { asks: [{ tool: q.tool, args: q.args }], stored, returned: (answers) => rowsIn(answers) };
-  // The exact FIRMS feeds asked, each for its own days (fires_in_protected@2.0); detections stored as [lon, lat, MW, time].
+  // The exact FIRMS feeds asked, each for its own days (fires_in_protected@2.0, extreme_fire's second look); detections stored as [lon, lat, MW, time].
   const feeds = Array.isArray(q.sources) ? q.sources.filter((s): s is { source: string; date: string; dayRange: number } => isObj(s) && typeof s.source === "string" && typeof s.date === "string" && typeof s.dayRange === "number") : [];
-  if (e.method.name.startsWith("fires_in_protected") && feeds.length && Array.isArray(q.bbox) && typeof q.minFrp === "number") {
+  if ((e.method.name.startsWith("fires_in_protected") || e.method.name === "extreme_fire.confirm") && feeds.length && Array.isArray(q.bbox) && typeof q.minFrp === "number") {
     const minFrp = q.minFrp;
     const dec = typeof p.coordinatesRoundedDeg === "number" ? Math.round(-Math.log10(p.coordinatesRoundedDeg)) : null;
     const coarse = (v: number) => (dec === null ? v : Math.round(v * 10 ** dec) / 10 ** dec);

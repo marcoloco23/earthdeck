@@ -34,7 +34,11 @@ export interface QuotaCaps {
 // gee: one forest confirmation is one call and cost 60–70 EECU-seconds on average (max 253;
 // n = 52, measured 2026-12-22). 100/day ≈ 58 EECU-hours a month of the 150 a Community-tier
 // noncommercial project gets: https://developers.google.com/earth-engine/guides/noncommercial_tiers
-const DEFAULT_CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 } } };
+// extreme_fire: its world screen costs 72 FIRMS units a sweep (see costOf), four sweeps a day; the rest of the 400
+// is for second looks (8 calls a try). Its own record of a place is one Global Forest Watch call per fire at a
+// settlement that passes the first tests: under one a day on average (34 such fires a year, each asked on up to
+// eight sweeps), 20 a day at most.
+const DEFAULT_CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 }, EXTREME_FIRE: { firms: 400, gfw: 20 } } };
 
 /** `methane-anomaly` / `methane_anomaly` → `METHANE_ANOMALY` (the env-var suffix form). */
 export function ruleKey(rule: string): string {
@@ -85,6 +89,7 @@ const TOOL_PROVIDER: Record<string, Provider> = {
   methane_plumes: "cdse",
   fires_in: "firms",
   fire_history: "gfw",
+  night_fires: "firms",
   flaring: "firms",
   fishing_activity: "gfw_fishing",
   gee_query: "gee",
@@ -101,6 +106,13 @@ export function costOf(tool: string, args: Record<string, unknown>): { provider:
     const days = typeof args.days === "number" ? args.days : 30;
     const sources = Array.isArray(args.sources) ? args.sources.length : 2;
     return { provider, units: Math.max(1, Math.ceil(days / 5)) * sources };
+  }
+  if (tool === "night_fires") {
+    // FIRMS counts an area request by its size: 36 transactions per day of data for the whole world and 18 for
+    // half of it (measured against the key's own counter, 2026-12-22). A small box counts as one call, as `fires_in` does.
+    const [w, s, e, n] = Array.isArray(args.bbox) ? (args.bbox as number[]) : [0, 0, 0, 0];
+    const days = typeof args.dayRange === "number" ? args.dayRange : 2;
+    return { provider, units: days * Math.max(1, Math.ceil((36 * (e! - w!) * (n! - s!)) / (360 * 180))) };
   }
   // One 4Wings report for flag/daily/cells, plus one for the gear breakdown unless byGear: false.
   if (tool === "fishing_activity") return { provider, units: args.byGear === false ? 1 : 2 };

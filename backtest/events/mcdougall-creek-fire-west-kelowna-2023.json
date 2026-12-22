@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "id": "mcdougall-creek-fire-west-kelowna-2023",
+ "kind": "event",
+ "title": "British Columbia 2023: the McDougall Creek fire at West Kelowna",
+ "summary": "The McDougall Creek fire was discovered on 15 August 2023 about 10 km north-west of West Kelowna. On the evening of 17 August wind drove it into West Kelowna and across Okanagan Lake to Kelowna. It burned 13,970 hectares; at least 35,000 people were under evacuation orders on 19 August.",
+ "citations": [
+  {
+   "title": "McDougall Creek fire",
+   "publisher": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/McDougall_Creek_fire",
+   "supports": "Discovered at 5:59 pm on 15 August 2023 about 10 km northwest of West Kelowna; evacuation orders in West Kelowna on 17 August; jumped Okanagan Lake at about 9:55 pm on 17 August; 13,970.4 hectares; provincial state of emergency on 18 August; at least 35,000 people under evacuation orders on 19 August (onset, date widely reported)."
+  },
+  {
+   "title": "2023 Canadian wildfires",
+   "publisher": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/2023_Canadian_wildfires",
+   "supports": "West Kelowna evacuated as the McDougall Creek fire grew; provincial emergency imposed on 18 August; at least 35,000 people under evacuation order on 19 August."
+  }
+ ],
+ "place": {
+  "name": "West Kelowna and Kelowna (Okanagan, British Columbia, Canada)",
+  "bbox": [
+   -119.8,
+   49.78,
+   -119.3,
+   50.08
+  ]
+ },
+ "onset": "2023-08-15",
+ "widelyReported": "2023-08-17",
+ "window": {
+  "from": "2023-08-11",
+  "to": "2023-08-24",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "Dry interior conifer forest above a city on a lake. Both citations are Wikipedia articles; the BC Wildfire Service page for the fire could not be loaded on 2026-12-23. The fire reached the houses in the evening of 17 August local time, which is 18 August in UTC; the first night overpass after that is about 10:00 UTC on 18 August."
+}

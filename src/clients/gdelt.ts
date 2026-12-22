@@ -39,6 +39,7 @@ export function topicKeywords(s: NewsSubject): string[] {
     case "forest_loss":
       return ["deforestation", "logging", "land clearing"];
     case "fires_in_protected":
+    case "extreme_fire":
     case "fires_absent":
       return ["wildfire", "forest fire", "bushfire"];
     case "flaring":

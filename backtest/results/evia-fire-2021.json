@@ -1,0 +1,172 @@
+{
+  "id": "evia-fire-2021",
+  "title": "Greece 2021: the fire in northern Evia",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "From the afternoon of 3 August 2021 a wildfire burned across the north of the island of Evia for more than a week. About 50,000 hectares burned, hundreds of homes were reported destroyed, and ferries took about 2,000 people off the island's beaches.",
+  "citations": [
+    {
+      "title": "EMSR527 – Wildfires in Greece",
+      "url": "https://mapping.emergency.copernicus.eu/activations/EMSR527/",
+      "publisher": "Copernicus Emergency Management Service",
+      "supports": "Activated 4 August 2021, 08:22: \"From Tuesday afternoon wildfires are raging the island of Evia and the north sector of Attica region\"; Evia and Rovies among the mapped areas (onset 3 August, date widely reported)."
+    },
+    {
+      "title": "Fire Consumes Large Swaths of Greece",
+      "url": "https://science.nasa.gov/earth/earth-observatory/fire-consumes-large-swaths-of-greece-148682",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Published 12 August 2021: an estimated 50,000 hectares burned on Evia; hundreds of homes reported destroyed."
+    },
+    {
+      "title": "2021 Greece wildfires",
+      "url": "https://en.wikipedia.org/wiki/2021_Greece_wildfires",
+      "publisher": "Wikipedia",
+      "supports": "Over 50,000 hectares burnt in northern Euboea alone; ferries evacuated about 2,000 people."
+    }
+  ],
+  "place": {
+    "name": "Northern Evia: Limni, Rovies, Istiaia and Pefki (Greece)",
+    "bbox": [
+      23,
+      38.72,
+      23.55,
+      39.08
+    ]
+  },
+  "onset": "2021-08-03",
+  "onsetNote": "The Copernicus activation gives \"Tuesday afternoon\"; Tuesday was 3 August 2021.",
+  "notes": "Mediterranean pine forest with villages and small towns along the coast. The box is drawn around the north of the island by hand. Whether parts of the burned forest lie inside Natura 2000 sites was not checked.",
+  "widelyReported": "2021-08-04",
+  "window": {
+    "from": "2021-07-30",
+    "to": "2021-08-12",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2021-08-07",
+  "firstConfirmed": "2021-08-07",
+  "lagDays": {
+    "openedVsOnset": 4,
+    "confirmedVsOnset": 4,
+    "openedVsReported": 3,
+    "confirmedVsReported": 3
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-snpp",
+    "datetime": "2021-08-05T00:31:00Z",
+    "summary": "360 detections of any strength by VIIRS on Suomi NPP, 2021-08-05 to 2021-08-07, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.7 km, farthest 5 km; closest in time 10.5 h)."
+  },
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2021-08-07",
+      "firstConfirmed": "2021-08-07",
+      "firstObservedAt": "2021-08-07",
+      "title": "Fire burning through the night at Límni, Euboea Regional Unit, Central Greece (Greece): 138 strong detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2021-08-05T00:31:00Z",
+        "summary": "360 detections of any strength by VIIRS on Suomi NPP, 2021-08-05 to 2021-08-07, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.7 km, farthest 5 km; closest in time 10.5 h)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 9,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-07-30"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "nominatim",
+      "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 23,
+      "distinct": 15
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "osm": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 14,
+    "run": 9,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2021-08-07",
+      "rule": "extreme_fire",
+      "what": "opened"
+    },
+    {
+      "day": "2021-08-07",
+      "rule": "extreme_fire",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T23:31:23.252Z"
+}

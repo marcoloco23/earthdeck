@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "id": "punjab-stubble-burning-2026",
+ "kind": "non_event",
+ "title": "Rice stubble burning, Punjab (India), autumn 2026",
+ "summary": "After the rice harvest, farmers in Punjab burn the stubble to clear fields for wheat, as they do every autumn: thousands of fires within about three weeks from mid-October, in a plain full of villages and towns. Punjab recorded 7,159 cases by 25 November 2026. A correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "Stubble Burning in Punjab, India",
+   "publisher": "NASA Earth Observatory",
+   "url": "https://science.nasa.gov/earth/earth-observatory/stubble-burning-in-punjab-india-86982",
+   "supports": "Farmers burn the fields 'as they do every fall'; many fires from mid-October for about three weeks."
+  },
+  {
+   "title": "Punjab reports 7,159 stubble burning cases; Patiala records 445 incidents; FIRs filed in 265 cases",
+   "publisher": "The Hans India",
+   "url": "https://www.thehansindia.com/news/national/punjab-reports-7159-stubble-burning-cases-patiala-records-445-incidents-firs-filed-in-265-cases-1145945",
+   "supports": "7,159 cases to 25 November 2026; Sangrur 810 and Bathinda 650 among the districts with the most."
+  }
+ ],
+ "place": {
+  "name": "Sangrur and Bathinda districts (Punjab, India)",
+  "bbox": [
+   74.8,
+   29.8,
+   76.0,
+   30.6
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: seasonal stubble burning, every autumn.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-10-28",
+  "to": "2026-11-18",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "Cropland burning beside settlements, every year: the hardest of the controls for a rule that looks for fire at towns. Field fires are lit by day and are small; the question is whether any group of them is still strong at 01:30."
+}

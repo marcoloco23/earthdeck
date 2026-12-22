@@ -1,9 +1,10 @@
 {
   "schema": "terrakeep-backtest/1",
-  "generatedAt": "2026-12-22T18:46:42.649Z",
+  "generatedAt": "2026-12-22T23:32:55.283Z",
   "rules": {
     "forest_loss": "2.0",
     "fires_in_protected": "3.0",
+    "extreme_fire": "1.0",
     "flaring": "2.0",
     "flaring_stopped": "2.0",
     "methane_anomaly": "1.0",
@@ -14,17 +15,17 @@
     "mpa_fishing": "2.0"
   },
   "totals": {
-    "events": 25,
+    "events": 44,
     "shouldDetect": {
-      "total": 16,
-      "caught": 10,
+      "total": 29,
+      "caught": 18,
       "openedNotConfirmed": 1,
-      "missed": 3,
+      "missed": 8,
       "notJudged": 2
     },
     "shouldNotDetect": {
-      "total": 9,
-      "quiet": 8,
+      "total": 15,
+      "quiet": 14,
       "falseCandidates": 1,
       "falseConfirmations": 0,
       "notJudged": 0
@@ -32,28 +33,28 @@
     "apiCalls": {
       "firms": {
         "network": 443,
-        "cached": 1576,
-        "distinct": 926
+        "cached": 2192,
+        "distinct": 1270
       },
       "wdpa": {
         "network": 233,
-        "cached": 10,
-        "distinct": 242
+        "cached": 17,
+        "distinct": 249
       },
       "gfw": {
         "network": 95,
-        "cached": 195,
-        "distinct": 94
+        "cached": 207,
+        "distinct": 104
       },
       "noaa-cpc": {
         "network": 0,
-        "cached": 13,
-        "distinct": 5
+        "cached": 21,
+        "distinct": 7
       },
       "eonet": {
         "network": 8,
-        "cached": 5,
-        "distinct": 13
+        "cached": 13,
+        "distinct": 21
       },
       "nsidc": {
         "network": 0,
@@ -64,6 +65,11 @@
         "network": 0,
         "cached": 1,
         "distinct": 1
+      },
+      "osm": {
+        "network": 2,
+        "cached": 14,
+        "distinct": 16
       },
       "gee": {
         "network": 9,
@@ -95,9 +101,123 @@
   "notBacktestable": [
     {
       "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-06-20",
+      "events": [
+        "angola-savanna-burning-2026"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-05-15",
+      "events": [
+        "arnhem-land-early-dry-season-2026"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-11-04",
+      "events": [
+        "camp-fire-paradise-2018"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03",
+      "events": [
+        "eaton-fire-altadena-2025",
+        "palisades-fire-2025-one-case",
+        "palisades-fire-2025"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-07-30",
+      "events": [
+        "evia-fire-2021"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-01-10",
+      "events": [
+        "gwangyang-steelworks-2026"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-05-20",
+      "events": [
+        "kilauea-lower-east-rift-2018"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-04",
+      "events": [
+        "lahaina-fire-2023-extreme-fire"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-12-26",
+      "events": [
+        "marshall-fire-2021"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-07-19",
+      "events": [
+        "mati-attica-fire-2018"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-11",
+      "events": [
+        "mcdougall-creek-fire-west-kelowna-2023"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2017-06-13",
+      "events": [
+        "pedrogao-grande-fire-2017"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
       "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20",
       "events": [
         "rumaila-flaring-2022"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-08-01",
+      "events": [
+        "rumaila-zubair-flaring-2026-night-fire"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-02-22",
+      "events": [
+        "smokehouse-creek-fire-2024"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-03-18",
+      "events": [
+        "uiseong-andong-fires-2025"
+      ]
+    },
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-01-29",
+      "events": [
+        "valparaiso-vina-del-mar-fires-2024"
       ]
     },
     {
@@ -116,6 +236,461 @@
     }
   ],
   "events": [
+    {
+      "id": "pedrogao-grande-fire-2017",
+      "title": "Portugal 2017: the Pedrógão Grande fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "A fire broke out at Escalos Fundeiros, Pedrógão Grande, in the early afternoon of 17 June 2017 and spread through eucalyptus and pine plantations and villages. 66 people died, 47 of them on one road; 261 permanent homes were hit.",
+      "citations": [
+        {
+          "title": "As primeiras 56 horas do incêndio em Pedrógão Grande, minuto a minuto",
+          "url": "https://observador.pt/especiais/as-primeiras-56-horas-do-incendio-em-pedrogao-grande-minuto-a-minuto/",
+          "publisher": "Observador",
+          "supports": "Outbreak at about 14:00 on 17 June 2017, firefighters called at 14:43; at 23:45 the government confirmed the first 19 deaths (onset)."
+        },
+        {
+          "title": "Incêndio em Pedrógão Grande há um ano matou 66 pessoas, feriu 253 e atingiu 261 habitações",
+          "url": "https://observador.pt/2018/06/14/incendio-em-pedrogao-grande-ha-um-ano-matou-66-pessoas-feriu-253-e-atingiu-261-habitacoes/",
+          "publisher": "Observador",
+          "supports": "66 dead, 253 injured, 261 permanent homes hit."
+        },
+        {
+          "title": "Forest fires kill 61 people in Portugal",
+          "url": "https://www.pbs.org/newshour/world/forest-fires-kill-61-people-portugal",
+          "publisher": "PBS NewsHour / Associated Press",
+          "supports": "Reported worldwide on 18 June 2017 with at least 61 dead (date widely reported)."
+        }
+      ],
+      "place": {
+        "name": "Pedrógão Grande, Castanheira de Pera and Figueiró dos Vinhos (Leiria, Portugal)",
+        "bbox": [
+          -8.45,
+          39.8,
+          -8,
+          40.1
+        ]
+      },
+      "onset": "2017-06-17",
+      "onsetNote": null,
+      "notes": "Before NOAA-20 (launched November 2017): the rule runs on VIIRS on Suomi NPP here, with MODIS as the other satellite. The record of earlier years is then counted by the same satellite as the trigger, and holds five years (2012 to 2016), the fewest the rule accepts.",
+      "widelyReported": "2017-06-18",
+      "window": {
+        "from": "2017-06-13",
+        "to": "2017-06-24",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2017-06-18",
+      "firstConfirmed": "2017-06-18",
+      "lagDays": {
+        "openedVsOnset": 1,
+        "confirmedVsOnset": 1,
+        "openedVsReported": 0,
+        "confirmedVsReported": 0
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-modis",
+        "datetime": "2017-06-18T11:13:00Z",
+        "summary": "40 detections of any strength by MODIS on Terra and Aqua, 2017-06-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.5 km, farthest 4.9 km; closest in time 9.1 h)."
+      },
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2017-06-18",
+          "firstConfirmed": "2017-06-18",
+          "firstObservedAt": "2017-06-18",
+          "title": "Fire burning through the night at Figueiró dos Vinhos, Leiria (Portugal): 153 strong detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-modis",
+            "datetime": "2017-06-18T11:13:00Z",
+            "summary": "40 detections of any strength by MODIS on Terra and Aqua, 2017-06-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.5 km, farthest 4.9 km; closest in time 9.1 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 6,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2017-06-13"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 17,
+          "distinct": 12
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "osm": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 12,
+        "run": 6,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2017-06-18",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2017-06-18",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:19.905Z"
+    },
+    {
+      "id": "mati-attica-fire-2018",
+      "title": "Greece 2018: the Mati fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "A fire that broke out on Mount Penteli at 16:41 EEST on 23 July 2018 was driven by gale-force wind to the coast at Mati within about two hours. 102 people had died by the first anniversary; more than 1,650 homes burned on 1,431 hectares.",
+      "citations": [
+        {
+          "title": "Fire Globe: Attica Region, Greece, July 2018",
+          "url": "https://www.iawfonline.org/article/fire-globe-attica-region-greece-july-2018/",
+          "publisher": "International Association of Wildland Fire",
+          "supports": "Erupted on Mount Penteli at 16:41 on 23 July 2018; 1,431 hectares; more than 1,650 homes burned (onset)."
+        },
+        {
+          "title": "Greece wildfires: Scores killed near Athens, officials say",
+          "url": "https://www.aljazeera.com/news/2018/7/24/greece-wildfires-scores-killed-near-athens-officials-say",
+          "publisher": "Al Jazeera",
+          "supports": "Reported on 24 July 2018 with at least 74 dead, Mati hardest hit (date widely reported)."
+        },
+        {
+          "title": "'Swimming with dead bodies': A year on, Greeks haunted by inferno",
+          "url": "https://www.aljazeera.com/gallery/2019/7/23/swimming-with-dead-bodies-a-year-on-greeks-haunted-by-inferno",
+          "publisher": "Al Jazeera",
+          "supports": "The fire engulfed Mati on 23 July 2018; 102 deaths."
+        }
+      ],
+      "place": {
+        "name": "Mati, Neos Voutzas and Rafina (East Attica, Greece)",
+        "bbox": [
+          23.85,
+          37.95,
+          24.1,
+          38.15
+        ]
+      },
+      "onset": "2018-07-23",
+      "onsetNote": null,
+      "notes": "A known blind spot, kept in the record: the fire did its damage in two hours of daylight and evening. At the night overpasses of 23 and 24 July NOAA-20 recorded 46 and 24 detections here, none of 20 MW or more.",
+      "widelyReported": "2018-07-24",
+      "window": {
+        "from": "2018-07-19",
+        "to": "2018-07-29",
+        "stepHours": 24
+      },
+      "outcome": "missed",
+      "pass": false,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 11,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-07-19"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 22,
+          "distinct": 12
+        }
+      },
+      "sweeps": {
+        "planned": 11,
+        "run": 11,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:22.203Z"
+    },
+    {
+      "id": "camp-fire-paradise-2018",
+      "title": "California 2018: the Camp Fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "The Camp Fire started at about 06:20 PST on 8 November 2018 near Pulga, Butte County, and burned through Concow, Paradise and Magalia that day. 85 people died and 18,804 structures were destroyed; 153,336 acres burned.",
+      "citations": [
+        {
+          "title": "A Case Study of the Camp Fire – Fire Progression Timeline (Technical Note 2135)",
+          "url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2135.pdf",
+          "publisher": "National Institute of Standards and Technology",
+          "supports": "Started at approximately 06:20 on the morning of 8 November 2018; 153,336 acres, 18,804 structures destroyed, 85 civilian deaths; evacuation orders that morning (onset, date widely reported)."
+        },
+        {
+          "title": "Camp Fire",
+          "url": "https://www.fire.ca.gov/incidents/2018/11/8/camp-fire",
+          "publisher": "CAL FIRE",
+          "supports": "Start 8 November 2018, 6:33 AM; 153,336 acres; 85 deaths; 18,804 structures destroyed."
+        },
+        {
+          "title": "New Timeline of Deadliest California Wildfire Could Guide Lifesaving Research and Action",
+          "url": "https://www.nist.gov/news-events/news/2021/02/new-timeline-deadliest-california-wildfire-could-guide-lifesaving-research",
+          "publisher": "National Institute of Standards and Technology",
+          "supports": "85 deaths and more than 18,000 buildings destroyed."
+        }
+      ],
+      "place": {
+        "name": "Paradise, Magalia and Concow (Butte County, California, USA)",
+        "bbox": [
+          -121.75,
+          39.65,
+          -121.4,
+          39.9
+        ]
+      },
+      "onset": "2018-11-08",
+      "onsetNote": null,
+      "notes": "A town in conifer foothills, mostly outside protected land. The fire began after the night overpass of 8 November (NOAA-20 passes at about 01:30 local time), so the first night pass to see it is that of 9 November, about 10:00 UTC.",
+      "widelyReported": "2018-11-08",
+      "window": {
+        "from": "2018-11-04",
+        "to": "2018-11-14",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2018-11-09",
+      "firstConfirmed": "2018-11-09",
+      "lagDays": {
+        "openedVsOnset": 1,
+        "confirmedVsOnset": 1,
+        "openedVsReported": 1,
+        "confirmedVsReported": 1
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2018-11-08T19:50:00Z",
+        "summary": "863 detections of any strength by VIIRS on Suomi NPP, 2018-11-08 to 2018-11-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.9 km, farthest 5 km; closest in time 10.6 h)."
+      },
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2018-11-09",
+          "firstConfirmed": "2018-11-09",
+          "firstObservedAt": "2018-11-09",
+          "title": "Fire burning through the night at Magalia, Butte County, California (United States): 252 strong detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-snpp",
+            "datetime": "2018-11-08T19:50:00Z",
+            "summary": "863 detections of any strength by VIIRS on Suomi NPP, 2018-11-08 to 2018-11-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.9 km, farthest 5 km; closest in time 10.6 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 6,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-11-04"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 17,
+          "distinct": 12
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "osm": {
+          "network": 1,
+          "cached": 1,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 11,
+        "run": 6,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2018-11-09",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2018-11-09",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:19.106Z"
+    },
     {
       "id": "amazon-fires-2019-dia-do-fogo",
       "title": "Amazon fires 2019: the \"Day of Fire\" at Novo Progresso and Jamanxim National Forest",
@@ -632,6 +1207,289 @@
         }
       ],
       "ranAt": "2026-12-22T18:31:33.097Z"
+    },
+    {
+      "id": "evia-fire-2021",
+      "title": "Greece 2021: the fire in northern Evia",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "From the afternoon of 3 August 2021 a wildfire burned across the north of the island of Evia for more than a week. About 50,000 hectares burned, hundreds of homes were reported destroyed, and ferries took about 2,000 people off the island's beaches.",
+      "citations": [
+        {
+          "title": "EMSR527 – Wildfires in Greece",
+          "url": "https://mapping.emergency.copernicus.eu/activations/EMSR527/",
+          "publisher": "Copernicus Emergency Management Service",
+          "supports": "Activated 4 August 2021, 08:22: \"From Tuesday afternoon wildfires are raging the island of Evia and the north sector of Attica region\"; Evia and Rovies among the mapped areas (onset 3 August, date widely reported)."
+        },
+        {
+          "title": "Fire Consumes Large Swaths of Greece",
+          "url": "https://science.nasa.gov/earth/earth-observatory/fire-consumes-large-swaths-of-greece-148682",
+          "publisher": "NASA Earth Observatory",
+          "supports": "Published 12 August 2021: an estimated 50,000 hectares burned on Evia; hundreds of homes reported destroyed."
+        },
+        {
+          "title": "2021 Greece wildfires",
+          "url": "https://en.wikipedia.org/wiki/2021_Greece_wildfires",
+          "publisher": "Wikipedia",
+          "supports": "Over 50,000 hectares burnt in northern Euboea alone; ferries evacuated about 2,000 people."
+        }
+      ],
+      "place": {
+        "name": "Northern Evia: Limni, Rovies, Istiaia and Pefki (Greece)",
+        "bbox": [
+          23,
+          38.72,
+          23.55,
+          39.08
+        ]
+      },
+      "onset": "2021-08-03",
+      "onsetNote": "The Copernicus activation gives \"Tuesday afternoon\"; Tuesday was 3 August 2021.",
+      "notes": "Mediterranean pine forest with villages and small towns along the coast. The box is drawn around the north of the island by hand. Whether parts of the burned forest lie inside Natura 2000 sites was not checked.",
+      "widelyReported": "2021-08-04",
+      "window": {
+        "from": "2021-07-30",
+        "to": "2021-08-12",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2021-08-07",
+      "firstConfirmed": "2021-08-07",
+      "lagDays": {
+        "openedVsOnset": 4,
+        "confirmedVsOnset": 4,
+        "openedVsReported": 3,
+        "confirmedVsReported": 3
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2021-08-05T00:31:00Z",
+        "summary": "360 detections of any strength by VIIRS on Suomi NPP, 2021-08-05 to 2021-08-07, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.7 km, farthest 5 km; closest in time 10.5 h)."
+      },
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2021-08-07",
+          "firstConfirmed": "2021-08-07",
+          "firstObservedAt": "2021-08-07",
+          "title": "Fire burning through the night at Límni, Euboea Regional Unit, Central Greece (Greece): 138 strong detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-snpp",
+            "datetime": "2021-08-05T00:31:00Z",
+            "summary": "360 detections of any strength by VIIRS on Suomi NPP, 2021-08-05 to 2021-08-07, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.7 km, farthest 5 km; closest in time 10.5 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 9,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-07-30"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 23,
+          "distinct": 15
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "osm": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 14,
+        "run": 9,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2021-08-07",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2021-08-07",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:23.252Z"
+    },
+    {
+      "id": "marshall-fire-2021",
+      "title": "Colorado 2021: the Marshall Fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "A wind-driven grass fire started shortly after 11:00 MST on 30 December 2021 in Boulder County and burned into Superior and Louisville that afternoon. Two people died and 1,084 homes were destroyed; 6,080 acres burned.",
+      "citations": [
+        {
+          "title": "Marshall Fire, December 30, 2021",
+          "url": "https://www.weather.gov/bou/MarshallFire20211230",
+          "publisher": "US National Weather Service, Boulder",
+          "supports": "Started shortly after 11 am on 30 December 2021; 1,084 homes and seven commercial structures destroyed (onset)."
+        },
+        {
+          "title": "Marshall Fire burns hundreds of homes, forces thousands to evacuate in Boulder County",
+          "url": "https://www.kunc.org/news/2021-12-30/marshall-fire-burns-hundreds-of-homes-forces-thousands-to-evacuate-in-boulder-county",
+          "publisher": "KUNC",
+          "supports": "State of emergency at about 3:30 p.m. on 30 December 2021; Superior and Louisville evacuated (date widely reported)."
+        },
+        {
+          "title": "Marshall Fire was two fires, investigation finds",
+          "url": "https://www.cbsnews.com/colorado/news/boulder-county-marshall-fire-two-fires-xcel-energy",
+          "publisher": "CBS Colorado",
+          "supports": "Two deaths, 6,080 acres, more than 1,000 homes."
+        }
+      ],
+      "place": {
+        "name": "Superior and Louisville (Boulder County, Colorado, USA)",
+        "bbox": [
+          -105.3,
+          39.88,
+          -105.05,
+          40.03
+        ]
+      },
+      "onset": "2021-12-30",
+      "onsetNote": null,
+      "notes": "A known blind spot, kept in the record: a grass fire that ran through two towns in an afternoon and was nearly out by night, with snow the next day. At the night overpass of 31 December NOAA-20 recorded 28 detections here, none of 20 MW or more.",
+      "widelyReported": "2021-12-30",
+      "window": {
+        "from": "2021-12-26",
+        "to": "2022-01-04",
+        "stepHours": 24
+      },
+      "outcome": "missed",
+      "pass": false,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 10,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-12-26"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 20,
+          "distinct": 11
+        }
+      },
+      "sweeps": {
+        "planned": 10,
+        "run": 10,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:22.210Z"
     },
     {
       "id": "pakistan-sindh-rain-2022",
@@ -1639,6 +2497,186 @@
       "ranAt": "2026-12-22T17:52:51.759Z"
     },
     {
+      "id": "lahaina-fire-2023-extreme-fire",
+      "title": "Maui 2023: the Lahaina fire, under extreme_fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "A brush fire near Lahainaluna Road was reported at about 06:35 HST on 8 August 2023 and declared contained that morning. At 14:55 HST a fire broke out again in the same area and, driven by strong winds, burned through the town of Lahaina that afternoon and night. 101 people died. In UTC the afternoon fire began at 00:55 on 9 August.",
+      "citations": [
+        {
+          "title": "Lahaina, Hawaii fire timeline report",
+          "url": "https://www.usfa.fema.gov/blog/lahaina-hawaii-fire-timeline-report/",
+          "publisher": "U.S. Fire Administration",
+          "supports": "The fire began at 14:55 HST on 8 August 2023 and the timeline runs to 08:30 on 9 August; 101 deaths (onset)."
+        },
+        {
+          "title": "Lahaina Fire Comprehensive Timeline Report released by the Attorney General of Hawaii",
+          "url": "https://fsri.org/research-update/lahaina-fire-comprehensive-timeline-report-released-attorney-general-hawaii",
+          "publisher": "UL Fire Safety Research Institute",
+          "supports": "The official timeline (released 17 April 2024): morning fire 06:34–14:17, afternoon fire from 14:55 HST on 8 August to 9 August."
+        },
+        {
+          "title": "Maui wildfires timeline: how the fires created chaos",
+          "url": "https://www.nbcnews.com/news/us-news/maui-wildfires-timeline-fires-created-chaos-rcna99967",
+          "publisher": "NBC News",
+          "supports": "How the fire was reported as it happened, 8 and 9 August 2023 (date widely reported)."
+        }
+      ],
+      "place": {
+        "name": "Lahaina, West Maui (Hawaii, USA)",
+        "bbox": [
+          -156.75,
+          20.8,
+          -156.55,
+          21
+        ]
+      },
+      "onset": "2023-08-08",
+      "onsetNote": null,
+      "notes": "The same event and box as maui-lahaina-fire-2023, which fires_in_protected misses by design (a town, not a protected area). extreme_fire was written for it: NOAA-20 passed at 12:15 UTC on 9 August (02:15 HST), about eleven hours after the afternoon fire broke out, and recorded 21 detections of 20 MW or more in the town. Sweeps run at the end of each UTC day; in production the list is swept every six hours and FIRMS data arrive about three hours after the overpass.",
+      "widelyReported": "2023-08-09",
+      "window": {
+        "from": "2023-08-04",
+        "to": "2023-08-16",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2023-08-09",
+      "firstConfirmed": "2023-08-09",
+      "lagDays": {
+        "openedVsOnset": 1,
+        "confirmedVsOnset": 1,
+        "openedVsReported": 0,
+        "confirmedVsReported": 0
+      },
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "firms-viirs-noaa20",
+        "datetime": "2023-08-09T23:26:00Z",
+        "summary": "4 detections of any strength by VIIRS on NOAA-20, 2023-08-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.3 km, farthest 0.4 km; closest in time 11.2 h)."
+      },
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2023-08-09",
+          "firstConfirmed": "2023-08-09",
+          "firstObservedAt": "2023-08-09",
+          "title": "Fire burning through the night at Lahaina, Maui County, Hawaii (United States): 21 strong detections",
+          "secondSignal": {
+            "independence": "revisit",
+            "source": "firms-viirs-noaa20",
+            "datetime": "2023-08-09T23:26:00Z",
+            "summary": "4 detections of any strength by VIIRS on NOAA-20, 2023-08-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.3 km, farthest 0.4 km; closest in time 11.2 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 6,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-04"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 33,
+          "distinct": 28
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "osm": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 13,
+        "run": 6,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2023-08-09",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2023-08-09",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:17.708Z"
+    },
+    {
       "id": "maui-lahaina-fire-2023",
       "title": "Maui 2023: the Lahaina fire",
       "kind": "event",
@@ -1925,6 +2963,455 @@
         }
       ],
       "ranAt": "2026-12-22T18:31:59.974Z"
+    },
+    {
+      "id": "mcdougall-creek-fire-west-kelowna-2023",
+      "title": "British Columbia 2023: the McDougall Creek fire at West Kelowna",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "The McDougall Creek fire was discovered on 15 August 2023 about 10 km north-west of West Kelowna. On the evening of 17 August wind drove it into West Kelowna and across Okanagan Lake to Kelowna. It burned 13,970 hectares; at least 35,000 people were under evacuation orders on 19 August.",
+      "citations": [
+        {
+          "title": "McDougall Creek fire",
+          "url": "https://en.wikipedia.org/wiki/McDougall_Creek_fire",
+          "publisher": "Wikipedia",
+          "supports": "Discovered at 5:59 pm on 15 August 2023 about 10 km northwest of West Kelowna; evacuation orders in West Kelowna on 17 August; jumped Okanagan Lake at about 9:55 pm on 17 August; 13,970.4 hectares; provincial state of emergency on 18 August; at least 35,000 people under evacuation orders on 19 August (onset, date widely reported)."
+        },
+        {
+          "title": "2023 Canadian wildfires",
+          "url": "https://en.wikipedia.org/wiki/2023_Canadian_wildfires",
+          "publisher": "Wikipedia",
+          "supports": "West Kelowna evacuated as the McDougall Creek fire grew; provincial emergency imposed on 18 August; at least 35,000 people under evacuation order on 19 August."
+        }
+      ],
+      "place": {
+        "name": "West Kelowna and Kelowna (Okanagan, British Columbia, Canada)",
+        "bbox": [
+          -119.8,
+          49.78,
+          -119.3,
+          50.08
+        ]
+      },
+      "onset": "2023-08-15",
+      "onsetNote": null,
+      "notes": "Dry interior conifer forest above a city on a lake. Both citations are Wikipedia articles; the BC Wildfire Service page for the fire could not be loaded on 2026-12-23. The fire reached the houses in the evening of 17 August local time, which is 18 August in UTC; the first night overpass after that is about 10:00 UTC on 18 August.",
+      "widelyReported": "2023-08-17",
+      "window": {
+        "from": "2023-08-11",
+        "to": "2023-08-24",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2023-08-18",
+      "firstConfirmed": "2023-08-18",
+      "lagDays": {
+        "openedVsOnset": 3,
+        "confirmedVsOnset": 3,
+        "openedVsReported": 1,
+        "confirmedVsReported": 1
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2023-08-16T10:15:00Z",
+        "summary": "329 detections of any strength by VIIRS on NOAA-21, 2023-08-16 to 2023-08-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.6 km, farthest 4.8 km; closest in time 8.5 h)."
+      },
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2023-08-18",
+          "firstConfirmed": "2023-08-18",
+          "firstObservedAt": "2023-08-18",
+          "title": "Fire burning through the night at Kelowna, Regional District of Central Okanagan, British Columbia (Canada): 194 strong detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-noaa21",
+            "datetime": "2023-08-16T10:15:00Z",
+            "summary": "329 detections of any strength by VIIRS on NOAA-21, 2023-08-16 to 2023-08-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.6 km, farthest 4.8 km; closest in time 8.5 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 8,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-11"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 21,
+          "distinct": 14
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "osm": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 14,
+        "run": 8,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2023-08-18",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2023-08-18",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:24.380Z"
+    },
+    {
+      "id": "valparaiso-vina-del-mar-fires-2024",
+      "title": "Chile 2024: the Valparaíso and Viña del Mar fires",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "Fires detected at about midday on 2 February 2024 near the Lago Peñuelas reserve ran into the outskirts of Viña del Mar, Quilpué and Villa Alemana that evening and night. 131 deaths were counted by 12 February and 138 in later reporting; thousands of homes were destroyed.",
+      "citations": [
+        {
+          "title": "Megaincendio de Valparaíso: PDI concluye que funcionario de Conaf ordenó anotar alertas de evacuación falsas en la bitácora",
+          "url": "https://www.ciperchile.cl/2026/07/25/megaincendio-de-valparaiso-pdi-concluye-que-funcionario-de-conaf-ordeno-anotar-alertas-de-evacuacion-falsas-en-la-bitacora/",
+          "publisher": "CIPER Chile",
+          "supports": "A CONAF tower detected the fire at about 12:06 on 2 February 2024 at Las Tablas; 138 deaths (onset)."
+        },
+        {
+          "title": "Emergency: Wildfires in Chile, Humanitarian Flash Note No. 1",
+          "url": "https://www.unicef.org/media/153111/file/Chile-Humanitarian-Flash-Report-(Wildfire)-No.1-12-February-2024.pdf",
+          "publisher": "UNICEF",
+          "supports": "State of catastrophe declared for two provinces in the early hours of 3 February 2024; 131 deaths by 12 February (date widely reported)."
+        },
+        {
+          "title": "Inferno Scars Valparaíso",
+          "url": "https://science.nasa.gov/earth/earth-observatory/inferno-scars-valparaiso-152417",
+          "publisher": "NASA Earth Observatory",
+          "supports": "Satellites first saw the fires on 2 February 2024; 131 deaths; more than 14,000 buildings damaged or destroyed."
+        }
+      ],
+      "place": {
+        "name": "Viña del Mar, Quilpué and Villa Alemana (Valparaíso, Chile)",
+        "bbox": [
+          -71.65,
+          -33.25,
+          -71.25,
+          -32.9
+        ]
+      },
+      "onset": "2024-02-02",
+      "onsetNote": null,
+      "notes": "City outskirts in Mediterranean scrub and plantations. Part of the burned area is inside the Lago Peñuelas National Reserve; the built-up area is outside it.",
+      "widelyReported": "2024-02-03",
+      "window": {
+        "from": "2024-01-29",
+        "to": "2024-02-09",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2024-02-03",
+      "firstConfirmed": "2024-02-03",
+      "lagDays": {
+        "openedVsOnset": 1,
+        "confirmedVsOnset": 1,
+        "openedVsReported": 0,
+        "confirmedVsReported": 0
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2024-02-02T18:10:00Z",
+        "summary": "107 detections of any strength by VIIRS on NOAA-21, 2024-02-02 to 2024-02-03, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.7 km, farthest 5 km; closest in time 10.9 h)."
+      },
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2024-02-03",
+          "firstConfirmed": "2024-02-03",
+          "firstObservedAt": "2024-02-03",
+          "title": "Fire burning through the night at Viña del Mar, Provincia de Valparaíso, Valparaiso Region (Chile): 21 strong detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-noaa21",
+            "datetime": "2024-02-02T18:10:00Z",
+            "summary": "107 detections of any strength by VIIRS on NOAA-21, 2024-02-02 to 2024-02-03, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.7 km, farthest 5 km; closest in time 10.9 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 6,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-01-29"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 17,
+          "distinct": 12
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "osm": {
+          "network": 1,
+          "cached": 1,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 12,
+        "run": 6,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2024-02-03",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2024-02-03",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:21.052Z"
+    },
+    {
+      "id": "smokehouse-creek-fire-2024",
+      "title": "Texas 2024: the Smokehouse Creek Fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "The Smokehouse Creek Fire broke out on 26 February 2024 one mile north of Stinnett in the Texas Panhandle and burned 1,058,482 acres of grassland, the largest wildfire on record in Texas. The Panhandle outbreak killed two people and destroyed about 500 structures.",
+      "citations": [
+        {
+          "title": "Governor Abbott Issues Disaster Declaration For Texas Wildfires",
+          "url": "https://gov.texas.gov/news/post/governor-abbott-issues-disaster-declaration-for-texas-wildfires",
+          "publisher": "Office of the Texas Governor",
+          "supports": "Disaster declaration issued on 27 February 2024 (date widely reported)."
+        },
+        {
+          "title": "Broken power pole and downed wires caused Smokehouse Creek Fire, the largest in Texas history",
+          "url": "https://www.nbcnews.com/news/us-news/broken-power-pole-downed-wires-caused-smokehouse-creek-fire-rcna142579",
+          "publisher": "NBC News",
+          "supports": "Broke out on 26 February 2024 near Stinnett; 1,058,482 acres (onset)."
+        },
+        {
+          "title": "Texas firefighters completely contain Panhandle inferno that burned more than 1 million acres",
+          "url": "https://www.tpr.org/news/2024-03-17/texas-firefighters-completely-contain-panhandle-inferno-that-burned-more-than-1-million-acres",
+          "publisher": "Texas Public Radio",
+          "supports": "Started on 26 February one mile north of Stinnett; Roberts and Hemphill counties worst damaged."
+        }
+      ],
+      "place": {
+        "name": "Stinnett to Canadian (Texas Panhandle, USA)",
+        "bbox": [
+          -101.6,
+          35.6,
+          -100.2,
+          36.1
+        ]
+      },
+      "onset": "2024-02-26",
+      "onsetNote": null,
+      "notes": "A known blind spot, kept in the record: a grass fire that burned a million acres by day. On 27 February NOAA-20 recorded 801 detections of 20 MW or more here by day and one or two at the night overpass.",
+      "widelyReported": "2024-02-27",
+      "window": {
+        "from": "2024-02-22",
+        "to": "2024-03-04",
+        "stepHours": 24
+      },
+      "outcome": "missed",
+      "pass": false,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 12,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-02-22"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 24,
+          "distinct": 13
+        }
+      },
+      "sweeps": {
+        "planned": 12,
+        "run": 12,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:22.225Z"
     },
     {
       "id": "jasper-wildfire-2024",
@@ -2391,6 +3878,594 @@
       "ranAt": "2026-12-22T18:36:46.439Z"
     },
     {
+      "id": "eaton-fire-altadena-2025",
+      "title": "Los Angeles 2025: the Eaton Fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "The Eaton Fire started at 18:18 PST on 7 January 2025 in Eaton Canyon above Altadena and burned through Altadena overnight. 19 people died and 9,419 structures were destroyed; 14,021 acres burned.",
+      "citations": [
+        {
+          "title": "Eaton Fire",
+          "url": "https://www.fire.ca.gov/incidents/2025/1/7/eaton-fire",
+          "publisher": "CAL FIRE",
+          "supports": "Started 7 January 2025, 6:18 PM; 14,021 acres; 9,419 structures destroyed; 19 deaths (onset)."
+        },
+        {
+          "title": "Los Angeles wildfires timeline: Palisades, Eaton and more",
+          "url": "https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473",
+          "publisher": "ABC News / Good Morning America",
+          "supports": "The Eaton Fire began at 6:18 p.m. on 7 January and prompted evacuation orders (date widely reported)."
+        }
+      ],
+      "place": {
+        "name": "Altadena and Pasadena (Los Angeles County, California, USA)",
+        "bbox": [
+          -118.25,
+          34.1,
+          -117.95,
+          34.3
+        ]
+      },
+      "onset": "2025-01-07",
+      "onsetNote": null,
+      "notes": "In UTC the fire began at 02:18 on 8 January. The foothills behind Altadena are in the Angeles National Forest and burned in the Bobcat Fire of September 2020: the place's own record is the test to watch here. Missed, and kept in the record: 50 strong night detections at Pasadena on 8 January, but the same surroundings (25 km) had 146 within two days in 2016 and 104 in 2020, and a case needs more than all but one earlier year. Allowing two higher years would catch it and open about six more cases a year worldwide.",
+      "widelyReported": "2025-01-08",
+      "window": {
+        "from": "2025-01-03",
+        "to": "2025-01-14",
+        "stepHours": 24
+      },
+      "outcome": "missed",
+      "pass": false,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 12,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 25,
+          "distinct": 14
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 12,
+        "run": 12,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:32:55.265Z"
+    },
+    {
+      "id": "palisades-fire-2025",
+      "title": "Los Angeles 2025: the Palisades Fire",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "The Palisades Fire broke out on 7 January 2025 in the Santa Monica Mountains above Pacific Palisades during a severe Santa Ana wind event and burned through Pacific Palisades and into Malibu. California's governor proclaimed a state of emergency the same day.",
+      "citations": [
+        {
+          "title": "Governor Newsom proclaims state of emergency, meets with first responders in Pacific Palisades amid dangerous fire weather",
+          "url": "https://www.gov.ca.gov/2025/01/07/governor-newsom-proclaims-state-of-emergency-meets-with-first-responders-in-pacific-palisades-amid-dangerous-fire-weather/",
+          "publisher": "Office of the Governor of California",
+          "supports": "State of emergency proclaimed on 7 January 2025 for the Palisades Fire (onset, date widely reported)."
+        },
+        {
+          "title": "Los Angeles wildfires timeline: Palisades, Eaton and more",
+          "url": "https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473",
+          "publisher": "ABC News / Good Morning America",
+          "supports": "The sequence of the Los Angeles fires from 7 January 2025."
+        }
+      ],
+      "place": {
+        "name": "Pacific Palisades and Malibu (Los Angeles County, California, USA)",
+        "bbox": [
+          -118.75,
+          33.98,
+          -118.45,
+          34.15
+        ]
+      },
+      "onset": "2025-01-07",
+      "onsetNote": null,
+      "notes": "Chaparral at the edge of a city. Much of the fire is inside the Santa Monica Mountains National Recreation Area, which fires_in_protected does not watch.",
+      "widelyReported": "2025-01-07",
+      "window": {
+        "from": "2025-01-03",
+        "to": "2025-01-14",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2025-01-08",
+      "firstConfirmed": "2025-01-08",
+      "lagDays": {
+        "openedVsOnset": 1,
+        "confirmedVsOnset": 1,
+        "openedVsReported": 1,
+        "confirmedVsReported": 1
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2025-01-07T20:39:00Z",
+        "summary": "211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h)."
+      },
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2025-01-08",
+          "firstConfirmed": "2025-01-08",
+          "firstObservedAt": "2025-01-08",
+          "title": "Fire burning through the night at Santa Monica, Los Angeles County, California (United States): 148 strong detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-noaa21",
+            "datetime": "2025-01-07T20:39:00Z",
+            "summary": "211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 6,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 17,
+          "distinct": 12
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "osm": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 12,
+        "run": 6,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2025-01-08",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2025-01-08",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:22.144Z"
+    },
+    {
+      "id": "palisades-fire-2025-one-case",
+      "title": "Los Angeles 2025, the Palisades Fire, both fire rules: one fire, one case",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "The Palisades Fire broke out on 7 January 2025 in the Santa Monica Mountains above Pacific Palisades during a severe Santa Ana wind event and burned through Pacific Palisades and into Malibu. California's governor proclaimed a state of emergency the same day.",
+      "citations": [
+        {
+          "title": "Governor Newsom proclaims state of emergency, meets with first responders in Pacific Palisades amid dangerous fire weather",
+          "url": "https://www.gov.ca.gov/2025/01/07/governor-newsom-proclaims-state-of-emergency-meets-with-first-responders-in-pacific-palisades-amid-dangerous-fire-weather/",
+          "publisher": "Office of the Governor of California",
+          "supports": "State of emergency proclaimed on 7 January 2025 for the Palisades Fire (onset, date widely reported)."
+        },
+        {
+          "title": "Los Angeles wildfires timeline: Palisades, Eaton and more",
+          "url": "https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473",
+          "publisher": "ABC News / Good Morning America",
+          "supports": "The sequence of the Los Angeles fires from 7 January 2025."
+        }
+      ],
+      "place": {
+        "name": "Pacific Palisades and Malibu (Los Angeles County, California, USA)",
+        "bbox": [
+          -118.75,
+          33.98,
+          -118.45,
+          34.15
+        ]
+      },
+      "onset": "2025-01-07",
+      "onsetNote": null,
+      "notes": "The same event and box as palisades-fire-2025, with fires_in_protected switched on beside extreme_fire. The fire burned from the Santa Monica Mountains into Pacific Palisades and Malibu, and part of it lies inside small designated areas, so both rules have a claim. A test of the hand-over, not of detection: the outcome to look for is one case. extreme_fire opens it on 8 January; on 11 January fires_in_protected finds a real fire inside a legal boundary, sees that case in the ledger and opens none of its own.",
+      "widelyReported": "2025-01-07",
+      "window": {
+        "from": "2025-01-03",
+        "to": "2025-01-14",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2025-01-08",
+      "firstConfirmed": "2025-01-08",
+      "lagDays": {
+        "openedVsOnset": 1,
+        "confirmedVsOnset": 1,
+        "openedVsReported": 1,
+        "confirmedVsReported": 1
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2025-01-07T20:39:00Z",
+        "summary": "211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h)."
+      },
+      "rules": [
+        {
+          "rule": "fires_in_protected",
+          "version": "3.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 12,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        },
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "confirmed",
+          "firstOpened": "2025-01-08",
+          "firstConfirmed": "2025-01-08",
+          "firstObservedAt": "2025-01-08",
+          "title": "Fire burning through the night at Santa Monica, Los Angeles County, California (United States): 148 strong detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-noaa21",
+            "datetime": "2025-01-07T20:39:00Z",
+            "summary": "211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 12,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "nominatim",
+          "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 54,
+          "distinct": 19
+        },
+        "wdpa": {
+          "network": 0,
+          "cached": 7,
+          "distinct": 7
+        },
+        "gfw": {
+          "network": 0,
+          "cached": 3,
+          "distinct": 2
+        },
+        "osm": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 12,
+        "run": 12,
+        "stoppedEarly": null
+      },
+      "timeline": [
+        {
+          "day": "2025-01-08",
+          "rule": "extreme_fire",
+          "what": "opened"
+        },
+        {
+          "day": "2025-01-08",
+          "rule": "extreme_fire",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T23:31:25.794Z"
+    },
+    {
+      "id": "uiseong-andong-fires-2025",
+      "title": "South Korea 2025: the Uiseong and Andong fires",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "A fire that started in Uiseong County at about 11:24 KST on 22 March 2025 spread east over the following days through Andong towards the coast, in the worst wildfire outbreak South Korea has recorded. Across all the fires of that outbreak 30 people died, about 48,000 hectares burned and more than 6,000 structures were damaged or destroyed.",
+      "citations": [
+        {
+          "title": "Negligence responsible for weekend's devastating wildfires, authorities say",
+          "url": "https://www.koreajoongangdaily.com/news/2025-03-24/national/socialAffairs/Negligence-responsible-for-weekends-devastating-wildfires-authorities-say/2268755",
+          "publisher": "Korea JoongAng Daily",
+          "supports": "The Uiseong fire began at about 11:24 a.m. on Saturday 22 March 2025 (onset)."
+        },
+        {
+          "title": "Gov't declares state of disaster for wildfires in southeast; 4 found dead",
+          "url": "https://www.koreatimes.co.kr/amp/southkorea/environment-animals/20250322/govt-declares-state-of-disaster-for-wildfires-in-southeast-4-found-dead",
+          "publisher": "The Korea Times",
+          "supports": "State of disaster declared on 22 March 2025 (date widely reported)."
+        },
+        {
+          "title": "Deadly South Korean wildfires may have been set in family grave rite",
+          "url": "https://www.nbcnews.com/news/world/deadly-south-korean-wildfires-may-set-family-grave-rite-rcna198813",
+          "publisher": "NBC News / Associated Press",
+          "supports": "30 dead, about 48,000 hectares, more than 6,000 structures damaged or destroyed."
+        }
+      ],
+      "place": {
+        "name": "Uiseong and Andong (North Gyeongsang, South Korea)",
+        "bbox": [
+          128.4,
+          36.25,
+          129,
+          36.6
+        ]
+      },
+      "onset": "2025-03-22",
+      "onsetNote": null,
+      "notes": "Temperate pine forest and villages. The fire ran for days before its strongest nights (25 and 26 March). Missed, and kept in the record: on those nights NOAA-20 recorded a fire of 15 strong detections, none within 2 km of the built-up area of a place of 1,000 people or more. The fire burned villages; the rule looks only at fires at such places.",
+      "widelyReported": "2025-03-22",
+      "window": {
+        "from": "2025-03-18",
+        "to": "2025-03-30",
+        "stepHours": 24
+      },
+      "outcome": "missed",
+      "pass": false,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 13,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-03-18"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 26,
+          "distinct": 14
+        }
+      },
+      "sweeps": {
+        "planned": 13,
+        "run": 13,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:32:55.281Z"
+    },
+    {
       "id": "sao-felix-do-xingu-deforestation-2025",
       "title": "Deforestation at São Félix do Xingu, dry season 2025",
       "kind": "event",
@@ -2491,6 +4566,111 @@
       },
       "timeline": [],
       "ranAt": "2026-12-22T18:32:37.382Z"
+    },
+    {
+      "id": "kilauea-lower-east-rift-2018",
+      "title": "Lava, Kīlauea lower East Rift Zone (Hawaii, USA), May and June 2018",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "From 3 May 2018 lava broke out in Leilani Estates, 40 km from Kīlauea's summit, and flowed to the sea until early September, covering more than 700 structures. Lava is not a fire: a correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "2018 lower East Rift Zone Eruption and Summit Collapse",
+          "url": "https://www.usgs.gov/volcanoes/kilauea/science/2018-lower-east-rift-zone-eruption-and-summit-collapse-kilauea",
+          "publisher": "US Geological Survey",
+          "supports": "Lava broke out in Leilani Estates on 3 May 2018; more than 700 structures covered."
+        },
+        {
+          "title": "Thermal Hotspots Seen in Hawaii's Kilauea Eruption",
+          "url": "https://nesdis.noaa.gov/news/thermal-hotspots-seen-hawaiis-kilauea-eruption",
+          "publisher": "NOAA NESDIS",
+          "supports": "VIIRS thermal image of 4 May 2018 showing the eruption's hotspots."
+        }
+      ],
+      "place": {
+        "name": "Leilani Estates and Kapoho (Puna, Hawaii, USA)",
+        "bbox": [
+          -155.05,
+          19.35,
+          -154.75,
+          19.65
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event for a fire rule: an eruption.",
+      "notes": "The hardest volcano case: the lava is far outside the 10 km circle around the volcano's summit, hundreds of megawatts strong every night, and among houses.",
+      "widelyReported": null,
+      "window": {
+        "from": "2018-05-20",
+        "to": "2018-06-10",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 22,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-05-20"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 44,
+          "distinct": 23
+        }
+      },
+      "sweeps": {
+        "planned": 22,
+        "run": 22,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:24.558Z"
     },
     {
       "id": "control-ifl-afr-198-1-forest",
@@ -2982,6 +5162,216 @@
       "ranAt": "2026-12-22T18:34:43.164Z"
     },
     {
+      "id": "gwangyang-steelworks-2026",
+      "title": "Steelworks, Gwangyang (South Korea), January 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "POSCO's Gwangyang works is a blast-furnace steel plant with five furnaces, in a city; its hot spots show in satellite infrared. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "Views from Above: POSCO Gwangyang Steel Plant",
+          "url": "https://www.climatetrace.org/news/views-from-above-posco-gwangyang-steel-plant",
+          "publisher": "Climate TRACE",
+          "supports": "A blast-furnace plant with five blast furnaces; satellite infrared sensors pick up its hot spots."
+        },
+        {
+          "title": "POSCO Gwangyang steel plant",
+          "url": "https://inzonex.co.uk/industryatlas/de/plant/posco-gwangyang-steel-plant.html",
+          "publisher": "Inzonex Industry Atlas",
+          "supports": "Approximate location of the plant (34.92 N, 127.73 E)."
+        }
+      ],
+      "place": {
+        "name": "Gwangyang (South Jeolla, South Korea)",
+        "bbox": [
+          127.5,
+          34.7,
+          128,
+          35.1
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: a steel plant in normal operation.",
+      "notes": "Winter, well away from the fire season, so that anything seen is the plant.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-01-10",
+        "to": "2026-01-31",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 22,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-01-10"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 44,
+          "distinct": 23
+        }
+      },
+      "sweeps": {
+        "planned": 22,
+        "run": 22,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:24.572Z"
+    },
+    {
+      "id": "arnhem-land-early-dry-season-2026",
+      "title": "Early dry season burning, Arnhem Land (NT, Australia), 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "Across the Top End and Arnhem Land, savanna is burned deliberately in the early dry season of most years, in May and June, to reduce fuel before the late dry season. A correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "Fighting Fire with Fire",
+          "url": "https://science.nasa.gov/earth/earth-observatory/fighting-fire-with-fire/",
+          "publisher": "NASA Earth Observatory",
+          "supports": "Burning in the Top End and Arnhem Land in 'May and June of most years', lit deliberately to reduce fuel."
+        },
+        {
+          "title": "Fire in a warming world: what other countries can learn from northern Australia",
+          "url": "https://www.cdu.edu.au/news/fire-warming-world-what-other-countries-can-learn-northern-australia",
+          "publisher": "Charles Darwin University",
+          "supports": "Planned early-dry-season burning almost tripled; nearly three quarters of the land is Indigenous owned or managed."
+        }
+      ],
+      "place": {
+        "name": "Central Arnhem Land (NT, Australia)",
+        "bbox": [
+          133.5,
+          -13,
+          134.7,
+          -12
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: managed savanna burning, every early dry season.",
+      "notes": "Savanna where fire is the yearly norm and settlements are few.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-05-15",
+        "to": "2026-06-15",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 32,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-05-15"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 64,
+          "distinct": 33
+        }
+      },
+      "sweeps": {
+        "planned": 32,
+        "run": 32,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:24.433Z"
+    },
+    {
       "id": "kafue-seasonal-burning-2026",
       "title": "Seasonal burning, Kafue National Park (Zambia), dry season 2026",
       "kind": "non_event",
@@ -3088,6 +5478,111 @@
       },
       "timeline": [],
       "ranAt": "2026-12-22T18:36:23.372Z"
+    },
+    {
+      "id": "angola-savanna-burning-2026",
+      "title": "Dry season burning, north-east Angola, 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "The savannas of Angola, DR Congo and Zambia burn every dry season: 'vast areas of the continent burn every year', and by mid-June the season is under way. A correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "Fires in Central and Southern Africa",
+          "url": "https://science.nasa.gov/earth/earth-observatory/fires-in-central-and-southern-africa",
+          "publisher": "NASA Earth Observatory",
+          "supports": "'Vast areas of the continent burn every year'; Angola, DR Congo and Zambia in July."
+        },
+        {
+          "title": "Fires in Central Africa",
+          "url": "https://science.nasa.gov/earth/earth-observatory/fires-in-central-africa-18501/",
+          "publisher": "NASA Earth Observatory",
+          "supports": "'The annual fire season was underway in mid-June' in Angola, DR Congo, Zambia and Tanzania."
+        }
+      ],
+      "place": {
+        "name": "Lunda Norte and Malanje (north-east Angola)",
+        "bbox": [
+          18,
+          -9,
+          19.2,
+          -8
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: seasonal savanna burning, every dry season.",
+      "notes": "African savanna at the height of its burning season, among the densest fire activity on Earth by day.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-06-20",
+        "to": "2026-07-20",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 31,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-06-20"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 62,
+          "distinct": 32
+        }
+      },
+      "sweeps": {
+        "planned": 31,
+        "run": 31,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:24.490Z"
     },
     {
       "id": "kakadu-seasonal-burning-2026",
@@ -3318,6 +5813,111 @@
       "ranAt": "2026-12-22T18:38:00.973Z"
     },
     {
+      "id": "rumaila-zubair-flaring-2026-night-fire",
+      "title": "Gas flaring, Rumaila and Zubair (Basra, Iraq), August 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "The Rumaila and Zubair oil fields flare gas every night, beside the cities of Basra and Az Zubayr; flares near Zubair are among the 100 brightest in the world. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "My encounter with gas flares in Iraq",
+          "url": "https://blogs.worldbank.org/en/climatechange/my-encounter-gas-flares-iraq",
+          "publisher": "World Bank Blogs",
+          "supports": "Large flares at Rumaila; routine flaring across Iraq."
+        },
+        {
+          "title": "Gas Flaring in Iraq",
+          "url": "https://science.nasa.gov/earth/earth-observatory/gas-flaring-in-iraq-83178",
+          "publisher": "NASA Earth Observatory",
+          "supports": "Flares near Zubair are among the 100 brightest in the world; routine at oil sites."
+        }
+      ],
+      "place": {
+        "name": "Rumaila and Zubair fields (Basra, Iraq)",
+        "bbox": [
+          47,
+          30,
+          47.8,
+          30.8
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: routine gas flaring, every night.",
+      "notes": "Before 2026-10-01 the flare registry cannot be read in a replay (it did not exist), so here the span test and the place's own record have to keep the rule quiet on their own.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-08-01",
+        "to": "2026-08-21",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 21,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-08-01"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 42,
+          "distinct": 22
+        }
+      },
+      "sweeps": {
+        "planned": 21,
+        "run": 21,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:24.512Z"
+    },
+    {
       "id": "kilombero-seasonal-burning-2026",
       "title": "Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous",
       "kind": "non_event",
@@ -3430,6 +6030,102 @@
       },
       "timeline": [],
       "ranAt": "2026-12-22T18:28:52.295Z"
+    },
+    {
+      "id": "punjab-stubble-burning-2026",
+      "title": "Rice stubble burning, Punjab (India), autumn 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "After the rice harvest, farmers in Punjab burn the stubble to clear fields for wheat, as they do every autumn: thousands of fires within about three weeks from mid-October, in a plain full of villages and towns. Punjab recorded 7,159 cases by 25 November 2026. A correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "Stubble Burning in Punjab, India",
+          "url": "https://science.nasa.gov/earth/earth-observatory/stubble-burning-in-punjab-india-86982",
+          "publisher": "NASA Earth Observatory",
+          "supports": "Farmers burn the fields 'as they do every fall'; many fires from mid-October for about three weeks."
+        },
+        {
+          "title": "Punjab reports 7,159 stubble burning cases; Patiala records 445 incidents; FIRs filed in 265 cases",
+          "url": "https://www.thehansindia.com/news/national/punjab-reports-7159-stubble-burning-cases-patiala-records-445-incidents-firs-filed-in-265-cases-1145945",
+          "publisher": "The Hans India",
+          "supports": "7,159 cases to 25 November 2026; Sangrur 810 and Bathinda 650 among the districts with the most."
+        }
+      ],
+      "place": {
+        "name": "Sangrur and Bathinda districts (Punjab, India)",
+        "bbox": [
+          74.8,
+          29.8,
+          76,
+          30.6
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: seasonal stubble burning, every autumn.",
+      "notes": "Cropland burning beside settlements, every year: the hardest of the controls for a rule that looks for fire at towns. Field fires are lit by day and are small; the question is whether any group of them is still strong at 01:30.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-10-28",
+        "to": "2026-11-18",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "extreme_fire",
+          "version": "1.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 22,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "geonames-places",
+          "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 0,
+          "cached": 44,
+          "distinct": 23
+        }
+      },
+      "sweeps": {
+        "planned": 22,
+        "run": 22,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T23:31:24.402Z"
     }
   ]
 }

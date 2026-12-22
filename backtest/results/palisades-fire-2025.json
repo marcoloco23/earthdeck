@@ -1,0 +1,166 @@
+{
+  "id": "palisades-fire-2025",
+  "title": "Los Angeles 2025: the Palisades Fire",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "The Palisades Fire broke out on 7 January 2025 in the Santa Monica Mountains above Pacific Palisades during a severe Santa Ana wind event and burned through Pacific Palisades and into Malibu. California's governor proclaimed a state of emergency the same day.",
+  "citations": [
+    {
+      "title": "Governor Newsom proclaims state of emergency, meets with first responders in Pacific Palisades amid dangerous fire weather",
+      "url": "https://www.gov.ca.gov/2025/01/07/governor-newsom-proclaims-state-of-emergency-meets-with-first-responders-in-pacific-palisades-amid-dangerous-fire-weather/",
+      "publisher": "Office of the Governor of California",
+      "supports": "State of emergency proclaimed on 7 January 2025 for the Palisades Fire (onset, date widely reported)."
+    },
+    {
+      "title": "Los Angeles wildfires timeline: Palisades, Eaton and more",
+      "url": "https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473",
+      "publisher": "ABC News / Good Morning America",
+      "supports": "The sequence of the Los Angeles fires from 7 January 2025."
+    }
+  ],
+  "place": {
+    "name": "Pacific Palisades and Malibu (Los Angeles County, California, USA)",
+    "bbox": [
+      -118.75,
+      33.98,
+      -118.45,
+      34.15
+    ]
+  },
+  "onset": "2025-01-07",
+  "onsetNote": null,
+  "notes": "Chaparral at the edge of a city. Much of the fire is inside the Santa Monica Mountains National Recreation Area, which fires_in_protected does not watch.",
+  "widelyReported": "2025-01-07",
+  "window": {
+    "from": "2025-01-03",
+    "to": "2025-01-14",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2025-01-08",
+  "firstConfirmed": "2025-01-08",
+  "lagDays": {
+    "openedVsOnset": 1,
+    "confirmedVsOnset": 1,
+    "openedVsReported": 1,
+    "confirmedVsReported": 1
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-noaa21",
+    "datetime": "2025-01-07T20:39:00Z",
+    "summary": "211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h)."
+  },
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2025-01-08",
+      "firstConfirmed": "2025-01-08",
+      "firstObservedAt": "2025-01-08",
+      "title": "Fire burning through the night at Santa Monica, Los Angeles County, California (United States): 148 strong detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2025-01-07T20:39:00Z",
+        "summary": "211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 6,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "nominatim",
+      "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 17,
+      "distinct": 12
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "osm": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 12,
+    "run": 6,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2025-01-08",
+      "rule": "extreme_fire",
+      "what": "opened"
+    },
+    {
+      "day": "2025-01-08",
+      "rule": "extreme_fire",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T23:31:22.144Z"
+}

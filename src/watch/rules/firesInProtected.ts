@@ -38,6 +38,7 @@ import type { Evidence } from "../../ledger/schema.js";
 import type { BBox, FireDetection } from "../../types.js";
 import { addDays } from "../../util.js";
 import { dayStart, defineRule, num, ringBBox, ToolError, type Candidate, type Confirmation, type RuleContext } from "./types.js";
+import { caseUnder } from "./sameFire.js";
 import { ACTIVE_VOLCANOES, GVP_SOURCE } from "./volcanoes.js";
 
 interface FiresResult {
@@ -79,6 +80,7 @@ export const firesInProtected = defineRule({
     "Earlier years are counted by VIIRS on Suomi NPP (Global Forest Watch's copy of NASA's archive), the current days by VIIRS on NOAA-20: the same instrument about 50 minutes apart. Over 40 days at Selous they counted 282 and 316 strong detections; single days differed by up to three times.",
     "The density against the surroundings (a 30 km margin around the watch box) is reported, not required: a park can open a case while the land around it burns as much.",
     "Fires within 10 km of a volcano that has erupted since 1900 are left out, even when they are real vegetation fires.",
+    "A fire extreme_fire already has a case on (a fire at a settlement) gets no second case here; that case does not name the protected area.",
     "The second look shows the fire lasted across overpasses; a satellite carrying the same kind of sensor can share its errors (hot bare soil, metal roofs, industry).",
     "Says nothing about cause or responsibility; attribution needs land-tenure and concession layers.",
   ],
@@ -153,6 +155,10 @@ export const firesInProtected = defineRule({
     const history = await earlierYears(ctx, area.wdpaId, ctx.now, p);
     const own = judgeOwnRecord(inside.length, history, p);
     if (!own.pass) return quiet(`Real fire inside the legal boundary of ${area.name} (${inside.length} of the ${boxHot} strong heat detections in the watched box), but ${own.words}`, false);
+
+    // One fire, one case: a fire extreme_fire already has a case on is left to that rule, as it leaves ours to us.
+    const theirs = ctx.open || ctx.claim ? null : await caseUnder(ctx.call, "extreme_fire", ctx.now, inside);
+    if (theirs) return quiet(`Real fire inside the legal boundary of ${area.name} (${inside.length} strong heat detections), but it already has a case under extreme_fire (${theirs}); one fire, one case.`, false);
 
     const indigenous = area.indigenous || ctx.aoi.tags.includes("indigenous-land");
     const latest = inside.map((d) => d[3]).sort().pop()!.slice(0, 10);

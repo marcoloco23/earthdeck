@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "id": "valparaiso-vina-del-mar-fires-2024",
+ "kind": "event",
+ "title": "Chile 2024: the Valparaíso and Viña del Mar fires",
+ "summary": "Fires detected at about midday on 2 February 2024 near the Lago Peñuelas reserve ran into the outskirts of Viña del Mar, Quilpué and Villa Alemana that evening and night. 131 deaths were counted by 12 February and 138 in later reporting; thousands of homes were destroyed.",
+ "citations": [
+  {
+   "title": "Megaincendio de Valparaíso: PDI concluye que funcionario de Conaf ordenó anotar alertas de evacuación falsas en la bitácora",
+   "publisher": "CIPER Chile",
+   "url": "https://www.ciperchile.cl/2026/07/25/megaincendio-de-valparaiso-pdi-concluye-que-funcionario-de-conaf-ordeno-anotar-alertas-de-evacuacion-falsas-en-la-bitacora/",
+   "supports": "A CONAF tower detected the fire at about 12:06 on 2 February 2024 at Las Tablas; 138 deaths (onset)."
+  },
+  {
+   "title": "Emergency: Wildfires in Chile, Humanitarian Flash Note No. 1",
+   "publisher": "UNICEF",
+   "url": "https://www.unicef.org/media/153111/file/Chile-Humanitarian-Flash-Report-(Wildfire)-No.1-12-February-2024.pdf",
+   "supports": "State of catastrophe declared for two provinces in the early hours of 3 February 2024; 131 deaths by 12 February (date widely reported)."
+  },
+  {
+   "title": "Inferno Scars Valparaíso",
+   "publisher": "NASA Earth Observatory",
+   "url": "https://science.nasa.gov/earth/earth-observatory/inferno-scars-valparaiso-152417",
+   "supports": "Satellites first saw the fires on 2 February 2024; 131 deaths; more than 14,000 buildings damaged or destroyed."
+  }
+ ],
+ "place": {
+  "name": "Viña del Mar, Quilpué and Villa Alemana (Valparaíso, Chile)",
+  "bbox": [
+   -71.65,
+   -33.25,
+   -71.25,
+   -32.9
+  ]
+ },
+ "onset": "2024-02-02",
+ "widelyReported": "2024-02-03",
+ "window": {
+  "from": "2024-01-29",
+  "to": "2024-02-09",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "City outskirts in Mediterranean scrub and plantations. Part of the burned area is inside the Lago Peñuelas National Reserve; the built-up area is outside it."
+}

@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "id": "pedrogao-grande-fire-2017",
+ "kind": "event",
+ "title": "Portugal 2017: the Pedrógão Grande fire",
+ "summary": "A fire broke out at Escalos Fundeiros, Pedrógão Grande, in the early afternoon of 17 June 2017 and spread through eucalyptus and pine plantations and villages. 66 people died, 47 of them on one road; 261 permanent homes were hit.",
+ "citations": [
+  {
+   "title": "As primeiras 56 horas do incêndio em Pedrógão Grande, minuto a minuto",
+   "publisher": "Observador",
+   "url": "https://observador.pt/especiais/as-primeiras-56-horas-do-incendio-em-pedrogao-grande-minuto-a-minuto/",
+   "supports": "Outbreak at about 14:00 on 17 June 2017, firefighters called at 14:43; at 23:45 the government confirmed the first 19 deaths (onset)."
+  },
+  {
+   "title": "Incêndio em Pedrógão Grande há um ano matou 66 pessoas, feriu 253 e atingiu 261 habitações",
+   "publisher": "Observador",
+   "url": "https://observador.pt/2018/06/14/incendio-em-pedrogao-grande-ha-um-ano-matou-66-pessoas-feriu-253-e-atingiu-261-habitacoes/",
+   "supports": "66 dead, 253 injured, 261 permanent homes hit."
+  },
+  {
+   "title": "Forest fires kill 61 people in Portugal",
+   "publisher": "PBS NewsHour / Associated Press",
+   "url": "https://www.pbs.org/newshour/world/forest-fires-kill-61-people-portugal",
+   "supports": "Reported worldwide on 18 June 2017 with at least 61 dead (date widely reported)."
+  }
+ ],
+ "place": {
+  "name": "Pedrógão Grande, Castanheira de Pera and Figueiró dos Vinhos (Leiria, Portugal)",
+  "bbox": [
+   -8.45,
+   39.8,
+   -8.0,
+   40.1
+  ]
+ },
+ "onset": "2017-06-17",
+ "widelyReported": "2017-06-18",
+ "window": {
+  "from": "2017-06-13",
+  "to": "2017-06-24",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {
+    "source": "VIIRS_SNPP"
+   }
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "Before NOAA-20 (launched November 2017): the rule runs on VIIRS on Suomi NPP here, with MODIS as the other satellite. The record of earlier years is then counted by the same satellite as the trigger, and holds five years (2012 to 2016), the fewest the rule accepts."
+}

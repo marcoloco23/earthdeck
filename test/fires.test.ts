@@ -108,6 +108,26 @@ test("fires: only detections inside the legal boundary count, and the case says 
   assert.match(none.why, /^None of the 9 strong heat detections in the watched box was inside the legal boundary of Test Park; a case needs 5\.$/);
 });
 
+test("fires: one fire, one case — a fire extreme_fire already has a case on is left to that rule", async () => {
+  const base = callOf({ fires: { VIIRS_NOAA20: at(10.2, 0.5, 6, T) }, inside: west });
+  const withLedger = (cases: { findingId: string; detections: Det[] }[]): ToolCall => async (tool, args) => {
+    if (tool === "ledger_list") {
+      assert.equal(args.rule, "extreme_fire");
+      return { findings: cases.map((c) => ({ findingId: c.findingId })) };
+    }
+    if (tool === "ledger_get") return { finding: { evidence: [{ method: { params: { detections: cases.find((c) => c.findingId === args.findingId)!.detections } } }] } };
+    return base.call(tool, args);
+  };
+  let why = "";
+  const run = (cases: { findingId: string; detections: Det[] }[], more: { open?: never } = {}) => rule.detect({ aoi, params: {}, now: NOW, since: null, call: withLedger(cases), note: (s) => void (why = s), ...more });
+  const town: Det[] = [[10.25, 0.52, 60, T]];
+  assert.equal(await run([{ findingId: "town-fire", detections: town }]), null);
+  assert.match(why, /^Real fire inside the legal boundary of Test Park \(6 strong heat detections\), but it already has a case under extreme_fire \(town-fire\); one fire, one case\.$/);
+  assert.ok(await run([{ findingId: "elsewhere", detections: [[10.9, 0.9, 60, T]] }]), "a town fire 80 km away is another fire");
+  assert.ok(await run([{ findingId: "town-fire", detections: town }], { open: {} as never }), "a case this rule already has keeps its evidence coming");
+  assert.ok((await detect({ fires: { VIIRS_NOAA20: at(10.2, 0.5, 6, T) }, inside: west })).candidate, "a ledger that cannot be read hides no fire");
+});
+
 test("fires: a box without a WDPA id names the designated area that holds the fire, or opens nothing", async () => {
   const hand = { ...aoi, id: "br-somewhere", name: "Some frontier" };
   const w: World = { fires: { VIIRS_NOAA20: at(10.2, 0.5, 6, T) }, inside: west, area: { wdpaId: "77", name: "Other Reserve" } };

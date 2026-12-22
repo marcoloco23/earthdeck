@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "id": "eaton-fire-altadena-2025",
+ "kind": "event",
+ "title": "Los Angeles 2025: the Eaton Fire",
+ "summary": "The Eaton Fire started at 18:18 PST on 7 January 2025 in Eaton Canyon above Altadena and burned through Altadena overnight. 19 people died and 9,419 structures were destroyed; 14,021 acres burned.",
+ "citations": [
+  {
+   "title": "Eaton Fire",
+   "publisher": "CAL FIRE",
+   "url": "https://www.fire.ca.gov/incidents/2025/1/7/eaton-fire",
+   "supports": "Started 7 January 2025, 6:18 PM; 14,021 acres; 9,419 structures destroyed; 19 deaths (onset)."
+  },
+  {
+   "title": "Los Angeles wildfires timeline: Palisades, Eaton and more",
+   "publisher": "ABC News / Good Morning America",
+   "url": "https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473",
+   "supports": "The Eaton Fire began at 6:18 p.m. on 7 January and prompted evacuation orders (date widely reported)."
+  }
+ ],
+ "place": {
+  "name": "Altadena and Pasadena (Los Angeles County, California, USA)",
+  "bbox": [
+   -118.25,
+   34.1,
+   -117.95,
+   34.3
+  ]
+ },
+ "onset": "2025-01-07",
+ "widelyReported": "2025-01-08",
+ "window": {
+  "from": "2025-01-03",
+  "to": "2025-01-14",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "In UTC the fire began at 02:18 on 8 January. The foothills behind Altadena are in the Angeles National Forest and burned in the Bobcat Fire of September 2020: the place's own record is the test to watch here. Missed, and kept in the record: 50 strong night detections at Pasadena on 8 January, but the same surroundings (25 km) had 146 within two days in 2016 and 104 in 2020, and a case needs more than all but one earlier year. Allowing two higher years would catch it and open about six more cases a year worldwide."
+}

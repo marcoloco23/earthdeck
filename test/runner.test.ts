@@ -455,17 +455,18 @@ test("runStep: in Lambda (remainingMs) a sweep gets --time-budget from the remai
   h.cleanup();
 });
 
-test("infra: every schedule Input is a valid payload; 8 shards + hand-written + analyst + export + digest + discover", () => {
+test("infra: every schedule Input is a valid payload; 8 shards + hand-written + extreme-fire + analyst + export + digest + discover", () => {
   const yaml = readFileSync("infra/earthdeck.yaml", "utf8");
   const inputs = [...yaml.matchAll(/^\s+Input: '(.+)'$/gm)].map((m) => parsePayload(m[1]!));
   const shards = inputs.filter((p) => p.watchlist === "all-generated").map((p) => p.shard).sort();
   assert.deepEqual(shards, ["0/8", "1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8"]);
   assert.equal(inputs.filter((p) => p.watchlist === "all-handwritten").length, 1);
+  assert.equal(inputs.filter((p) => p.watchlist === "extreme-fire").length, 1);
   assert.equal(inputs.filter((p) => p.job === "analyst").length, 1);
   assert.equal(inputs.filter((p) => p.job === "export").length, 1);
   assert.equal(inputs.filter((p) => p.job === "digest").length, 1);
   assert.equal(inputs.filter((p) => p.job === "discover").length, 1);
-  assert.equal(inputs.length, 13);
+  assert.equal(inputs.length, 14);
   assert.match(yaml, /EARTHDECK_MAX_ANALYST_CASES: !Ref AnalystCasesPerDay/);
   assert.match(yaml, /AnalystCasesPerDay:\n    Type: Number\n    Default: 10/);
 });

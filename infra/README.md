@@ -125,7 +125,7 @@ runner loads them lazily (`import()`, falling back to `require` via `NODE_PATH`)
 
 ## Schedule
 
-Every 6 hours, windows starting 00:00 / 06:00 / 12:00 / 18:00 UTC (11 schedules, plus the weekly
+Every 6 hours, windows starting 00:00 / 06:00 / 12:00 / 18:00 UTC (12 schedules, plus the weekly
 digest `earthdeck-digest`, Mondays 05:00, and the discovery `earthdeck-discover`, 1st and 15th at 04:00; all behind
 `SchedulesState`):
 
@@ -136,6 +136,7 @@ digest `earthdeck-digest`, Mondays 05:00, and the discovery `earthdeck-discover`
 | +1:20 | `earthdeck-analyst` | `{"job":"analyst"}` |
 | +1:30 | `earthdeck-export` | `{"job":"export"}` |
 | +1:40 | `earthdeck-sweep-handwritten` | `{"job":"sweep","watchlist":"all-handwritten"}` |
+| +1:55 | `earthdeck-sweep-extreme-fire` | `{"job":"sweep","watchlist":"extreme-fire"}` |
 
 - ~350 generated AOIs / 8 shards ≈ 44 pairs per shard; at 1.5 s politeness delay + a few
   seconds of API time per pair that is ~5–8 min, inside the ~13 min budget. A shard that runs
@@ -145,7 +146,9 @@ digest `earthdeck-digest`, Mondays 05:00, and the discovery `earthdeck-discover`
   drifts later instead of dropping a run. Only one writer ever touches the ledger.
 - The hand-written lists run after the export, so their findings are narrated/published in
   the next window (≤ 6 h later).
-- 44 invocations/day.
+- `extreme-fire` (101 world tiles, rule `extreme_fire`) runs on its own because the hand-written run already uses 8.5 to
+  11.5 of its 12.5 minutes (measured 2026-12-22). All its tiles read one world-wide FIRMS request; about 3 minutes.
+- 48 invocations/day.
 
 ## Generated watchlists
 
@@ -205,7 +208,8 @@ hold across invocations) and set as function env vars in the template:
 | `EARTHDECK_MAX_GFW_CALLS` | 400 | `forest_alerts` calls (1 each) |
 | `EARTHDECK_MAX_GEE_CALLS` | 100 | Earth Engine calls (`gee_query`): one per forest confirmation, on average 70 EECU-seconds, so 100 a day is about 58 of the 150 EECU-hours a month of the free Community tier |
 | `EARTHDECK_MAX_GFW_FISHING_CALLS` | 200 | `fishing_activity` calls (2 each, 1 without the gear breakdown) |
-| `EARTHDECK_MAX_FIRMS_CALLS` | 300 (6,000) | FIRMS transactions: `fires_in` 1; `flaring` ⌈days/5⌉ × sources (30 d × 2 = 12) |
+| `EARTHDECK_MAX_FIRMS_CALLS` | 300 (6,400) | FIRMS transactions: `fires_in` 1; `flaring` ⌈days/5⌉ × sources (30 d × 2 = 12); `night_fires` what FIRMS itself charges: 36 per day of data for the whole world (measured), 2 per day for a small box |
+| `EARTHDECK_MAX_FIRMS_CALLS_EXTREME_FIRE`, `EARTHDECK_MAX_GFW_CALLS_EXTREME_FIRE` | 400, 20 | `extreme_fire`'s share: four world screens a day at 72 units (two days of data) = 288, the rest for second looks; one Global Forest Watch call per fire at a settlement. The total FIRMS cap was raised from 6,000 to 6,400 with it, so the rule takes nothing from the others. A sub-cap limits a rule; it does not reserve quota for it |
 | `EARTHDECK_MAX_ANALYST_CASES` | 10 (stack parameter `AnalystCasesPerDay`) | findings the analyst takes on per day (also the `--max` default); 0 pauses publishing |
 | `EARTHDECK_MAX_ANALYST_USD` | 3 | analyst API spend per day; journaled as `analyst_spend` |
 
@@ -238,7 +242,7 @@ is left, least-recently-swept first within each shard.
 
 | Item | Usage | ≈ USD/month |
 | --- | --- | --- |
-| Lambda (arm64, 1 GB) | 44 invocations/day ≈ 1,320/month; shards ~8 min, others ~2 min ≈ 500k GB-s (worst case 900 s each ≈ 1.19M GB-s) | ~1.5 over the 400k GB-s free tier; ≤ 11 worst case |
+| Lambda (arm64, 1 GB) | 48 invocations/day ≈ 1,440/month; shards ~8 min, others ~2 min ≈ 500k GB-s (worst case 900 s each ≈ 1.19M GB-s) | ~1.5 over the 400k GB-s free tier; ≤ 11 worst case |
 | S3 (3 buckets, versioned state) | ~21 GB, nearly all of it 90 days of old `entries.jsonl` versions (16 MB × ~14 a day); grows with the ledger | ~0.50 |
 | CloudFront | low traffic; 1 TB + 10M requests/month always-free; ~120 `/*` invalidations (1,000 free) | ~0 |
 | Route 53 | existing zone (already paid); alias queries free | 0 extra |
