@@ -22,6 +22,11 @@ export type Provider =
   | "nasa-giss"
   | "nsidc"
   | "noaa-oisst"
+  | "noaa-crw"
+  | "noaa-psl"
+  | "osisaf"
+  | "openaq"
+  | "emsc"
   | "open-meteo"
   | "usgs"
   | "gfw-fishing"
@@ -125,12 +130,30 @@ export function judgeRequest(req: OutboundRequest, instant: string, dashboardUrl
   // EMIT's plume list: the tool keeps plumes observed inside its own dated window.
   if (host === "earth.jpl.nasa.gov" && u.pathname.includes("/EMIT/")) return { ok: true, provider: "emit", cache: "file" };
 
-  if (host === "coastwatch.pfeg.noaa.gov") {
+  if (host === "osisaf-hl.met.no" && u.pathname.endsWith("_daily.txt")) return { ok: true, provider: "osisaf", cache: "file" };
+
+  // ERDDAP servers: OISST at CoastWatch, Coral Reef Watch at PacIOOS.
+  if (host === "coastwatch.pfeg.noaa.gov" || host === "pae-paha.pacioos.hawaii.edu") {
+    const erddap = host === "coastwatch.pfeg.noaa.gov" ? "noaa-oisst" : "noaa-crw";
     const query = decodeURIComponent(u.search);
-    if (/\(last/i.test(query)) return refuse("noaa-oisst", "an ERDDAP `(last)` query returns the newest day");
-    const days = [...query.matchAll(/\((\d{4}-\d{2}-\d{2})T/g)].map((x) => x[1]!);
-    if (days.length === 0) return refuse("noaa-oisst", "an ERDDAP query without a time range");
-    return bounded("noaa-oisst", days.sort().pop()!, today, "the ERDDAP time range");
+    if (/\(last/i.test(query)) return refuse(erddap, "an ERDDAP `(last)` query returns the newest day");
+    const days = [...query.matchAll(/\((\d{4}-\d{2}-\d{2})[T)]/g)].map((x) => x[1]!);
+    if (days.length === 0) return refuse(erddap, "an ERDDAP query without a time range");
+    return bounded(erddap, days.sort().pop()!, today, "the ERDDAP time range");
+  }
+
+  // NOAA CPC station grids (daily highs, rain), cut to days by the subset service.
+  if (host === "psl.noaa.gov") {
+    const end = q.get("time_end")?.slice(0, 10);
+    if (!u.pathname.startsWith("/thredds/ncss/") || !isDay(end)) return refuse("noaa-psl", "a NOAA PSL request without `time_end` runs to the newest day");
+    return bounded("noaa-psl", end, today, "the station-grid window");
+  }
+
+  // OpenAQ's archive: one file per station and day, the day in its name.
+  if (host === "openaq-data-archive.s3.amazonaws.com") {
+    const m = /-(\d{4})(\d{2})(\d{2})\.csv\.gz$/.exec(u.pathname);
+    if (!m) return refuse("openaq", "an OpenAQ archive request without a day");
+    return bounded("openaq", `${m[1]}-${m[2]}-${m[3]}`, today, "the monitor file");
   }
 
   if (host.endsWith("open-meteo.com")) {
@@ -146,6 +169,20 @@ export function judgeRequest(req: OutboundRequest, instant: string, dashboardUrl
     if (!end || !Number.isFinite(Date.parse(end))) return refuse("usgs", "a USGS query without `endtime` runs to now");
     if (Date.parse(end) > Date.parse(instant)) return refuse("usgs", `the USGS window reaches ${end}, after the simulated instant ${instant}`);
     return { ok: true, provider: "usgs", cache: "request", latest: new Date(Date.parse(end)).toISOString().slice(0, 10) };
+  }
+
+  if (host === "www.seismicportal.eu") {
+    const end = q.get("end");
+    if (!end || !Number.isFinite(Date.parse(end))) return refuse("emsc", "an EMSC query without `end` runs to now");
+    if (Date.parse(end) > Date.parse(instant)) return refuse("emsc", `the EMSC window reaches ${end}, after the simulated instant ${instant}`);
+    return { ok: true, provider: "emsc", cache: "request", latest: new Date(Date.parse(end)).toISOString().slice(0, 10) };
+  }
+
+  // USGS river gauges, daily means.
+  if (host === "api.waterdata.usgs.gov") {
+    const end = /^\d{4}-\d{2}-\d{2}\/(\d{4}-\d{2}-\d{2})$/.exec(q.get("time") ?? "")?.[1];
+    if (!end) return refuse("usgs", "a USGS gauge query without a closed `time` range runs to today");
+    return bounded("usgs", end, today, "the gauge window");
   }
 
   if (host === "gateway.api.globalfishingwatch.org") {

@@ -283,7 +283,7 @@ test("the shipped corrections file parses, names 12 distinct cases, and reads as
     assert.match(c.reason, /^[A-Z].*\.$/, "a sentence");
     assert.ok(!/NDVI|FRP|AOI|tile \d|bbox|\bkt\b/.test(c.reason), `jargon in: ${c.reason}`);
   }
-  assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-template-narration"); // corrections add no policy
+  assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-published-statistics"); // corrections add no policy
   // The forest recheck's proposals are a second file for review: same shape, no case in both (a second, different withdrawal is refused).
   const proposed = parseCorrections(JSON.parse(readFileSync(new URL("../docs/audits/2026-12-22_forest-recheck.proposed.json", import.meta.url), "utf8")));
   assert.deepEqual([proposed.corrections.filter((c) => c.action === "retract").length, proposed.corrections.filter((c) => c.action === "expire").length], [9, 7]);

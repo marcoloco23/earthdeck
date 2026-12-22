@@ -605,7 +605,7 @@ export function mountPanel(hub: Hub): void {
         li.append(el("b", "", r.label), bar(parts.map(([c, n]) => [c, n]), r.decided + r.expired), el("span", "mx-words", parts.filter(([, n]) => n).map(([, , w]) => w).join(", ")));
         ul.appendChild(li);
       }
-      out.push(ul, el("p", "pane-note", "“Held up” means a second, independent source agreed and nothing has disproved it since; it includes confirmed cases still waiting for review. Cases still being checked are not counted."));
+      out.push(ul, el("p", "pane-note", "“Held up” means it passed its check and nothing has disproved it since; it includes confirmed cases still waiting for review. Cases still being checked are not counted."));
     }
 
     // Publishing over time: a pause shows as a gap.

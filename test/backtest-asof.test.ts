@@ -14,9 +14,11 @@ import { reverseGeocode } from "../src/clients/geo.js";
 import { industrialHeatNear } from "../src/clients/industry.js";
 import { events, eventsAsOf, fires, firesOn, firmsDatasetFor, resetFirmsAvailability, type RawEvent } from "../src/clients/nasa.js";
 import { airQuality, archiveDaily, riverDischarge } from "../src/clients/openmeteo.js";
-import { fetchIndicator } from "../src/clients/owid.js";
-import { activeStorms } from "../src/clients/storms.js";
-import { quakes } from "../src/clients/usgs.js";
+import { fetchIndicator, owidStatistic } from "../src/clients/owid.js";
+import { monitorDays, wsvLevel } from "../src/clients/monitors.js";
+import { seasonalHistory } from "../src/clients/seasonal.js";
+import { activeStorms, modelLow, stormTrack } from "../src/clients/storms.js";
+import { emscQuakes, quakes } from "../src/clients/usgs.js";
 import { flareRegistry, registryPublished } from "../src/clients/vnf.js";
 import { pointsInAreas, resetWdpaMemory } from "../src/clients/wdpa.js";
 import { forecastPoint } from "../src/clients/weather.js";
@@ -311,17 +313,82 @@ test("quakes as of a past day: endtime is the simulated instant unless an earlie
   assert.deepEqual(mock.calls.map((c) => new URL(c.url).searchParams.get("endtime")), ["2023-02-06T12:00:00.000Z", "2023-02-06T12:00:00.000Z", "2023-02-01"]);
 });
 
+test("EMSC quakes as of a past day: `end` is the simulated instant unless an earlier end is given", async (t) => {
+  pin(t, "2023-02-06T12:00:00Z");
+  const mock = mockFetch(() => jsonResponse({ features: [] }));
+  t.after(mock.restore);
+  await emscQuakes({ start: "2023-01-30" });
+  await emscQuakes({ start: "2023-01-30", end: "2023-03-01" });
+  await emscQuakes({ start: "2023-01-30", end: "2023-02-01" });
+  assert.deepEqual(mock.calls.map((c) => new URL(c.url).searchParams.get("end")), ["2023-02-06T12:00:00Z", "2023-02-06T12:00:00Z", "2023-02-01"]);
+});
+
+// ---- seasonal history, ground monitors, storm tracks ------------------------------------------
+
+test("seasonal history as of a past day: every request ends at the last day that was out, and no 'latest' is asked", async (t) => {
+  pin(t, "2023-07-10T23:59:59Z");
+  const grid = (url: string) => {
+    const [from, to] = [...decodeURIComponent(url).matchAll(/\((\d{4}-\d{2}-\d{2})\)/g)].map((m) => m[1]!);
+    const rows: unknown[] = [];
+    for (let ms = Date.parse(from!); ms <= Date.parse(to!); ms += 86_400_000) rows.push([new Date(ms).toISOString(), 24.6, -81.1, 30]);
+    return jsonResponse({ table: { columnNames: ["time", "latitude", "longitude", "CRW_SST"], rows } });
+  };
+  const mock = mockFetch((url) => (url.includes("open-meteo") ? jsonResponse(OM("daily", ["2023-07-10"], ["river_discharge", "temperature_2m_max"])) : grid(url)));
+  t.after(mock.restore);
+
+  const sst = await seasonalHistory({ dataset: "crw-sst", lat: 24.6, lon: -81.1, end: "2023-07-10", recentDays: 14, years: 2, halfDays: 8 });
+  assert.equal(sst.recent.at(-1)?.t, "2023-07-08", "Coral Reef Watch is two days behind");
+  assert.equal(sst.recent.length, 12, "the start of the recent period stays where it was asked");
+  assert.ok(mock.calls.every((c) => !decodeURIComponent(c.url).includes("(last)")));
+
+  mock.calls.length = 0;
+  await seasonalHistory({ dataset: "glofas-discharge", lat: 27.68, lon: 68.85, end: "2026-12-22", recentDays: 7, years: 1, halfDays: 15 });
+  await seasonalHistory({ dataset: "era5-tmax", lat: 27.68, lon: 68.85, end: "2023-07-10", recentDays: 14, years: 1, halfDays: 7 });
+  const ends = mock.calls.map((c) => new URL(c.url).searchParams.get("end_date")!);
+  assert.ok(ends.every((d) => d <= "2023-07-10"), ends.join());
+  assert.ok(ends.includes("2023-07-04"), "ERA5 is six days behind");
+  assert.ok(drainAsOfNotes().some((n) => n.source === "crw-sst" && n.kind === "caveat"));
+
+  pinClock("2019-11-11T23:59:59Z");
+  await assert.rejects(seasonalHistory({ dataset: "cams-pm25", lat: 1, lon: 1, end: "2019-11-11", recentDays: 3, years: 1, halfDays: 7 }), notBacktestable("cams-air-quality"));
+});
+
+test("ground monitors as of a past day: no station-day younger than the archive's delay", async (t) => {
+  pin(t, "2023-08-10T23:59:59Z");
+  const mock = mockFetch(() => new Response("", { status: 404 }));
+  t.after(mock.restore);
+  await monitorDays([17], "2023-08-05", "2023-08-10").catch(() => null);
+  assert.deepEqual(mock.calls.map((c) => /-(\d{8})\.csv/.exec(c.url)![1]).sort(), ["20230805", "20230806"]);
+});
+
+test("storm track as of a past day: later positions and a later end are not known", async (t) => {
+  const event = { id: "EONET_1", title: "Hurricane Dora", closed: "2023-08-22T00:00:00Z", geometry: ["2023-08-06", "2023-08-08", "2023-08-12"].map((d) => ({ date: `${d}T00:00:00Z`, magnitudeValue: 110, magnitudeUnit: "kts", type: "Point", coordinates: [-150, 12] })) };
+  const mock = mockFetch(() => jsonResponse({ events: [event] }));
+  t.after(mock.restore);
+  const q = { name: "Dora", near: { lat: 12, lon: -150, t: "2023-08-08T00:00:00Z" }, from: "2023-08-01", to: "2023-08-20" };
+  const whole = JSON.stringify(await stormTrack(q));
+  assert.match(whole, /2023-08-12/);
+  pin(t, "2023-08-08T23:59:59Z");
+  const then = JSON.stringify(await stormTrack(q));
+  assert.match(then, /2023-08-08/);
+  assert.doesNotMatch(then, /2023-08-12|2023-08-22/);
+  assert.equal(new URL(mock.calls.at(-1)!.url).searchParams.get("end"), "2023-08-08");
+});
+
 // ---- sources that cannot answer for the past ---------------------------------------------------
 
-test("forecast, active storms and OWID say 'not backtestable' and send nothing", async (t) => {
+test("forecast, active storms, river levels and OWID say 'not backtestable' and send nothing", async (t) => {
   pin(t, "2023-08-08T23:59:59Z");
   const mock = mockFetch(() => jsonResponse({}));
   t.after(mock.restore);
   await assert.rejects(forecastPoint(20.9, -156.7), notBacktestable("open-meteo-forecast"));
   await assert.rejects(activeStorms("2023-08-08"), notBacktestable("nhc-gdacs-storms"));
   await assert.rejects(fetchIndicator({ slug: "x", entity: "World", column: "c" } as unknown as Parameters<typeof fetchIndicator>[0]), notBacktestable("owid"));
+  await assert.rejects(owidStatistic({ slug: "x", entity: "World", column: "c" } as unknown as Parameters<typeof owidStatistic>[0]), notBacktestable("owid"));
+  await assert.rejects(modelLow(20.9, -156.7, "2023-08-08T12:00:00Z"), notBacktestable("open-meteo-forecast"));
+  await assert.rejects(wsvLevel("DUISBURG-RUHRORT"), notBacktestable("wsv-pegelonline"));
   assert.equal(mock.calls.length, 0);
-  assert.deepEqual(drainAsOfNotes().map((n) => `${n.kind} ${n.source}`).sort(), ["unavailable nhc-gdacs-storms", "unavailable open-meteo-forecast", "unavailable owid"]);
+  assert.deepEqual([...new Set(drainAsOfNotes().map((n) => `${n.kind} ${n.source}`))].sort(), ["unavailable nhc-gdacs-storms", "unavailable open-meteo-forecast", "unavailable owid", "unavailable wsv-pegelonline"]);
 });
 
 // ---- Earth Engine ---------------------------------------------------------------------------

@@ -12,7 +12,7 @@
 // the Saffir–Simpson category is derived from them (1-min sustained for NHC/JTWC; other RSMCs
 // use 10-min winds, which reads ~1 category low — a stated blind spot of the rule).
 
-import { asOfDay, NotBacktestable } from "../clock.js";
+import { asOf, asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox, EonetEvent } from "../types.js";
@@ -44,7 +44,9 @@ export interface Storm {
   /** Classification as the source states it (TD, TS, HU, STS, "Tropical Storm", …). */
   classification: string;
   maxWindKt: number | null;
-  /** Saffir–Simpson category from the current wind (0 = below hurricane force). */
+  /** GDACS gives one wind speed, the storm's strongest so far or forecast; NHC gives the wind now. */
+  windBasis: "now" | "strongest";
+  /** Saffir–Simpson category from maxWindKt (0 = below hurricane force). */
   category: number | null;
   /** Highest category anywhere on the forecast track (≥ current). */
   peakCategory: number | null;
@@ -220,6 +222,7 @@ export async function nhcStorms(): Promise<Storm[]> {
       basin: id.slice(0, 2).toUpperCase(),
       classification: a.classification,
       maxWindKt: kt,
+      windBasis: "now",
       category: saffirSimpson(kt),
       pressureMb: num(a.pressure),
       position: { lat: a.latitudeNumeric, lon: a.longitudeNumeric },
@@ -296,6 +299,7 @@ export async function gdacsStorms(today: string, maxEvents = 12): Promise<Storm[
         basin: "global",
         classification: sev?.severitytext?.split(" (")[0] ?? "Tropical cyclone",
         maxWindKt: kt,
+        windBasis: "strongest" as const,
         category: saffirSimpson(kt),
         pressureMb: null,
         position: lat != null && lon != null ? { lat, lon } : null,
@@ -343,6 +347,80 @@ export function matchEonet(storm: Pick<Storm, "name" | "position">, events: Eone
     if (d <= km && (!best || d < best.d)) best = { e, d };
   }
   return best?.e ?? null;
+}
+
+/** Where a storm's centre was, from NASA EONET (which archives the forecast centres' advisories). */
+export interface StormTrack {
+  id: string;
+  title: string;
+  /** The day EONET closed the event, null while it is open. */
+  closed: string | null;
+  points: { t: string; lat: number; lon: number; windKt: number | null }[];
+  url: string;
+}
+
+interface RawTrackEvent {
+  id: string;
+  title: string;
+  closed?: string | null;
+  geometry?: { date: string; type: string; coordinates: unknown; magnitudeValue?: number | null; magnitudeUnit?: string | null }[];
+}
+
+/** Pure: the event with this storm's name, else the one whose centre passed within 300 km of `near` within a day. */
+export function pickTrack(events: RawTrackEvent[], q: { name?: string; near?: { lat: number; lon: number; t: string } }): StormTrack | null {
+  const all = events.map((e): StormTrack => ({
+    id: e.id,
+    title: e.title,
+    closed: e.closed ? new Date(e.closed).toISOString() : null,
+    url: `https://eonet.gsfc.nasa.gov/api/v3/events/${e.id}`,
+    points: (e.geometry ?? [])
+      .filter((g) => g.type === "Point" && Array.isArray(g.coordinates))
+      .map((g) => ({ t: new Date(g.date).toISOString().replace(/\.\d+Z$/, "Z"), lon: (g.coordinates as number[])[0]!, lat: (g.coordinates as number[])[1]!, windKt: g.magnitudeUnit === "kts" ? num(g.magnitudeValue) : null }))
+      .sort((a, b) => (a.t < b.t ? -1 : 1)),
+  }));
+  const near = q.near;
+  // By place and time first: a numbered depression gets its name later, and names are reused.
+  const byPlace = near ? all.find((s) => s.points.some((p) => Math.abs(Date.parse(p.t) - Date.parse(near.t)) <= 86_400_000 && haversineKm(near.lat, near.lon, p.lat, p.lon) <= 300)) : undefined;
+  const name = q.name?.trim();
+  return byPlace ?? (name && name.length >= 3 ? all.find((s) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s.title)) : undefined) ?? null;
+}
+
+export async function stormTrack(q: { name?: string; near?: { lat: number; lon: number; t: string }; from: string; to: string }): Promise<StormTrack | null> {
+  const pinned = asOf();
+  const to = pinned && q.to > pinned.slice(0, 10) ? pinned.slice(0, 10) : q.to;
+  const r = await getJson<{ events?: RawTrackEvent[] }>(`https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=all&start=${q.from}&end=${to}`);
+  // As of a past day, the storm's later positions and its end are not known yet.
+  const seen = (e: RawTrackEvent): RawTrackEvent => (pinned ? { ...e, closed: e.closed && Date.parse(e.closed) <= Date.parse(pinned) ? e.closed : null, geometry: e.geometry?.filter((g) => Date.parse(g.date) <= Date.parse(pinned)) } : e);
+  return pickTrack((r.events ?? []).map(seen).filter((e) => !pinned || e.geometry?.length), q);
+}
+
+/** What ECMWF's own model shows around a point at one hour: is there a storm where the advisory puts one? */
+export interface ModelLow {
+  t: string;
+  minPressureHpa: number;
+  at: { lat: number; lon: number };
+  maxWindKt: number;
+  url: string;
+}
+
+const LOW_OFFSETS = [-1.5, -0.75, 0, 0.75, 1.5];
+
+export async function modelLow(lat: number, lon: number, at: string): Promise<ModelLow> {
+  if (asOfDay()) throw new NotBacktestable("open-meteo-forecast", "the forecast endpoint answers for today only; the forecast as it was issued on a past day is not served");
+  const points = LOW_OFFSETS.flatMap((dy) => LOW_OFFSETS.map((dx) => ({ lat: Math.max(-90, Math.min(90, lat + dy)), lon: ((lon + dx + 540) % 360) - 180 })));
+  const hour = `${new Date(at).toISOString().slice(0, 13)}:00`;
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${points.map((p) => p.lat.toFixed(2)).join(",")}&longitude=${points.map((p) => p.lon.toFixed(2)).join(",")}` +
+    `&hourly=pressure_msl,wind_speed_10m&models=ecmwf_ifs025&wind_speed_unit=kn&start_hour=${hour}&end_hour=${hour}&timezone=GMT`;
+  const cells = await getJson<{ hourly?: { pressure_msl?: (number | null)[]; wind_speed_10m?: (number | null)[] } }[]>(url);
+  const rows = (Array.isArray(cells) ? cells : []).flatMap((c, i) => {
+    const p = num(c.hourly?.pressure_msl?.[0]);
+    const w = num(c.hourly?.wind_speed_10m?.[0]);
+    return p === null || w === null ? [] : [{ p, w, ...points[i]! }];
+  });
+  if (rows.length < 20) throw new OverviewError(`ECMWF has no pressure and wind around ${lat}, ${lon} at ${hour}`);
+  const low = rows.reduce((a, b) => (b.p < a.p ? b : a));
+  return { t: `${hour}:00Z`, minPressureHpa: low.p, at: { lat: Number(low.lat.toFixed(2)), lon: Number(low.lon.toFixed(2)) }, maxWindKt: Math.max(...rows.map((r) => r.w)), url };
 }
 
 export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {

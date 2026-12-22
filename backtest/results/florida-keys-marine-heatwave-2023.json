@@ -35,7 +35,7 @@
   },
   "onset": "2023-06-14",
   "onsetNote": null,
-  "notes": "The onset is NOAA's first bleaching warning. The rule asks a different question (1.5 °C above the last ten years for five days), so some lag against a warning based on accumulated heat stress is expected.",
+  "notes": "The onset is NOAA's first bleaching warning. The rule asks a different question: five days in a row over the line for a strong marine heatwave (twice the gap between normal and the 90th percentile of the last ten years, and at least 1.5 °C), confirmed by a second sea-temperature analysis. Some lag against a warning based on accumulated heat stress is expected.",
   "widelyReported": "2023-07-21",
   "window": {
     "from": "2023-06-01",
@@ -45,34 +45,34 @@
   "outcome": "caught",
   "pass": true,
   "detected": true,
-  "firstOpened": "2023-07-11",
-  "firstConfirmed": "2023-07-12",
+  "firstOpened": "2023-07-17",
+  "firstConfirmed": "2023-07-17",
   "lagDays": {
-    "openedVsOnset": 27,
-    "confirmedVsOnset": 28,
-    "openedVsReported": -10,
-    "confirmedVsReported": -9
+    "openedVsOnset": 33,
+    "confirmedVsOnset": 33,
+    "openedVsReported": -4,
+    "confirmedVsReported": -4
   },
   "secondSignal": {
-    "independence": "revisit",
+    "independence": "sensor",
     "source": "noaa-oisst-v2.1",
-    "datetime": "2023-07-11T00:00:00Z",
-    "summary": "Still 1.82 °C above normal on 2023-07-11 (6 days running)."
+    "datetime": "2023-07-15T00:00:00Z",
+    "summary": "OISST, a separate analysis that also uses ship and buoy readings, averaged 2.02 °C above its own normal over 5 of the same days (2023-07-11…2023-07-15), at least 1.5 °C on each."
   },
   "rules": [
     {
       "rule": "indicator_threshold",
-      "version": "1.0",
+      "version": "2.0",
       "status": "confirmed",
-      "firstOpened": "2023-07-11",
-      "firstConfirmed": "2023-07-12",
-      "firstObservedAt": "2023-07-10",
-      "title": "Marine heatwave at Florida Keys reef tract (USA): the sea surface is 1.6 °C warmer than normal, 5 days running",
+      "firstOpened": "2023-07-17",
+      "firstConfirmed": "2023-07-17",
+      "firstObservedAt": "2023-07-15",
+      "title": "Marine heatwave at Florida Keys reef tract (USA): the sea surface is 1.9 °C warmer than normal, 5 days running",
       "secondSignal": {
-        "independence": "revisit",
+        "independence": "sensor",
         "source": "noaa-oisst-v2.1",
-        "datetime": "2023-07-11T00:00:00Z",
-        "summary": "Still 1.82 °C above normal on 2023-07-11 (6 days running)."
+        "datetime": "2023-07-15T00:00:00Z",
+        "summary": "OISST, a separate analysis that also uses ship and buoy readings, averaged 2.02 °C above its own normal over 5 of the same days (2023-07-11…2023-07-15), at least 1.5 °C on each."
       },
       "baseline": null,
       "cases": {
@@ -81,7 +81,7 @@
         "expired": 0
       },
       "sweeps": {
-        "ran": 42,
+        "ran": 47,
         "gaps": 0,
         "skipped": 0
       },
@@ -91,16 +91,24 @@
   "notBacktestable": [],
   "caveats": [
     {
+      "source": "crw-sst",
+      "reason": "the archive holds today's version of CoralTemp, not the first near-real-time file."
+    },
+    {
+      "source": "crw-sst-anomaly",
+      "reason": "the archive holds today's version of CoralTemp, not the first near-real-time file."
+    },
+    {
       "source": "eonet",
       "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
     },
     {
-      "source": "noaa-oisst",
-      "reason": "the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree."
-    },
-    {
       "source": "noaa-oni",
       "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "oisst-sst",
+      "reason": "the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree."
     }
   ],
   "apiCalls": {
@@ -114,28 +122,33 @@
       "cached": 1,
       "distinct": 1
     },
+    "noaa-crw": {
+      "network": 0,
+      "cached": 179,
+      "distinct": 179
+    },
     "noaa-oisst": {
       "network": 0,
-      "cached": 84,
-      "distinct": 43
+      "cached": 11,
+      "distinct": 11
     }
   },
   "sweeps": {
     "planned": 61,
-    "run": 42,
+    "run": 47,
     "stoppedEarly": "every expected rule confirmed"
   },
   "timeline": [
     {
-      "day": "2023-07-11",
+      "day": "2023-07-17",
       "rule": "indicator_threshold",
       "what": "opened"
     },
     {
-      "day": "2023-07-12",
+      "day": "2023-07-17",
       "rule": "indicator_threshold",
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T17:16:41.237Z"
+  "ranAt": "2026-12-22T17:52:51.759Z"
 }

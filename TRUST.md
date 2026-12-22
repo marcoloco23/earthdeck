@@ -6,7 +6,7 @@ says what that means in practice. The rules are code, not promises: they live in
 ledger refuses any entry that breaks them. Anyone can re-check the whole history with
 `earthdeck ledger verify`.
 
-Current policy: **`2026-12-22-template-narration`**. Earlier versions, and what changed,
+Current policy: **`2026-12-22-published-statistics`**. Earlier versions, and what changed,
 are listed under "Changing these rules" below.
 
 ## What may be published without a person
@@ -17,6 +17,9 @@ A finding goes public only if all of these hold:
    dates, method and version).
 2. **A second, independent signal.** A different sensor, a different provider, or a later
    pass agreed. This step is decided by fixed rules, never by an AI's opinion.
+   One exception: yearly statistics from an official publisher (for example the Red List
+   Index). We cannot measure them a second time, so the case is labelled a *published
+   statistic* and cites the publisher's release record instead of a second signal.
 3. **A written account.** A fixed template wrote a plain-language narration straight from
    the finding's measurements: what was seen, by which sensor, what the second signal was,
    and what the case does not prove. No AI chooses the words or the numbers. Every number
@@ -163,11 +166,17 @@ stays as it was signed, and `earthdeck ledger verify` still checks it against th
   account was written by an AI model and approved by a different AI model or a person.
   Everything published up to October 2026 was published under it. A text written by a
   template cannot be published under this version.
-- **`2026-12-22-template-narration`** (current) — the same gates, with one change: a fixed
+- **`2026-12-22-template-narration`** — the same gates, with one change: a fixed
   template may write the account instead of an AI model. The review stays with an AI model
   or a person. Reasons for the change: a template cannot invent a number or a cause, the
   same finding always gives the same text, and the text costs nothing to produce, so the
   watch does not stop publishing when a budget runs out.
+- **`2026-12-22-published-statistics`** (current) — the same gates, with one change: a yearly
+  statistic from an official publisher may be published on the publisher's own release
+  record instead of a second signal, and is labelled a *published statistic*. Reason for the
+  change: nobody can measure such a number a second time, and the earlier "confirmation" of
+  these cases was the same number read twice. Such a case cannot be published under an
+  earlier version.
 
 A named person can still publish under the original human-review rule (one
 human approval at tier 1, two distinct ones at tier 2 and above, no recorded gates) —

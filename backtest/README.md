@@ -49,9 +49,15 @@ Re-running after a rule change costs nothing for requests already in the cache. 
 | EOG flare registry (annual summaries 2023 and 2024, site catalogue 2012–2025) | `flaring`, `flaring_stopped` | Refused as a whole before its newest file was published (2026-10-01, the catalogue): the rules need every file to call a source "known" or "new". The pinned files are copied from `<ledger dir>/registry/` beside the scratch ledger. | A replay before October 2026 cannot run `flaring` at all. After it, the two annual summaries must be in the mirror (they are placed by hand, see `src/clients/flareRegistry.ts`). |
 | WDPA protected-area boundaries (UNEP-WCMC) | `fires_in_protected` | None possible: the service holds only the current release. Recorded as a caveat on every result that used it. | An area designated or redrawn after the simulated date counts as it is today. The database's `status_yr` cannot filter this: it is the year of the latest legal act, not of first designation (Wollemi National Park, 1979, carries 2022). |
 | OpenStreetMap: Overpass (mapped industry), Nominatim (place names) | `flaring` | Overpass is asked for the map as of the simulated instant (`[date:…]`); a query without it is refused. | Place names are today's. The dated Overpass query has not been exercised live. |
-| NOAA OISST (ERDDAP) | marine heatwave, ENSO check | Latest day = simulated day − 1; `(last)` queries refused. | Final OISST replaces the preliminary value after about two weeks. |
+| NOAA OISST (ERDDAP) | marine heatwave confirmation, ENSO check | Latest day = simulated day − 1; `(last)` queries refused; the final set is read instead of the near-real-time one, which keeps only recent months. | Final OISST replaces the preliminary value after about two weeks. |
+| NOAA Coral Reef Watch CoralTemp (PacIOOS ERDDAP) | marine heatwave | Latest day = simulated day − 2; `(last)` queries refused. | Today's version of the archive. |
+| OSI SAF Sea Ice Index | sea-ice confirmation | Whole-history file, cut at the simulated day − 1. | Today's reprocessed values, not the ones first published. |
+| NOAA CPC station grids (NOAA PSL) | heat, rain | `time_end` ≤ simulated day − 1. | Late station reports are included. |
+| USGS river gauges | river confirmation | Closed `time` range ending by the simulated day − 1. | Approved daily means, not the provisional ones. |
+| OpenAQ archive (ground monitors) | air-quality confirmation | One file per station and day, none younger than the simulated day − 4. | The delay is today's; it is not known for past years. |
+| EMSC earthquakes | earthquake confirmation | `end` = simulated instant. | Magnitudes are today's. |
 | NSIDC Sea Ice Index, NOAA ONI, GML CO₂, GISTEMP | `indicator_threshold` | Whole-history files, cut at the simulated day (ONI: at each season's release date). | Today's revised values, not the ones first published. |
-| Open-Meteo archive (ERA5), flood (GloFAS), air quality (CAMS) | river discharge, air quality | Explicit `end_date` ≤ simulated day; `past_days`/`forecast_days` refused. | GloFAS and ERA5 are reanalysis, better than the forecast of the day. CAMS global is served from 2022-08. |
+| Open-Meteo archive (ERA5), flood (GloFAS), air quality (CAMS) | river discharge, air quality | Explicit `end_date` ≤ simulated day (ERA5 as a second signal: − 6 days, its real delay); `past_days`/`forecast_days` refused. | GloFAS and ERA5 are reanalysis, better than the forecast of the day. CAMS global is served from 2022-08. |
 | USGS earthquakes | `indicator_threshold` (quakes) | `endtime` = simulated instant. | Magnitudes and review status are today's. |
 | Global Fishing Watch | `mpa_fishing` | `date-range` ends at the simulated day. | AIS data arrive with a delay of days that is not modelled. |
 
@@ -63,6 +69,8 @@ These are reported per event as "not backtestable", with the reason. They are ne
 |---|---|---|
 | Open-Meteo forecast (`weather_now`) | `weather_extreme` | A forecast as it was issued on a past day is not served. |
 | NHC / GDACS active storms | `weather_extreme` (storms) | The feeds list only storms active now. |
+| ECMWF model lows (Open-Meteo forecast) | `weather_extreme` (storm confirmation) | A forecast as it was issued on a past day is not served. |
+| WSV Pegelonline (Rhine gauge) | river confirmation at Duisburg | The service answers with the current level only. |
 | Our World in Data series | `indicator_trend` | Annual series without publication dates: what was known on a past day cannot be reconstructed. |
 | EOG flare registry before 2026-10-01 | `flaring`, `flaring_stopped` | The site catalogue the rules require did not exist yet. |
 | MapBiomas / WorldCover before publication | context for `forest_loss` | Same. |

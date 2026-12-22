@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Weather extremes — heat, rain, tropical cyclones",
-  "description": "Twelve heat- and flood-exposed cities (read at the city centre) and six tropical-cyclone regions. Heat thresholds are set per city climate: the absolute bar sits near each city's record range; the anomaly bar is vs the ERA5 1991–2020 normal for the time of year. All data keyless (Open-Meteo, ERA5, NHC/CPHC, GDACS, NASA EONET, GloFAS). Thresholds are starting points to tune against real sweeps.",
+  "description": "Twelve heat- and flood-exposed cities and six tropical-cyclone regions. Heat and rain open a case only when station readings pass every same-season day of the last 10 years and the city's own line for a hot day (hotC, °C) or a very wet day (mm, averaged over a ~50 km cell); ERA5 has to agree. Storm cases are forecasts: they carry an end date and are closed with what the storm did. All data keyless (NOAA CPC, ERA5 and ECMWF via Open-Meteo, NHC/CPHC, GDACS, NASA EONET).",
   "aois": [
     {
       "id": "in-delhi",
@@ -9,8 +9,8 @@
       "bbox": [77.06, 28.46, 77.36, 28.76],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 44, "anomalyC": 7, "minDays": 2, "mm": 100 } }],
-      "notes": "Semi-arid; pre-monsoon heat routinely reaches 40–45 °C, so the absolute bar sits at 44 °C."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 40, "mm": 60 } }],
+      "notes": "Lines for every city here: hotC is about the hottest tenth of all days, mm about the wettest day of a typical year, both from the same station grid, 2013–2023."
     },
     {
       "id": "pk-karachi",
@@ -18,8 +18,8 @@
       "bbox": [66.86, 24.71, 67.16, 25.01],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 41, "anomalyC": 6, "minDays": 2, "mm": 80 } }],
-      "notes": "Humid coastal megacity (the 2015 heatwave killed >1,200 people at ~44 °C); humidity makes 41 °C dangerous."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 37, "mm": 30 } }],
+      "notes": "Humid coastal megacity (the 2015 heatwave killed >1,200 people); humidity makes the heat more dangerous."
     },
     {
       "id": "us-phoenix",
@@ -27,8 +27,8 @@
       "bbox": [-112.22, 33.3, -111.92, 33.6],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 47, "anomalyC": 7, "minDays": 2, "mm": 50 } }],
-      "notes": "Desert: 43–45 °C is an ordinary summer day, so only ≥ 47 °C or a large anomaly counts."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 42, "mm": 20 } }],
+      "notes": "Desert: 43–45 °C is an ordinary summer day, so only days beyond the same season of earlier years count."
     },
     {
       "id": "iq-baghdad",
@@ -36,17 +36,17 @@
       "bbox": [44.21, 33.16, 44.51, 33.46],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 49, "anomalyC": 7, "minDays": 2, "mm": 40 } }],
-      "notes": "Summer maxima of 45–48 °C are normal; the bar sits at 49 °C."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 45, "mm": 30 } }],
+      "notes": "Summer maxima of 45–48 °C are normal."
     },
     {
       "id": "kw-kuwait-city",
       "name": "Kuwait City, Kuwait",
       "bbox": [47.83, 29.22, 48.13, 29.52],
-      "tags": ["weather", "heat", "rain", "city"],
+      "tags": ["weather", "heat", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 50, "anomalyC": 7, "minDays": 2, "mm": 40 } }],
-      "notes": "Among the hottest cities on Earth (normal summer max ~46–47 °C)."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat"], "hotC": 45 } }],
+      "notes": "No rain check: the open gauge grid holds no rain at all for this cell (every day is zero since 2013). Among the hottest cities on Earth (normal summer max ~46–47 °C)."
     },
     {
       "id": "bd-dhaka",
@@ -54,8 +54,8 @@
       "bbox": [90.26, 23.66, 90.56, 23.96],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 39, "anomalyC": 5, "minDays": 2, "mm": 150 } }],
-      "notes": "Humid monsoon climate: 39 °C at high humidity is extreme heat stress."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 35, "mm": 80 } }],
+      "notes": "Humid monsoon climate: high humidity makes the heat more dangerous."
     },
     {
       "id": "ph-manila",
@@ -63,8 +63,8 @@
       "bbox": [120.83, 14.45, 121.13, 14.75],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 37, "anomalyC": 4, "minDays": 2, "mm": 150 } }],
-      "notes": "Tropical maritime: small temperature swings, so heat thresholds are low; typhoon rain is the bigger hazard."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 35, "mm": 115 } }],
+      "notes": "Tropical maritime: small temperature swings; typhoon rain is the bigger hazard."
     },
     {
       "id": "ng-lagos",
@@ -72,7 +72,7 @@
       "bbox": [3.23, 6.37, 3.53, 6.67],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 36, "anomalyC": 4, "minDays": 2, "mm": 120 } }],
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 35, "mm": 95 } }],
       "notes": "Equatorial coastal city: normal max ~30–33 °C; flooding from intense rain is the main hazard."
     },
     {
@@ -81,8 +81,8 @@
       "bbox": [-46.78, -23.7, -46.48, -23.4],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 35, "anomalyC": 7, "minDays": 2, "mm": 100 } }],
-      "notes": "Highland subtropical: record max ~38 °C, so 35 °C is already exceptional; landslide-prone rain."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 30, "mm": 55 } }],
+      "notes": "Highland subtropical: record max ~38 °C; landslide-prone rain."
     },
     {
       "id": "gr-athens",
@@ -90,8 +90,8 @@
       "bbox": [23.58, 37.83, 23.88, 38.13],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 42, "anomalyC": 8, "minDays": 2, "mm": 100 } }],
-      "notes": "Mediterranean heatwaves (2007, 2021, 2023, 2024) pass 42–44 °C; flash floods from medicanes."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 33, "mm": 50, "lat": 38.05, "lon": 23.73 } }],
+      "notes": "Read just north of the centre: the grid cell of the centre itself is sea. Flash floods from medicanes."
     },
     {
       "id": "es-seville",
@@ -99,7 +99,7 @@
       "bbox": [-6.13, 37.24, -5.83, 37.54],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 44, "anomalyC": 8, "minDays": 2, "mm": 80 } }],
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 37, "mm": 40 } }],
       "notes": "Guadalquivir valley: summer max ~36 °C, heatwaves 44–46 °C."
     },
     {
@@ -108,7 +108,7 @@
       "bbox": [106.7, -6.36, 107.0, -6.06],
       "tags": ["weather", "heat", "rain", "city"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "absC": 36, "anomalyC": 4, "minDays": 2, "mm": 150 } }],
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["heat", "rain"], "hotC": 33, "mm": 90 } }],
       "notes": "Equatorial, sinking coastal city; extreme monsoon rain (Jan 2020: 377 mm in a day) is the main hazard."
     },
     {
@@ -141,11 +141,11 @@
     {
       "id": "cyc-philippines",
       "name": "Philippines",
-      "bbox": [116, 4, 128, 21],
+      "bbox": [117, 5, 126.6, 18.7],
       "tags": ["weather", "cyclone"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["cyclone"], "minCategory": 1 } }],
-      "notes": "Northwest Pacific typhoons (GDACS; JMA/JTWC upstream)."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["cyclone"], "minCategory": 4 } }],
+      "notes": "About seven typhoons a year pass here, so only category 4 and up, and only when the forecast cone reaches the main islands (the box leaves out the open sea around them). On the recorded tracks of December 2023 to December 2026 that is 4.3 to 4.9 % of days, depending on how wide the cone is taken; category 3 with the wider box gave 6.3 to 6.6 %. Northwest Pacific typhoons (GDACS; JMA/JTWC upstream)."
     },
     {
       "id": "cyc-madagascar-mozambique",
