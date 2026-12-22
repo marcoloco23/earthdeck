@@ -2,16 +2,17 @@
 // watch makes goes through `wrap()`, which maps the tool to a provider, charges its cost
 // against a per-UTC-day cap persisted in the journal dir (`quota.json`), and refuses the
 // call (QuotaExceeded) once the cap would be crossed. A 429 — or a 403 that says quota —
-// marks the provider exhausted for the rest of the run. The analyst's case count and USD
-// spend ride in the same file.
+// marks the provider exhausted for the rest of the run; Copernicus saying its monthly
+// processing units are gone marks it exhausted until the 1st, in the same file, so later runs
+// don't ask again. The analyst's case count and USD spend ride there too.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ToolError, type ToolCall } from "./rules/types.js";
 
 /** `gfw` = Global *Forest* Watch Data API; `gfw_fishing` = Global *Fishing* Watch API (separate token + terms). */
-export type Provider = "cdse" | "gfw" | "firms" | "gfw_fishing";
-export const PROVIDERS: readonly Provider[] = ["cdse", "gfw", "firms", "gfw_fishing"];
+export type Provider = "cdse" | "gfw" | "firms" | "gfw_fishing" | "gee";
+export const PROVIDERS: readonly Provider[] = ["cdse", "gfw", "firms", "gfw_fishing", "gee"];
 
 export interface QuotaCaps {
   cdse: number;
@@ -19,6 +20,8 @@ export interface QuotaCaps {
   firms: number;
   /** Optional so older callers' caps objects stay valid; missing → the default (200). */
   gfw_fishing?: number;
+  /** Earth Engine calls (`gee_query`); optional like gfw_fishing, missing → the default. */
+  gee?: number;
   analystCases: number;
   analystUsd: number;
   /** Per-rule sub-caps inside a provider's cap, keyed by ruleKey(rule name): e.g. methane may
@@ -28,7 +31,10 @@ export interface QuotaCaps {
 
 // gfw_fishing: conservative — GFW publishes no hard daily cap for the 4Wings report API; 200/day
 // covers the marine watchlist (~46 tiles, 1 call each) + confirmations with room to spare.
-const DEFAULT_CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 } } };
+// gee: one forest confirmation is one call and cost 70 EECU-seconds on average (median 54, max 253;
+// n = 36, measured 2026-12-22). 100/day ≈ 58 EECU-hours a month of the 150 a Community-tier
+// noncommercial project gets: https://developers.google.com/earth-engine/guides/noncommercial_tiers
+const DEFAULT_CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 } } };
 
 /** `methane-anomaly` / `methane_anomaly` → `METHANE_ANOMALY` (the env-var suffix form). */
 export function ruleKey(rule: string): string {
@@ -36,7 +42,7 @@ export function ruleKey(rule: string): string {
 }
 
 /**
- * Caps from EARTHDECK_MAX_{CDSE,GFW,FIRMS,GFW_FISHING}_CALLS, EARTHDECK_MAX_ANALYST_CASES, EARTHDECK_MAX_ANALYST_USD,
+ * Caps from EARTHDECK_MAX_{CDSE,GFW,FIRMS,GFW_FISHING,GEE}_CALLS, EARTHDECK_MAX_ANALYST_CASES, EARTHDECK_MAX_ANALYST_USD,
  * plus per-rule sub-caps EARTHDECK_MAX_<PROVIDER>_CALLS_<RULE> (rule name upper-cased).
  */
 export function capsFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaCaps {
@@ -52,6 +58,7 @@ export function capsFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaCaps {
     gfw: n("EARTHDECK_MAX_GFW_CALLS", DEFAULT_CAPS.gfw),
     firms: n("EARTHDECK_MAX_FIRMS_CALLS", DEFAULT_CAPS.firms),
     gfw_fishing: n("EARTHDECK_MAX_GFW_FISHING_CALLS", DEFAULT_CAPS.gfw_fishing!),
+    gee: n("EARTHDECK_MAX_GEE_CALLS", DEFAULT_CAPS.gee!),
     analystCases: n("EARTHDECK_MAX_ANALYST_CASES", DEFAULT_CAPS.analystCases),
     analystUsd: n("EARTHDECK_MAX_ANALYST_USD", DEFAULT_CAPS.analystUsd),
     perRule: perRuleFromEnv(env, n),
@@ -61,7 +68,7 @@ export function capsFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaCaps {
 function perRuleFromEnv(env: NodeJS.ProcessEnv, n: (name: string, dflt: number) => number): NonNullable<QuotaCaps["perRule"]> {
   const out: NonNullable<QuotaCaps["perRule"]> = Object.fromEntries(Object.entries(DEFAULT_CAPS.perRule!).map(([k, v]) => [k, { ...v }]));
   for (const name of Object.keys(env).sort()) {
-    const m = /^EARTHDECK_MAX_(CDSE|GFW_FISHING|GFW|FIRMS)_CALLS_(.+)$/.exec(name);
+    const m = /^EARTHDECK_MAX_(CDSE|GFW_FISHING|GFW|FIRMS|GEE)_CALLS_(.+)$/.exec(name);
     if (!m || env[name] === undefined || env[name]!.trim() === "") continue;
     const provider = m[1]!.toLowerCase() as Provider;
     (out[ruleKey(m[2]!)] ??= {})[provider] = n(name, 0);
@@ -79,12 +86,15 @@ const TOOL_PROVIDER: Record<string, Provider> = {
   fires_in: "firms",
   flaring: "firms",
   fishing_activity: "gfw_fishing",
+  gee_query: "gee",
 };
 
 /** Provider + billable units for one tool call (null = not governed, e.g. EONET/ENSO). */
 export function costOf(tool: string, args: Record<string, unknown>): { provider: Provider; units: number } | null {
   const provider = TOOL_PROVIDER[tool];
   if (!provider) return null;
+  // The EMIT plume search is NASA CMR (keyless) — it spends no Copernicus units.
+  if (tool === "methane_plumes" && args.include === "plumes") return null;
   if (tool === "flaring") {
     // FIRMS area API: one transaction per ≤5-day chunk per VIIRS source (default 30 d × 2 sources = 12).
     const days = typeof args.days === "number" ? args.days : 30;
@@ -104,6 +114,7 @@ export function providersForRequires(requires: readonly string[]): Provider[] {
     else if (k.startsWith("CDSE_")) out.add("cdse");
     else if (k === "FIRMS_MAP_KEY") out.add("firms");
     else if (k === "GFW_FISHING_TOKEN") out.add("gfw_fishing");
+    else if (k.startsWith("GEE_")) out.add("gee");
   }
   return [...out];
 }
@@ -117,12 +128,26 @@ export function isQuotaError(message: string, status?: number, body?: unknown): 
   return /transaction limit|exceed(?:ed|ing)? (?:the )?allowed/i.test(text); // FIRMS plain-text limit notice
 }
 
+/** Copernicus refusing because the account's monthly processing units or requests are used up. */
+export function isMonthlyExhaustion(message: string, body?: unknown): boolean {
+  const text = `${message} ${typeof body === "string" ? body : JSON.stringify(body ?? "")}`;
+  return /ACCESS_INSUFFICIENT_(PROCESSING_UNITS|REQUESTS)|insufficient processing units/i.test(text);
+}
+
+/** First day of the month after `day` (YYYY-MM-DD) — when Copernicus refills the free quota. */
+function nextMonth(day: string): string {
+  const [y, m] = day.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+}
+
 export class QuotaExceeded extends ToolError {
   constructor(
     tool: string,
     readonly provider: Provider,
+    /** The provider's own refusal, if it made one: the runner's refusal alarm reads it in the journal. */
+    refusal?: string,
   ) {
-    super(tool, `quota:${provider}`);
+    super(tool, `quota:${provider}${refusal ? ` — ${refusal}` : ""}`);
     this.name = "QuotaExceeded";
   }
 }
@@ -132,6 +157,9 @@ interface DayRecord {
   gfw?: number;
   firms?: number;
   gfw_fishing?: number;
+  gee?: number;
+  /** Providers that said their monthly quota is spent → first day (UTC) worth asking again. */
+  exhaustedUntil?: Partial<Record<Provider, string>>;
   /** Per-rule provider usage (only for rules with a sub-cap), keyed by ruleKey. */
   rules?: Record<string, Partial<Record<Provider, number>>>;
   analystCases?: number;
@@ -153,6 +181,13 @@ export class QuotaGovernor {
   ) {
     this.file = dir ? join(dir, "quota.json") : null;
     this.days = this.file && existsSync(this.file) ? readDays(this.file) : {};
+    // Still-running monthly exhaustions carry over to today's record (old days are pruned).
+    for (const rec of Object.values(this.days))
+      for (const [p, until] of Object.entries(rec.exhaustedUntil ?? {}) as [Provider, string][])
+        if (until > this.day) {
+          (this.today.exhaustedUntil ??= {})[p] = until;
+          this.markExhausted(p);
+        }
   }
 
   private get today(): DayRecord {
@@ -190,6 +225,11 @@ export class QuotaGovernor {
     this.exhausted.set(provider, `quota:${provider}`);
   }
 
+  /** The day the provider's spent monthly quota refills, or null when it isn't spent. */
+  exhaustedUntil(provider: Provider): string | null {
+    return this.today.exhaustedUntil?.[provider] ?? null;
+  }
+
   /** Charge units (also when the call later fails — the provider still counted the request). */
   charge(provider: Provider, units: number): void {
     this.today[provider] = this.used(provider) + units;
@@ -207,6 +247,12 @@ export class QuotaGovernor {
         return await call(tool, args);
       } catch (err) {
         const e = err as { message?: string; status?: number; body?: unknown };
+        if (cost.provider === "cdse" && isMonthlyExhaustion(String(e.message ?? err), e.body)) {
+          this.markExhausted("cdse");
+          (this.today.exhaustedUntil ??= {}).cdse = nextMonth(this.day);
+          this.save();
+          throw new QuotaExceeded(tool, "cdse", String(e.message ?? err));
+        }
         if (isQuotaError(String(e.message ?? err), e.status, e.body)) this.markExhausted(cost.provider);
         throw err;
       }

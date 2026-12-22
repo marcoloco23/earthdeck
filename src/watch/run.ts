@@ -72,7 +72,7 @@ export async function runWatch(args: string[]): Promise<void> {
   };
   // Every governed tool call is counted against today's per-provider cap (quota.json).
   const call = quota.wrap(rawCall);
-  const usage = () => `cdse ${quota.used("cdse")}/${quota.caps.cdse} · gfw ${quota.used("gfw")}/${quota.caps.gfw} · firms ${quota.used("firms")}/${quota.caps.firms}`;
+  const usage = () => `cdse ${quota.used("cdse")}/${quota.caps.cdse} · gfw ${quota.used("gfw")}/${quota.caps.gfw} · firms ${quota.used("firms")}/${quota.caps.firms} · gee ${quota.used("gee")}/${quota.caps.gee}` + (quota.exhaustedUntil("cdse") ? ` · cdse monthly quota spent until ${quota.exhaustedUntil("cdse")}` : "");
 
   out(`earthdeck watch — ${watchlists.length} watchlist(s), ${watchlists.reduce((n, w) => n + w.aois.length, 0)} AOIs, rules: ${[...RULES.keys()].join(", ")}${dryRun ? " — DRY RUN" : ""}`);
   out(`ledger: ${dir}${shard ? ` · shard ${shard.index}/${shard.count}` : ""}${budgetSec !== undefined ? ` · time budget ${budgetSec}s` : ""}`);

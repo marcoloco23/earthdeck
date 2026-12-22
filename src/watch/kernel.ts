@@ -10,8 +10,8 @@ import type { Ledger } from "../ledger/store.js";
 import { uuidv7 } from "../util.js";
 import { createHash } from "node:crypto";
 import { Journal } from "./journal.js";
-import { costOf, providersForRequires, QuotaExceeded, type QuotaGovernor } from "./quota.js";
-import { bboxPolygon, ringBBox, ToolError, type Rule, type RuleContext, type ToolCall } from "./rules/types.js";
+import { costOf, providersForRequires, PROVIDERS, QuotaExceeded, type QuotaGovernor } from "./quota.js";
+import { bboxPolygon, ringBBox, ToolError, type Confirmation, type Rule, type RuleContext, type ToolCall } from "./rules/types.js";
 import type { WatchAoi, Watchlist } from "./watchlist.js";
 
 export interface SweepOptions {
@@ -128,11 +128,18 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       }
   // Least-recently-swept first (never-swept first of all), so a budget- or quota-cut sweep
   // rotates through the list instead of starving its tail. Stable for equal watermarks.
-  const lastSwept = (p: (typeof pairs)[number]) => o.journal.watermark(p.aoi.id, p.ruleName) ?? "";
+  // Open candidates rank by their last confirmation attempt instead: a deferred one is swept
+  // every time, so its watermark can't tell it apart from one that was really checked.
+  const lastSwept = ({ aoi, ruleName }: (typeof pairs)[number]) => {
+    const rule = o.rules.get(ruleName);
+    const waiting = rule !== undefined && openFinding(rule, aoi.id)?.status === "candidate";
+    return o.journal.watermark(aoi.id, waiting ? confirmKey(ruleName) : ruleName) ?? "";
+  };
   pairs.sort((a, b) => (lastSwept(a) < lastSwept(b) ? -1 : lastSwept(a) > lastSwept(b) ? 1 : 0));
   const capped = o.maxPairs ? pairs.slice(0, o.maxPairs) : pairs;
   report.pairs = capped.length;
 
+  const exhaustionNoted = new Set<string>();
   const clock = o.clock ?? Date.now;
   let longestPairMs = 0;
   for (const [i, { aoi, ruleName, params }] of capped.entries()) {
@@ -152,6 +159,67 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     }
   }
 
+  /** The non-terminal finding this rule already has on the AOI, if any. */
+  function openFinding(rule: Rule, aoiId: string): Finding | undefined {
+    const id = o.journal.findingFor(Journal.findingKey(rule.name, rule.version, aoiId));
+    const f = id ? o.ledger.get(id) : undefined;
+    return f && !TERMINAL_STATUSES.includes(f.status) ? f : undefined;
+  }
+
+  /** If `reason` ("quota:<provider>", "; "-joined) is a spent monthly quota, record that gap once per sweep. */
+  function noteExhausted(reason: string): void {
+    for (const p of PROVIDERS) {
+      const until = o.quota?.exhaustedUntil(p);
+      if (!until || exhaustionNoted.has(p) || !reason.split("; ").includes(`quota:${p}`)) continue;
+      exhaustionNoted.add(p);
+      const message = `${p}: monthly quota used up — no calls until ${until}; checks that need it are not being done`;
+      report.gaps.push({ aoi: "*", rule: "*", message });
+      o.journal.append({ t: now, sweepId, kind: "gap", message, provider: p, until });
+      log(`✗ ${message}`);
+    }
+  }
+
+  /** Why no confirmer of this rule can be asked right now, or null when one can. */
+  function confirmBlocked(rule: Rule): string | null {
+    const spent = (keys: readonly string[]) => (o.quota ? (providersForRequires(keys).map((p) => o.quota!.blocked(p, 1, rule.name)).find(Boolean) ?? null) : null);
+    const required = spent(rule.confirmRequires ?? []);
+    if (required || !rule.confirmAnyOf) return required;
+    const reasons = rule.confirmAnyOf.map((keys) => {
+      const missing = keys.filter((key) => !hasKey(key));
+      return missing.length ? `missing ${missing.join(", ")}` : spent(keys);
+    });
+    return reasons.includes(null) ? null : reasons.join("; ");
+  }
+
+  /** Ask for the independent signal; null = not confirmed, or put off because no quota is left. */
+  async function tryConfirm(rule: Rule, ctx: RuleContext, candidate: Parameters<Rule["confirm"]>[1]): Promise<Confirmation | null> {
+    const defer = (reason: string): null => {
+      log(`· ${rule.name} @ ${ctx.aoi.id}: confirmation deferred (${reason})`);
+      noteExhausted(reason);
+      return null;
+    };
+    const blocked = confirmBlocked(rule);
+    if (blocked) return defer(blocked);
+    try {
+      const conf = await rule.confirm(ctx, candidate);
+      stampConfirm(now);
+      return conf;
+    } catch (err) {
+      // Only a confirm-only provider running dry is a deferral; otherwise the whole pair is skipped.
+      if (err instanceof QuotaExceeded) {
+        if (rule.confirmAnyOf || rule.confirmRequires) return defer(`quota:${err.provider}`);
+        throw err;
+      }
+      // A failed check is due again after a day, behind the candidates never checked at all.
+      const wait = Math.max(0, (rule.recheckDays?.(candidate.observedAt, now) ?? 0) - 1);
+      stampConfirm(new Date(Date.parse(now) - wait * 86_400_000).toISOString());
+      throw err;
+    }
+    function stampConfirm(at: string): void {
+      if (!report.dryRun) o.journal.setWatermark(ctx.aoi.id, confirmKey(rule.name), at);
+    }
+  }
+
   async function runPair(aoi: WatchAoi, ruleName: string, params: Record<string, unknown>): Promise<void> {
     const rule = o.rules.get(ruleName);
     if (!rule) {
@@ -167,9 +235,11 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     }
     // Only detect-time providers gate the pair; confirm-only providers defer confirmation instead.
     const detectRequires = rule.requires.filter((k) => !(rule.confirmRequires ?? []).includes(k));
-    const quotaBlock = o.quota ? providersForRequires(detectRequires).map((p) => o.quota!.blocked(p, 1, rule.name)).find(Boolean) : null;
-    const confirmBlocked = (): string | null => (o.quota ? providersForRequires(rule.confirmRequires ?? []).map((p) => o.quota!.blocked(p, 1, rule.name)).find(Boolean) ?? null : null);
+    const open = openFinding(rule, aoi.id);
+    // An open candidate is only confirmed, not detected: its calls are gated one by one instead.
+    const quotaBlock = o.quota && open?.status !== "candidate" ? providersForRequires(detectRequires).map((p) => o.quota!.blocked(p, 1, rule.name)).find(Boolean) : null;
     if (quotaBlock) {
+      noteExhausted(quotaBlock);
       report.skipped.push({ aoi: aoi.id, rule: ruleName, reason: quotaBlock });
       o.journal.append({ t: now, sweepId, kind: "skip", aoi: aoi.id, rule: ruleName, message: quotaBlock });
       return;
@@ -178,16 +248,18 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     const ctx: RuleContext = { aoi, params, now, since: o.journal.watermark(aoi.id, rule.name), call };
     const key = Journal.findingKey(rule.name, rule.version, aoi.id);
     const actor = `system:${rule.name}@${rule.version}`;
-    const existingId = o.journal.findingFor(key);
-    const existing = existingId ? o.ledger.get(existingId) : undefined;
-    const open = existing && !TERMINAL_STATUSES.includes(existing.status) ? existing : undefined;
 
     try {
       if (open?.status === "candidate") {
         // An unconfirmed candidate: try the independent signal again.
-        const deferred = confirmBlocked();
-        if (deferred) log(`· ${rule.name} @ ${aoi.id}: confirmation deferred (${deferred})`);
-        const conf = deferred ? null : await rule.confirm(ctx, { observedAt: open.observedAt, evidence: open.evidence, values: valuesOf(open), geometry: open.geometry });
+        const lastCheck = o.journal.watermark(aoi.id, confirmKey(rule.name));
+        const every = rule.recheckDays?.(open.observedAt, now) ?? 0;
+        if (lastCheck && Date.parse(now) - Date.parse(lastCheck) < every * 86_400_000) {
+          log(`· ${rule.name} @ ${aoi.id}: candidate, checked ${lastCheck.slice(0, 10)}, next check after ${every} d`);
+          o.journal.setWatermark(aoi.id, rule.name, now);
+          return;
+        }
+        const conf = await tryConfirm(rule, ctx, { observedAt: open.observedAt, evidence: open.evidence, values: valuesOf(open), geometry: open.geometry });
         if (conf) {
           if (!report.dryRun) o.ledger.append({ kind: "confirmed", findingId: open.findingId, actor, signal: conf.signal, independence: conf.independence, at: now });
           report.confirmed.push(open.findingId);
@@ -274,9 +346,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       o.journal.append({ t: now, sweepId, kind: "created", aoi: aoi.id, rule: rule.name, findingId, control: aoi.control });
       log(`● ${rule.name} @ ${aoi.id}: candidate opened${aoi.control ? " (CONTROL — counts as a false positive)" : ""}`);
 
-      const deferredNew = confirmBlocked();
-      if (deferredNew) log(`· ${rule.name} @ ${aoi.id}: confirmation deferred (${deferredNew})`);
-      const conf = deferredNew ? null : await rule.confirm(ctx, candidate);
+      const conf = await tryConfirm(rule, ctx, candidate);
       if (conf) {
         if (!report.dryRun) o.ledger.append({ kind: "confirmed", findingId, actor, signal: conf.signal, independence: conf.independence, at: now });
         report.confirmed.push(findingId);
@@ -288,6 +358,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     } catch (err) {
       if (err instanceof QuotaExceeded) {
         // Cap reached mid-pair: a skip, not a gap — watermark untouched, retried on a later day.
+        noteExhausted(`quota:${err.provider}`);
         report.skipped.push({ aoi: aoi.id, rule: rule.name, reason: `quota:${err.provider}` });
         o.journal.append({ t: now, sweepId, kind: "skip", aoi: aoi.id, rule: rule.name, message: `quota:${err.provider}` });
         log(`○ ${rule.name} @ ${aoi.id}: quota:${err.provider}`);
@@ -306,6 +377,9 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
   o.journal.heartbeat(sweepId, report.finishedAt, summary(report));
   return report;
 }
+
+/** Journal watermark name for "last time this rule's confirmation was tried on the AOI". */
+const confirmKey = (rule: string): string => `${rule}#confirm`;
 
 function summary(r: SweepReport): Record<string, unknown> {
   return { pairs: r.pairs, created: r.created.length, confirmed: r.confirmed.length, evidenceAdded: r.evidenceAdded.length, expired: r.expired.length, gaps: r.gaps.length, skipped: r.skipped.length, dryRun: r.dryRun, ...(r.budgetExhausted ? { budgetExhausted: r.budgetExhausted } : {}) };

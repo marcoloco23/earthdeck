@@ -20,7 +20,6 @@
 // (ImageCollection.load, Collection.filter, Filter.dateRangeContains, Filter.intersects,
 // Filter.equals, reduce.mode, ImageCollection.mosaic, Image.select, Image.reduceRegion,
 // Reducer.frequencyHistogram/mean/sum, GeometryConstructors.Rectangle).
-// UNCONFIRMED against the live API (no credentials on the build machine, 2026-09-26).
 
 import { createSign } from "node:crypto";
 import { geeApiBase, geeCreds, USER_AGENT, type GeeCreds } from "../config.js";
@@ -52,7 +51,9 @@ export type ValueNode =
   | { functionInvocationValue: { functionName: string; arguments: Record<string, ValueNode> } }
   | { arrayValue: { values: ValueNode[] } }
   | { dictionaryValue: { values: Record<string, ValueNode> } }
-  | { valueReference: string };
+  | { valueReference: string }
+  | { functionDefinitionValue: { argumentNames: string[]; body: string } } // for Collection.map; body = key in `values`
+  | { argumentReference: string };
 
 export interface Expression {
   result: string;
@@ -63,7 +64,8 @@ export const k = (v: unknown): ValueNode => ({ constantValue: v });
 export const call = (functionName: string, args: Record<string, ValueNode> = {}): ValueNode => ({
   functionInvocationValue: { functionName, arguments: args },
 });
-export const expression = (root: ValueNode): Expression => ({ result: "0", values: { "0": root } });
+/** `defs`: function bodies a `functionDefinitionValue` points at by key. */
+export const expression = (root: ValueNode, defs: Record<string, ValueNode> = {}): Expression => ({ result: "0", values: { "0": root, ...defs } });
 
 export const ee = {
   rect: ([w, s, e, n]: BBox) =>

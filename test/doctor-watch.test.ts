@@ -16,7 +16,7 @@ test("doctor watch: empty setup — nothing created, rules report missing keys",
   const { lines, failed } = watchChecks({ ledgerDir: join(root, "ledger"), watchlistsPath: join(root, "wl"), env: {} });
   assert.equal(failed, false);
   assert.match(lines[0]!, /^    · Ledger\s+not created yet/);
-  assert.ok(lines.some((l) => /^    · Rule forest_loss\s+missing GFW_API_KEY, CDSE_CLIENT_ID, CDSE_CLIENT_SECRET — sweeps skip it$/.test(l)));
+  assert.ok(lines.some((l) => /^    · Rule forest_loss\s+missing GFW_API_KEY — sweeps skip it$/.test(l)));
   assert.ok(lines.some((l) => /^    · Rule fires_in_protected\s+missing FIRMS_MAP_KEY/.test(l)));
   assert.ok(lines.some((l) => /^    · Watchlists\s+none at/.test(l)));
   assert.ok(lines.some((l) => /^    · Analyst \(narrate\/review\/publish\)\s+missing ANTHROPIC_API_KEY/.test(l)));
@@ -32,7 +32,7 @@ test("doctor watch: seeded ledger, keys, repo watchlists, heartbeat", () => {
   const { lines, failed } = watchChecks({ ledgerDir: dir, watchlistsPath: "watchlists", env, now: Date.parse("2026-09-26T13:00:00Z") });
   assert.equal(failed, false, lines.join("\n"));
   assert.match(lines[0]!, /^    ✓ Ledger\s+.* — 8 entries, 3 findings, [\d.]+ KB, verify OK$/);
-  assert.ok(lines.some((l) => /^    ✓ Rule forest_loss\s+keys present \(GFW_API_KEY, CDSE_CLIENT_ID, CDSE_CLIENT_SECRET\)$/.test(l)));
+  assert.ok(lines.some((l) => /^    ✓ Rule forest_loss\s+keys present \(GFW_API_KEY\)$/.test(l)));
   assert.ok(lines.some((l) => /^    ✓ Analyst \(narrate\/review\/publish\)\s+ANTHROPIC_API_KEY present \(reviewer: anthropic\)$/.test(l)));
   // The reviewer's key is the chosen provider's: an Anthropic key does not serve a free-tier reviewer.
   const free = watchChecks({ ledgerDir: dir, watchlistsPath: "watchlists", env: { ...env, EARTHDECK_REVIEW_PROVIDER: "openrouter" }, now: Date.parse("2026-09-26T13:00:00Z") });
