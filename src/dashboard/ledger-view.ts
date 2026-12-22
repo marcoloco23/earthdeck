@@ -15,6 +15,7 @@
 import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, normalize } from "node:path";
+import { accountOf } from "../ledger/account.js";
 import { Ledger } from "../ledger/store.js";
 import { PUBLIC_STATUSES, type Finding, type Status, STATUSES } from "../ledger/schema.js";
 
@@ -71,7 +72,7 @@ export class LedgerView {
     }
     if (path === "/feed.json") {
       const l = this.open();
-      const items = l ? l.list({ status: [...PUBLIC_STATUSES] }).map(publicView) : [];
+      const items = l ? l.list({ status: [...PUBLIC_STATUSES] }).map((f) => publicView(f, l)) : [];
       return json(200, { generatedAt: new Date().toISOString(), checkpoint: l?.checkpointText() ?? null, count: items.length, findings: items });
     }
     if (path === "/feed.geojson") {
@@ -82,7 +83,7 @@ export class LedgerView {
         type: "application/geo+json; charset=utf-8",
         body: JSON.stringify({
           type: "FeatureCollection",
-          features: items.map((f) => ({ type: "Feature", id: f.findingId, geometry: f.geometry, properties: publicView(f) })),
+          features: items.map((f) => ({ type: "Feature", id: f.findingId, geometry: f.geometry, properties: publicView(f, l!) })),
         }),
       };
     }
@@ -111,8 +112,21 @@ export class LedgerView {
   }
 }
 
-/** The public projection of a finding: everything, minus nothing — publication *is* disclosure. */
-function publicView(f: Finding): Record<string, unknown> {
+/**
+ * The public projection of a finding: everything, minus nothing — publication *is* disclosure.
+ * One thing is chosen, not dropped: `narration` is the text that passed review (a rewrite still
+ * waiting for its review is in the case's events, not here), and `asOf` dates what it describes.
+ */
+function publicView(f: Finding, l: Ledger): Record<string, unknown> {
   const { history, lastEventHash, eventCount, ...rest } = f;
-  return { ...rest, events: eventCount, lastEventHash, timeline: history.map((h) => ({ at: h.at, kind: h.kind, status: h.status })) };
+  const account = accountOf(l.eventsOf(f.findingId));
+  return {
+    ...rest,
+    narration: account.narration ?? f.narration,
+    asOf: account.asOf,
+    ...(account.pending ? { correctionPending: { at: account.pending.at, reason: account.pending.reason } } : {}),
+    events: eventCount,
+    lastEventHash,
+    timeline: history.map((h) => ({ at: h.at, kind: h.kind, status: h.status })),
+  };
 }

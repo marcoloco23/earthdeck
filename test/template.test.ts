@@ -23,12 +23,18 @@ interface Signal {
   source: string;
   datetime?: string;
   values: Values;
+  summary?: string;
+  method?: Record<string, unknown>;
 }
 interface Spec {
   rule: string;
+  /** Rule version (default 1.0). */
+  version?: string;
+  /** `method.params` of the opening evidence. */
+  evidenceParams?: Record<string, unknown>;
   params?: Record<string, unknown>;
-  /** The opening evidence's method params, where the template reads them. */
-  method?: Record<string, unknown>;
+  /** End of the opening evidence's forecast. */
+  validUntil?: string;
   place?: string;
   title?: string;
   /** The opening evidence's summary, where a rule writes one the template leans on. */
@@ -48,12 +54,15 @@ const LATER = "2026-10-03T00:00:00Z";
 /** A finding folded from real `created` (+ `confirmed`) events, so its shape is the ledger's. */
 function finding(s: Spec): Finding {
   const findingId = uuidv7();
-  const actor = `system:${s.rule}@1.0`;
-  const ev = (id: string, source: string, datetime: string, values: Values) => ({ id, kind: "series" as const, source, datetime, method: { name: s.rule, version: "1.0", ...(id === "ev-open" && s.method ? { params: s.method } : {}) }, summary: id === "ev-open" && s.summary ? s.summary : "Synthetic reading.", values });
+  const version = s.version ?? "1.0";
+  const actor = `system:${s.rule}@${version}`;
+  const ev = (id: string, source: string, datetime: string, values: Values, from: { summary?: string; method?: Record<string, unknown> } = {}) => {
+    return { id, kind: "series" as const, source, datetime, method: { name: s.rule, version, ...(from.method ? { params: from.method } : {}) }, summary: from.summary ?? "Synthetic reading.", values };
+  };
   const fold = (cur: Finding | null, input: Record<string, unknown>) => applyEvent(cur, { v: 1, eventId: uuidv7(), prev: cur?.lastEventHash ?? null, findingId, actor, ...input } as unknown as FindingEvent);
   let f = fold(null, {
     kind: "created",
-    rule: { name: s.rule, version: "1.0", params: s.params ?? {} },
+    rule: { name: s.rule, version, params: s.params ?? {} },
     title: s.title ?? `Synthetic case at ${s.place ?? "Test Valley"}`,
     summary: "Synthetic case.",
     tier: 1,
@@ -61,12 +70,12 @@ function finding(s: Spec): Finding {
     bbox: [9, 9, 11, 11],
     aoi: { id: "test-aoi", name: s.place ?? "Test Valley", tags: s.tags ?? [] },
     observedAt: OPENED,
-    evidence: [ev("ev-open", s.source ?? "test-source", OPENED, s.values), ...(s.also ?? []).map((v, i) => ev(`ev-also-${i}`, "test-source-b", OPENED, v))],
+    evidence: [{ ...ev("ev-open", s.source ?? "test-source", OPENED, s.values, { summary: s.summary, method: s.evidenceParams }), ...(s.validUntil ? { validUntil: s.validUntil } : {}) }, ...(s.also ?? []).map((v, i) => ev(`ev-also-${i}`, "test-source-b", OPENED, v))],
     context: s.context ?? {},
     blindSpots: ["Synthetic blind spot."],
     at: "2026-09-26T12:00:00Z",
   });
-  if (s.confirm) f = fold(f, { kind: "confirmed", independence: s.confirm.independence, signal: ev("ev-second", s.confirm.source, s.confirm.datetime ?? LATER, s.confirm.values), at: "2026-10-03T12:00:00Z" });
+  if (s.confirm) f = fold(f, { kind: "confirmed", independence: s.confirm.independence, signal: ev("ev-second", s.confirm.source, s.confirm.datetime ?? LATER, s.confirm.values, s.confirm), at: "2026-10-03T12:00:00Z" });
   return f;
 }
 
@@ -86,7 +95,17 @@ function narrate(s: Spec) {
 const GENERIC = /It is listed with the evidence\.$/;
 
 const ring = (metric: string, ratio: number) => ({ baseline: { metric, ringKm: 25, aoiValue: 152.8, regionalValue: 103.9, ratio } });
+/** As flaring@2.0 records them: the files its verdict rests on. */
+const REGISTRY_FILES = { registryFiles: [{ year: 2023 }, { year: 2024 }, { years: "2012–2025" }] };
 const EL_NINO = { enso: { phase: "El Niño", oni: 1.8 } };
+
+const FIRES = {
+  rule: "fires_in_protected",
+  params: { dayRange: 2, minFrp: 20, confirmKm: 5, source: "VIIRS_NOAA20" },
+  place: "Reserva Teste",
+  evidenceParams: { boundary: { wdpaId: "1", name: "Reserva Teste" } },
+  summary: "23 detections by VIIRS on NOAA-20 inside the legal boundary of Reserva Teste, simplified to about 330 m.",
+};
 
 /** One spec per rule variant and per shape of second signal, each with the sentence it must produce. */
 const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
@@ -104,38 +123,38 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   ],
   [
     "fires_in_protected / later pass",
-    { rule: "fires_in_protected", params: { dayRange: 7, minFrp: 10 }, values: { detections: 23, maxFrp: 85.4 }, confirm: { independence: "revisit", source: "firms-viirs", values: { detections: 4 } } },
-    /\(VIIRS\) recorded 23 strong heat detections inside the watch area at Test Valley in the 7 days to 26 September 2026\. Each gave off at least 10 megawatts of radiant heat; the strongest reached 85\.4 megawatts\./,
-    /same sensor on a later pass: on 3 October 2026 it again recorded 4 strong heat detections there\./,
+    { ...FIRES, values: { detections: 23, maxFrp: 85.4, watchBoxDetections: 30, densityRatio: 4.31, earlierYearsDetections: 3.4, earlierYears: 3 }, confirm: { independence: "revisit", source: "firms-viirs-noaa20", values: { detections: 4, maxKm: 3.9 } } },
+    /\(VIIRS on the NOAA-20 satellite\) recorded 23 strong heat detections inside the legal boundary of Reserva Teste in the 2 days to 26 September 2026\. Each gave off at least 20 megawatts of radiant heat; the strongest reached 85\.4 megawatts\. Around the same date in the last 3 years the same sensor recorded 3\.4 on average there over as many days\. Per unit area that is 4\.31 times the level just outside it\./,
+    /same satellite on a later pass: it recorded 4 strong heat detections inside the same boundary, all within 5 kilometres of the first ones, starting on 3 October 2026\./,
   ],
   [
-    "fires_in_protected / EONET event",
-    { rule: "fires_in_protected", params: { dayRange: 7 }, values: { detections: 23, maxFrp: 85.4 }, confirm: { independence: "provider", source: "nasa-eonet", values: { events: 1 } } },
-    /23 strong heat detections/,
-    /NASA's natural-event tracker \(EONET\) lists an open wildfire event at this place\./,
+    "fires_in_protected / another satellite, usual for the season",
+    { ...FIRES, values: { detections: 23, maxFrp: 85.4, densityRatio: 4.31, earlierYearsDetections: 22, earlierYears: 3 }, confirm: { independence: "sensor", source: "firms-modis", values: { detections: 4, maxKm: 3.9 }, method: { platform: "MODIS" } } },
+    /recorded 22 on average there over as many days, so burning like this is usual for the season\./,
+    /another satellite: a different sensor \(MODIS, on the Terra and Aqua satellites\) recorded 4 strong heat detections inside the same boundary/,
   ],
   [
     "flaring / flare survey",
-    { rule: "flaring", params: { days: 30 }, values: { persistentClusters: 3, maxNights: 21, maxFrp: 142.6, hotNightDetections: 88, vnfMatched: 2, vnfYear: 2024, new_flare: 0 }, confirm: { independence: "provider", source: "eog-vnf-annual", values: { vnfMatched: 2, bcm: 0.412 } } },
-    /found 3 steady heat sources near Test Valley\. The most persistent was lit on 21 of the 30 nights to 26 September 2026\. The strongest single reading in the area was 142\.6 megawatts of radiant heat, out of 88 night-time detections\./,
-    /2 of these sources sit on sites listed in the 2024 yearly survey of gas flares \(VIIRS Nightfire\)\. The largest of them burned about 0\.412 billion cubic metres of gas that year\./,
+    { rule: "flaring", version: "2.0", values: { maxNights: 21, windowDays: 30, maxFrp: 142.6, detections: 47, lat: 31.2104, lon: 48.9516, persistentClusters: 3, vnfMatched: 2, vnfYear: 2024, new_flare: 0, vnfTopBcm: 0.412, vnfTopKm: 0.38, vnfTopTempK: 1684 }, confirm: { independence: "provider", source: "eog-vnf-annual", datetime: "2024-12-31T00:00:00Z", values: { vnfMatched: 1, vnfYear: 2024, bcm: 0.412, km: 0.38, tempK: 1684 } } },
+    /saw a steady heat source in Test Valley, at 31\.2104° N, 48\.9516° E\. It was lit on 21 of the 30 nights checked, most recently on 26 September 2026\. The strongest of its 47 readings was 142\.6 megawatts of radiant heat\. 3 such sources, this one included,/,
+    /the 2024 yearly survey of gas flares \(VIIRS Nightfire\) lists a flare 0\.38 kilometres from this spot\. It burned about 0\.412 billion cubic metres of gas that year, at a flame temperature of 1,684 kelvin\./,
   ],
   [
-    "flaring / later pass",
-    { rule: "flaring", params: { days: 30 }, values: { persistentClusters: 1, maxNights: 21, maxFrp: 142.6, hotNightDetections: 88, new_flare: 0 }, confirm: { independence: "revisit", source: "firms-viirs", values: { maxFrp: 97.3 } } },
-    /found 1 steady heat source near/,
-    /same sensors on a later pass: on 3 October 2026 they again saw strong heat at the flagged spot \(strongest reading 97\.3 megawatts\)\./,
+    "flaring / site known from another year, later pass",
+    { rule: "flaring", version: "2.0", place: "offshore Angola", values: { maxNights: 16, windowDays: 30, maxFrp: 44.39, detections: 40, lat: -6.8611, lon: -12.3911, persistentClusters: 1, vnfMatched: 0, vnfYear: 2024, new_flare: 0, catalogueKm: 0.06, catalogueYears: 2, catalogueLastYear: 2025, catalogueBcm: 0.206 }, evidenceParams: { ...REGISTRY_FILES, industry: { available: false, radiusKm: 2, found: [] } }, confirm: { independence: "revisit", source: "firms-viirs", values: { clusters: 1, maxFrp: 97.3 } } },
+    /heat source offshore Angola, at 6\.8611° S, 12\.3911° W\..*It is not new: the 2012–2025 catalogue of flare sites lists one 0\.06 kilometres away, seen burning in 2 of those years, last in 2025\. The 2024 yearly survey does not list it as a flare\. We could not check a map for steelworks/,
+    /same sensors on a later pass: on 3 October 2026 they again saw strong heat at this spot \(strongest reading 97\.3 megawatts\)\./,
   ],
   [
     "flaring / possible new flare",
-    { rule: "flaring", params: { days: 30 }, values: { persistentClusters: 3, maxNights: 21, maxFrp: 142.6, hotNightDetections: 88, vnfMatched: 1, newClusters: 2, new_flare: 1 }, confirm: { independence: "revisit", source: "firms-viirs", values: { maxFrp: 97.3 } } },
-    /a steady heat source near Test Valley that is not in the registry of known gas flares\. It was lit on 21 of the 30 nights.*held 3 steady heat sources; 1 of them sit on registered flare sites\. 2 of the sources are missing from the registry\./,
+    { rule: "flaring", version: "2.0", values: { maxNights: 27, windowDays: 30, maxFrp: 27.6, detections: 60, lat: 31.2367, lon: 47.9648, persistentClusters: 1, vnfMatched: 0, vnfYear: 2024, new_flare: 1 }, evidenceParams: { ...REGISTRY_FILES, industry: { available: true, radiusKm: 2, found: [] } }, confirm: { independence: "revisit", source: "firms-viirs", values: { clusters: 1, maxFrp: 21.3 } } },
+    /No site is listed within 2 kilometres in the yearly surveys of gas flares for 2023 and 2024 or in the 2012–2025 catalogue of flare sites\. OpenStreetMap shows no steelworks, cement works or similar plant within 2 kilometres\./,
     /same sensors on a later pass/,
   ],
   [
     "flaring_stopped / second dark period",
-    { rule: "flaring_stopped", values: { stopped_sites: 2, stopped_bcm: 0.137, windowDays: 30, vnfYear: 2024, nightDetections: 14 }, confirm: { independence: "revisit", source: "firms-viirs", values: { stopped_sites: 2, windowDays: 30 } } },
-    /^Good news, if it holds\. .*no night-time heat at all at 2 registered gas-flare sites near Test Valley in the 30 nights to 26 September 2026\. Together the sites burned about 0\.137 billion cubic metres of gas in 2024.*recorded 14 night-time detections elsewhere/,
+    { rule: "flaring_stopped", version: "2.0", values: { stopped_sites: 2, stopped_bcm: 0.137, windowDays: 30, vnfYear: 2024, nightDetections: 14, lat: 32.45, lon: 47.1 }, confirm: { independence: "revisit", source: "firms-viirs", values: { stopped_sites: 2, windowDays: 30 } } },
+    /^Good news, if it holds\. .*no night-time heat at all at 2 registered gas-flare sites in Test Valley, the largest at 32\.45° N, 47\.1° E, in the 30 nights to 26 September 2026\. Together the sites burned about 0\.137 billion cubic metres of gas in 2024.*recorded 14 night-time detections elsewhere/,
     /second dark period: in the next 30 nights, to 3 October 2026, both sites were still dark\./,
   ],
   [
@@ -152,13 +171,13 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   ],
   [
     "weather_extreme / cyclone, NHC",
-    { rule: "weather_extreme", method: { validUntil: "2026-10-01T00:00:00Z" }, title: "Hurricane Nine (category 2): forecast cone over Test Valley", source: "noaa-nhc", values: { hazardCode: HAZARD_CODE.cyclone, maxWindKt: 90, category: 2, peakCategory: 3 }, confirm: { independence: "provider", source: "ecmwf-ifs", values: { lowPressureHpa: 984.6, modelWindKt: 40 } } },
+    { rule: "weather_extreme", validUntil: "2026-10-01T00:00:00Z", title: "Hurricane Nine (category 2): forecast cone over Test Valley", source: "noaa-nhc", values: { hazardCode: HAZARD_CODE.cyclone, maxWindKt: 90, category: 2, peakCategory: 3 }, confirm: { independence: "provider", source: "ecmwf-ifs", values: { lowPressureHpa: 984.6, modelWindKt: 40 } } },
     /^On 26 September 2026, the US hurricane centre forecast a path for Hurricane Nine that crosses Test Valley\. Its winds were 90 knots \(category 2\), and it was forecast to reach category 3\..*it runs out on 1 October 2026/s,
     /does not come from that forecast centre: the European weather model \(ECMWF\) has a storm in the same place, with a pressure of 985 hectopascals and winds of up to 40 knots\./,
   ],
   [
     "weather_extreme / cyclone, GDACS",
-    { rule: "weather_extreme", method: { validUntil: "2026-10-01T00:00:00Z" }, title: "Tropical storm Nine (category 4 at its strongest): forecast cone over Test Valley", source: "gdacs", values: { hazardCode: HAZARD_CODE.cyclone, strongestWindKt: 130, peakCategory: 4 }, confirm: { independence: "provider", source: "ecmwf-ifs", values: { lowPressureHpa: 993.7, modelWindKt: 37.3 } } },
+    { rule: "weather_extreme", validUntil: "2026-10-01T00:00:00Z", title: "Tropical storm Nine (category 4 at its strongest): forecast cone over Test Valley", source: "gdacs", values: { hazardCode: HAZARD_CODE.cyclone, strongestWindKt: 130, peakCategory: 4 }, confirm: { independence: "provider", source: "ecmwf-ifs", values: { lowPressureHpa: 993.7, modelWindKt: 37.3 } } },
     /At its strongest, already reached or still forecast, its winds are put at 130 knots \(category 4\)\./,
     /winds of up to 37 knots\./,
   ],
@@ -368,4 +387,8 @@ test("site: a case page says truthfully how its text was produced", () => {
   const by = (narration: Record<string, unknown>) => writtenBy({ ...f, narration } as unknown as Finding);
   assert.match(by({ actor: "template:forest_loss@1.0", template: { name: "forest_loss", version: "1.0" } }), /^Written by a fixed template straight from the measurements below: no AI chose the words or the numbers\. A separate AI reviewer then checked it/);
   assert.match(by({ actor: "model:claude-opus-5", model: { id: "claude-opus-5" } }), /^Written by AI, then checked by a separate reviewer/);
+});
+
+test("template: a flaring case opened under the superseded 1.0 checks is never written up", () => {
+  for (const rule of ["flaring", "flaring_stopped"]) assert.throws(() => templateNarration(finding({ rule, values: { maxNights: 5 } })), /superseded: the place must be judged again under 2\.0/);
 });

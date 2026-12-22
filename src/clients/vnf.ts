@@ -1,15 +1,15 @@
 // Gas flaring, from two open signals:
 //  (a) NASA FIRMS VIIRS night-time detections (public domain), clustered to ~1 km and counted
 //      per night — persistence across many nights is what separates a flare from a wildfire;
-//  (b) the Earth Observation Group (Colorado School of Mines) VIIRS Nightfire ANNUAL global
-//      flare summary — a zero-key public KML per year (per-site flared volume, type, clear
-//      observations). Annual/monthly aggregates may be redistributed with credit; nightly VNF
+//  (b) the Earth Observation Group (Colorado School of Mines) flare registry: the VIIRS
+//      Nightfire ANNUAL summaries (per-site volume, type, flame temperature) and the multi-year
+//      site catalogue 2012–2025, as hash-pinned files (flareRegistry.ts). Nightly VNF
 //      detections sit behind an account + signed licence and are NOT used here.
 
-import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox, FireDetection } from "../types.js";
 import { addDays, assertBBox, isoDate } from "../util.js";
+import { FLARE_CATALOGUE, parseFlareCatalogue, registryText, VNF_2023, VNF_2024, type CatalogueSite, type RegistryFile } from "./flareRegistry.js";
 import { fires } from "./nasa.js";
 
 /** Default FIRMS sensors for flaring. S-NPP science products end on/after 1 Nov 2026 — not a default. */
@@ -24,10 +24,10 @@ export const EOG_VNF_HREF = "https://eogdata.mines.edu/products/vnf/global_gas_f
 export const VNF_CREDIT =
   "Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary";
 
-/** Zero-key annual flare summaries linked from EOG's global gas flaring page (checked live 2026-09-26). */
-export const VNF_ANNUAL: Readonly<Record<number, { url: string; sensor: string }>> = {
-  2024: { url: "https://eogdata.mines.edu/global_flare_data/2024_flare_summary_v20250730_j01.kml", sensor: "VIIRS NOAA-20 (J01)" },
-  2023: { url: "https://eogdata.mines.edu/global_flare_data/2023_flare_summary_v20240314_npp.kml", sensor: "VIIRS S-NPP" },
+/** Annual flare summaries (hash-pinned; see flareRegistry.ts for where the bytes live). */
+export const VNF_ANNUAL: Readonly<Record<number, RegistryFile & { sensor: string }>> = {
+  2024: { ...VNF_2024, sensor: "VIIRS NOAA-20 (J01)" },
+  2023: { ...VNF_2023, sensor: "VIIRS S-NPP" },
 };
 export const VNF_DEFAULT_YEAR = 2024;
 
@@ -100,9 +100,37 @@ export interface FlareCluster {
   firstNight: string;
   lastNight: string;
   sources: string[];
+  /** The flare-registry record that makes this a known flare (status "flare"), else null. */
   vnf?: { id: string; type: string; bcm: number; km: number } | null;
-  /** No VNF site within NOVEL_KM in the latest OR the previous annual summary: not in the registry. */
+  /** Nothing in any registry file, any year, within NOVEL_KM. */
   novel?: boolean;
+  /** What the registry says about this spot; absent when the registry was not read. */
+  registry?: RegistryMatch;
+  /** Every qualifying detection, as HIT_COLUMNS rows (only when asked for). */
+  hits?: Hit[];
+}
+
+/** One detection: latitude, longitude, UTC time, radiant power (MW), brightness temperature (K, 4 µm band), FIRMS source. */
+export type Hit = [lat: number, lon: number, time: string, frpMw: number, brightnessK: number | null, source: string];
+export const HIT_COLUMNS = ["lat", "lon", "time_utc", "frp_mw", "brightness_k", "firms_source"] as const;
+
+const hit = (d: SourcedDetection): Hit => {
+  const t = (d.acqTime ?? "0000").padStart(4, "0");
+  return [d.lat, d.lon, `${d.acqDate}T${t.slice(0, 2)}:${t.slice(2, 4)}:00Z`, d.frp ?? 0, d.brightness, d.source];
+};
+
+/** The headline numbers of one cluster from its stored detections alone — what a stranger can redo from a case. */
+export function clusterFromHits(hits: readonly Hit[]): Pick<FlareCluster, "lat" | "lon" | "nights" | "detections" | "maxFrp" | "firstNight" | "lastNight"> {
+  const nights = [...new Set(hits.map(([, lon, t]) => nightKey({ acqDate: t.slice(0, 10), acqTime: t.slice(11, 13) + t.slice(14, 16), lon })!))].sort();
+  return {
+    lat: round(hits.reduce((a, h) => a + h[0], 0) / hits.length, 4),
+    lon: round(hits.reduce((a, h) => a + h[1], 0) / hits.length, 4),
+    nights: nights.length,
+    detections: hits.length,
+    maxFrp: round(Math.max(...hits.map((h) => h[3])), 2),
+    firstNight: nights[0]!,
+    lastNight: nights[nights.length - 1]!,
+  };
 }
 
 /**
@@ -112,7 +140,7 @@ export interface FlareCluster {
  */
 export function clusterFlares(
   dets: readonly SourcedDetection[],
-  opts: { minFrp: number; clusterKm: number },
+  opts: { minFrp: number; clusterKm: number; hits?: boolean },
 ): { nightDetections: number; hotNightDetections: number; clusters: FlareCluster[] } {
   const night = dets.filter((d) => d.daynight === "N");
   const hot = night
@@ -139,6 +167,7 @@ export function clusterFlares(
       firstNight: nights[0]!,
       lastNight: nights[nights.length - 1]!,
       sources: [...new Set(members.map((m) => m.source))].sort(),
+      ...(opts.hits ? { hits: members.map(hit).sort((a, b) => (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : b[3] - a[3])) } : {}),
     };
   });
   clusters.sort((a, b) => b.nights - a.nights || b.maxFrp - a.maxFrp);
@@ -190,29 +219,68 @@ export function parseVnfKml(kml: string): VnfSite[] {
   return out;
 }
 
-const vnfCache = new Map<number, Promise<VnfSite[]>>();
-
-/** Forget the per-process VNF downloads (tests that mock EOG differently). */
-export function clearVnfCache(): void {
-  vnfCache.clear();
+/** Everything the registry holds, read once per process. */
+export interface FlareRegistry {
+  annual: Readonly<Record<number, readonly VnfSite[]>>;
+  catalogue: readonly CatalogueSite[];
 }
 
-/** The year's global flare summary (≈12 MB KML, fetched once per process and cached). */
-export async function vnfAnnual(year = VNF_DEFAULT_YEAR): Promise<{ year: number; sensor: string; url: string; sites: VnfSite[] }> {
-  const spec = VNF_ANNUAL[year];
-  if (!spec) throw new OverviewError(`no zero-key VNF annual flare summary known for ${year} (have ${Object.keys(VNF_ANNUAL).join(", ")})`);
-  let p = vnfCache.get(year);
-  if (!p) {
-    p = (async () => {
-      const res = await fetch(spec.url, { headers: { "user-agent": USER_AGENT }, signal: AbortSignal.timeout(90_000) });
-      const text = await res.text();
-      if (!res.ok) throw new OverviewError(`EOG VNF request failed (${res.status})`, res.status, text.slice(0, 300));
-      return parseVnfKml(text);
+let registry: Promise<FlareRegistry> | null = null;
+
+/** All registry files or none: a verdict on "known" or "new" needs every one of them. */
+export function flareRegistry(): Promise<FlareRegistry> {
+  if (!registry) {
+    registry = (async () => {
+      // One file at a time, so only one large text is in memory at once.
+      const annual: Record<number, VnfSite[]> = {};
+      for (const y of Object.keys(VNF_ANNUAL).map(Number)) annual[y] = parseVnfKml(await registryText(VNF_ANNUAL[y]!));
+      return { annual, catalogue: parseFlareCatalogue(await registryText(FLARE_CATALOGUE)) };
     })();
-    vnfCache.set(year, p);
-    p.catch(() => vnfCache.delete(year));
+    registry.catch(() => (registry = null)); // retry on the next call
   }
-  return { year, sensor: spec.sensor, url: spec.url, sites: await p };
+  return registry;
+}
+
+/** Below this mean temperature a hot spot is not a gas flame (flares burn at 1,500–2,000 K). */
+export const FLARE_MIN_TEMP_K = 1400;
+/** A registry record "is" a cluster only within this distance (audit: true matches ≤ 0.67 km). */
+export const MATCH_KM = 1;
+
+/** A record that supports the word "flare": typed as one, with a flared volume and a flame's temperature. */
+export const isFlareRecord = (s: Pick<VnfSite, "type" | "bcm" | "tAvgK">, minTempK = FLARE_MIN_TEMP_K): boolean =>
+  s.type !== "unknown" && s.bcm > 0 && (s.tAvgK ?? 0) >= minTempK;
+
+export interface RegistryMatch {
+  /**
+   * "flare": the nearest record of the annual summary is a flare. "catalogued": known to EOG in some
+   * year, but without a flare record in this summary. "other_heat": the nearest record is untyped or
+   * too cool. "none": no record of any kind, in any year, within NOVEL_KM.
+   */
+  status: "flare" | "catalogued" | "other_heat" | "none";
+  record?: { id: string; year: number; type: string; country: string; lat: number; lon: number; bcm: number; tempK: number | null; km: number };
+  catalogue?: { id: string; type: string; country: string; lat: number; lon: number; activeYears: number[]; bcm: number; km: number };
+}
+
+/** Judge one hot spot against the whole registry; `year` is the annual summary that can confirm it. */
+export function matchRegistry(lat: number, lon: number, reg: FlareRegistry, year: number, o: { minTempK?: number; matchKm?: number } = {}): RegistryMatch {
+  const matchKm = o.matchKm ?? MATCH_KM;
+  const annual = Object.entries(reg.annual)
+    .map(([y, sites]) => ({ year: Number(y), m: nearestSite(lat, lon, sites, NOVEL_KM) }))
+    .filter((x) => x.m !== null)
+    .map(({ year: y, m }) => {
+      const { id, type, country, bcm, tAvgK } = m!.site;
+      return { flare: isFlareRecord(m!.site, o.minTempK), record: { id, year: y, type, country, lat: m!.site.lat, lon: m!.site.lon, bcm, tempK: tAvgK, km: round(m!.km, 2) } };
+    });
+  const c = nearestSite(lat, lon, reg.catalogue, NOVEL_KM);
+  const catalogue = c ? { catalogue: { ...c.site, km: round(c.km, 2) } } : {};
+  const own = annual.find((x) => x.record.year === year && x.record.km <= matchKm);
+  if (own?.flare) return { status: "flare", record: own.record, ...catalogue };
+  // Untyped or too cool — unless a catalogued flare site is the closer of the two.
+  const notFlame = own && (own.record.type === "unknown" || (own.record.tempK ?? 0) < (o.minTempK ?? FLARE_MIN_TEMP_K));
+  if (notFlame && !(c && c.km < own.record.km)) return { status: "other_heat", record: own.record, ...catalogue };
+  const other = own ?? annual.find((x) => x.flare) ?? annual[0];
+  if (c || other?.flare || own) return { status: "catalogued", ...(other ? { record: other.record } : {}), ...catalogue };
+  return other ? { status: "other_heat", record: other.record } : { status: "none" };
 }
 
 export function sitesIn(bbox: BBox, sites: readonly VnfSite[]): VnfSite[] {
@@ -220,9 +288,10 @@ export function sitesIn(bbox: BBox, sites: readonly VnfSite[]): VnfSite[] {
   return sites.filter((x) => x.lon >= w && x.lon <= e && x.lat >= s && x.lat <= n);
 }
 
-export function nearestSite(lat: number, lon: number, sites: readonly VnfSite[], maxKm: number): { site: VnfSite; km: number } | null {
-  let best: { site: VnfSite; km: number } | null = null;
+export function nearestSite<S extends { lat: number; lon: number }>(lat: number, lon: number, sites: readonly S[], maxKm: number): { site: S; km: number } | null {
+  let best: { site: S; km: number } | null = null;
   for (const site of sites) {
+    if (Math.abs(site.lat - lat) * 110 > maxKm) continue;
     const km = kmBetween(lat, lon, site.lat, site.lon);
     if (km <= maxKm && (!best || km < best.km)) best = { site, km };
   }
@@ -240,10 +309,16 @@ export interface FlaringOptions {
   sources?: readonly string[];
   vnf?: boolean;
   vnfYear?: number;
+  /** Lowest mean temperature a registry record may have to count as a flare, K. */
+  minTempK?: number;
+  /** Include each cluster's detections (`hits`). */
+  detections?: boolean;
   limit?: number;
+  /** The registry to judge against (tests); default: the pinned files. */
+  registry?: FlareRegistry;
 }
 
-/** New / stopped flares: a VNF site "is" a cluster when within this distance. */
+/** New / stopped flares: nothing registered within this distance, or no heat within it. */
 export const NOVEL_KM = 2;
 /** A registered site counts as stopped only if it flared at least this much in the latest year. */
 export const STOPPED_MIN_BCM = 0.05;
@@ -255,26 +330,28 @@ export interface StoppedSite {
   lat: number;
   lon: number;
   bcm: number;
+  country: string;
+  tAvgK: number | null;
 }
 
 /**
- * Registered sites (≥ minBcm) with no night-time detection (any FRP) within `km` in the
+ * Registered flares (isFlareRecord, ≥ minBcm) with no night-time detection (any FRP) within `km` in the
  * window. Null when the window holds no night detection at all in the box: then a shutdown
  * cannot be told from a data gap, so nothing is claimed.
  */
 export function stoppedSites(
   sites: readonly VnfSite[],
   dets: readonly Pick<FireDetection, "lat" | "lon" | "daynight">[],
-  o: { minBcm?: number; km?: number } = {},
+  o: { minBcm?: number; km?: number; minTempK?: number } = {},
 ): StoppedSite[] | null {
   const night = dets.filter((d) => d.daynight === "N");
   if (night.length === 0) return null;
   const km = o.km ?? NOVEL_KM;
   return sites
-    .filter((s) => s.bcm >= (o.minBcm ?? STOPPED_MIN_BCM))
+    .filter((s) => s.bcm >= (o.minBcm ?? STOPPED_MIN_BCM) && isFlareRecord(s, o.minTempK))
     .filter((s) => !night.some((d) => kmBetween(s.lat, s.lon, d.lat, d.lon) <= km))
     .sort((a, b) => b.bcm - a.bcm || a.id.localeCompare(b.id))
-    .map(({ id, type, lat, lon, bcm }) => ({ id, type, lat, lon, bcm }));
+    .map(({ id, type, lat, lon, bcm, country, tAvgK }) => ({ id, type, lat, lon, bcm, country, tAvgK }));
 }
 
 export const FLARING_DEFAULTS = { days: 30, minFrp: 3, minNights: 5, clusterKm: 1, vnfYear: VNF_DEFAULT_YEAR, limit: 50 } as const;
@@ -288,10 +365,10 @@ export async function flaringReport(mapKey: string, bbox: BBox, o: FlaringOption
   const clusterKm = o.clusterKm ?? FLARING_DEFAULTS.clusterKm;
   const sources = o.sources?.length ? [...o.sources] : [...FLARING_SOURCES];
   const limit = o.limit ?? FLARING_DEFAULTS.limit;
-  const matchKm = Math.max(2, clusterKm * 2);
+  const year = o.vnfYear ?? FLARING_DEFAULTS.vnfYear;
 
   const { detections, requests } = await firmsWindow(mapKey, bbox, { days, end, sources });
-  const c = clusterFlares(detections, { minFrp, clusterKm });
+  const c = clusterFlares(detections, { minFrp, clusterKm, hits: o.detections });
   const persistent = c.clusters.filter((x) => x.nights >= minNights);
 
   let vnf: Record<string, unknown>;
@@ -299,40 +376,37 @@ export async function flaringReport(mapKey: string, bbox: BBox, o: FlaringOption
     vnf = { available: false, reason: "not requested", href: EOG_VNF_HREF };
   } else {
     try {
-      const a = await vnfAnnual(o.vnfYear ?? FLARING_DEFAULTS.vnfYear);
-      const local = sitesIn(bbox, a.sites).sort((x, y) => y.bcm - x.bcm);
+      const reg = o.registry ?? (await flareRegistry());
+      const spec = VNF_ANNUAL[year];
+      const sites = reg.annual[year];
+      if (!spec || !sites) throw new OverviewError(`no annual flare summary for ${year} (have ${Object.keys(VNF_ANNUAL).join(", ")})`);
+      const local = sitesIn(bbox, sites).sort((x, y) => y.bcm - x.bcm);
       for (const cl of persistent) {
-        const m = nearestSite(cl.lat, cl.lon, local, matchKm);
-        cl.vnf = m ? { id: m.site.id, type: m.site.type, bcm: m.site.bcm, km: round(m.km, 2) } : null;
+        const m = matchRegistry(cl.lat, cl.lon, reg, year, { minTempK: o.minTempK });
+        cl.registry = m;
+        cl.vnf = m.status === "flare" ? { id: m.record!.id, type: m.record!.type, bcm: m.record!.bcm, km: m.record!.km } : null;
+        cl.novel = m.status === "none";
       }
-      // New: no site within NOVEL_KM in the latest AND the previous year (sites just outside the box count too).
-      const near = padBBox(bbox, 0.05);
-      const prevYear = a.year - 1 in VNF_ANNUAL ? a.year - 1 : null;
-      let previous: Record<string, unknown> = { available: false, reason: `no VNF annual summary for ${a.year - 1}` };
-      if (prevYear != null) {
-        try {
-          const p = await vnfAnnual(prevYear);
-          const latestNear = sitesIn(near, a.sites);
-          const prevNear = sitesIn(near, p.sites);
-          for (const cl of persistent) cl.novel = !nearestSite(cl.lat, cl.lon, latestNear, NOVEL_KM) && !nearestSite(cl.lat, cl.lon, prevNear, NOVEL_KM);
-          const prevLocal = sitesIn(bbox, p.sites);
-          previous = { available: true, year: p.year, sensor: p.sensor, file: p.url, sitesInBbox: prevLocal.length, bcmTotal: round(prevLocal.reduce((sum, x) => sum + x.bcm, 0), 3) };
-        } catch (err) {
-          previous = { available: false, reason: err instanceof Error ? err.message : String(err) };
-        }
-      }
-      const stopped = stoppedSites(local, detections);
+      const prev = VNF_ANNUAL[year - 1];
+      const prevLocal = sitesIn(bbox, reg.annual[year - 1] ?? []);
+      const previous = prev
+        ? { available: true, year: year - 1, sensor: prev.sensor, file: prev.url, sitesInBbox: prevLocal.length, bcmTotal: round(prevLocal.reduce((sum, x) => sum + x.bcm, 0), 3) }
+        : { available: false, reason: `no VNF annual summary for ${year - 1}` };
+      const stopped = stoppedSites(local, detections, { minTempK: o.minTempK });
       vnf = {
         available: true,
         product: "VNF annual global flare summary (aggregate; nightly VNF not used)",
-        year: a.year,
-        sensor: a.sensor,
+        year,
+        sensor: spec.sensor,
         href: EOG_VNF_HREF,
-        file: a.url,
+        file: spec.url,
+        sha256: spec.sha256,
+        catalogue: { file: FLARE_CATALOGUE.url, sha256: FLARE_CATALOGUE.sha256, doi: FLARE_CATALOGUE.publisherUrl, years: "2012–2025", sites: reg.catalogue.length },
         credit: VNF_CREDIT,
         sitesInBbox: local.length,
         bcmTotal: round(local.reduce((s, x) => s + x.bcm, 0), 3),
-        matchKm,
+        matchKm: MATCH_KM,
+        minTempK: o.minTempK ?? FLARE_MIN_TEMP_K,
         matchedClusters: persistent.filter((x) => x.vnf).length,
         previous,
         newClusters: persistent.filter((x) => x.novel).length,
@@ -367,15 +441,15 @@ export async function flaringReport(mapKey: string, bbox: BBox, o: FlaringOption
       href: FIRMS_HREF,
       method: {
         name: "flaring",
-        version: "1.1",
+        version: "2.0",
         nightFilter: 'daynight == "N"',
         frpFilter: `frp >= ${minFrp} MW`,
         night: "local solar night (UTC + lon/15 h − 12 h), so one night's passes count once",
         clustering: `leader clustering by descending FRP, radius ${clusterKm} km`,
         persistence: `cluster lit on >= ${minNights} distinct nights of the ${days}-day window`,
-        vnfMatch: `nearest VNF annual site within ${matchKm} km of the cluster centroid`,
-        newFlare: `persistent cluster with no VNF site within ${NOVEL_KM} km in the latest or the previous annual summary`,
-        stopped: `VNF site (≥ ${STOPPED_MIN_BCM} BCM in the latest year) with no night detection of any FRP within ${NOVEL_KM} km in the window`,
+        vnfMatch: `nearest ${year} annual record within ${MATCH_KM} km of the cluster centroid, counted only if typed, > 0 BCM and ≥ ${o.minTempK ?? FLARE_MIN_TEMP_K} K`,
+        newFlare: `persistent cluster with no record of any kind within ${NOVEL_KM} km in the annual summaries or the 2012–2025 site catalogue`,
+        stopped: `registered flare (≥ ${STOPPED_MIN_BCM} BCM in the latest year) with no night detection of any FRP within ${NOVEL_KM} km in the window`,
       },
       retrievedAt: new Date().toISOString(),
       caveat:

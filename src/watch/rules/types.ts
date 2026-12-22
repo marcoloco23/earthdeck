@@ -30,6 +30,27 @@ export interface RuleContext {
   /** Last time this AOI×rule was swept successfully, or null. */
   since: string | null;
   call: ToolCall;
+  /** The case this rule already has open on the AOI, if any. */
+  open?: Finding;
+  /** This rule's cases that are still open, on every AOI (its own included). */
+  cases?: readonly Finding[];
+  /** Set when an open case of a replaced version is judged again: the params it was opened with. */
+  claim?: Record<string, unknown>;
+  /** Say in plain words why there is no case or no second signal (sweep log; public reason on a case that is
+   *  closed). `refuted`: the evidence contradicts what `claim` said, rather than falling short of a stricter bar. */
+  note?(why: string, refuted?: boolean): void;
+  /**
+   * Optional: a rule says, in plain words a reader can be shown, how each check of its
+   * confirmation came out — `fail` (this case does not pass it), `pass`, or `unknown` (cannot be
+   * decided now: clouds, too early). Reporting only; it never changes what `confirm` returns.
+   * `earthdeck recheck` listens; the sweep does not.
+   */
+  explain?: (check: string, outcome: "pass" | "fail" | "unknown", detail: string) => void;
+  /**
+   * Optional: evaluate every check even after one has failed, so `explain` can report all of
+   * them (`earthdeck recheck --thorough`). The verdict must be the same either way.
+   */
+  thorough?: boolean;
 }
 
 export interface Candidate {
@@ -46,6 +67,12 @@ export interface Candidate {
   notes?: string[];
   /** Case-type tags for the finding on top of the AOI's (e.g. "new-flare", "improvement"). */
   tags?: string[];
+  /** Where the candidate itself is, when that is more exact than the AOI's name. */
+  place?: string;
+  /** The candidate's own extent, when smaller than the AOI's box. */
+  bbox?: BBox;
+  /** More about the source of the AOI's open case: always added to it, whatever its cooldown. */
+  followUp?: boolean;
 }
 
 export interface Confirmation {
@@ -65,6 +92,11 @@ export interface CaseReview {
 export interface Rule {
   name: string;
   version: string;
+  /**
+   * Earlier versions whose checks no longer count. Their unpublished cases are closed at the next
+   * sweep (or judged again, see `rechecksSuperseded`) and the places judged afresh under this version; a published one stays the AOI's open case.
+   */
+  supersedes?: string[];
   tier: 0 | 1 | 2 | 3;
   description: string;
   /** Required. What this rule cannot see, in plain words. */
@@ -89,6 +121,13 @@ export interface Rule {
   review?(ctx: RuleContext, finding: Finding): Promise<CaseReview | null>;
   /** Why no case may be opened with these params (reported as skipped, no calls made); null when one may. */
   skip?(params: Record<string, unknown>): string | null;
+  /** Days after `observedAt` when a second signal can no longer count: a candidate that was
+   *  checked and not confirmed by then expires, instead of waiting out the general TTL. Not for rules
+   *  with `confirmRequires`/`confirmAnyOf`: a check put off for quota would look like a failed one. */
+  confirmWithinDays?: number;
+  /** With `supersedes`: instead of being closed unread, each unpublished case is judged again on its original
+   *  dates when its pair comes up, then closed with what was found, or re-issued. `detect` must work for any past `now`. */
+  rechecksSuperseded?: boolean;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;

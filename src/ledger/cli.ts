@@ -1,10 +1,12 @@
 // `earthdeck ledger verify | show [id] | seed` — the ledger from the command line.
-// `verify` is the same code path a third party would run against a mirror.
+// `verify` is the same code path a third party runs: `--remote <base-url>` fetches a site's
+// published log, checkpoint and key and checks them; without it the local directory is checked.
 
 import { readFileSync } from "node:fs";
 import { ledgerDir } from "../config.js";
 import { Ledger, type EventInput } from "./store.js";
 import type { Evidence } from "./schema.js";
+import { emptyProblems, remoteBase, reportLines, verifyRemote } from "./verify.js";
 
 export async function runLedgerCli(args: string[]): Promise<void> {
   const [sub, ...rest] = args;
@@ -12,15 +14,25 @@ export async function runLedgerCli(args: string[]): Promise<void> {
   const out = (s: string) => process.stdout.write(`${s}\n`);
 
   if (sub === "verify") {
-    const ti = rest.indexOf("--trusted");
-    const trusted = ti >= 0 && rest[ti + 1] ? readFileSync(rest[ti + 1]!, "utf8") : undefined;
-    const report = Ledger.open(dir, { createKey: false }).verify({ trustedCheckpoint: trusted });
-    out(`ledger: ${dir}`);
-    out(`entries: ${report.size}   findings: ${report.findings}   root: ${report.root}`);
-    out(`checkpoint signed by: ${report.signedBy.join(", ") || "(nobody known)"}`);
-    for (const p of report.problems) out(`  ✗ ${p.index !== undefined ? `entry ${p.index}: ` : ""}${p.message}`);
-    out(report.ok ? "✓ OK — every entry is signed, canonical, rule-abiding, and the checkpoint matches." : `✗ FAILED with ${report.problems.length} problem(s)`);
-    process.exitCode = report.ok ? 0 : 1;
+    const opt = (name: string) => {
+      const i = rest.indexOf(name);
+      return i >= 0 ? rest[i + 1] : undefined;
+    };
+    const trusted = opt("--trusted") ? readFileSync(opt("--trusted")!, "utf8") : undefined;
+    const remote = opt("--remote");
+    if (rest.includes("--remote") && !remote) throw new Error("usage: earthdeck ledger verify --remote <base-url>");
+    if (remote) {
+      // A stranger's check: the published log, checkpoint and key, fetched from the site itself.
+      const report = await verifyRemote(remote, { pinnedKey: opt("--pubkey"), trustedCheckpoint: trusted });
+      for (const line of reportLines(remoteBase(remote), report)) out(line);
+      process.exitCode = report.ok ? 0 : 1;
+      return;
+    }
+    const local = Ledger.open(dir, { createKey: false }).verify({ trustedCheckpoint: trusted });
+    // Nothing to verify is not "OK" — except for a runner starting a ledger that has no finding yet.
+    const problems = [...local.problems, ...(rest.includes("--allow-empty") ? [] : emptyProblems(local))];
+    for (const line of reportLines(dir, { ...local, ok: problems.length === 0, problems })) out(line);
+    process.exitCode = problems.length === 0 ? 0 : 1;
     return;
   }
 
@@ -46,7 +58,7 @@ export async function runLedgerCli(args: string[]): Promise<void> {
     return;
   }
 
-  throw new Error("usage: earthdeck ledger verify [--trusted <checkpoint-file>] | show [findingId] | seed");
+  throw new Error("usage: earthdeck ledger verify [--remote <base-url>] [--trusted <checkpoint-file>] [--pubkey <base64>] | show [findingId] | seed");
 }
 
 /** Three clearly-labelled demo findings exercising the tiers, so the Watch tab has something to show. */

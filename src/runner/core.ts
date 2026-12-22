@@ -11,8 +11,11 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { z } from "zod";
+import { REVIEW_PROVIDERS } from "../analyst/providers.js";
 import { PUBLIC_STATUSES } from "../ledger/schema.js";
+import { migrateJournal, segmentDay } from "../watch/journal.js";
 import { capsFromEnv, PROVIDERS } from "../watch/quota.js";
+import { generatedListsDir, listTimes, SCHEDULED_LISTS } from "../watch/watchlist.js";
 import { digestText, DIGEST_DAYS } from "./digest.js";
 import { baseline, countCases, metricsFor, outcomeSince, parseQuotaDays, type Metric, type Outcome } from "./metrics.js";
 
@@ -25,24 +28,29 @@ export const WATCHLISTS = ["amazon", "congo-borneo", "controls", "methane", "fla
  * (every file in `watchlists/generated/`), or one generated list `generated/<name>`.
  */
 export type WatchlistName = (typeof WATCHLISTS)[number] | "all-handwritten" | "all-generated" | `generated/${string}`;
-export type JobName = "sweep" | "analyst" | "export" | "digest";
+export type JobName = "sweep" | "analyst" | "export" | "digest" | "discover" | "corrections";
 
 const GENERATED = /^generated\/[a-z0-9][a-z0-9-]{0,63}$/;
 const watchlistSchema = z.union([z.enum(WATCHLISTS), z.literal("all-handwritten"), z.literal("all-generated"), z.string().regex(GENERATED, "expected a hand-written name, all-handwritten, all-generated or generated/<name>")]) as z.ZodType<WatchlistName>;
 
 const payloadSchema = z
   .object({
-    job: z.enum(["sweep", "analyst", "export", "digest", "all"]),
+    job: z.enum(["sweep", "analyst", "export", "digest", "discover", "corrections", "all"]),
     watchlist: watchlistSchema.optional(),
     shard: z.string().regex(/^\d{1,3}\/\d{1,3}$/, "expected i/n").refine((s) => { const [i, n] = s.split("/").map(Number); return n! >= 1 && i! < n!; }, "expected 0 ≤ i < n").optional(),
     timeBudgetSec: z.number().int().positive().max(900).optional(),
     dryRun: z.boolean().optional(),
+    /** job "corrections": the reviewed corrections file itself (the bundle ships no docs/), validated by the CLI. */
+    corrections: z.record(z.string(), z.unknown()).optional(),
+    /** job "corrections": neutral handle of who decided; recorded as the actor `reviewer:<handle>`. */
+    reviewer: z.string().regex(/^[a-z0-9][a-z0-9._-]{1,62}$/, "expected a neutral handle (lower-case letters, digits, . _ -)").optional(),
   })
   .strict()
   .refine((p) => p.watchlist === undefined || p.job === "sweep", { message: "watchlist is only valid with job \"sweep\"" })
   .refine((p) => p.shard === undefined || p.job === "sweep", { message: "shard is only valid with job \"sweep\"" })
   .refine((p) => p.timeBudgetSec === undefined || p.job === "sweep", { message: "timeBudgetSec is only valid with job \"sweep\"" })
-  .refine((p) => !p.dryRun || p.job === "sweep", { message: "dryRun is only valid with job \"sweep\"" });
+  .refine((p) => !p.dryRun || p.job === "sweep" || p.job === "discover" || p.job === "corrections", { message: "dryRun is only valid with job \"sweep\", \"discover\" or \"corrections\"" })
+  .refine((p) => (p.job === "corrections") === (p.corrections !== undefined && p.reviewer !== undefined), { message: "job \"corrections\" needs corrections and reviewer (and only it takes them)" });
 
 export type Payload = z.infer<typeof payloadSchema>;
 
@@ -68,6 +76,8 @@ export interface Step {
   /** Sweep time budget in seconds (`--time-budget`); set by the runner from the remaining Lambda time. */
   timeBudgetSec?: number;
   dryRun: boolean;
+  /** job "corrections": the corrections file and who decided it. */
+  corrections?: { reviewer: string; file: Record<string, unknown> };
 }
 
 /** `all` = every watchlist swept (for real), then the analyst, then the export. Manual use only (900 s cap). */
@@ -75,14 +85,16 @@ export function stepsFor(p: Payload): Step[] {
   if (p.job === "all") {
     return [...WATCHLISTS.map((w): Step => ({ job: "sweep", watchlist: w, dryRun: false })), { job: "analyst", dryRun: false }, { job: "export", dryRun: false }];
   }
+  if (p.job === "corrections") return [{ job: "corrections", dryRun: p.dryRun ?? false, corrections: { reviewer: p.reviewer!, file: p.corrections! } }];
   return [{ job: p.job, watchlist: p.watchlist, ...(p.shard ? { shard: p.shard } : {}), ...(p.timeBudgetSec ? { timeBudgetSec: p.timeBudgetSec } : {}), dryRun: p.dryRun ?? false }];
 }
 
 /** `--watchlist` paths for a sweep target (repeatable flag; a directory loads its top-level *.json). */
-export function watchlistPaths(w: WatchlistName | undefined): string[] {
+export function watchlistPaths(w: WatchlistName | undefined, generatedDir = "watchlists/generated"): string[] {
   if (w === undefined) return ["watchlists"];
   if (w === "all-handwritten") return WATCHLISTS.map((n) => `watchlists/${n}.json`);
-  if (w === "all-generated") return ["watchlists/generated"];
+  if (w === "all-generated") return [generatedDir];
+  if (w.startsWith("generated/")) return [`${generatedDir}/${w.slice("generated/".length)}.json`];
   return [`watchlists/${w}.json`];
 }
 
@@ -102,18 +114,20 @@ export function sweepTiming(remainingMs: number, requestedSec?: number): { timeB
 }
 
 /** argv for `node dist/cli.js …`. A sweep without a watchlist sweeps the whole directory. */
-export function cliArgs(step: Step, siteDir: string, repliesDir?: string): string[] {
+export function cliArgs(step: Step, siteDir: string, repliesDir?: string, lists: { current?: string; out?: string } = {}): string[] {
   if (step.job === "sweep") {
     return [
       "watch",
       "--once",
       ...(step.dryRun ? ["--dry-run"] : []),
-      ...watchlistPaths(step.watchlist).flatMap((p) => ["--watchlist", p]),
+      ...watchlistPaths(step.watchlist, lists.current).flatMap((p) => ["--watchlist", p]),
       ...(step.shard ? ["--shard", step.shard] : []),
       ...(step.timeBudgetSec !== undefined ? ["--time-budget", String(step.timeBudgetSec)] : []),
     ];
   }
+  if (step.job === "discover") return ["discover", "--previous", lists.current ?? "watchlists/generated", "--out", lists.out ?? "watchlists/generated", ...(step.dryRun ? ["--dry-run"] : [])];
   if (step.job === "digest") return ["ledger", "verify"]; // the rest of the digest only reads
+  if (step.job === "corrections") return ["corrections", "apply", correctionsPath(siteDir), "--reviewer", step.corrections?.reviewer ?? "", ...(step.dryRun ? ["--dry-run"] : [])];
   if (step.job === "analyst") return ["analyst", "--once", ...(repliesDir ? ["--replies", repliesDir] : [])];
   // Public-site metadata comes from the function's environment (set by the stack). No
   // --contact: the site is anonymous; replies go through the reply wall (EARTHDECK_REPLY_URL).
@@ -132,14 +146,17 @@ export function cliArgs(step: Step, siteDir: string, repliesDir?: string): strin
   ];
 }
 
+/** Where the runner writes a corrections payload for the CLI to read: next to the site working dir, outside the ledger. */
+export const correctionsPath = (siteDir: string) => join(dirname(siteDir), "corrections.json");
+
 /** Which optional subcommands this build's CLI advertises in `--help`. */
 export function availableJobs(helpText: string): Record<JobName, boolean> {
-  return { sweep: true, analyst: /\banalyst\b/.test(helpText), export: /\bwatch export\b/.test(helpText), digest: true };
+  return { sweep: true, analyst: /\banalyst\b/.test(helpText), export: /\bwatch export\b/.test(helpText), digest: true, discover: true, corrections: /\bcorrections apply\b/.test(helpText) };
 }
 
-/** Jobs that append to the ledger — they need the signing key and the verify→upload guard. */
+/** Jobs that change the ledger dir — they need the signing key and the verify→upload guard. */
 export function writesLedger(step: Step): boolean {
-  return (step.job === "sweep" && !step.dryRun) || step.job === "analyst";
+  return ((step.job === "sweep" || step.job === "discover" || step.job === "corrections") && !step.dryRun) || step.job === "analyst";
 }
 
 // ── secrets ──────────────────────────────────────────────────────────────────────────────
@@ -349,6 +366,8 @@ export interface StepResult {
   durationMs: number;
   /** What a ledger-writing job added (only when it was uploaded). */
   outcome?: Outcome;
+  /** Age of the forest hotspot list a generated sweep used (or a discovery left behind). */
+  watchlistAgeDays?: number;
   outputTail?: string;
 }
 
@@ -420,13 +439,32 @@ export function syncPlan(before: Map<string, string>, after: Map<string, string>
 
 // ── orchestration ────────────────────────────────────────────────────────────────────────
 
+/**
+ * Age of the generated lists, days: the forest hotspots', the one list that is a 30-day window (the
+ * others rank annual data). Undefined when the summary can't be read.
+ */
+function watchlistAge(dir: string, now: Date): number | undefined {
+  try {
+    const at = listTimes(readFileSync(join(dir, "_summary.json"), "utf8"))["forest-hotspots"];
+    return at ? Math.round((now.getTime() - Date.parse(at)) / 864_000) / 100 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function downloadLedger(cfg: RunnerConfig, deps: RunnerDeps): Promise<number> {
   rmSync(cfg.ledgerDir, { recursive: true, force: true }); // warm containers keep /tmp
   mkdirSync(cfg.ledgerDir, { recursive: true });
   let n = 0;
-  for (const key of await deps.store.list(cfg.stateBucket, LEDGER_PREFIX)) {
+  const keys = await deps.store.list(cfg.stateBucket, LEDGER_PREFIX);
+  // Finished journal days stay in the bucket: no job reads them and none writes them. Only the split
+  // of an old single-file journal needs them all, to see what an interrupted earlier try uploaded.
+  const today = keys.includes(`${LEDGER_PREFIX}watch/journal.jsonl`) ? "" : deps.now().toISOString().slice(0, 10);
+  for (const key of keys) {
     const rel = ledgerRelPath(key);
     if (!rel) continue;
+    const day = segmentDay(rel);
+    if (day && day < today) continue;
     const dest = join(cfg.ledgerDir, rel);
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, await deps.store.get(cfg.stateBucket, key));
@@ -469,12 +507,36 @@ export const SITE_PRUNE_PREFIXES = ["api/", "watch/"] as const;
 /**
  * Pure: site-bucket keys to delete after an export — under api/ and watch/ only, absent from the
  * new export. Never ledger/ (or anything else outside those prefixes), and never hashed bundles
- * under an assets/ folder: a page cached a few minutes ago may still ask for the old one.
+ * under an assets/ folder: a page cached a few minutes ago may still ask for the old one
+ * (`assetPruneKeys` removes those later).
  */
 export function sitePruneKeys(existing: readonly string[], exported: ReadonlySet<string>): string[] {
   return existing
     .filter((k) => SITE_PRUNE_PREFIXES.some((p) => k.startsWith(p)) && !exported.has(k) && !k.split("/").includes("assets") && !k.split("/").includes(".."))
     .sort();
+}
+
+/** State-bucket key: the asset bundles of the last export. */
+export const SITE_ASSETS_KEY = "state/site-assets.json";
+
+/**
+ * Pure: hashed bundles under the site's assets/ to delete after an export. What this export and the
+ * one before it wrote stays, so a page cached before a new build still finds its scripts. `last` is
+ * null when no export was recorded yet: nothing is deleted then.
+ */
+export function assetPruneKeys(existing: readonly string[], exported: ReadonlySet<string>, last: readonly string[] | null): string[] {
+  if (!last) return [];
+  return existing.filter((k) => k.startsWith("assets/") && isHashedAsset(k) && !exported.has(k) && !last.includes(k)).sort();
+}
+
+async function pruneAssets(cfg: RunnerConfig, deps: RunnerDeps, exported: ReadonlySet<string>): Promise<string[]> {
+  const known = (await deps.store.list(cfg.stateBucket, SITE_ASSETS_KEY)).includes(SITE_ASSETS_KEY);
+  const last = known ? (JSON.parse((await deps.store.get(cfg.stateBucket, SITE_ASSETS_KEY)).toString("utf8")) as string[]) : null;
+  const stale = assetPruneKeys(await deps.store.list(cfg.siteBucket, "assets/"), exported, last);
+  if (stale.length) await deps.store.remove(cfg.siteBucket, stale);
+  const now = [...exported].filter((k) => k.startsWith("assets/")).sort();
+  await deps.store.put(cfg.stateBucket, SITE_ASSETS_KEY, Buffer.from(JSON.stringify(now)), { contentType: "application/json; charset=utf-8" });
+  return stale;
 }
 
 async function uploadDir(bucket: string, dir: string, keyOf: (rel: string) => string, rels: string[], deps: RunnerDeps): Promise<void> {
@@ -503,7 +565,9 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
   const before = manifest(cfg.ledgerDir);
   const entriesBefore = countEntries(cfg.ledgerDir);
   const cpBefore = before.get("checkpoint");
+  if (writing) migrateJournal(join(cfg.ledgerDir, "watch")); // before the baseline, so old records don't count as this job's
   const base0 = baseline(cfg.ledgerDir, entriesBefore);
+  const lists = { current: generatedListsDir(cfg.ledgerDir), out: join(cfg.ledgerDir, SCHEDULED_LISTS) };
   const env = { ...cfg.env, EARTHDECK_LEDGER_DIR: cfg.ledgerDir };
 
   if (step.job === "export") rmSync(cfg.siteDir, { recursive: true, force: true });
@@ -518,8 +582,13 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
     base.timeBudgetSec = t.timeBudgetSec;
     timeoutMs = t.killAfterMs;
   }
-  const run = await deps.exec(cliArgs(runStepAs, cfg.siteDir, cfg.repliesDir), { env, timeoutMs });
-  const outputTail = run.output.slice(-2_000);
+  if (step.corrections) {
+    mkdirSync(dirname(correctionsPath(cfg.siteDir)), { recursive: true });
+    writeFileSync(correctionsPath(cfg.siteDir), JSON.stringify(step.corrections.file));
+  }
+  const run = await deps.exec(cliArgs(runStepAs, cfg.siteDir, cfg.repliesDir, lists), { env, timeoutMs });
+  // A corrections run (above all its dry run) is read by a person: return the whole plan, not a tail.
+  const outputTail = run.output.slice(step.job === "corrections" ? -64_000 : -2_000);
 
   if (step.job === "digest") {
     await sendDigest(cfg, deps, { ok: run.code === 0, entries: entriesBefore });
@@ -536,6 +605,7 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
     const stale: string[] = [];
     for (const p of SITE_PRUNE_PREFIXES) stale.push(...sitePruneKeys(await deps.store.list(cfg.siteBucket, p), exported));
     if (stale.length) await deps.store.remove(cfg.siteBucket, stale);
+    stale.push(...(await pruneAssets(cfg, deps, exported)));
     await deps.invalidateAll(cfg.distributionId); // "/*": covers the deleted paths as well
     if (cfg.repliesDir && existsSync(join(cfg.siteDir, "api", "map.json"))) {
       // The intake (reply Lambda) takes replies only for cases in this index.
@@ -546,12 +616,13 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
   }
 
   if (!writing) {
-    // dry-run sweep: nothing leaves /tmp
+    // dry run (sweep or corrections): nothing leaves /tmp
     return done({ ok: run.code === 0, status: run.code === 0 ? "ok" : "failed", exitCode: run.code, uploaded: false, reason: "dry run", outputTail });
   }
 
-  const verify = await deps.exec(["ledger", "verify"], { env, timeoutMs: Math.max(60_000, cfg.budgetMs()) });
   const entriesAfter = countEntries(cfg.ledgerDir);
+  // An empty ledger does not verify — except a brand-new one that this job left empty.
+  const verify = await deps.exec(["ledger", "verify", ...(entriesBefore === 0 && entriesAfter === 0 ? ["--allow-empty"] : [])], { env, timeoutMs: Math.max(60_000, cfg.budgetMs()) });
   const decision = uploadDecision({ dryRun: false, verifyExit: verify.code, entriesBefore, entriesAfter });
   const common = { exitCode: run.code, verified: verify.code === 0, entriesBefore, entriesAfter, outputTail };
   if (!decision.upload) return done({ ok: false, status: "failed", uploaded: false, reason: decision.reason, ...common });
@@ -573,6 +644,8 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
     if (r.put || r.removed) repliesNote = `; replies: ${r.put} written, ${r.removed} inbox removed`;
   }
   const ok = run.code === 0;
+  const usesGenerated = step.job === "discover" || step.watchlist?.includes("generated");
+  const watchlistAgeDays = usesGenerated ? watchlistAge(generatedListsDir(cfg.ledgerDir), deps.now()) : undefined;
   return done({
     ok,
     status: ok ? "ok" : "failed",
@@ -582,6 +655,7 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
     filesDeleted: plan.remove.length,
     ...(checkpointArchived ? { checkpointArchived } : {}),
     outcome: outcomeSince(cfg.ledgerDir, base0),
+    ...(watchlistAgeDays !== undefined ? { watchlistAgeDays } : {}),
     ...common,
   });
 }
@@ -610,8 +684,8 @@ async function sendDigest(cfg: RunnerConfig, deps: RunnerDeps, ledger: { ok: boo
     now,
     siteUrl: cfg.env.EARTHDECK_SITE_URL,
     cases: countCases(read("entries.jsonl"), { since }),
-    failures: await sumsBy(deps, "JobFailure", "Job", ["sweep", "analyst", "export"], since),
-    refused: await sumsBy(deps, "ProviderRefused", "Provider", [...PROVIDERS, "anthropic"], since),
+    failures: await sumsBy(deps, "JobFailure", "Job", ["sweep", "analyst", "export", "discover"], since),
+    refused: await sumsBy(deps, "ProviderRefused", "Provider", [...PROVIDERS, ...Object.keys(REVIEW_PROVIDERS)], since),
     quota: parseQuotaDays(read("watch/quota.json")),
     caps: capsFromEnv(cfg.env),
     ledger,

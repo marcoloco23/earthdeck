@@ -5,11 +5,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ledger } from "../src/ledger/store.js";
-import { Journal } from "../src/watch/journal.js";
+import { Journal, readJournal } from "../src/watch/journal.js";
 import { sweep } from "../src/watch/kernel.js";
 import { isHotspot } from "../src/watch/rules/forestLoss.js";
 import { RULES, defineRule, ToolError, type ToolCall } from "../src/watch/rules/index.js";
@@ -121,7 +121,7 @@ test("kernel: forest loss opens with context + blind spots + baseline and is con
   assert.equal(s.ledger.verify().ok, true);
   assert.ok(!calls.some((c) => c.tool === "eo_compare"), "Copernicus is not spent when Earth Engine answers");
   // The journal records every call with a response hash.
-  const journal = readFileSync(join(s.dir, "watch/journal.jsonl"), "utf8");
+  const journal = readJournal(join(s.dir, "watch"));
   assert.ok(journal.includes('"kind":"tool_call"') && journal.includes('"responseSha256"'));
   assert.ok(existsSync(join(s.dir, "watch/heartbeat.json")));
 });
@@ -131,7 +131,9 @@ test("kernel: fires stay candidate without a second signal, then confirm on revi
   t.after(s.restore);
   let day = "2026-09-26";
   const { call } = fakeCall({
-    fires_in: (a) => ((a.bbox as number[])[0]! < -53.2 ? fires(6) : fires(7, 40, day)),
+    // Only NOAA-20 sees it, this year only; every point is inside the territory.
+    fires_in: (a) => fires(a.source === "VIIRS_NOAA20" && String(a.date) > "2026" ? 7 : 0, 40, day),
+    points_in_protected_areas: (a) => ({ areas: [{ wdpaId: "1", name: "TI Kayapó", designation: "Indigenous Area", iucn: "", iso3: "BRA", indigenous: true, url: "https://www.protectedplanet.net/1", inside: (a.points as unknown[]).map((_, i) => i), areaKm2: [2500, 2500] }], source: { service: "https://example.test", release: null, generalisedDeg: 0.003 } }),
     events: () => ({ events: [] }),
     enso: () => ({ phase: "Neutral", latest: { oni: 0.1 } }),
   });
@@ -217,6 +219,16 @@ test("watchlists: seeds load and validate; bad input is rejected", () => {
   assert.throws(() => parseWatchlist({ version: 1, name: "x", aois: [{ ...forestAoi, bbox: [1, 1, 0, 0] }] }), /west/);
   assert.throws(() => parseWatchlist({ version: 1, name: "x", aois: [forestAoi, forestAoi] }), /duplicate/);
   assert.throws(() => parseWatchlist({ version: 1, name: "x", aois: [{ ...forestAoi, id: "Bad Id" }] }), /id/);
+});
+
+test("forest_loss: no case opens at the regional rate; unknown surroundings are a gap, not a quiet area", async () => {
+  const rule = RULES.get("forest_loss")!;
+  const aoi = parseWatchlist({ version: 1, name: "t", aois: [forestAoi] }).aois[0]!;
+  const detect = (ring: () => unknown) =>
+    rule.detect({ aoi, params: {}, now: NOW, since: null, call: fakeCall({ forest_alerts: (a) => ((a.bbox as number[])[0]! < aoi.bbox[0] ? ring() : alerts(420, 38.2)), natural_value: () => ({}) }).call });
+  assert.ok(await detect(() => alerts(900, 60)), "denser than its surroundings: opens");
+  assert.equal(await detect(() => alerts(90_000, 9000)), null, "the surroundings lose as much per area: stays quiet");
+  await assert.rejects(detect(() => { throw new ToolError("forest_alerts", "504"); }), /504/);
 });
 
 test("rules: every rule declares blind spots, a version and an independent confirmation path", async () => {

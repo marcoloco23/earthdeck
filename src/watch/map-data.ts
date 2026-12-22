@@ -10,6 +10,7 @@
 
 import { PUBLIC_STATUSES, type Finding, type Geometry } from "../ledger/schema.js";
 import { livingValueOf } from "./export.js";
+import { plainPlace } from "./plain.js";
 import { areaHaOf, fmtUsd, PLAIN_STATUS, plainArea, plainTitle } from "./site-render.js";
 
 export type MapGroup = "published" | "checking" | "dropped";
@@ -158,7 +159,7 @@ export function mapData(findings: readonly Finding[], now = new Date()): MapData
       topic: topicOf(f.rule.name, indicator, f.aoi?.tags ?? []),
       global,
       place,
-      meta: [place, ha !== null ? plainArea(ha) : "", lv !== null ? `nature’s work worth ≈ ${fmtUsd(lv)} a year` : ""].filter(Boolean).join(" · "),
+      meta: [place ? plainPlace(place) : "", ha !== null ? plainArea(ha) : "", lv !== null ? `nature’s work worth ≈ ${fmtUsd(lv)} a year` : ""].filter(Boolean).join(" · "),
       lon: r4((w + e) / 2),
       lat: r4((s + n) / 2),
       bbox: [r4(w), r4(s), r4(e), r4(n)],

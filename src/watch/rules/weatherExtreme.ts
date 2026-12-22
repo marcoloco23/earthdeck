@@ -28,7 +28,7 @@ import type { ModelLow, StormTrack } from "../../clients/storms.js";
 import { PUBLIC_STATUSES, type Evidence, type Finding, type Geometry } from "../../ledger/schema.js";
 import { round } from "../../series.js";
 import { addDays, bboxCenter } from "../../util.js";
-import { present, quantile, queries, trailingRun } from "./indicatorThreshold.js";
+import { present, quantile, queries, refetch, trailingRun } from "./indicatorThreshold.js";
 import { bboxPolygon, dayStart, defineRule, num, type Candidate, type CaseReview, type Confirmation, type RuleContext } from "./types.js";
 
 const VERSION = "2.0";
@@ -126,6 +126,7 @@ async function heatCandidate(ctx: RuleContext, p: P): Promise<Candidate | null> 
         collection: "cpc-global-unified-temperature",
         datetime: observedAt,
         href: r.recentUrl,
+        ...refetch(ctx, r, q),
         method: method("heat", { hotC, minDays, ...pt, ...queries(r, q) }),
         summary: `Daily high ${run.map((d) => `${d.t} ${fmt(d.v)} °C (same-season record ${fmt(d.high.v)}, ${d.high.t.slice(0, 4)})`).join(", ")}; 0.5° cell ${r.gridCell?.lat}, ${r.gridCell?.lon}.`.slice(0, 2000),
         values,
@@ -163,6 +164,7 @@ async function confirmHeat(ctx: RuleContext, c: Pick<Candidate, "observedAt" | "
       collection: "reanalysis-era5-single-levels",
       datetime: dayStart(peak.t),
       href: r.recentUrl,
+      ...refetch(ctx, r, q),
       method: method("heat", { ...queries(r, q), percentile: 95 }),
       summary: `ERA5 (0.25° reanalysis) also ran exceptionally hot on these days: ${hot.map((d) => `${d.t} ${fmt(d.v)} °C (line ${fmt(d.line)})`).join(", ")}; line = 95th percentile of its own same-season days over ${q.years} years.`.slice(0, 2000),
       values: { era5HotDays: hot.length, era5PeakTmaxC: peak.v, era5LineC: peak.line },
@@ -206,6 +208,7 @@ async function rainCandidate(ctx: RuleContext, p: P): Promise<Candidate | null> 
         collection: "cpc-global-unified-gauge-based-precipitation",
         datetime: observedAt,
         href: r.recentUrl,
+        ...refetch(ctx, r, q),
         method: method("rain", { mm, ...pt, ...queries(r, q) }),
         summary: `Daily rain ${gate.map((d) => `${d.t} ${fmt(d.v)} mm`).join(", ")}; wettest same-season day (±${q.halfDays} days) of ${q.years} earlier years ${fmt(high.v)} mm on ${high.t}; 0.5° cell ${r.gridCell?.lat}, ${r.gridCell?.lon}.`,
         values,
@@ -236,6 +239,7 @@ async function confirmRain(ctx: RuleContext, c: Pick<Candidate, "observedAt">, p
       collection: "reanalysis-era5-single-levels",
       datetime: dayStart(wettest.t),
       href: r.recentUrl,
+      ...refetch(ctx, r, q),
       method: method("rain", { ...queries(r, q), percentile: 98 }),
       summary: `ERA5 (0.25° reanalysis) has ${fmt(wettest.v)} mm on ${wettest.t}, in the top 2% of its own same-season days over ${q.years} years (line ${fmt(line)} mm).`,
       values: { era5PrecipMm: wettest.v, era5LineMm: line },
@@ -314,7 +318,10 @@ async function cycloneCandidate(ctx: RuleContext, p: P): Promise<Candidate | nul
         collection: s.source === "noaa-nhc" ? "nhc-tropical-weather-summary" : "gdacs-tc",
         datetime: observedAt,
         ...(s.advisory.url ? { href: s.advisory.url } : {}),
-        method: { name: "storms", version: VERSION, params: { ...args, stormId: s.id, stormName: s.name, validUntil } },
+        method: { name: "storms", version: VERSION, params: { ...args, stormId: s.id, stormName: s.name } },
+        query: { tool: "storms", args, recordsPath: "storms" },
+        asOf: ctx.now,
+        validUntil,
         summary: `${s.name}: ${s.classification}, ${windText}, at ${s.position ? `${s.position.lat}, ${s.position.lon}` : "?"}; forecast-peak category ${peak}; cone intersects the AOI. Valid until ${validUntil}.`,
         values,
       },
@@ -340,6 +347,8 @@ async function confirmCyclone(ctx: RuleContext, c: Pick<Candidate, "observedAt" 
       collection: "ifs-0.25",
       datetime: m.t,
       href: m.url,
+      query: { tool: "model_low", args },
+      asOf: ctx.now,
       method: { name: "model_low", version: VERSION, params: { ...args, maxPressureHpa: LOW_HPA, minWindKt: LOW_WIND_KT, radiusDeg: 1.5 } },
       summary: `ECMWF's global model has a storm in the same place: ${m.minPressureHpa} hPa at ${m.at.lat}, ${m.at.lon} and winds up to ${m.maxWindKt} kt within 1.5° of the advisory's position (a coarse model shows weaker winds than the storm has).`,
       values: { lowPressureHpa: m.minPressureHpa, modelWindKt: m.maxWindKt },
@@ -385,6 +394,9 @@ async function reviewCyclone(ctx: RuleContext, f: Finding, p: P): Promise<CaseRe
         collection: "severeStorms",
         datetime: o.last.t,
         href: track.url,
+        query: { tool: "storm_track", args, recordsPath: "track.points" },
+        asOf: ctx.now,
+        records: track.points.map((x) => ({ ...x })),
         method: { name: "storm_track", version: VERSION, params: { ...args, box: ctx.aoi.bbox } },
         summary: `Outcome, from the recorded track of "${track.title}" (${track.points.length} positions): ${o.text}`,
         values: o.values,
@@ -398,6 +410,7 @@ async function reviewCyclone(ctx: RuleContext, f: Finding, p: P): Promise<CaseRe
 export const weatherExtreme = defineRule({
   name: "weather_extreme",
   version: VERSION,
+  supersedes: ["1.0"],
   tier: 0,
   description:
     "Extreme weather at a watched place, judged against the same season of the last 10 years: heat (station highs above every same-season day for ≥ 2 days, confirmed by ERA5), " +
@@ -436,11 +449,8 @@ export const weatherExtreme = defineRule({
     const isPublic = PUBLIC_STATUSES.includes(f.status);
     const cyclone = f.evidence[0]?.values?.hazardCode === HAZARD_CODE.cyclone;
     // A forecast runs out whatever version wrote it.
-    if (cyclone && (isPublic || f.rule.version === VERSION)) return reviewCyclone(ctx, f, p);
-    if (f.rule.version !== VERSION)
-      return isPublic
-        ? null
-        : { to: "expired", reason: `Opened under weather_extreme@${f.rule.version}, which compared two different datasets and let a later day or a repeat of the same advisory confirm. Judged again from scratch under @${VERSION}.` };
+    if (cyclone) return reviewCyclone(ctx, f, p);
+    if (f.rule.version !== VERSION) return null; // a public case of the first version: a reviewer corrects or withdraws it
     const newest = f.evidence.map((e) => e.datetime).reduce((a, b) => (a > b ? a : b));
     if (isPublic) return ageDays(ctx, newest) > ctx.aoi.cooldownDays ? { to: "resolved", reason: `Over: the last extreme day was ${plainDay(newest)}.` } : null;
     const wait = num(p.confirmDays, 14);

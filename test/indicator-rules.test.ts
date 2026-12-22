@@ -344,11 +344,11 @@ function openOld(s: ReturnType<typeof setup>, aoi: string, to: "candidate" | "co
 test("review: unpublished 1.0 cases are closed and the place judged afresh in the same sweep; public ones are left to a reviewer", async () => {
   const s = setup();
   const [cand, conf, pub] = (["candidate", "confirmed", "published"] as const).map((x) => openOld(s, "air-delhi", x));
-  const other = openOld(s, "air-cairo", "confirmed");
+  const other = openOld(s, "air-cairo", "confirmed"); // not in this sweep's list, closed all the same
   const { call, calls } = replaying("delhi_audit");
   const r = await run(s, aoiFrom("air-delhi"), call, "2026-09-28T06:00:00Z");
-  assert.deepEqual([...r.expired].sort(), [cand, conf].sort());
-  assert.deepEqual([cand, conf, pub, other].map((id) => s.ledger.get(id!)!.status), ["expired", "expired", "published", "confirmed"]);
+  assert.deepEqual([...r.expired].sort(), [cand, conf, other].sort());
+  assert.deepEqual([cand, conf, pub, other].map((id) => s.ledger.get(id!)!.status), ["expired", "expired", "published", "expired"]);
   assert.equal(calls.filter((c) => c.tool === "seasonal_history").length, 1, "and detection still ran");
   assert.equal(s.ledger.verify().ok, true);
 });

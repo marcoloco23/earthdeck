@@ -55,6 +55,7 @@ async function hoursIn(ctx: RuleContext, from: string, to: string) {
 export const mpaFishing = defineRule({
   name: "mpa_fishing",
   version: "2.0",
+  supersedes: ["1.0"],
   tier: 2,
   description: "Unusually many apparent fishing hours (Global Fishing Watch) inside a marine reserve that is closed to commercial fishing by law.",
   blindSpots: [
@@ -106,7 +107,9 @@ export const mpaFishing = defineRule({
         collection: r.dataset,
         datetime: dayStart(r.lastDataDate),
         href: GFW_HREF,
-        method: { name: "fishing_activity", version: "1.0", params: { ...args, asOf: today, sameDaysBefore: past } },
+        method: { name: "fishing_activity", version: "1.0", params: { ...args, sameDaysBefore: past } },
+        query: { tool: "fishing_activity", args, keyEnv: "GFW_FISHING_TOKEN" },
+        asOf: ctx.now,
         summary:
           `${r1(r.totalHours)} h of apparent fishing inside the legal boundary of MPA ${String(p.mpaId)} (GFW polygon clip), ${from}..${to}, as of ${today}` +
           `${byFlag ? `; by flag state: ${byFlag}` : ""}. Same days in earlier years: ${past.map((x) => `${x.year} ${x.hours} h`).join(", ")}. ${r.provenance?.attribution ?? "Global Fishing Watch"}.`,
@@ -156,7 +159,9 @@ export const mpaFishing = defineRule({
         collection: r.dataset,
         datetime: dayStart(r.lastDataDate),
         href: GFW_HREF,
-        method: { name: "fishing_activity", version: "1.0", params: { ...args, asOf: today } },
+        method: { name: "fishing_activity", version: "1.0", params: args },
+        query: { tool: "fishing_activity", args, keyEnv: "GFW_FISHING_TOKEN" },
+        asOf: ctx.now,
         summary: `Fishing went on: ${r1(r.totalHours)} h from ${from} to ${to}, as of ${today}${byFlag ? `; by flag state: ${byFlag}` : ""}. No day in common with the first period.`,
         values: { hours: r1(r.totalHours), days: Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000), activeDays: r.activeDays },
       },
@@ -165,10 +170,7 @@ export const mpaFishing = defineRule({
 
   async review(ctx, f): Promise<CaseReview | null> {
     const isPublic = PUBLIC_STATUSES.includes(f.status);
-    if (f.rule.version !== mpaFishing.version) {
-      // A public case is a person's to correct; the rest is judged afresh by this sweep's detect.
-      return isPublic ? null : { to: "expired", reason: `Opened by version ${f.rule.version}, which did not check that the reserve is closed to fishing. Judged afresh by version ${mpaFishing.version}.` };
-    }
+    if (f.rule.version !== mpaFishing.version) return null; // a public case of the first version is a person's to correct
     const newest = Math.max(...f.evidence.filter((e) => e.source !== "legal-text").map((e) => Date.parse(e.datetime)));
     const maxAge = num(ctx.params.maxAgeDays, 100);
     if ((Date.parse(ctx.now) - newest) / 86_400_000 <= maxAge) return null;

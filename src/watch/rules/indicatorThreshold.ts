@@ -150,6 +150,13 @@ const seasonal = (ctx: RuleContext, q: SeasonalQuery) => shared(ctx, "seasonal_h
 /** The exact queries behind a comparison, for the evidence: the past-year query is one per year, the latest is kept. */
 export const queries = (r: SeasonalResult, q: SeasonalQuery) => ({ dataset: r.dataset, recentUrl: r.recentUrl, historyUrl: r.historyUrls[r.historyUrls.length - 1], years: q.years, halfDays: q.halfDays });
 
+/** What a stranger needs to ask again, and what we were told: the tool call (or `args` of another one), the moment, the days it returned. */
+export const refetch = (ctx: RuleContext, r: Pick<SeasonalResult, "recent">, q: SeasonalQuery): Pick<Evidence, "query" | "asOf" | "records"> => ({
+  query: { tool: "seasonal_history", args: { ...q }, recordsPath: "recent" },
+  asOf: ctx.now,
+  records: r.recent.map((d) => ({ t: d.t, v: d.v })),
+});
+
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 /** Nearest-rank percentile of an unsorted list. */
 export function quantile(v: number[], q: number): number {
@@ -226,6 +233,7 @@ async function detectSeaIce(ctx: RuleContext, p: P): Promise<Candidate | null> {
         source: "nsidc-g02135-v4",
         datetime: observedAt,
         href: r.recentUrl,
+        ...refetch(ctx, r, q),
         method: method("sea_ice", { hemisphere: p.hemisphere, marginMkm2: margin, statistic: "mean of the 5 days ending on the date, same calendar days every year", ...queries(r, q) }),
         summary: `NSIDC daily extent, five-day mean to ${latest.t}: ${x.extent} M km²; lowest of ${x.years} earlier years ${x.low} (${x.lowYear}).`,
         values,
@@ -250,6 +258,7 @@ async function confirmSeaIce(ctx: RuleContext, p: P, c0: Pick<Candidate, "observ
       source: "osisaf-sea-ice-index-v3",
       datetime: dayStart(date),
       href: r.recentUrl,
+      ...refetch(ctx, r, q),
       method: method("sea_ice", { hemisphere: p.hemisphere, ...queries(r, q) }),
       summary: `EUMETSAT OSI SAF, processed separately from NSIDC, also has a record low for the date: ${x.extent} M km² against ${x.low} in ${x.lowYear}, the lowest of ${x.years} earlier years in its own record.`,
       values: iceValues(x),
@@ -384,6 +393,7 @@ async function detectHeatwave(ctx: RuleContext, p: P): Promise<Candidate | null>
         source: "noaa-crw-coraltemp-v3.1",
         datetime: observedAt,
         href: r.recentUrl,
+        ...refetch(ctx, r, q),
         method: method("marine_heatwave", { minAnomalyC: minA, minDays, ...pt, ...queries(r, q) }),
         summary: `CoralTemp ${run[0]!.t}…${latest.t} at ${cell.lat}, ${cell.lon}: ${run.length} trailing days over the strong-heatwave line, from the same ±${q.halfDays} days of ${q.years} earlier years.`,
         values,
@@ -415,6 +425,7 @@ async function confirmHeatwave(ctx: RuleContext, p: P, c0: Pick<Candidate, "obse
       source: "noaa-oisst-v2.1",
       datetime: dayStart(last.t),
       href: r.recentUrl,
+      ...refetch(ctx, r, q),
       method: method("marine_heatwave", { minAnomalyC: minA, ...pt, ...queries(r, q) }),
       summary: `OISST, a separate analysis that also uses ship and buoy readings, averaged ${avg} °C above its own normal over ${days.length} of the same days (${days[0]!.t}…${last.t}), at least ${minA} °C on each.`,
       values: { sst_c: last.sst, anomaly_c: avg, days_compared: days.length },
@@ -458,6 +469,7 @@ async function detectRiver(ctx: RuleContext, p: P): Promise<Candidate | null> {
         source: "glofas-v4",
         datetime: observedAt,
         href: r.recentUrl,
+        ...refetch(ctx, r, q),
         method: method("river_discharge", { margin, minDays, ...pt, ...queries(r, q) }),
         summary: `GloFAS flow ${latest.v} m³/s on ${latest.t}; highest same-season day (±${q.halfDays} days) of ${q.years} earlier years ${values.season_high_m3s} m³/s on ${latest.high.t}, mean ${values.season_mean_m3s}.`,
         values,
@@ -494,6 +506,7 @@ async function confirmRiver(ctx: RuleContext, p: P, c0: Pick<Candidate, "observe
           source: "usgs-water-data",
           datetime: dayStart(last.t),
           href: r.recentUrl,
+          ...refetch(ctx, r, q),
           method: method("river_discharge", { gauge, ...queries(r, q) }),
           summary: `The USGS gauge ${gauge.station} measured ${last.v} m³/s on ${last.t}, above 95% of the same-season days in its own record (${Math.round(quantile(ref, 0.95))} m³/s, ${ref.length} days compared).`,
           values: { gauge_m3s: last.v, gauge_season_p95_m3s: Math.round(quantile(ref, 0.95)) },
@@ -511,6 +524,8 @@ async function confirmRiver(ctx: RuleContext, p: P, c0: Pick<Candidate, "observe
           source: "wsv-pegelonline",
           datetime: g.at,
           href: g.url,
+          query: { tool: "river_level", args: { station: gauge.station } },
+          asOf: ctx.now,
           method: method("river_discharge", { gauge }),
           summary: `The German waterway gauge ${gauge.station} stood at ${g.levelCm} cm on ${g.at}; its operator rates that above mean high water${g.meanHighWaterCm !== null ? ` (${g.meanHighWaterCm} cm)` : ""}.`,
           values: { gauge_cm: g.levelCm, ...(g.meanHighWaterCm !== null ? { gauge_mean_high_cm: g.meanHighWaterCm } : {}) },
@@ -520,7 +535,8 @@ async function confirmRiver(ctx: RuleContext, p: P, c0: Pick<Candidate, "observe
   const km = num(p.floodKm, 100);
   const near = 10; // days between the flood report and the reading
   const box: [number, number, number, number] = ringBBox([pt.lon - 0.01, pt.lat - 0.01, pt.lon + 0.01, pt.lat + 0.01], km);
-  const ev = (await shared(ctx, "events", { category: "floods", status: "all", bbox: box, days: 30, limit: 50 })) as EventsResult;
+  const floodArgs = { category: "floods", status: "all", bbox: box, days: 30, limit: 50 };
+  const ev = (await shared(ctx, "events", floodArgs)) as EventsResult;
   const floods = ev.events.flatMap((e) => {
     if (!e.lastDate || Math.abs(Date.parse(e.lastDate) - Date.parse(c0.observedAt)) > near * 86_400_000) return [];
     // Floods come as outlines: distance is to the nearest edge of the outline's box, 0 inside it.
@@ -540,6 +556,8 @@ async function confirmRiver(ctx: RuleContext, p: P, c0: Pick<Candidate, "observe
       source: "nasa-eonet",
       datetime: new Date(flood.lastDate).toISOString().replace(/\.\d+Z$/, "Z"),
       href: flood.link?.startsWith("http") ? flood.link : undefined,
+      query: { tool: "events", args: floodArgs, recordsPath: "events" },
+      asOf: ctx.now,
       method: method("river_discharge", { floodKm: km, withinDays: near }),
       summary: `EONET flood event "${flood.title}" ${round(d, 0)} km from the point, dated within ${near} days of the reading.`.slice(0, 2000),
       values: { flood_km: round(d, 1) },
@@ -594,6 +612,7 @@ async function detectAir(ctx: RuleContext, p: P): Promise<Candidate | null> {
         source: "cams-global",
         datetime: observedAt,
         href: r.recentUrl,
+        ...refetch(ctx, r, q),
         method: method("air_quality", { minDays, margin, guideline: g, ...pt, ...queries(r, q) }),
         summary: `CAMS PM2.5 daily means (UTC, ≥ 18 h): ${run.map((d) => `${d.t} ${d.v}`).join(", ").slice(0, 600)} µg/m³. Same ±${q.halfDays} days of earlier years: ${latest.ref.length} days, mean ${usual}, 95th percentile ${latest.p95}.`,
         values,
@@ -629,6 +648,9 @@ async function confirmAir(ctx: RuleContext, p: P, c0: Pick<Candidate, "observedA
       source: "openaq-archive",
       datetime: dayStart(date),
       href: r.exampleUrl,
+      query: { tool: "air_monitors", args: { stations, from, to: date }, recordsPath: "days" },
+      asOf: ctx.now,
+      records: r.days.map((d) => ({ ...d })),
       method: method("air_quality", { stations, from, to: date, statistic: "median of the stations' daily means; the days before are summarised by their median" }),
       summary: `Ground monitors (OpenAQ stations ${stations.join(", ")}) averaged ${level} µg/m³ over the same ${during.length} days, ${rise}× their median of ${usual} over the ${before.length} days before with data.`,
       values: { ground_mean_ugm3: level, ground_before_ugm3: usual, ground_rise: rise, stations: Math.max(...during.map((d) => d.stations)) },
@@ -661,6 +683,8 @@ async function detectEnso(ctx: RuleContext, p: P): Promise<Candidate | null> {
         source: "noaa-cpc-oni",
         datetime: observedAt,
         href: "https://origin.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ONI_v5.php",
+        query: { tool: "enso", args: { months: 36 }, recordsPath: "series" },
+        asOf: ctx.now,
         method: method("enso", { maxSeasons: num(p.maxSeasons, 6), dataUrl: "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt" }),
         summary: `ONI ${r.consecutiveSeasons} consecutive seasons beyond ±0.5 °C, ${start}…${end} (season midpoints); latest ${r.latest.season} ${r.latest.year} = ${r.latest.oni} °C.`,
         values,
@@ -686,6 +710,8 @@ async function confirmEnso(ctx: RuleContext, p: P, c0: Pick<Candidate, "values" 
       source: "noaa-oisst-v2.1",
       datetime: dayStart(a.window.to),
       href: "https://www.ncei.noaa.gov/products/optimum-interpolation-sst",
+      query: { tool: "ocean_temp", args: { ...NINO34, start: a.window.from }, recordsPath: "series" },
+      asOf: ctx.now,
       method: method("enso", { confirmAnomalyC: need, lat: NINO34.lat, lon: NINO34.lon }),
       summary: `OISST at the Niño3.4 centre (${a.gridCell.lat}, ${a.gridCell.lon}) averaged ${a.meanAnomaly} °C vs the same season of ${a.baseline.from.slice(0, 4)}–${a.baseline.to.slice(0, 4)}, ${a.window.from}…${a.window.to}.`,
       values: { nino34_point_anomaly_c: a.meanAnomaly },
@@ -700,13 +726,14 @@ async function quakes(ctx: RuleContext, p: P) {
   const sinceDays = ctx.since ? Math.ceil((Date.parse(ctx.now) - Date.parse(ctx.since)) / 86_400_000) + 1 : num(p.days, 7);
   const days = Math.max(1, Math.min(30, sinceDays));
   const minMag = num(p.minMagnitude, 7);
-  const r = (await shared(ctx, "quakes", { bbox: ctx.aoi.bbox, minMagnitude: minMag, days, limit: 50 })) as QuakesResult;
+  const args = { bbox: ctx.aoi.bbox, minMagnitude: minMag, days, limit: 50 };
+  const r = (await shared(ctx, "quakes", args)) as QuakesResult;
   const hits = r.quakes.filter((q) => (q.mag ?? 0) >= minMag).sort((a, b) => (b.mag ?? 0) - (a.mag ?? 0));
-  return { r, hits, minMag, days };
+  return { args, hits, minMag, days };
 }
 
 async function detectQuake(ctx: RuleContext, p: P): Promise<Candidate | null> {
-  const { hits, minMag, days } = await quakes(ctx, p);
+  const { args, hits, minMag, days } = await quakes(ctx, p);
   const top = hits[0];
   if (!top || top.mag === null) return null;
   const values: Record<string, number> = { magnitude: top.mag, count: hits.length, tsunami: top.tsunami ? 1 : 0 };
@@ -727,6 +754,8 @@ async function detectQuake(ctx: RuleContext, p: P): Promise<Candidate | null> {
       source: "usgs-comcat",
       datetime: q.time.replace(/\.\d+Z$/, "Z"),
       href: q.url.startsWith("http") ? q.url : undefined,
+      query: { tool: "quakes", args, recordsPath: "quakes" },
+      asOf: ctx.now,
       method: method("quake", { minMagnitude: minMag, days }),
       summary: `M${q.mag} ${q.place}${q.depthKm !== null ? `, ${q.depthKm} km deep` : ""}; USGS status ${q.status ?? "unknown"}.`,
       values: { magnitude: q.mag ?? 0, ...(q.depthKm !== null ? { depth_km: q.depthKm } : {}), ...(typeof q.sig === "number" ? { sig: q.sig } : {}) },
@@ -757,6 +786,8 @@ async function confirmQuake(ctx: RuleContext, p: P, c0: Pick<Candidate, "evidenc
       source: "emsc-seismicportal",
       datetime: q.time.replace(/\.\d+Z$/, "Z"),
       href: q.url,
+      query: { tool: "quakes", args, recordsPath: "quakes" },
+      asOf: ctx.now,
       method: method("quake", { matchSeconds: 60, matchKm: 100 }),
       summary: `The European-Mediterranean Seismological Centre lists the same earthquake: M${q.mag}, ${km} km from the USGS position${q.depthKm !== null ? `, ${q.depthKm} km deep` : ""}.`,
       values: { emsc_magnitude: q.mag!, distance_km: km },
@@ -800,6 +831,7 @@ export function indicatorBlindSpots(spots: readonly string[], indicator: unknown
 export const indicatorThreshold = defineRule({
   name: "indicator_threshold",
   version: VERSION,
+  supersedes: ["1.0"],
   tier: 1,
   description: "A planetary indicator (sea ice, sea temperature, river flow, air quality, ENSO, earthquakes) is unusual for this place at this time of year, or a rare event was recorded.",
   blindSpots: [
@@ -834,11 +866,8 @@ export const indicatorThreshold = defineRule({
   async review(ctx: RuleContext, f: Finding): Promise<CaseReview | null> {
     const { kind, p } = indicatorParams(ctx.params);
     const isPublic = PUBLIC_STATUSES.includes(f.status);
-    if (f.rule.version !== VERSION) {
-      // Not grandfathered: the place is judged afresh in this same sweep. A public case is left
-      // for a reviewer to correct or withdraw — a rule change alone must not rewrite the site.
-      return isPublic ? null : { to: "expired", reason: `Opened under indicator_threshold@${f.rule.version}, whose line was crossed most of the time and whose second signal was the same dataset. Judged again from scratch under @${VERSION}.` };
-    }
+    // A public case of the first version is a reviewer's to correct or withdraw: a rule change alone must not rewrite the site.
+    if (f.rule.version !== VERSION) return null;
     const newest = f.evidence.map((e) => e.datetime).reduce((a, b) => (a > b ? a : b));
     if (isPublic) return ageDays(ctx, newest) > ctx.aoi.cooldownDays ? { to: "resolved", reason: `Over: the last unusual reading was on ${newest.slice(0, 10)}.` } : null;
     const maxAge = num(p.maxAgeDays, 10);

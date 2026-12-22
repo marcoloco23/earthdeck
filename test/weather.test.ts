@@ -323,7 +323,7 @@ test("weather_extreme cyclone: live NHC Polo cone → case with an end date, con
   const f = s.ledger.get(r.created[0]!)!;
   assert.equal(f.title, "Hurricane Polo (category 3): forecast cone over Baja California Sur");
   assert.equal(f.evidence[0]!.id, "ep172026@adv-026a");
-  assert.equal(f.evidence[0]!.method.params?.validUntil, "2026-10-02T06:00:00Z");
+  assert.equal(f.evidence[0]!.validUntil, "2026-10-02T06:00:00Z");
   assert.equal(f.geometry.type, "Polygon", "the cone is the finding's geometry");
   assert.equal(f.confirmed?.signal.source, "ecmwf-ifs");
   assert.ok(!calls.some((c) => c.tool === "events" && c.args.category === "severeStorms"));
@@ -379,7 +379,7 @@ test("weather_extreme review: old-version cases are judged afresh, stale ones cl
   const { call } = fakeCall({});
   const ctx = cityCtx({ hazards: ["heat"] }, call, "2026-12-22T12:00:00Z");
   const f = (status: string, version: string, day: string) => ({ status, rule: { name: "weather_extreme", version }, observedAt: `${day}T00:00:00Z`, evidence: [{ datetime: `${day}T00:00:00Z`, values: { hazardCode: 1 }, method: { name: "x", version } }] }) as unknown as Finding;
-  assert.equal((await rule.review!(ctx, f("confirmed", "1.0", "2026-12-20")))?.to, "expired");
+  assert.deepEqual(rule.supersedes, ["1.0"], "the kernel closes unpublished cases of the first version");
   assert.equal(await rule.review!(ctx, f("published", "1.0", "2026-10-01")), null, "left to a reviewer");
   assert.equal(await rule.review!(ctx, f("candidate", "2.0", "2026-12-12")), null);
   assert.equal((await rule.review!(ctx, f("candidate", "2.0", "2026-12-01")))?.to, "expired");

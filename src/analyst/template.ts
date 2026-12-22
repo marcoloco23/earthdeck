@@ -10,15 +10,20 @@
 
 import { indicator as owidIndicator } from "../clients/owid.js";
 import type { Evidence, Finding } from "../ledger/schema.js";
+import { inPlace } from "../watch/rules/flaring.js";
 import { closureOf } from "../watch/rules/mpaFishing.js";
 import { HAZARD_CODE } from "../watch/rules/weatherExtreme.js";
 import { isControl, narrationSchema, type Narration } from "./checks.js";
 
 /** Bump on any wording change: the version is part of the writer's identity in the ledger. */
-export const TEMPLATE_VERSION = "1.1";
+export const TEMPLATE_VERSION = "1.0";
+
+/** Templates reworded on their own since then. */
+const REWORDED: Record<string, string> = { fires_in_protected: "2.0", indicator_threshold: "2.0", indicator_trend: "2.0", mpa_fishing: "2.0", weather_extreme: "2.0" };
+export const templateVersion = (rule: string) => REWORDED[rule] ?? TEMPLATE_VERSION;
 
 /** The ledger actor of a template narration: `template:<rule>@<version>`. */
-export const templateActor = (rule: string) => `template:${rule}@${TEMPLATE_VERSION}`;
+export const templateActor = (rule: string) => `template:${rule}@${templateVersion(rule)}`;
 
 /** A case the templates cannot write about — never papered over with generic text. */
 export class TemplateError extends Error {}
@@ -91,6 +96,10 @@ function genericSecond(k: Case): string {
   return `The second signal is ${INDEPENDENCE[k.ind] ?? "another check"} (${k.sig.source}), dated ${day(k.sig.datetime)}. It is listed with the evidence.`;
 }
 
+/** A revisit long after the first reading is a new spell, not the same one seen twice — say so. */
+const muchLater = (first: Evidence, second: Evidence) =>
+  Date.parse(second.datetime) - Date.parse(first.datetime) > 14 * 86_400_000 ? " That is more than two weeks after the first reading, so it may be a separate spell rather than the same one." : "";
+
 /** Baselines that are a density (per deg²), so "per unit area" is the right reading of their ratio. */
 const PER_AREA = /per deg/;
 
@@ -146,86 +155,131 @@ function forestLoss(k: Case): Draft {
   };
 }
 
+const FIRE_SENSOR: Record<string, string> = {
+  VIIRS_NOAA20: "VIIRS on the NOAA-20 satellite",
+  VIIRS_NOAA21: "VIIRS on the NOAA-21 satellite",
+  VIIRS_SNPP: "VIIRS on the Suomi NPP satellite",
+  MODIS: "a different sensor (MODIS, on the Terra and Aqua satellites)",
+};
+
 function firesInProtected(k: Case): Draft {
-  const { v, c, e, p, place } = k;
+  const { v, c, e, p, ind, sig } = k;
+  // Cases opened before rule version 2.0 were counted in a box, not inside the boundary: no text for those.
+  const area = (e.method.params?.boundary as { name?: string } | undefined)?.name;
+  if (!area) throw new TemplateError("fires_in_protected: the evidence does not say which legal boundary the detections are inside");
   const days = numParam(p, "dayRange");
   const minFrp = numParam(p, "minFrp");
+  const km = numParam(p, "confirmKm");
+  const count = `${n(v.detections, 0)} strong heat detection${s(v.detections)}`;
+  const again = `${n(c.detections ?? 0, 0)} strong heat detection${s(c.detections)} inside the same boundary, ${km ? `all within ${n(km)} kilometres of the first ones` : "near the first ones"}`;
+  const usual = v.earlierYearsDetections;
+  const season =
+    usual !== undefined && v.earlierYears
+      ? `Around the same date in the last ${n(v.earlierYears, 0)} years the same sensor recorded ${usual === 0 ? "none there" : `${n(usual, 1)} on average there over as many days`}` +
+        `${v.detections !== undefined && v.detections <= 1.5 * usual ? ", so burning like this is usual for the season." : "."}`
+      : null;
   return {
-    headline: [`Fires inside ${place}: ${n(v.detections, 0)} strong heat detections${days ? ` in ${n(days, 0)} days` : ""}`, `Fires inside ${place}`],
+    headline: [`Fires inside ${area}: ${count}${days ? ` in ${n(days, 0)} days` : ""}`, `Fires inside ${area}`],
     seen:
-      `A NASA fire-detecting satellite sensor (VIIRS) recorded ${n(v.detections, 0)} strong heat detections inside the watch area at ${place} ` +
+      `A NASA fire-detecting sensor (${FIRE_SENSOR[String(p.source)] ?? "VIIRS"}) recorded ${count} inside the legal boundary of ${area} ` +
       `${days ? `in the ${n(days, 0)} days to` : "up to"} ${day(e.datetime)}. ` +
       `${minFrp ? `Each gave off at least ${n(minFrp)} megawatts of radiant heat; the` : "The"} strongest reached ${n(v.maxFrp)} megawatts.`,
-    extra: [baseline(k.f)],
+    extra: [season, v.densityRatio !== undefined && `Per unit area that is ${n(v.densityRatio)} times the level just outside it.`],
     second:
-      k.ind === "revisit" && c.detections !== undefined
-        ? `The second signal is the same sensor on a later pass: on ${day(k.sig!.datetime)} it again recorded ${n(c.detections, 0)} strong heat detection${s(c.detections)} there.`
-        : k.sig?.source === "nasa-eonet"
-          ? "The second signal comes from a different source: NASA's natural-event tracker (EONET) lists an open wildfire event at this place."
+      sig && ind === "sensor"
+        ? `The second signal is another satellite: ${FIRE_SENSOR[String(sig.method.params?.platform)] ?? "a second sensor"} recorded ${again}, starting on ${day(sig.datetime)}.`
+        : sig && ind === "revisit"
+          ? `The second signal is the same satellite on a later pass: it recorded ${again}, starting on ${day(sig.datetime)}.`
           : null,
     limits:
-      "This shows that something was burning inside the watch area. It does not show whether it was a wildfire, a managed burn or a farm fire, or who lit it. " +
-      "Small or short fires, and fires under cloud or smoke, are missed. The watch area is a box around the park, not its legal boundary.",
-    numbers: [["Strong heat detections (count)", v.detections, e], ["Strongest detection (megawatts)", v.maxFrp, e], ...(k.sig ? ([["Detections on the later pass (count)", c.detections, k.sig]] as KeyNumber[]) : [])],
+      "This shows that something was burning inside the boundary. It does not show whether it was a wildfire, a managed burn or a farm fire, or who lit it. " +
+      "Small or short fires, and fires under cloud or smoke, are missed. The boundary comes from the World Database on Protected Areas, simplified to about 330 metres; a fire that close to the line could be just outside it.",
+    numbers: [
+      ["Strong heat detections inside the boundary (count)", v.detections, e],
+      ["Strongest detection (megawatts)", v.maxFrp, e],
+      ["Density compared with the land around it (times)", v.densityRatio, e],
+      ["Average around this date in earlier years (count)", v.earlierYearsDetections, e],
+      ...(sig ? ([["Detections in the second signal (count)", c.detections, sig], ["Farthest of those from a first detection (km)", c.maxKm, sig]] as KeyNumber[]) : []),
+    ],
   };
 }
 
-/** The later-pass confirmation `flaring` and its new-flare variant share. */
-function flareRevisit(k: Case): string | null {
-  if (k.ind !== "revisit" || !k.sig) return null;
-  return `The second signal is the same sensors on a later pass: on ${day(k.sig.datetime)} they again saw strong heat at the flagged spot${k.c.maxFrp !== undefined ? ` (strongest reading ${n(k.c.maxFrp)} megawatts)` : ""}.`;
+/** "28.0584° N, 97.4382° W" — digits exactly as the evidence holds them. */
+const coordinates = (v: V) => `${n(v.lat, 4)}° ${(v.lat ?? 0) < 0 ? "S" : "N"}, ${n(v.lon, 4)}° ${(v.lon ?? 0) < 0 ? "W" : "E"}`;
+
+/** Cases of the first version rest on checks the audit of 2026-12-22 rejected; they are never written up. */
+function onlyRule2(k: Case): void {
+  if (k.e.method.version !== "2.0") throw new TemplateError(`${k.f.rule.name}@${k.e.method.version} is superseded: the place must be judged again under 2.0`);
+}
+
+/** What the map of hot industry said, for a source no yearly survey types as a flare. */
+function industryLine(k: Case): string | null {
+  const held = [k.sig, k.e].map((x) => x?.method.params?.industry as { available: boolean; radiusKm: number } | undefined).find((x) => x);
+  if (!held) return null;
+  return held.available
+    ? `OpenStreetMap shows no steelworks, cement works or similar plant within ${n(held.radiusKm)} kilometres.`
+    : "We could not check a map for steelworks or similar plants nearby.";
 }
 
 function flaring(k: Case): Draft {
-  const { v, c, e, p, place } = k;
-  const days = numParam(p, "days");
-  const of = days ? ` of the ${n(days, 0)} nights to ${day(e.datetime)}` : ` nights up to ${day(e.datetime)}`;
-  const numbers: KeyNumber[] = [
-    ["Persistent heat sources (count)", v.persistentClusters, e],
-    ["Nights lit, most persistent source", v.maxNights, e],
-    ["Strongest reading (megawatts)", v.maxFrp, e],
-    ["Night-time detections (count)", v.hotNightDetections, e],
-    ...(k.sig ? ([["Sources on registered flare sites (count)", c.vnfMatched, k.sig], ["Gas burned at the largest matched site (billion m³ a year)", c.bcm, k.sig], ["Strongest reading on the later pass (megawatts)", c.maxFrp, k.sig]] as KeyNumber[]) : []),
-  ];
-  if (v.new_flare === 1) {
-    return {
-      headline: [`Possible new gas flare near ${place}: lit on ${n(v.maxNights, 0)}${days ? ` of ${n(days, 0)}` : ""} nights`, `Possible new gas flare near ${place}`],
-      seen:
-        `Night-time satellite heat sensors (VIIRS) found a steady heat source near ${place} that is not in the registry of known gas flares. It was lit on ${n(v.maxNights, 0)}${of}. ` +
-        `In all, the area held ${n(v.persistentClusters, 0)} steady heat source${s(v.persistentClusters)}; ${n(v.vnfMatched, 0)} of them sit on registered flare sites.`,
-      extra: [v.newClusters !== undefined && v.newClusters > 1 && `${n(v.newClusters, 0)} of the sources are missing from the registry.`],
-      second: flareRevisit(k),
-      limits:
-        "This shows new, steady night-time heat. It does not prove a new gas flare: a furnace or a kiln looks the same, and a flare too small or too cloudy for the yearly flare survey would also be missing from the registry. " +
-        "It says nothing about how much gas is burned, or who runs the site.",
-      numbers: [["Sources missing from the flare registry (count)", v.newClusters, e], ...numbers],
-    };
-  }
+  onlyRule2(k);
+  const { v, c, e, place } = k;
+  const isNew = v.new_flare === 1;
+  const at = inPlace(place);
+  const known = v.vnfTopBcm !== undefined;
+  const revisit =
+    k.ind === "revisit" && k.sig
+      ? `The second signal is the same sensors on a later pass: on ${day(k.sig.datetime)} they again saw strong heat at this spot${c.maxFrp !== undefined ? ` (strongest reading ${n(c.maxFrp)} megawatts)` : ""}.${muchLater(e, k.sig)}`
+      : null;
   return {
-    headline: [`Gas flaring near ${place}: ${n(v.persistentClusters, 0)} steady heat source${s(v.persistentClusters)}, lit on up to ${n(v.maxNights, 0)} nights`, `Steady gas flaring near ${place}`],
+    headline: isNew
+      ? [`Possible new gas flare ${at}: lit on ${n(v.maxNights, 0)} of ${n(v.windowDays, 0)} nights`, `Possible new gas flare ${at}`]
+      : [`Gas flaring ${at}: one site lit on ${n(v.maxNights, 0)} of ${n(v.windowDays, 0)} nights`, `Steady gas flaring ${at}`],
     seen:
-      `Night-time satellite heat sensors (VIIRS) found ${n(v.persistentClusters, 0)} steady heat source${s(v.persistentClusters)} near ${place}. The most persistent was lit on ${n(v.maxNights, 0)}${of}. ` +
-      `The strongest single reading in the area was ${n(v.maxFrp)} megawatts of radiant heat, out of ${n(v.hotNightDetections, 0)} night-time detections.`,
+      `Night-time satellite heat sensors (VIIRS) saw a steady heat source ${at}, at ${coordinates(v)}. It was lit on ${n(v.maxNights, 0)} of the ${n(v.windowDays, 0)} nights checked, most recently on ${day(e.datetime)}. ` +
+      `The strongest of its ${n(v.detections, 0)} readings was ${n(v.maxFrp)} megawatts of radiant heat.`,
+    extra: [
+      isNew && "No site is listed within 2 kilometres in the yearly surveys of gas flares for 2023 and 2024 or in the 2012–2025 catalogue of flare sites.",
+      !known && !isNew && v.catalogueYears !== undefined && `It is not new: the 2012–2025 catalogue of flare sites lists one ${n(v.catalogueKm)} kilometres away${v.catalogueLastYear !== undefined ? `, seen burning in ${n(v.catalogueYears, 0)} of those years, last in ${v.catalogueLastYear}` : ""}. The ${v.vnfYear} yearly survey does not list it as a flare.`,
+      !known && industryLine(k),
+      v.persistentClusters !== undefined && v.persistentClusters > 1 && `${n(v.persistentClusters, 0)} such sources, this one included, burn in the small area shown around it.`,
+    ],
     second:
-      k.sig?.source === "eog-vnf-annual" && c.vnfMatched !== undefined
-        ? `The second signal is a different data product: ${n(c.vnfMatched, 0)} of these sources sit on sites listed in the ${v.vnfYear ?? "latest"} yearly survey of gas flares (VIIRS Nightfire)` +
-          `${c.bcm !== undefined ? `. The largest of them burned about ${n(c.bcm, 3)} billion cubic metres of gas that year` : ""}.`
-        : flareRevisit(k),
-    limits:
-      "This shows steady night-time heat at fixed spots, which is what gas flares look like. It does not prove each one is a flare: a furnace, a refinery or a kiln looks the same. " +
-      "The heat readings do not tell how much gas is burned now, and nothing here says who runs the sites." +
-      (k.sig?.source === "eog-vnf-annual" ? " The survey match shows a site was a known flare in a past year, not that it flared this week." : ""),
-    numbers,
+      k.sig?.source === "eog-vnf-annual"
+        ? `The second signal is a different data product: the ${c.vnfYear} yearly survey of gas flares (VIIRS Nightfire) lists a flare ${n(c.km)} kilometres from this spot. It burned about ${n(c.bcm, 3)} billion cubic metres of gas that year, at a flame temperature of ${n(c.tempK, 0)} kelvin.`
+        : revisit,
+    limits: isNew
+      ? "This shows steady night-time heat at a spot nobody has listed as a flare. It does not prove a new gas flare: a furnace or a kiln looks the same, and a flare too small or too cloudy for the surveys would also be missing. " +
+        "It says nothing about how much gas is burned, or who runs the site."
+      : `${known ? "The survey shows a flare burned here in a past year; it does not prove that the heat of this period is the same flame. " : "Steady heat does not prove a gas flare: a furnace or a kiln looks the same. "}` +
+        "The numbers describe the period above, not today. They do not tell how much gas is burned now, and nothing here says who runs the site.",
+    numbers: [
+      ["Nights lit", v.maxNights, e],
+      ["Nights checked", v.windowDays, e],
+      ["Strongest reading (megawatts)", v.maxFrp, e],
+      ["Night-time detections of this source (count)", v.detections, e],
+      ["Years seen burning in the 2012–2025 catalogue (count)", known ? undefined : v.catalogueYears, e],
+      ...(k.sig
+        ? ([
+            ["Gas burned at the matched flare in the survey year (billion m³)", c.bcm, k.sig],
+            ["Distance to the matched flare (km)", c.km, k.sig],
+            ["Flame temperature at the matched flare (kelvin)", c.tempK, k.sig],
+            ["Strongest reading on the later pass (megawatts)", c.maxFrp, k.sig],
+          ] as KeyNumber[])
+        : []),
+    ],
   };
 }
 
 function flaringStopped(k: Case): Draft {
-  const { v, c, e, place } = k;
+  onlyRule2(k);
+  const { v, c, e } = k;
+  const at = inPlace(k.place);
   const sites = `${n(v.stopped_sites, 0)} registered gas-flare site${s(v.stopped_sites)}`;
   return {
-    headline: [`Gas flaring appears to have stopped at ${n(v.stopped_sites, 0)} site${s(v.stopped_sites)} near ${place}`, `Gas flaring appears to have stopped near ${place}`],
+    headline: [`Gas flaring appears to have stopped at ${n(v.stopped_sites, 0)} site${s(v.stopped_sites)} ${at}`, `Gas flaring appears to have stopped ${at}`],
     seen:
-      `Good news, if it holds. Satellite heat sensors (VIIRS) saw no night-time heat at all at ${sites} near ${place} in the ${n(v.windowDays, 0)} nights to ${day(e.datetime)}. ` +
+      `Good news, if it holds. Satellite heat sensors (VIIRS) saw no night-time heat at all at ${sites} ${at}${v.stopped_sites === 1 ? `, at ${coordinates(v)},` : `, the largest at ${coordinates(v)},`} in the ${n(v.windowDays, 0)} nights to ${day(e.datetime)}. ` +
       `Together the site${s(v.stopped_sites)} burned about ${n(v.stopped_bcm, 3)} billion cubic metres of gas in ${v.vnfYear ?? "the last survey year"}, according to the yearly survey of gas flares (VIIRS Nightfire).`,
     extra: [v.nightDetections !== undefined && `The sensors were working: they recorded ${n(v.nightDetections, 0)} night-time detection${s(v.nightDetections)} elsewhere in the area.`],
     second:
@@ -306,7 +360,7 @@ function weatherExtreme(k: Case): Draft {
     const storm = /^(.+?) \(/.exec(f.title)?.[1] ?? "A tropical storm";
     const agency = e.source === "noaa-nhc" ? "the US hurricane centre" : "the GDACS disaster alert service";
     const cat = v.category ?? 0;
-    const until = (e.method.params as { validUntil?: string } | undefined)?.validUntil;
+    const until = e.validUntil;
     if (!until) throw new TemplateError("weather_extreme: a storm forecast needs the date it runs out");
     return {
       headline: [`${storm}: forecast of ${day(e.datetime)} has its path crossing ${place}`, `${storm}: forecast path crosses ${place}`, `Tropical storm forecast to cross ${place}`],
@@ -362,7 +416,7 @@ function mpaFishing(k: Case): Draft {
   const area = typeof p.mpaName === "string" && p.mpaName ? p.mpaName : k.place;
   const closure = closureOf(p);
   if (!closure) throw new TemplateError("mpa_fishing: the case names no law that closes the reserve");
-  const asOf = (x: Evidence) => day(String((x.method.params as { asOf?: string } | undefined)?.asOf ?? x.datetime));
+  const asOf = (x: Evidence) => day(x.asOf ?? x.datetime);
   return {
     headline: [`Fishing inside ${area}, where commercial fishing is banned: ${n(v.hours, 0)} hours in ${n(v.days, 0)} days`, `Fishing inside ${area}, where commercial fishing is banned`, `Fishing activity inside ${area}`],
     seen:

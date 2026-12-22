@@ -67,7 +67,7 @@ export function parseReverseGeocode(body: unknown): AdminPlace {
   const a = ((body ?? {}) as { address?: Record<string, unknown> }).address ?? {};
   const s = (k: string) => (typeof a[k] === "string" && (a[k] as string).trim() ? (a[k] as string).trim() : undefined);
   const out: AdminPlace = {};
-  const county = s("county") ?? s("state_district");
+  const county = s("county") ?? s("state_district") ?? s("district");
   const state = s("state") ?? s("province") ?? s("region");
   if (county) out.county = county;
   if (state) out.state = state;
@@ -105,4 +105,38 @@ export function adminLabel(p: AdminPlace | null | undefined): string | null {
   const uniq = parts.filter((x, i) => parts.indexOf(x) === i);
   if (!uniq.length) return p.country ?? null;
   return p.country ? `${uniq.join(", ")} (${p.country})` : uniq.join(", ");
+}
+
+/**
+ * The full label of the area a point lies in: "San Patricio County, Texas (United States)",
+ * "Irkutsk Oblast (Russia)". Unlike `adminLabel` it keeps the admin words, so a region is not
+ * mistaken for the city it is named after. Null when no administrative area answers (open sea).
+ */
+export function areaLabel(p: AdminPlace): string | null {
+  const latin = [p.county, p.state].filter((x): x is string => !!x && /^[\p{Script=Latin}\P{L}]+$/u.test(x));
+  const parts = [...new Set(latin.map((x) => x.replace(/\s+\([^)]*\)$/, "")))];
+  if (!parts.length) return p.country ?? null;
+  return p.country ? `${parts.join(", ")} (${p.country})` : parts.join(", ");
+}
+
+const REVERSE_GAP_MS = 1100;
+const areas = new Map<string, Promise<AdminPlace>>();
+let lastReverse: Promise<unknown> = Promise.resolve();
+
+/** Forget cached lookups (tests). */
+export function clearAreaCache(): void {
+  areas.clear();
+}
+
+/** `reverseGeocode`, cached per ~100 m and spaced to Nominatim's 1 request per second within the process. */
+export function areaAt(lat: number, lon: number, gapMs = REVERSE_GAP_MS): Promise<AdminPlace> {
+  const key = reverseGeocodeUrl(lat, lon);
+  let p = areas.get(key);
+  if (!p) {
+    p = lastReverse.then(() => reverseGeocode(lat, lon));
+    lastReverse = p.catch(() => {}).then(() => new Promise((r) => setTimeout(r, gapMs)));
+    areas.set(key, p);
+    p.catch(() => areas.delete(key));
+  }
+  return p;
 }

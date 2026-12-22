@@ -120,10 +120,14 @@ export const forestLoss = defineRule({
         const aoiValue = r.areaHa / bboxArea(ctx.aoi.bbox);
         const regionalValue = Math.max(0, rr.areaHa - r.areaHa) / (bboxArea(ring.bbox) - bboxArea(ctx.aoi.bbox));
         baseline = { metric: RING_METRIC, ringKm: ring.km, aoiValue: round3(aoiValue), regionalValue: round3(regionalValue), ratio: regionalValue > 0 ? round3(aoiValue / regionalValue) : null };
-      } catch {
-        /* baseline is context, never a blocker */
+      } catch (err) {
+        // The surroundings decide whether this is a hotspot, so a failed read is a gap to retry, not a quiet area.
+        throw err instanceof Error ? err : new Error(String(err));
       }
     }
+    // Loss at the regional rate can never be confirmed (see `confirm`), and an open case blocks its area for
+    // months: do not open one.
+    if (!isHotspot(baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5))) return null;
 
     return {
       title: `Forest loss${ctx.aoi.name ? `, ${ctx.aoi.name}` : ""}: ${r.areaHa} ha in ${days} d`,
@@ -143,11 +147,16 @@ export const forestLoss = defineRule({
 
   async confirm(ctx, candidate): Promise<Confirmation | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
-    if (!isHotspot(candidate.baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5))) return null; // the regional rate, not a hotspot
+    const hotspot = isHotspot(candidate.baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5));
+    ctx.explain?.("hotspot", hotspot ? "pass" : "fail", hotspotWords(candidate.baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5)));
+    // The regional rate, not a hotspot: no confirmation. A thorough recheck still runs the pixel test, to report it.
+    if (!hotspot && !ctx.thorough) return null;
     let first: unknown;
     try {
-      return await confirmOnAlertedPixels(ctx, p, candidate);
+      const conf = await confirmOnAlertedPixels(ctx, p, candidate);
+      return hotspot ? conf : null;
     } catch (err) {
+      if (!hotspot) throw err;
       first = err;
     }
     // A box mean can fall by X only if at least X of the box lost everything (NDVI ≤ 1); on a
@@ -164,16 +173,28 @@ export const forestLoss = defineRule({
 
 const RING_METRIC = "alert ha per deg², ring without the area itself";
 
+/** Alert density of the surroundings, without the area itself. */
+function ringWithout(b: NonNullable<Candidate["baseline"]>, bbox: BBox): number {
+  if (b.metric === RING_METRIC) return b.regionalValue;
+  // Cases opened before 2026-12-22 averaged the area into its own ring, which caps the ratio; take it out.
+  const [own, all] = [bboxArea(bbox), bboxArea(ringBBox(bbox, b.ringKm))];
+  return Math.max(0, (b.regionalValue * all - b.aoiValue * own) / (all - own));
+}
+
 /** Alert density at least `min` times the surrounding ring's. Unknown surroundings are not a hotspot. */
 export function isHotspot(b: Candidate["baseline"], bbox: BBox, min: number): boolean {
   if (!b) return false;
-  let around = b.regionalValue;
-  if (b.metric !== RING_METRIC) {
-    // Cases opened before 2026-12-22 averaged the area into its own ring, which caps the ratio; take it out.
-    const [own, all] = [bboxArea(bbox), bboxArea(ringBBox(bbox, b.ringKm))];
-    around = Math.max(0, (b.regionalValue * all - b.aoiValue * own) / (all - own));
-  }
-  return b.aoiValue > 0 && b.aoiValue >= min * around;
+  return b.aoiValue > 0 && b.aoiValue >= min * ringWithout(b, bbox);
+}
+
+/** The hotspot test in a sentence a reader can be shown (`ctx.explain`). */
+function hotspotWords(b: Candidate["baseline"], bbox: BBox, min: number): string {
+  if (!b) return "The alert rate of the surrounding region was not recorded, so this place cannot be shown to stand out from it.";
+  const around = ringWithout(b, bbox);
+  const times = around > 0 ? `${round1(b.aoiValue / around)} times` : "above";
+  return b.aoiValue > 0 && b.aoiValue >= min * around
+    ? `Forest alerts here were ${times} as dense as in the surrounding ${b.ringKm} km (at least ${min} times is required).`
+    : `Forest alerts here were not clearly denser than in the surrounding ${b.ringKm} km: ${times} the regional rate, where at least ${min} times is required. That is the regional rate of forest loss, not a hotspot.`;
 }
 
 type ConfirmInput = Parameters<typeof forestLoss.confirm>[1];
@@ -182,16 +203,34 @@ type ConfirmInput = Parameters<typeof forestLoss.confirm>[1];
 async function confirmOnAlertedPixels(ctx: RuleContext, p: Record<string, unknown>, candidate: ConfirmInput): Promise<Confirmation | null> {
   const dateTo = candidate.observedAt.slice(0, 10);
   const asOf = ctx.now.slice(0, 10);
-  if (asOf < addDays(dateTo, MIN_AFTER_DAYS)) return null; // too few later passes yet
+  const say = (outcome: "pass" | "fail" | "unknown", detail: string) => ctx.explain?.("alerted pixels", outcome, detail);
+  if (asOf < addDays(dateTo, MIN_AFTER_DAYS)) {
+    say("unknown", "It is too early to check: too few satellite passes since the alerts.");
+    return null; // too few later passes yet
+  }
   const args = { query: "forest_change", bbox: ctx.aoi.bbox, dateFrom: addDays(dateTo, -num(p.days, 90)), dateTo, asOf };
   const c = (await ctx.call("gee_query", args)) as ForestChange;
   const { alerted: a, reference: r, overlap: o } = c;
-  if (a.delta === null || r.delta === null || c.netDelta === null) return null; // no alerted or no clear pixels
-  if (Math.min(a.validPctBefore, a.validPctAfter) < num(p.minValidPct, 60)) return null; // clouds — try again later
-  if (c.netDelta > -num(p.minNetDrop, 0.2)) return null; // the forest beside it changed as much: season or haze
+  if (a.delta === null || r.delta === null || c.netDelta === null) {
+    say("unknown", "The satellite images hold no usable alerted pixels, or no clear forest beside them to compare with.");
+    return null; // no alerted or no clear pixels
+  }
+  if (Math.min(a.validPctBefore, a.validPctAfter) < num(p.minValidPct, 60)) {
+    say("unknown", `Clouds: only ${Math.min(a.validPctBefore, a.validPctAfter)}% of the alerted pixels were seen clearly (at least ${num(p.minValidPct, 60)}% is required).`);
+    return null; // clouds — try again later
+  }
+  const measured = `On the alerted pixels the greenness index changed by ${a.delta}, and by ${r.delta} on forest without alerts beside them: a net change of ${c.netDelta}.`;
+  if (c.netDelta > -num(p.minNetDrop, 0.2)) {
+    say("fail", `Later satellite passes show no clear loss of canopy on the alerted pixels. ${measured} A net drop of at least ${num(p.minNetDrop, 0.2)} is required, because the forest beside them changes with the season too.`);
+    return null; // the forest beside it changed as much: season or haze
+  }
   // Strict on purpose (0.2 net, 40 ha): on 2026-12-22 a control would have confirmed at 31 ha and another sat at
   // −0.208 / 24 ha. `minHa` opens a candidate; it must not lower what counts as confirmed loss.
-  if (a.droppedHa < num(p.minLossHa, 40)) return null;
+  if (a.droppedHa < num(p.minLossHa, 40)) {
+    say("fail", `Later satellite passes show canopy loss on the alerted pixels, but on too small an area to count: ${a.droppedHa} hectares, where at least ${num(p.minLossHa, 40)} are required. ${measured}`);
+    return null;
+  }
+  say("pass", `Later satellite passes show real loss of canopy on the alerted pixels: ${a.droppedHa} hectares lost their greenness. ${measured}`);
   return {
     independence: "revisit",
     signal: {
@@ -284,6 +323,10 @@ export function fitRing(bbox: BBox, km: number): { bbox: BBox; km: number } | nu
     if (bboxArea(r) <= GFW_MAX_AREA_DEG2 * 0.98) return { bbox: r, km: k };
   }
   return null;
+}
+
+function round1(v: number): number {
+  return Math.round(v * 10) / 10;
 }
 
 function round3(v: number): number {

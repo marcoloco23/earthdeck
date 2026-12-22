@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "source": "earthdeck recheck --published --confirmed --rule forest_loss --thorough, run 2026-12-22 on a copy of the production ledger: forest cases the current confirmation (alerted-pixel test and hotspot gate) no longer confirms. PROPOSED, not decided: review each line before applying. Kerinci Seblat (01a0df8a) is left out because docs/audits/2026-12-22_corrections.json already withdraws it.",
+  "corrections": [
+    {
+      "findingId": "01a0deea-0484-7e03-bd7e-b887aad6053d",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.174, and by -0.075 on forest without alerts beside them: a net change of -0.099. A net drop of at least 0.2 is required, because the forest beside them changes with the season too."
+    },
+    {
+      "findingId": "01a0deea-2ccf-74bf-8d7e-f60030c2076b",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 84.2 hectares lost their greenness. On the alerted pixels the greenness index changed by -0.395, and by -0.181 on forest without alerts beside them: a net change of -0.214."
+    },
+    {
+      "findingId": "01a0df80-ad0d-72d7-b068-6be6818c1e6f",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 1117.6 hectares lost their greenness. On the alerted pixels the greenness index changed by -0.491, and by -0.21 on forest without alerts beside them: a net change of -0.281."
+    },
+    {
+      "findingId": "01a0df83-6797-79ee-b0a9-76eb8d0c8c53",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.147, and by -0.055 on forest without alerts beside them: a net change of -0.092. A net drop of at least 0.2 is required, because the forest beside them changes with the season too."
+    },
+    {
+      "findingId": "01a0df85-c90c-74b4-b254-5f7cbfcea81d",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.254, and by -0.098 on forest without alerts beside them: a net change of -0.156. A net drop of at least 0.2 is required, because the forest beside them changes with the season too."
+    },
+    {
+      "findingId": "01a0e068-c35d-7a04-a691-f954a00fa1e9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.131, and by -0.03 on forest without alerts beside them: a net change of -0.101. A net drop of at least 0.2 is required, because the forest beside them changes with the season too."
+    },
+    {
+      "findingId": "01a0e069-0acf-7d6e-8637-63f1367b567e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 304.7 hectares lost their greenness. On the alerted pixels the greenness index changed by -0.289, and by -0.071 on forest without alerts beside them: a net change of -0.218."
+    },
+    {
+      "findingId": "01a0e06b-01bf-75ec-8891-108f84f3a21a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.249, and by -0.056 on forest without alerts beside them: a net change of -0.193. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.8 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0e06b-3371-7b2a-a5c5-a8024212c7d6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.256, and by -0.126 on forest without alerts beside them: a net change of -0.13. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 2 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0e551-bae4-7b6d-9412-eaccbf96a9de",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 569.1 hectares lost their greenness. On the alerted pixels the greenness index changed by -0.353, and by -0.071 on forest without alerts beside them: a net change of -0.282."
+    },
+    {
+      "findingId": "01a0e554-4c3e-70d9-af19-0e0f270485c4",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.174, and by -0.075 on forest without alerts beside them: a net change of -0.099. A net drop of at least 0.2 is required, because the forest beside them changes with the season too."
+    },
+    {
+      "findingId": "01a0e594-d2ff-7480-9db2-c6b21428d0f1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 978.3 hectares lost their greenness. On the alerted pixels the greenness index changed by -0.401, and by -0.164 on forest without alerts beside them: a net change of -0.237."
+    },
+    {
+      "findingId": "01a0e595-4f58-7f89-b517-84bf597c7d30",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 496.6 hectares lost their greenness. On the alerted pixels the greenness index changed by -0.402, and by -0.059 on forest without alerts beside them: a net change of -0.343."
+    },
+    {
+      "findingId": "01a0e596-55f9-7f76-af6d-acc9ca7c274d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 91.5 hectares lost their greenness. On the alerted pixels the greenness index changed by -0.487, and by -0.202 on forest without alerts beside them: a net change of -0.285."
+    },
+    {
+      "findingId": "01a0f0e8-cc72-747e-b91d-e7658b36555d",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.218, and by -0.02 on forest without alerts beside them: a net change of -0.198. A net drop of at least 0.2 is required, because the forest beside them changes with the season too."
+    },
+    {
+      "findingId": "01a1005c-47cb-7194-886b-69d0f549a810",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot. Later satellite passes show canopy loss on the alerted pixels, but on too small an area to count: 28.4 hectares, where at least 40 are required. On the alerted pixels the greenness index changed by -0.309, and by -0.029 on forest without alerts beside them: a net change of -0.28."
+    }
+  ]
+}
