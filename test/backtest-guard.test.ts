@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { drainAsOfNotes, NotBacktestable, pinClock } from "../src/clock.js";
 import { defaultCacheDir, parseMaxCalls } from "../src/backtest/cli.js";
 import { BudgetSpent, GuardedFetch, OfflineMiss } from "../src/backtest/fetch.js";
@@ -77,6 +78,7 @@ test("guard: reference layers — boundaries and place names pass; the map needs
 test("guard: whole-history files pass as files (the client cuts them, tested per client)", () => {
   for (const [url, provider] of [
     ["https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt", "noaa-cpc"],
+    ["https://osisaf-hl.met.no/archive/osisaf/sea-ice-index/v3p0/timeseries/sh/ice_extent_sh_sii-v3p0_daily.txt", "osisaf"],
     ["https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.txt", "noaa-gml"],
     ["https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv", "nasa-giss"],
     ["https://noaadata.apps.nsidc.org/NOAA/G02135/south/daily/data/S_seaice_extent_daily_v4.0.csv", "nsidc"],
@@ -91,6 +93,35 @@ test("guard: ERDDAP `(last)` is refused; a dated range passes up to the simulate
   assertPass(get(range("2023-06-11", "2023-08-09")), "noaa-oisst", "2023-08-09");
   assertRefused(get(range("2023-06-11", "2023-08-12")), "noaa-oisst", /after the simulated day/);
   assertRefused(get(`${base}${encodeURIComponent("[(last)][(0.0)][(0.125)][(0.125)]")}`), "noaa-oisst", /\(last\)/);
+  // Coral Reef Watch, asked by plain dates.
+  const crw = (q: string) => get(`https://pae-paha.pacioos.hawaii.edu/erddap/griddap/dhw_5km.json?CRW_SST${encodeURIComponent(q)}`);
+  assertPass(crw("[(2023-07-25):1:(2023-08-08)][(24.6)][(-81.1)]"), "noaa-crw", "2023-08-08");
+  assertRefused(crw("[(2023-07-25):1:(2023-08-11)][(24.6)][(-81.1)]"), "noaa-crw", /after the simulated day/);
+  assertRefused(crw("[(last)][(24.6)][(-81.1)]"), "noaa-crw", /\(last\)/);
+});
+
+test("guard: station grids, river gauges and ground monitors name their last day", () => {
+  const psl = "https://psl.noaa.gov/thredds/ncss/grid/Datasets/cpc_global_temp/tmax.2023.nc?var=tmax&latitude=1&longitude=1&time_start=2023-08-01T00:00:00Z";
+  assertPass(get(`${psl}&time_end=2023-08-09T00:00:00Z&accept=csv`), "noaa-psl", "2023-08-09");
+  assertRefused(get(`${psl}&time_end=2023-08-11T00:00:00Z&accept=csv`), "noaa-psl", /after the simulated day/);
+  assertRefused(get(psl), "noaa-psl", /without `time_end`/);
+  const gauge = "https://api.waterdata.usgs.gov/ogcapi/v0/collections/daily/items?f=json&monitoring_location_id=USGS-07289000";
+  assertPass(get(`${gauge}&time=2023-08-01/2023-08-09`), "usgs", "2023-08-09");
+  assertRefused(get(`${gauge}&time=2023-08-01/2023-08-11`), "usgs", /after the simulated day/);
+  assertRefused(get(`${gauge}&time=2023-08-01/..`), "usgs", /closed `time` range/);
+  assertRefused(get(gauge), "usgs", /closed `time` range/);
+  const monitor = (day: string) => `https://openaq-data-archive.s3.amazonaws.com/records/csv.gz/locationid=17/year=2023/month=08/location-17-${day}.csv.gz`;
+  assertPass(get(monitor("20230806")), "openaq", "2023-08-06");
+  assertRefused(get(monitor("20230811")), "openaq", /after the simulated day/);
+  assertRefused(get("https://openaq-data-archive.s3.amazonaws.com/?list-type=2"), "openaq", /without a day/);
+  assertRefused(get("https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/x/W.json"), "other", /no as-of rule/);
+});
+
+test("guard: EMSC needs `end` at or before the simulated instant", () => {
+  const base = "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&start=2023-08-01";
+  assertPass(get(`${base}&end=2023-08-10T23:59:59Z`), "emsc", "2023-08-10");
+  assertRefused(get(base), "emsc", /without `end`/);
+  assertRefused(get(`${base}&end=2023-08-11T00:00:00Z`), "emsc", /after the simulated instant/);
 });
 
 test("guard: Open-Meteo — no forecast endpoint, no past_days, end_date required and bounded", () => {
@@ -198,6 +229,14 @@ test("fetch: a request that could read the future is refused as 'not backtestabl
   assert.equal(sent.length, 0);
   assert.equal(net.refused.size, 2);
   assert.ok([...net.refused.values()].every((r) => !r.example.includes("TOPSECRET")));
+});
+
+test("fetch: a gzipped file survives the cache byte for byte", async (t) => {
+  const gz = gzipSync("day,value\n2023-08-05,31\n");
+  const { net, sent } = setup(t, { respond: () => new Response(gz) });
+  const url = "https://openaq-data-archive.s3.amazonaws.com/records/csv.gz/locationid=17/year=2023/month=08/location-17-20230805.csv.gz";
+  for (let i = 0; i < 2; i++) assert.deepEqual(Buffer.from(await (await net.fetch(url)).arrayBuffer()), gz);
+  assert.equal(sent.length, 1);
 });
 
 test("fetch: offline answers from the cache and fails on a miss", async (t) => {

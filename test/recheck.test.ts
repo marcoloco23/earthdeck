@@ -82,9 +82,151 @@ test("recheck is generic: it calls the rule's own confirm with the case's area, 
   // Today's rule is asked with today's params for the watch area, when it is still watched; a case of an
   // older rule version is passed along as the claim being judged.
   const v2 = { ...rule, version: "2.0" };
-  const [again] = await recheck(base(l, { rules: new Map([[v2.name, v2]]), paramsFor: (aoiId, name) => (aoiId === "aoi-1" && name === "stub_rule" ? { minAlerts: 500 } : undefined) }));
+  const [again] = await recheck(base(l, { rules: new Map([[v2.name, v2]]), aoiFor: (aoiId) => (aoiId === "aoi-1" ? { id: "aoi-1", name: "Place 1", bbox: [-52.4, -6.9, -51.9, -6.4], tags: [], control: false, cooldownDays: 30, rules: [{ name: "stub_rule", params: { minAlerts: 500 } }] } : undefined) }));
   assert.equal(again!.params, "watchlist");
   assert.deepEqual([seen!.ctx.params, seen!.ctx.claim], [{ minAlerts: 500 }, { minAlerts: 100 }]);
+});
+
+test("a rule whose first test can be asked about a past day is judged from that test on, on the case's own day (the kernel's path)", async () => {
+  const l = ledger();
+  const watched = open(l, 1, { rule: "dated_rule", publish: true });
+  const unwatched = open(l, 2, { rule: "dated_rule", publish: true });
+  const seen: { now: string; params: unknown; claim: unknown; bbox: unknown; aoi: string; open: unknown; cases: unknown }[] = [];
+  let answer: "refuted" | "below" | "silent" | "found" | "down" = "refuted";
+  let second = true;
+  const candidate = { title: "Fires in Place: 9 inside", summary: "9 strong detections inside the boundary.", observedAt: "2026-09-26T00:00:00Z", evidence: [alert(9)], values: { inside: 9 }, geometry: { type: "Point" as const, coordinates: [-52.15, -6.6] as [number, number] }, place: "Place" };
+  const rule = (extra: Partial<Rule> = {}) =>
+    defineRule({
+      ...stubRule("dated_rule", async (ctx, c) => {
+        seen.push({ now: ctx.now, params: ctx.params, claim: ctx.claim, bbox: ctx.aoi.bbox, aoi: ctx.aoi.name, open: ctx.open, cases: ctx.cases });
+        assert.deepEqual(c.values, { inside: 9 }, "confirm judges what today's detect found, not the stored evidence");
+        return second ? { independence: "sensor" as const, signal: { ...signal, id: "later", summary: "A second satellite saw it too." } } : null;
+      }),
+      version: "2.0",
+      supersedes: ["1.0"],
+      detectsPastDates: true,
+      detect: async (ctx) => {
+        seen.push({ now: ctx.now, params: ctx.params, claim: ctx.claim, bbox: ctx.aoi.bbox, aoi: ctx.aoi.name, open: ctx.open, cases: ctx.cases });
+        if (answer === "down") throw new Error("FIRMS serves no VIIRS_NOAA21 data for all of 2026-09-25 + 2 d");
+        if (answer === "refuted") ctx.note?.("4 of the 15 detections were inside the legal boundary; a case needs 5.", true);
+        if (answer === "below") ctx.note?.("Fire density inside was 1.1 times the surroundings; a case needs 2 times.");
+        return answer === "found" ? candidate : null;
+      },
+      ...extra,
+    });
+  const size = l.size;
+  const run = async (r: Rule = rule()) => {
+    seen.length = 0;
+    const rows = await recheck(base(l, { rules: new Map([[r.name, r]]), aoiFor: (a) => (a === "aoi-1" ? { id: "aoi-1", name: "Today's name", bbox: [0, 0, 1, 1], tags: [], control: false, cooldownDays: 30, rules: [{ name: "dated_rule", params: { minInside: 5 } }] } : undefined) }));
+    return { a: rows.find((x) => x.findingId === watched)!, b: rows.find((x) => x.findingId === unwatched)! };
+  };
+
+  // The data contradicts the case: a retraction is proposed, in the rule's own words.
+  let r = await run();
+  assert.deepEqual(seen[0], { now: "2026-09-26T23:59:59Z", params: { minInside: 5 }, claim: { minAlerts: 100 }, bbox: [-52.4, -6.9, -51.9, -6.4], aoi: "Today's name", open: undefined, cases: undefined });
+  assert.deepEqual(seen[1]!.params, {}, "an earlier version's stored params are what the case claimed, not what today's rule is asked with");
+  assert.deepEqual([r.a.ran, r.a.params, r.b.params, r.a.verdict, r.a.contradicted], ["detect+confirm", "watchlist", "defaults", "no_longer_confirms", true]);
+  assert.equal(r.a.proposal?.reason, "Checked again on 2026-12-22, for 2026-09-26, under version 2.0 of this rule. The data contradicts what this case said. 4 of the 15 detections were inside the legal boundary; a case needs 5.");
+  assert.equal(r.a.proposal?.action, "retract");
+
+  // Real, but below today's standard: said as that.
+  answer = "below";
+  r = await run();
+  assert.equal(r.a.contradicted, false);
+  assert.match(r.a.proposal!.reason, /It does not meet the current, stricter standard\. Fire density inside was 1\.1 times/);
+
+  // No reason given: reported, never proposed.
+  answer = "silent";
+  r = await run();
+  assert.deepEqual([r.a.verdict, r.a.proposal], ["no_longer_confirms", undefined]);
+  assert.match(r.a.why, /opens no case here for 2026-09-26 and gives no reason/);
+
+  // The source cannot answer for that day: cannot be rechecked, with the reason.
+  answer = "down";
+  r = await run();
+  assert.deepEqual([r.a.verdict, r.a.proposal], ["cannot_recheck", undefined]);
+  assert.match(r.a.why, /FIRMS serves no VIIRS_NOAA21 data/);
+
+  // First test passes; the second signal is asked with today's date. What today's rule finds travels with the row.
+  answer = "found";
+  r = await run();
+  assert.deepEqual(seen.filter((x) => x.aoi === "Today's name").map((x) => x.now), ["2026-09-26T23:59:59Z", NOW]);
+  assert.deepEqual([r.a.verdict, r.a.why, r.a.candidate?.title, r.a.candidate?.kmFromCase], ["confirms", "A second satellite saw it too. (The point today's rule names is 5.5 km from this case's own.)", "Fires in Place: 9 inside", 5.5]);
+
+  // No second signal: a verdict only if the rule sets a deadline for one.
+  second = false;
+  r = await run();
+  assert.deepEqual([r.a.verdict, r.a.proposal], ["cannot_recheck", undefined]);
+  assert.match(r.a.why, /this rule sets no deadline for one, so this is not a verdict/);
+  r = await run(rule({ confirmWithinDays: 5 }));
+  assert.equal(r.a.verdict, "no_longer_confirms");
+  assert.match(r.a.proposal!.reason, /It does not meet the current, stricter standard\. No second signal within 5 days\. What still holds: 9 strong detections inside the boundary\./);
+
+  assert.equal(l.size, size, "recheck never writes");
+});
+
+test("flaring 1.0, published: today's flaring rule is asked about the case's own 30 nights, from the archive", async () => {
+  const l = ledger();
+  const findingId = id(1);
+  l.append({
+    kind: "created", findingId, actor: "system:flaring@1.0", rule: { name: "flaring", version: "1.0", params: { clusterKm: 1, days: 30, minFrp: 5, minNights: 3, revisitHours: 18 } },
+    title: "New persistent flare in Rumaila", summary: "Lit on 4 nights.", tier: 2, geometry: { type: "Point", coordinates: [47.2, 30.5] }, bbox: [47.0, 30.2, 47.6, 30.8],
+    aoi: { id: "iq-rumaila", name: "Rumaila", tags: [] }, observedAt: "2026-09-25T00:00:00Z", evidence: [{ ...alert(1), source: "firms-viirs" }], at: "2026-09-26T06:00:00Z",
+  } as EventInput);
+  l.append({ kind: "confirmed", findingId, actor: "system:flaring@1.0", signal: { ...signal, id: "vnf" }, independence: "provider", at: "2026-09-27T06:00:00Z" });
+  l.append({ kind: "reviewed", findingId, actor: "reviewer:demo-ana", decision: "approve", tier: 2, at: "2026-09-28T06:00:00Z" } as EventInput);
+  l.append({ kind: "reviewed", findingId, actor: "reviewer:demo-ben", decision: "approve", tier: 2, at: "2026-09-28T06:00:30Z" } as EventInput);
+  l.append({ kind: "status_changed", findingId, actor: "reviewer:demo-ana", from: "confirmed", to: "published", at: "2026-09-28T06:01:00Z" } as EventInput);
+  const asked: Record<string, unknown>[] = [];
+  const window = { from: "2026-08-27", to: "2026-09-25", days: 30 };
+  const call: ToolCall = async (tool, args) => {
+    assert.equal(tool, "flaring");
+    asked.push(args);
+    return { window, counts: { hotNightDetections: hot }, clusters, vnf: { available: true, year: 2024 }, provenance: { sensors: [] } };
+  };
+  let hot = 19;
+  let clusters: unknown[] = [];
+  const [row] = await recheck(base(l, { call }));
+  assert.deepEqual([asked.length, asked[0]!.endDate, asked[0]!.archive, asked[0]!.days], [1, "2026-09-25", true, 30]);
+  assert.deepEqual([row!.ran, row!.verdict, row!.contradicted, row!.proposal?.action], ["detect+confirm", "no_longer_confirms", false, "retract"]);
+  // The tool only returns sources lit on at least 5 nights: below that the rule says what it knows, the count of detections.
+  assert.match(row!.proposal!.reason, /under version 2\.0 of this rule\. It does not meet the current, stricter standard\. The satellites recorded 19 night-time heat detections of 5 MW or more here in the 30 nights 2026-08-27…2026-09-25, but no single source was lit on as many as 5 of them: a case needs 7 nights, or 5 with a peak of 20 MW or more\./);
+
+  // No heat at all in the archive contradicts the case; a source below the bar does not.
+  hot = 0;
+  assert.deepEqual([(await recheck(base(l, { call })))[0]!.contradicted], [true]);
+  hot = 19;
+  clusters = [{ lat: 30.5, lon: 47.2, nights: 6, detections: 9, meanFrp: 8, maxFrp: 12, firstNight: "2026-09-01", lastNight: "2026-09-25", sources: [], hits: [], registry: { status: "flare" } }];
+  const [below] = await recheck(base(l, { call }));
+  assert.equal(below!.contradicted, false);
+  assert.match(below!.why, /The steadiest night-time heat source here was lit on 6 of the 30 nights .*, with a peak of 12 MW: a case needs 7 nights/);
+
+  // --around-km: the rule is asked about the case's own point, not the whole watch area.
+  await recheck(base(l, { call, aroundKm: 3 }));
+  assert.deepEqual(asked[asked.length - 1]!.bbox, [47.1687, 30.4731, 47.2313, 30.5269]);
+});
+
+test("--max-calls: once the budget is spent, cases that need no call are still judged; --after resumes at the first one that went without", async () => {
+  const l = ledger();
+  for (const n of [1, 2, 3, 4]) open(l, n, { rule: "stub_rule" });
+  // Case 3 is settled without a data call; the others need one each.
+  const rule = stubRule("stub_rule", async (ctx) => {
+    if (ctx.aoi.id === "aoi-3") return void ctx.explain?.("gate", "fail", "Not denser than its surroundings."), null;
+    await ctx.call("costly", {});
+    return void ctx.explain?.("pixels", "fail", "No loss on the alerted pixels."), null;
+  });
+  let stopped: { notReached: number; last?: string } | undefined;
+  const made: string[] = [];
+  const o = base(l, { rules: new Map([[rule.name, rule]]), call: async (t) => (made.push(t), {}), maxCalls: 1, stopped: (i) => void (stopped = i) });
+  const first = await recheck(o);
+  assert.deepEqual(first.map((r) => [r.verdict, r.calls.length]), [["no_longer_confirms", 1], ["cannot_recheck", 0], ["no_longer_confirms", 0], ["cannot_recheck", 0]]);
+  assert.equal(first[1]!.why, "this run's budget of 1 data call(s) is spent");
+  assert.deepEqual([made.length, stopped], [1, { notReached: 2, last: id(1) }]);
+  assert.deepEqual(proposedCorrections(first, "t")!.corrections.map((c) => c.findingId), [id(1), id(3)]);
+  stopped = undefined;
+  const rest = await recheck({ ...o, after: id(1), maxCalls: 5 });
+  assert.deepEqual([rest.map((r) => r.findingId), rest.map((r) => r.verdict), stopped], [[id(2), id(3), id(4)], ["no_longer_confirms", "no_longer_confirms", "no_longer_confirms"], undefined]);
+  await assert.rejects(recheck({ ...o, after: "nope" }), /no selected case starts with/);
 });
 
 test("a rule that only notes why (ctx.note): the reason is reported; a proposal only when the evidence contradicts the case", async () => {

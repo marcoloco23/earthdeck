@@ -1,44 +1,43 @@
-// weather_extreme@1.0 — three weather hazards at a watched city or region, each with its own
-// independent second signal. One rule (so one finding per AOI at a time); `hazards` picks
-// which are evaluated, and when several trip at once the most severe leads and the others ride
-// along as notes.
+// weather_extreme@2.0 — three weather hazards at a watched city or region. A case means "unusual for
+// this place at this time of year", and a second, separately made dataset has to show the same
+// thing on the same days. One rule (so one finding per AOI at a time); `hazards` picks which are
+// evaluated, and when several trip at once the most severe leads and the others ride along as notes.
 //
-//   heat    primary: Open-Meteo forecast-API daily max ≥ absC (42 °C) or ≥ anomalyC (+8 °C) over
-//           the ERA5 1991–2020 normal, for ≥ minDays (2) consecutive days ending today.
-//           confirm: ERA5 reanalysis (models=era5 — a different model and provider) agrees on
-//           ≥ minDays of those days (provider), or a later elapsed day is still hot (revisit).
+//   heat    primary: thermometer readings (NOAA CPC daily high). ≥ minDays (2) days in a row hotter
+//           than every same-season day (±7) of the last `years` (10), and over hotC, the place's
+//           own hot-day line, so a warm winter day is no heatwave.
+//           confirm: ERA5 reanalysis puts as many of those days in the top 5% of its own same season.
+//   rain    primary: rain gauges (NOAA CPC daily total). A day ≥ mm and wetter than every same-season
+//           day (±15) of the last `years`.
+//           confirm: ERA5 has a day in the top 2% of its own same season within a day of it.
 //   cyclone primary: an NHC/CPHC (or GDACS, outside NHC's basins) storm whose current or forecast
-//           peak category ≥ minCategory (1) and whose forecast cone touches the AOI.
-//           confirm: a NASA EONET "Severe Storms" event for the same storm (provider).
-//   rain    primary: a day's precipitation ≥ mm (150) yesterday or today.
-//           confirm: GloFAS discharge at the nearest river cell ≥ dischargeRatio (2×) its 2-year
-//           mean (provider), or a later elapsed day again ≥ mm (revisit).
+//           peak category ≥ minCategory and whose forecast cone touches the AOI.
+//           confirm: ECMWF's own model has a deep low with strong winds at the advisory's position.
+//           The case is a forecast: it is valid for forecastDays after the newest advisory, then
+//           closed with what the storm did (its recorded track).
+//
+// Version 1.0 compared a forecast model with another dataset's normal (so the same cities tripped
+// again and again), let any later hot or wet day confirm an earlier one, and took NASA EONET, which
+// republishes the forecast centres' advisories, as a storm's second source.
 //
 // Tier 0: a natural hazard names no party. Heat and rain read the AOI's centre point.
 
-import type { Evidence, Geometry } from "../../ledger/schema.js";
+import type { SeasonalQuery, SeasonalResult } from "../../clients/seasonal.js";
+import { sameSeason } from "../../clients/seasonal.js";
+import type { ModelLow, StormTrack } from "../../clients/storms.js";
+import { PUBLIC_STATUSES, type Evidence, type Finding, type Geometry } from "../../ledger/schema.js";
+import { round } from "../../series.js";
 import { addDays, bboxCenter } from "../../util.js";
-import { bboxPolygon, dayStart, defineRule, num, type Candidate, type Confirmation, type RuleContext } from "./types.js";
+import { present, quantile, queries, refetch, trailingRun } from "./indicatorThreshold.js";
+import { bboxPolygon, dayStart, defineRule, num, type Candidate, type CaseReview, type Confirmation, type RuleContext } from "./types.js";
+
+const VERSION = "2.0";
 
 export const HAZARD_CODE = { heat: 1, cyclone: 2, rain: 3 } as const;
 type Hazard = keyof typeof HAZARD_CODE;
 /** Lead-hazard order when several trip in one sweep. */
 const SEVERITY: Hazard[] = ["cyclone", "heat", "rain"];
 
-interface Day {
-  date: string;
-  kind: "past" | "today" | "forecast";
-  tmaxC: number | null;
-  precipMm: number | null;
-  tmaxNormalC: number | null;
-  tmaxAnomalyC: number | null;
-}
-interface WeatherNow {
-  today: string;
-  days: Day[];
-  era5: { date: string; tmaxC: number | null; precipMm: number | null }[];
-  normals?: { period: string };
-}
 interface StormOut {
   id: string;
   name: string;
@@ -46,26 +45,21 @@ interface StormOut {
   basin: string;
   classification: string;
   maxWindKt: number | null;
+  windBasis?: "now" | "strongest";
   category: number | null;
   peakCategory: number | null;
   position: { lat: number; lon: number } | null;
   advisory: { number: string | null; issued: string | null; url: string | null };
   cone: Geometry | null;
 }
-interface EventOut {
-  id: string;
-  title: string;
-  category: string;
-  lastDate: string | null;
-  coordinates: [number, number] | null;
-  link: string;
-}
 
 const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
 
-function hazardsOf(p: Record<string, unknown>): Hazard[] {
+type P = Record<string, unknown>;
+
+function hazardsOf(p: P): Hazard[] {
   const raw = Array.isArray(p.hazards) ? p.hazards : [p.hazards];
   const hs = raw.filter((h): h is Hazard => typeof h === "string" && h in HAZARD_CODE);
   return hs.length ? hs : ["heat", "rain"];
@@ -77,159 +71,64 @@ function rfc3339(s: string | null | undefined, fallback: string): string {
   return (Number.isFinite(ms) ? new Date(ms) : new Date(fallback)).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-function daysBetween(a: string, b: string): number {
-  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
-}
-
-function place(ctx: RuleContext): { lat: number; lon: number } {
+/** The point heat and rain are read at: params.lat/lon where the city centre falls in a sea cell, else the AOI's centre. */
+function place(ctx: RuleContext, p: P): { lat: number; lon: number } {
   const [lon, lat] = bboxCenter(ctx.aoi.bbox);
-  return { lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4 };
+  return { lat: num(p.lat, round(lat, 4)), lon: num(p.lon, round(lon, 4)) };
 }
 
-function weatherArgs(ctx: RuleContext, pastDays: number, normals: boolean) {
-  return { ...place(ctx), place: ctx.aoi.name, pastDays, forecastDays: 7, normals };
-}
-
-function forecastHref(lat: number, lon: number, daily: string): string {
-  return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=${daily}&past_days=7&timezone=auto`;
-}
+const ageDays = (ctx: RuleContext, at: string) => (Date.parse(ctx.now) - Date.parse(at)) / 86_400_000;
+const seasonal = (ctx: RuleContext, q: SeasonalQuery) => ctx.call("seasonal_history", { ...q }) as Promise<SeasonalResult>;
+const method = (hazard: Hazard, params: P): Evidence["method"] => ({ name: "weather_extreme", version: VERSION, params: { hazard, ...params } });
 
 // ---- heat --------------------------------------------------------------------------------
 
-interface HeatParams {
-  absC: number;
-  anomalyC: number;
-  minDays: number;
-}
-const isHot = (tmax: number | null, anom: number | null, p: HeatParams) => (tmax != null && tmax >= p.absC) || (anom != null && anom >= p.anomalyC);
+const HEAT_HALF_DAYS = 7;
+const HEAT_RECENT_DAYS = 10;
+/** Fewest same-season days a comparison may rest on, as a share of a full record. */
+const MIN_SHARE = 0.8;
+const enough = (n: number, q: SeasonalQuery) => n >= MIN_SHARE * q.years * (2 * q.halfDays + 1);
 
-function heatCandidate(ctx: RuleContext, w: WeatherNow, p: HeatParams, args: Record<string, unknown>): Candidate | null {
-  const elapsed = w.days.filter((d) => d.kind !== "forecast");
-  let run = 0;
-  for (let i = elapsed.length - 1; i >= 0 && isHot(elapsed[i]!.tmaxC, elapsed[i]!.tmaxAnomalyC, p); i--) run++;
-  if (run < p.minDays) return null;
-  const peak = elapsed[elapsed.length - 1]!;
-  const runStart = elapsed[elapsed.length - run]!.date;
-  let ahead = 0;
-  for (const d of w.days.filter((x) => x.kind === "forecast")) {
-    if (!isHot(d.tmaxC, d.tmaxAnomalyC, p)) break;
-    ahead++;
-  }
-  const a = peak.tmaxAnomalyC;
-  const anomText = a == null ? "" : `, ${fmt(Math.abs(a))} °C ${a >= 0 ? "above" : "below"} normal`;
-  const title = `Heatwave in ${ctx.aoi.name}: ${fmt(peak.tmaxC!)} °C${anomText}, ${ordinal(run)} day`;
-  const { lat, lon } = place(ctx);
-  const values: Record<string, number> = { hazardCode: HAZARD_CODE.heat, tmaxC: peak.tmaxC!, runDays: run, forecastHotDaysAhead: ahead, absC: p.absC, anomalyThresholdC: p.anomalyC };
-  if (a != null) values.anomalyC = a;
-  if (peak.tmaxNormalC != null) values.normalC = peak.tmaxNormalC;
-  const evidence: Evidence[] = [
-    {
-      id: `openmeteo-tmax-${ctx.aoi.id}-${runStart}..${peak.date}`,
-      kind: "series",
-      source: "open-meteo-forecast",
-      collection: "best_match",
-      datetime: dayStart(peak.date),
-      href: forecastHref(lat, lon, "temperature_2m_max"),
-      method: { name: "weather_now", version: "1.0", params: args },
-      summary:
-        `Daily max ${elapsed.slice(-run).map((d) => `${d.date} ${d.tmaxC} °C${d.tmaxAnomalyC != null ? ` (${d.tmaxAnomalyC >= 0 ? "+" : ""}${d.tmaxAnomalyC})` : ""}`).join(", ")} ` +
-        `at ${lat}, ${lon}; thresholds ≥ ${p.absC} °C or ≥ +${p.anomalyC} °C vs the ERA5 ${w.normals?.period ?? "1991–2020"} normal.` +
-        (ahead ? ` Forecast: ${ahead} more day(s) over threshold.` : ""),
-      values,
-    },
-  ];
-  return {
-    title,
-    summary:
-      `Model daily maximum at the centre of ${ctx.aoi.name} has been over the heat threshold for ${run} consecutive day(s) ` +
-      `(${runStart} → ${peak.date}), peaking today at ${fmt(peak.tmaxC!)} °C${anomText}` +
-      (ahead ? `; the forecast keeps it there ${ahead} more day(s)` : "") +
-      ". Forecast-model values, not station readings — awaiting ERA5 reanalysis or a further hot day to confirm.",
-    observedAt: dayStart(peak.date),
-    evidence,
-    values,
-  };
-}
+async function heatCandidate(ctx: RuleContext, p: P): Promise<Candidate | null> {
+  const pt = place(ctx, p);
+  const minDays = Math.max(1, num(p.minDays, 2));
+  const hotC = num(p.hotC, 35);
+  const q: SeasonalQuery = { dataset: "cpc-tmax", ...pt, end: addDays(ctx.now.slice(0, 10), -1), recentDays: HEAT_RECENT_DAYS, years: num(p.years, 10), halfDays: HEAT_HALF_DAYS };
+  // One cheap call first: most days are not hot for the place at all.
+  const gate = present((await seasonal(ctx, { ...q, years: 0 })).recent);
+  if (!gate.length) throw new Error(`heat: no station-grid value at ${pt.lat}, ${pt.lon} in the last ${HEAT_RECENT_DAYS} days`);
+  if (trailingRun(gate, (d) => d.v >= hotC).length < minDays) return null;
 
-async function confirmHeat(ctx: RuleContext, c: Pick<Candidate, "observedAt" | "values">, p: HeatParams): Promise<Confirmation | null> {
-  const lastDay = c.observedAt.slice(0, 10);
-  const runDays = Math.max(1, num(c.values.runDays, p.minDays));
-  const today = ctx.now.slice(0, 10);
-  const pastDays = Math.min(14, Math.max(7, daysBetween(lastDay, today) + runDays));
-  const args = weatherArgs(ctx, pastDays, true);
-  const w = (await ctx.call("weather_now", args)) as WeatherNow;
-  const normal = new Map(w.days.map((d) => [d.date, d.tmaxNormalC]));
-  const runFirst = addDays(lastDay, -(runDays - 1));
-
-  // (1) ERA5 — independent reanalysis — agrees on ≥ minDays of the flagged days.
-  const era = w.era5.filter((d) => d.date >= runFirst && d.date <= lastDay && d.tmaxC != null);
-  const eraHot = era.filter((d) => {
-    const n = normal.get(d.date);
-    return isHot(d.tmaxC, n != null ? d.tmaxC! - n : null, p);
+  const r = await seasonal(ctx, q);
+  const days = present(r.recent).flatMap(({ t, v }) => {
+    const ref = sameSeason(r.history, t, q.halfDays, q.years);
+    return enough(ref.length, q) ? [{ t, v, high: ref.reduce((a, b) => (b.v > a.v ? b : a)), normal: round(ref.reduce((a, b) => a + b.v, 0) / ref.length, 1) }] : [];
   });
-  if (eraHot.length >= Math.min(p.minDays, runDays)) {
-    const peak = [...eraHot].sort((x, y) => y.tmaxC! - x.tmaxC!)[0]!;
-    return {
-      independence: "provider",
-      signal: {
-        id: `era5-tmax-${ctx.aoi.id}-${runFirst}..${lastDay}`,
-        kind: "series",
-        source: "ecmwf-era5",
-        collection: "reanalysis-era5-single-levels",
-        datetime: dayStart(peak.date),
-        href: `https://archive-api.open-meteo.com/v1/archive?latitude=${args.lat}&longitude=${args.lon}&start_date=${runFirst}&end_date=${lastDay}&daily=temperature_2m_max&models=era5&timezone=auto`,
-        method: { name: "weather_now", version: "1.0", params: args },
-        summary: `ERA5 reanalysis (0.25°) daily max over threshold on ${eraHot.length} of ${era.length} flagged day(s): ${eraHot.map((d) => `${d.date} ${d.tmaxC} °C`).join(", ")}.`,
-        values: { era5HotDays: eraHot.length, era5PeakTmaxC: peak.tmaxC! },
-      },
-    };
-  }
-
-  // (2) Persistence — a later elapsed day is still over threshold.
-  const later = w.days.filter((d) => d.kind !== "forecast" && d.date > lastDay && isHot(d.tmaxC, d.tmaxAnomalyC, p));
-  if (later.length === 0) return null;
-  const d = later[later.length - 1]!;
+  const latest = days.at(-1);
+  if (!latest) throw new Error("heat: too few same-season days in earlier years");
+  const run = trailingRun(days, (d) => d.v >= hotC && d.v > d.high.v);
+  if (run.length < minDays) return null;
+  const anomaly = round(latest.v - latest.normal, 1);
+  const highYear = Number(latest.high.t.slice(0, 4));
+  const values = { hazardCode: HAZARD_CODE.heat, tmaxC: latest.v, anomalyC: anomaly, normalC: latest.normal, seasonHighC: latest.high.v, seasonHighYear: highYear, runDays: run.length, yearsCompared: q.years, hotC };
+  const observedAt = dayStart(latest.t);
   return {
-    independence: "revisit",
-    signal: {
-      id: `openmeteo-tmax-${ctx.aoi.id}-${d.date}`,
-      kind: "series",
-      source: "open-meteo-forecast",
-      collection: "best_match",
-      datetime: dayStart(d.date),
-      href: forecastHref(args.lat, args.lon, "temperature_2m_max"),
-      method: { name: "weather_now", version: "1.0", params: args },
-      summary: `Heat persisted after the flagged run: ${later.map((x) => `${x.date} ${x.tmaxC} °C${x.tmaxAnomalyC != null ? ` (${x.tmaxAnomalyC >= 0 ? "+" : ""}${x.tmaxAnomalyC})` : ""}`).join(", ")}.`,
-      values: { laterHotDays: later.length, tmaxC: d.tmaxC! },
-    },
-  };
-}
-
-// ---- rain --------------------------------------------------------------------------------
-
-function rainCandidate(ctx: RuleContext, w: WeatherNow, mm: number, args: Record<string, unknown>): Candidate | null {
-  const recent = w.days.filter((d) => d.kind !== "forecast").slice(-2);
-  const wettest = [...recent].filter((d) => d.precipMm != null).sort((a, b) => b.precipMm! - a.precipMm!)[0];
-  if (!wettest || wettest.precipMm! < mm) return null;
-  const { lat, lon } = place(ctx);
-  const values = { hazardCode: HAZARD_CODE.rain, precipMm: wettest.precipMm!, thresholdMm: mm };
-  return {
-    title: `Extreme rain in ${ctx.aoi.name}: ${fmt(wettest.precipMm!)} mm in one day`,
+    title: `Heatwave in ${ctx.aoi.name}: ${fmt(latest.v)} °C, ${fmt(anomaly)} °C above normal, ${ordinal(run.length)} day`,
     summary:
-      `Model precipitation at the centre of ${ctx.aoi.name} reached ${fmt(wettest.precipMm!)} mm on ${wettest.date} ` +
-      `(threshold ${mm} mm/day). Local-day total from a forecast model, not a rain gauge — awaiting river response ` +
-      `(GloFAS) or a further extreme day to confirm.`,
-    observedAt: dayStart(wettest.date),
+      `Weather stations around ${ctx.aoi.name} put the day's high at ${fmt(latest.v)} °C on ${latest.t}. In the same two weeks of the last ${q.years} years no day passed ${fmt(latest.high.v)} °C (${highYear}); the usual high is ${fmt(latest.normal)} °C. ` +
+      `It was day ${run.length} in a row hotter than any same-season day of those years. The ERA5 climate record has to show the same days as exceptional before the case is confirmed.`,
+    observedAt,
     evidence: [
       {
-        id: `openmeteo-precip-${ctx.aoi.id}-${wettest.date}`,
+        id: `cpc-tmax-${ctx.aoi.id}-${latest.t}`,
         kind: "series",
-        source: "open-meteo-forecast",
-        collection: "best_match",
-        datetime: dayStart(wettest.date),
-        href: forecastHref(lat, lon, "precipitation_sum"),
-        method: { name: "weather_now", version: "1.0", params: args },
-        summary: `Daily precipitation ${recent.map((d) => `${d.date} ${d.precipMm ?? "?"} mm`).join(", ")} at ${lat}, ${lon}.`,
+        source: "noaa-cpc-stations",
+        collection: "cpc-global-unified-temperature",
+        datetime: observedAt,
+        href: r.recentUrl,
+        ...refetch(ctx, r, q),
+        method: method("heat", { hotC, minDays, ...pt, ...queries(r, q) }),
+        summary: `Daily high ${run.map((d) => `${d.t} ${fmt(d.v)} °C (same-season record ${fmt(d.high.v)}, ${d.high.t.slice(0, 4)})`).join(", ")}; 0.5° cell ${r.gridCell?.lat}, ${r.gridCell?.lon}.`.slice(0, 2000),
         values,
       },
     ],
@@ -237,59 +136,118 @@ function rainCandidate(ctx: RuleContext, w: WeatherNow, mm: number, args: Record
   };
 }
 
-interface DischargeOut {
-  latest: { t: string; v: number | null } | null;
-  latestVsMean: number | null;
-  stats: { mean: number | null };
-}
-
-async function confirmRain(ctx: RuleContext, c: Pick<Candidate, "observedAt">, mm: number, ratio: number): Promise<Confirmation | null> {
-  const day = c.observedAt.slice(0, 10);
-  const { lat, lon } = place(ctx);
-  // (1) GloFAS river discharge — a hydrological model, a different product and provider.
-  try {
-    const dArgs = { lat, lon };
-    const r = (await ctx.call("river_discharge", dArgs)) as DischargeOut;
-    if (r.latest?.v != null && r.latest.t >= day && r.latestVsMean != null && r.latestVsMean >= ratio) {
-      return {
-        independence: "provider",
-        signal: {
-          id: `glofas-${ctx.aoi.id}-${r.latest.t}`,
-          kind: "series",
-          source: "glofas",
-          collection: "cems-glofas-historical",
-          datetime: dayStart(r.latest.t.slice(0, 10)),
-          href: `https://flood-api.open-meteo.com/v1/flood?latitude=${lat}&longitude=${lon}&daily=river_discharge`,
-          method: { name: "river_discharge", version: "1.0", params: dArgs },
-          summary: `GloFAS discharge at the nearest river cell ${r.latest.v} m³/s on ${r.latest.t}, ${r.latestVsMean}× its 2-year mean (≥ ${ratio}×).`,
-          values: { dischargeM3s: r.latest.v, dischargeVsMean: r.latestVsMean },
-        },
-      };
-    }
-  } catch {
-    /* no river cell nearby, or GloFAS down — fall through to persistence */
-  }
-  // (2) Persistence — another extreme day after the flagged one.
-  const args = weatherArgs(ctx, 7, false);
-  const w = (await ctx.call("weather_now", args)) as WeatherNow;
-  const later = w.days.filter((d) => d.kind !== "forecast" && d.date > day && (d.precipMm ?? 0) >= mm);
-  if (later.length === 0) return null;
-  const d = later[later.length - 1]!;
+async function confirmHeat(ctx: RuleContext, c: Pick<Candidate, "observedAt" | "values">, p: P): Promise<Confirmation | null> {
+  const last = c.observedAt.slice(0, 10);
+  const minDays = Math.max(1, num(p.minDays, 2));
+  const first = addDays(last, -(num(c.values.runDays, minDays) - 1));
+  // A day either side: the station day and the model day do not start at the same hour.
+  const from = addDays(first, -1);
+  const to = addDays(last, 1);
+  if (to >= ctx.now.slice(0, 10)) return null;
+  const recentDays = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  const q: SeasonalQuery = { dataset: "era5-tmax", ...place(ctx, p), end: to, recentDays, years: num(p.years, 10), halfDays: HEAT_HALF_DAYS };
+  if (present((await seasonal(ctx, { ...q, years: 0 })).recent).length < recentDays) return null; // ERA5 runs about six days behind
+  const r = await seasonal(ctx, q);
+  const hot = present(r.recent).flatMap(({ t, v }) => {
+    const ref = sameSeason(r.history, t, q.halfDays, q.years).map((x) => x.v);
+    const line = enough(ref.length, q) ? round(quantile(ref, 0.95), 1) : Infinity;
+    return v >= line ? [{ t, v, line }] : [];
+  });
+  if (hot.length < minDays) return null;
+  const peak = hot.reduce((a, b) => (b.v > a.v ? b : a));
   return {
-    independence: "revisit",
+    independence: "provider",
     signal: {
-      id: `openmeteo-precip-${ctx.aoi.id}-${d.date}`,
+      id: `era5-tmax-${ctx.aoi.id}-${from}..${to}`,
       kind: "series",
-      source: "open-meteo-forecast",
-      collection: "best_match",
-      datetime: dayStart(d.date),
-      href: forecastHref(lat, lon, "precipitation_sum"),
-      method: { name: "weather_now", version: "1.0", params: args },
-      summary: `Extreme rain again after ${day}: ${later.map((x) => `${x.date} ${x.precipMm} mm`).join(", ")}.`,
-      values: { laterExtremeDays: later.length, precipMm: d.precipMm! },
+      source: "ecmwf-era5",
+      collection: "reanalysis-era5-single-levels",
+      datetime: dayStart(peak.t),
+      href: r.recentUrl,
+      ...refetch(ctx, r, q),
+      method: method("heat", { ...queries(r, q), percentile: 95 }),
+      summary: `ERA5 (0.25° reanalysis) also ran exceptionally hot on these days: ${hot.map((d) => `${d.t} ${fmt(d.v)} °C (line ${fmt(d.line)})`).join(", ")}; line = 95th percentile of its own same-season days over ${q.years} years.`.slice(0, 2000),
+      values: { era5HotDays: hot.length, era5PeakTmaxC: peak.v, era5LineC: peak.line },
     },
   };
 }
+
+// ---- rain --------------------------------------------------------------------------------
+
+const RAIN_HALF_DAYS = 15;
+const RAIN_RECENT_DAYS = 3;
+
+async function rainCandidate(ctx: RuleContext, p: P): Promise<Candidate | null> {
+  const pt = place(ctx, p);
+  const mm = num(p.mm, 80);
+  const q: SeasonalQuery = { dataset: "cpc-precip", ...pt, end: addDays(ctx.now.slice(0, 10), -1), recentDays: RAIN_RECENT_DAYS, years: num(p.years, 10), halfDays: RAIN_HALF_DAYS };
+  const gate = present((await seasonal(ctx, { ...q, years: 0 })).recent);
+  if (!gate.length) throw new Error(`rain: no rain-gauge grid value at ${pt.lat}, ${pt.lon} in the last ${RAIN_RECENT_DAYS} days`);
+  const wettest = gate.reduce((a, b) => (b.v > a.v ? b : a));
+  if (wettest.v < mm) return null;
+
+  const r = await seasonal(ctx, q);
+  const ref = sameSeason(r.history, wettest.t, q.halfDays, q.years);
+  if (!enough(ref.length, q)) throw new Error("rain: too few same-season days in earlier years");
+  const high = ref.reduce((a, b) => (b.v > a.v ? b : a));
+  if (wettest.v <= high.v) return null;
+  const highYear = Number(high.t.slice(0, 4));
+  const values = { hazardCode: HAZARD_CODE.rain, precipMm: wettest.v, thresholdMm: mm, seasonHighMm: high.v, seasonHighYear: highYear, yearsCompared: q.years };
+  const observedAt = dayStart(wettest.t);
+  return {
+    title: `Extreme rain in ${ctx.aoi.name}: ${fmt(wettest.v)} mm in one day`,
+    summary:
+      `Rain gauges around ${ctx.aoi.name} put the day's rain at ${fmt(wettest.v)} mm on ${wettest.t}, averaged over a cell about 50 km wide. In the same month of the last ${q.years} years the wettest day had ${fmt(high.v)} mm (${highYear}). ` +
+      `The ERA5 climate record has to show an exceptionally wet day too before the case is confirmed.`,
+    observedAt,
+    evidence: [
+      {
+        id: `cpc-precip-${ctx.aoi.id}-${wettest.t}`,
+        kind: "series",
+        source: "noaa-cpc-gauges",
+        collection: "cpc-global-unified-gauge-based-precipitation",
+        datetime: observedAt,
+        href: r.recentUrl,
+        ...refetch(ctx, r, q),
+        method: method("rain", { mm, ...pt, ...queries(r, q) }),
+        summary: `Daily rain ${gate.map((d) => `${d.t} ${fmt(d.v)} mm`).join(", ")}; wettest same-season day (±${q.halfDays} days) of ${q.years} earlier years ${fmt(high.v)} mm on ${high.t}; 0.5° cell ${r.gridCell?.lat}, ${r.gridCell?.lon}.`,
+        values,
+      },
+    ],
+    values,
+  };
+}
+
+async function confirmRain(ctx: RuleContext, c: Pick<Candidate, "observedAt">, p: P): Promise<Confirmation | null> {
+  const day = c.observedAt.slice(0, 10);
+  const to = addDays(day, 1);
+  if (to >= ctx.now.slice(0, 10)) return null;
+  const q: SeasonalQuery = { dataset: "era5-precip", ...place(ctx, p), end: to, recentDays: 3, years: num(p.years, 10), halfDays: RAIN_HALF_DAYS };
+  if (present((await seasonal(ctx, { ...q, years: 0 })).recent).length < 3) return null;
+  const r = await seasonal(ctx, q);
+  const wettest = present(r.recent).reduce((a, b) => (b.v > a.v ? b : a));
+  const ref = sameSeason(r.history, wettest.t, q.halfDays, q.years).map((x) => x.v);
+  if (!enough(ref.length, q)) return null;
+  const line = round(quantile(ref, 0.98), 1);
+  if (wettest.v < line || wettest.v < ERA5_RAIN_MM) return null;
+  return {
+    independence: "provider",
+    signal: {
+      id: `era5-precip-${ctx.aoi.id}-${wettest.t}`,
+      kind: "series",
+      source: "ecmwf-era5",
+      collection: "reanalysis-era5-single-levels",
+      datetime: dayStart(wettest.t),
+      href: r.recentUrl,
+      ...refetch(ctx, r, q),
+      method: method("rain", { ...queries(r, q), percentile: 98 }),
+      summary: `ERA5 (0.25° reanalysis) has ${fmt(wettest.v)} mm on ${wettest.t}, in the top 2% of its own same-season days over ${q.years} years (line ${fmt(line)} mm).`,
+      values: { era5PrecipMm: wettest.v, era5LineMm: line },
+    },
+  };
+}
+/** In a dry season the top 2% can be a drizzle; ERA5 must still show real rain. */
+const ERA5_RAIN_MM = 20;
 
 // ---- cyclone -----------------------------------------------------------------------------
 
@@ -312,26 +270,44 @@ function validGeometry(g: Geometry | null): g is Geometry {
   return false;
 }
 
-async function cycloneCandidate(ctx: RuleContext, minCategory: number): Promise<Candidate | null> {
-  const args = { bbox: ctx.aoi.bbox, minCategory, eonet: false };
+const LOW_HPA = 1005;
+const LOW_WIND_KT = 25;
+const MAX_ADVISORY_DAYS = 2;
+const STORM_BOX = (ctx: RuleContext, minCategory: number) => ({ bbox: ctx.aoi.bbox, minCategory, eonet: false });
+
+/** Last moment a storm case can still speak about the future: forecastDays after its newest advisory. */
+export function stormValidUntil(f: Pick<Finding, "evidence" | "observedAt">, forecastDays: number): string {
+  const newest = f.evidence.filter((e) => e.method.name === "storms").map((e) => e.datetime).reduce((a, b) => (a > b ? a : b), f.observedAt);
+  return rfc3339(new Date(Date.parse(newest) + forecastDays * 86_400_000).toISOString(), newest);
+}
+
+async function cycloneCandidate(ctx: RuleContext, p: P): Promise<Candidate | null> {
+  const minCategory = num(p.minCategory, 1);
+  const args = STORM_BOX(ctx, minCategory);
   const r = (await ctx.call("storms", args)) as { storms: StormOut[] };
-  const storms = (r.storms ?? []).filter((s) => Math.max(s.category ?? 0, s.peakCategory ?? 0) >= minCategory);
+  // GDACS keeps ended storms listed for days: an old advisory forecasts nothing any more.
+  const storms = (r.storms ?? []).filter((s) => Math.max(s.category ?? 0, s.peakCategory ?? 0) >= minCategory && !(s.advisory.issued && ageDays(ctx, s.advisory.issued) > MAX_ADVISORY_DAYS));
   if (storms.length === 0) return null;
   const s = [...storms].sort((a, b) => (b.peakCategory ?? 0) - (a.peakCategory ?? 0) || (b.maxWindKt ?? 0) - (a.maxWindKt ?? 0))[0]!;
-  const noun = stormNoun(s);
+  // GDACS states only the storm's strongest wind, reached or forecast: never call that its wind now.
+  const strongest = s.windBasis === "strongest";
+  const noun = stormNoun(strongest ? { ...s, category: /hurricane|typhoon/i.test(s.classification) ? 1 : 0 } : s);
   const cat = s.category ?? 0;
   const peak = s.peakCategory ?? cat;
-  const catText = cat >= 1 ? `category ${cat}` : noun.toLowerCase();
-  const peakText = peak > cat ? `, forecast to reach category ${peak}` : "";
+  const catText = strongest ? `category ${peak} at its strongest` : cat >= 1 ? `category ${cat}` : noun.toLowerCase();
+  const peakText = !strongest && peak > cat ? `, forecast to reach category ${peak}` : "";
+  const windText = strongest ? `winds of ${s.maxWindKt ?? "?"} knots at its strongest, reached or forecast` : `winds of ${s.maxWindKt ?? "?"} knots`;
   const observedAt = rfc3339(s.advisory.issued, ctx.now);
-  const values: Record<string, number> = { hazardCode: HAZARD_CODE.cyclone, category: cat, peakCategory: peak };
-  if (s.maxWindKt != null) values.maxWindKt = s.maxWindKt;
+  const validUntil = rfc3339(new Date(Date.parse(observedAt) + num(p.forecastDays, 5) * 86_400_000).toISOString(), ctx.now);
+  const values: Record<string, number> = { hazardCode: HAZARD_CODE.cyclone, ...(strongest ? {} : { category: cat }), peakCategory: peak };
+  if (s.maxWindKt != null) values[strongest ? "strongestWindKt" : "maxWindKt"] = s.maxWindKt;
+  if (s.position) Object.assign(values, { stormLat: round(s.position.lat, 2), stormLon: round(s.position.lon, 2) });
   return {
     title: `${noun} ${s.name} (${catText}${peakText}): forecast cone over ${ctx.aoi.name}`,
     summary:
-      `${noun} ${s.name} — ${s.maxWindKt ?? "?"} kt, ${catText}${peakText} — has a forecast cone touching ${ctx.aoi.name} ` +
+      `${noun} ${s.name}, with ${windText} (${catText}${peakText}), has a forecast cone touching ${ctx.aoi.name} ` +
       `(${s.source === "noaa-nhc" ? "NHC/CPHC" : "GDACS"} advisory ${s.advisory.number ?? "?"}, ${observedAt}). The cone is the likely ` +
-      `path of the centre, not a landfall forecast or the extent of impacts.` +
+      `path of the centre, not a landfall forecast or the extent of impacts. The forecast runs out on ${validUntil.slice(0, 10)} unless a newer advisory extends it; the case is then closed with what the storm did.` +
       (storms.length > 1 ? ` ${storms.length - 1} other qualifying storm(s) also touch the region.` : ""),
     observedAt,
     evidence: [
@@ -342,8 +318,11 @@ async function cycloneCandidate(ctx: RuleContext, minCategory: number): Promise<
         collection: s.source === "noaa-nhc" ? "nhc-tropical-weather-summary" : "gdacs-tc",
         datetime: observedAt,
         ...(s.advisory.url ? { href: s.advisory.url } : {}),
-        method: { name: "storms", version: "1.0", params: args },
-        summary: `${s.name}: ${s.classification}, ${s.maxWindKt ?? "?"} kt at ${s.position ? `${s.position.lat}, ${s.position.lon}` : "?"}; forecast-peak category ${peak}; cone intersects the AOI.`,
+        method: { name: "storms", version: VERSION, params: { ...args, stormId: s.id, stormName: s.name } },
+        query: { tool: "storms", args, recordsPath: "storms" },
+        asOf: ctx.now,
+        validUntil,
+        summary: `${s.name}: ${s.classification}, ${windText}, at ${s.position ? `${s.position.lat}, ${s.position.lon}` : "?"}; forecast-peak category ${peak}; cone intersects the AOI. Valid until ${validUntil}.`,
         values,
       },
     ],
@@ -353,30 +332,76 @@ async function cycloneCandidate(ctx: RuleContext, minCategory: number): Promise<
   };
 }
 
-async function confirmCyclone(ctx: RuleContext, c: Pick<Candidate, "evidence" | "values">): Promise<Confirmation | null> {
-  const stormId = c.evidence.find((e) => e.method.name === "storms")?.id.split("@")[0];
-  if (!stormId) return null;
-  const sr = (await ctx.call("storms", { bbox: ctx.aoi.bbox, minCategory: 0, eonet: false })) as { storms: StormOut[] };
-  const storm = (sr.storms ?? []).find((s) => s.id === stormId);
-  if (!storm) return null;
-  const args = { category: "severeStorms", status: "open", days: 30, limit: 100 };
-  const ev = (await ctx.call("events", args)) as { events: EventOut[] };
-  const name = storm.name.toLowerCase();
-  const byName = (ev.events ?? []).find((e) => name.length >= 3 && new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(e.title));
-  if (!byName) return null;
+async function confirmCyclone(ctx: RuleContext, c: Pick<Candidate, "observedAt" | "values">, p: P): Promise<Confirmation | null> {
+  const { stormLat: lat, stormLon: lon } = c.values;
+  if (lat === undefined || lon === undefined || ageDays(ctx, c.observedAt) > num(p.forecastDays, 5)) return null;
+  const args = { lat, lon, at: c.observedAt };
+  const m = (await ctx.call("model_low", args)) as ModelLow;
+  if (m.minPressureHpa > LOW_HPA || m.maxWindKt < LOW_WIND_KT) return null;
   return {
     independence: "provider",
     signal: {
-      id: byName.id,
+      id: `ecmwf-low-${ctx.aoi.id}-${m.t}`,
       kind: "record",
-      source: "nasa-eonet",
-      collection: "severeStorms",
-      datetime: rfc3339(byName.lastDate, ctx.now),
-      ...(byName.link ? { href: byName.link } : {}),
-      method: { name: "events", version: "1.0", params: args },
-      summary: `NASA EONET lists "${byName.title}" as an open severe-storm event${byName.coordinates ? ` (latest ${byName.coordinates[1]}, ${byName.coordinates[0]})` : ""}.`,
-      values: {},
+      source: "ecmwf-ifs",
+      collection: "ifs-0.25",
+      datetime: m.t,
+      href: m.url,
+      query: { tool: "model_low", args, valuePaths: { lowPressureHpa: "minPressureHpa", modelWindKt: "maxWindKt" } },
+      asOf: ctx.now,
+      method: { name: "model_low", version: VERSION, params: { ...args, maxPressureHpa: LOW_HPA, minWindKt: LOW_WIND_KT, radiusDeg: 1.5 } },
+      summary: `ECMWF's global model has a storm in the same place: ${m.minPressureHpa} hPa at ${m.at.lat}, ${m.at.lon} and winds up to ${m.maxWindKt} kt within 1.5° of the advisory's position (a coarse model shows weaker winds than the storm has).`,
+      values: { lowPressureHpa: m.minPressureHpa, modelWindKt: m.maxWindKt },
     },
+  };
+}
+
+const plainDay = (t: string) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Pure: what a storm did, measured against the watched box. */
+export function stormOutcome(track: StormTrack, [w, s, e, n]: readonly [number, number, number, number]) {
+  const inside = track.points.filter((p) => p.lon >= w && p.lon <= e && p.lat >= s && p.lat <= n);
+  const top = (pts: StormTrack["points"]) => Math.max(0, ...pts.map((p) => p.windKt ?? 0));
+  const last = track.points.at(-1)!;
+  const text = inside.length
+    ? `the storm's centre was inside the watched area ${inside[0]!.t.slice(0, 10) === inside.at(-1)!.t.slice(0, 10) ? `on ${plainDay(inside[0]!.t)}` : `from ${plainDay(inside[0]!.t)} to ${plainDay(inside.at(-1)!.t)}`}, with winds of up to ${top(inside)} knots there. It was last tracked on ${plainDay(last.t)}.`
+    : `the storm's centre never entered the watched area. Its winds peaked at ${top(track.points)} knots and it was last tracked on ${plainDay(last.t)}.`;
+  return { text, last, values: { outcomeInside: inside.length ? 1 : 0, outcomeInsideWindKt: top(inside), outcomePeakWindKt: top(track.points) } };
+}
+
+async function reviewCyclone(ctx: RuleContext, f: Finding, p: P): Promise<CaseReview | null> {
+  const isPublic = PUBLIC_STATUSES.includes(f.status);
+  const until = stormValidUntil(f, num(p.forecastDays, 5));
+  if (ctx.now <= until) return null;
+  const first = f.evidence.find((e) => e.method.name === "storms");
+  const name = /(?:Tropical depression|Tropical storm|Hurricane|Typhoon|Cyclone) (.+?) \(/.exec(f.title)?.[1];
+  const at = first?.values;
+  const near = at?.stormLat !== undefined && at.stormLon !== undefined ? { lat: at.stormLat, lon: at.stormLon, t: first!.datetime } : undefined;
+  const args = { ...(name ? { name } : {}), ...(near ? { near } : {}), from: addDays(f.observedAt.slice(0, 10), -10), to: addDays(until.slice(0, 10), 10) };
+  const { track } = (await ctx.call("storm_track", args)) as { track: StormTrack | null };
+  const ranOut = `The last forecast in this case ran out on ${plainDay(until)}.`;
+  const to = isPublic ? "resolved" : "expired";
+  if (!track?.points.length) return { to, reason: `${ranOut} No recorded track of the storm was found, so what happened is not known here.` };
+  const o = stormOutcome(track, ctx.aoi.bbox);
+  return {
+    to,
+    reason: `${ranOut} What happened: ${o.text}`,
+    evidence: [
+      {
+        id: `outcome-${track.id}`,
+        kind: "record",
+        source: "nasa-eonet",
+        collection: "severeStorms",
+        datetime: o.last.t,
+        href: track.url,
+        query: { tool: "storm_track", args, recordsPath: "track.points" },
+        asOf: ctx.now,
+        records: track.points.map((x) => ({ ...x })),
+        method: { name: "storm_track", version: VERSION, params: { ...args, box: ctx.aoi.bbox } },
+        summary: `Outcome, from the recorded track of "${track.title}" (${track.points.length} positions): ${o.text}`,
+        values: o.values,
+      },
+    ],
   };
 }
 
@@ -384,55 +409,62 @@ async function confirmCyclone(ctx: RuleContext, c: Pick<Candidate, "evidence" | 
 
 export const weatherExtreme = defineRule({
   name: "weather_extreme",
-  version: "1.0",
+  version: VERSION,
+  supersedes: ["1.0"],
   tier: 0,
   description:
-    "Extreme weather at a watched place: heat (daily max ≥ 42 °C or ≥ +8 °C over the 1991–2020 normal for ≥ 2 days, confirmed by ERA5 or persistence), " +
-    "tropical cyclones (category ≥ 1 with a forecast cone over the AOI, confirmed by NASA EONET), extreme rain (≥ 150 mm/day, confirmed by GloFAS river discharge ≥ 2× or persistence).",
+    "Extreme weather at a watched place, judged against the same season of the last 10 years: heat (station highs above every same-season day for ≥ 2 days, confirmed by ERA5), " +
+    "extreme rain (a gauge total above every same-season day, confirmed by ERA5), and tropical cyclones with a forecast cone over the area (confirmed by ECMWF's model, closed with the outcome once the forecast runs out).",
   blindSpots: [
-    "Heat and rain are read from forecast-model analyses at one grid point (the AOI centre, ~2–11 km cell), not station observations: urban heat islands, sea breezes and convective downpours can differ sharply over a few km.",
-    "Station sparsity: ERA5 and the forecast models are only as good as the observations assimilated into them, which are thin across much of Africa, South Asia and the tropics — exactly where heat risk is highest.",
-    "Anomalies compare a ~2–11 km forecast grid with a 0.25° ERA5 normal, so they carry ~1–2 °C of grid/elevation bias; ERA5 also smooths extreme daily rainfall, so it is not used to confirm rain.",
+    "Heat and rain come from a 0.5° grid (about 50 km) built from the weather stations that report internationally: a few stations stand for a whole city, and streets can be hotter, or a downpour far heavier, than the cell.",
+    "Stations are thin across much of Africa, South Asia and the tropics, exactly where heat risk is highest; a station that stops or changes can shift the grid value.",
+    "Unusual means against the last 10 years only, which were already warm: it is not an all-time record.",
+    "ERA5 also takes in station and satellite observations, so it is a separate method and provider, not a fully separate measurement; it smooths extreme rain.",
     "Temperature alone is not heat stress: humidity (wet-bulb), night-time minima and who is exposed decide the harm, and none of these gate this rule.",
     "A cyclone cone is the likely path of the storm's centre (~2/3 of past errors), not a landfall forecast or the footprint of wind, surge and rain — impacts extend beyond it, and a cone over the AOI does not mean it will be hit.",
-    "Outside the Atlantic and eastern/central Pacific, storms come from GDACS, whose winds may be 10-minute averages (reads ~1 category lower than NHC's 1-minute).",
-    "EONET republishes NHC/JTWC advisories, so the cyclone confirmation is an independent pipeline over largely the same forecast-centre source, not an independent observation.",
-    "A daily precipitation total is a local-calendar-day sum (today's includes the forecast for the rest of the day), not a rolling 24 h window; GloFAS discharge responds to basin-wide rain, so a city storm on a small catchment may never show at the nearest GloFAS cell.",
+    "Outside the Atlantic and eastern/central Pacific, storms come from GDACS: it gives only the strongest wind, reached or forecast, not the wind now, and some are 10-minute averages (reads ~1 category lower than NHC's 1-minute).",
+    "ECMWF's model confirms that there is a storm at the advisory's position, not that the forecast path is right; its 25 km grid shows weaker winds than the storm has.",
   ],
   requires: [],
   ringKm: 0,
-  defaults: { hazards: ["heat", "rain"], absC: 42, anomalyC: 8, minDays: 2, minCategory: 1, mm: 150, dischargeRatio: 2 },
+  // hotC and mm are set per city. confirmDays: how long a case waits for ERA5, which runs about 6 days behind.
+  defaults: { hazards: ["heat", "rain"], hotC: 35, minDays: 2, mm: 80, years: 10, confirmDays: 14, minCategory: 1, forecastDays: 5 },
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
     const p = { ...weatherExtreme.defaults, ...ctx.params };
-    const hz = hazardsOf(p);
-    const heat: HeatParams = { absC: num(p.absC, 42), anomalyC: num(p.anomalyC, 8), minDays: Math.max(1, num(p.minDays, 2)) };
     const found = new Map<Hazard, Candidate>();
-    if (hz.includes("cyclone")) {
-      const c = await cycloneCandidate(ctx, num(p.minCategory, 1));
-      if (c) found.set("cyclone", c);
+    const run = { cyclone: cycloneCandidate, heat: heatCandidate, rain: rainCandidate };
+    for (const h of SEVERITY) {
+      if (!hazardsOf(p).includes(h)) continue;
+      const c = await run[h](ctx, p);
+      if (c) found.set(h, c);
     }
-    if (hz.includes("heat") || hz.includes("rain")) {
-      // heat + rain share one weather_now call (normals only when heat is watched).
-      const args = weatherArgs(ctx, 7, hz.includes("heat"));
-      const w = (await ctx.call("weather_now", args)) as WeatherNow;
-      const heatC = hz.includes("heat") ? heatCandidate(ctx, w, heat, args) : null;
-      const rainC = hz.includes("rain") ? rainCandidate(ctx, w, num(p.mm, 150), args) : null;
-      if (heatC) found.set("heat", heatC);
-      if (rainC) found.set("rain", rainC);
-    }
-    const [lead, ...rest] = SEVERITY.flatMap((h) => (found.has(h) ? [found.get(h)!] : []));
+    const [lead, ...rest] = [...found.values()];
     if (!lead) return null;
-    return rest.length ? { ...lead, notes: [...(lead.notes ?? []), ...rest.map((r) => `Also over threshold: ${r.title}`)] } : lead;
+    return rest.length ? { ...lead, notes: [...(lead.notes ?? []), ...rest.map((r) => `Also unusual: ${r.title}`)] } : lead;
+  },
+
+  async review(ctx: RuleContext, f: Finding): Promise<CaseReview | null> {
+    const p = { ...weatherExtreme.defaults, ...ctx.params };
+    const isPublic = PUBLIC_STATUSES.includes(f.status);
+    const cyclone = f.evidence[0]?.values?.hazardCode === HAZARD_CODE.cyclone;
+    // A forecast runs out whatever version wrote it.
+    if (cyclone) return reviewCyclone(ctx, f, p);
+    if (f.rule.version !== VERSION) return null; // a public case of the first version: a reviewer corrects or withdraws it
+    const newest = f.evidence.map((e) => e.datetime).reduce((a, b) => (a > b ? a : b));
+    if (isPublic) return ageDays(ctx, newest) > ctx.aoi.cooldownDays ? { to: "resolved", reason: `Over: the last extreme day was ${plainDay(newest)}.` } : null;
+    const wait = num(p.confirmDays, 14);
+    if (ageDays(ctx, f.status === "candidate" ? f.observedAt : newest) <= wait) return null;
+    return { to: "expired", reason: f.status === "candidate" ? `ERA5 did not show the same days as exceptional within ${wait} days, so it stays a single-source reading.` : `The last extreme day was ${plainDay(newest)}, too old to publish as news.` };
   },
 
   async confirm(ctx, candidate): Promise<Confirmation | null> {
     const p = { ...weatherExtreme.defaults, ...ctx.params };
     const code = num(candidate.values.hazardCode, 0);
-    if (code === HAZARD_CODE.cyclone) return confirmCyclone(ctx, candidate);
-    if (code === HAZARD_CODE.heat)
-      return confirmHeat(ctx, candidate, { absC: num(p.absC, 42), anomalyC: num(p.anomalyC, 8), minDays: Math.max(1, num(p.minDays, 2)) });
-    if (code === HAZARD_CODE.rain) return confirmRain(ctx, candidate, num(p.mm, 150), num(p.dischargeRatio, 2));
+    if (code === HAZARD_CODE.cyclone) return confirmCyclone(ctx, candidate, p);
+    if (ageDays(ctx, candidate.observedAt) > num(p.confirmDays, 14)) return null;
+    if (code === HAZARD_CODE.heat) return confirmHeat(ctx, candidate, p);
+    if (code === HAZARD_CODE.rain) return confirmRain(ctx, candidate, p);
     return null;
   },
 });

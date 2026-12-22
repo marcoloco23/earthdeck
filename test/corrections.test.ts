@@ -283,9 +283,61 @@ test("the shipped corrections file parses, names 12 distinct cases, and reads as
     assert.match(c.reason, /^[A-Z].*\.$/, "a sentence");
     assert.ok(!/NDVI|FRP|AOI|tile \d|bbox|\bkt\b/.test(c.reason), `jargon in: ${c.reason}`);
   }
-  assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-template-narration"); // corrections add no policy
+  assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-published-statistics"); // corrections add no policy
   // The forest recheck's proposals are a second file for review: same shape, no case in both (a second, different withdrawal is refused).
   const proposed = parseCorrections(JSON.parse(readFileSync(new URL("../docs/audits/2026-12-22_forest-recheck.proposed.json", import.meta.url), "utf8")));
   assert.deepEqual([proposed.corrections.filter((c) => c.action === "retract").length, proposed.corrections.filter((c) => c.action === "expire").length], [9, 7]);
   assert.ok(proposed.corrections.every((c) => !shipped.corrections.some((x) => x.findingId === c.findingId)));
+});
+
+test("the recheck proposals of 2026-12-22 (fires, flaring, forest candidates) parse, overlap nothing already decided, and read as plain sentences", () => {
+  const file = (name: string) => parseCorrections(JSON.parse(readFileSync(new URL(`../docs/audits/${name}`, import.meta.url), "utf8")));
+  const decided = new Set(["2026-12-22_corrections.json", "2026-12-22_forest-recheck.proposed.json"].flatMap((n) => file(n).corrections.map((c) => c.findingId)));
+  const retract = file("2026-12-22_recheck-fires-flaring.proposed.json").corrections;
+  const renarrate = file("2026-12-22_recheck-fires-flaring.renarrate.proposed.json").corrections;
+  const expire = file("2026-12-22_forest-candidates.proposed.json").corrections;
+  assert.deepEqual([retract.length, renarrate.length, expire.length], [13, 8, 306]);
+  assert.ok(retract.every((c) => c.action === "retract") && renarrate.every((c) => c.action === "renarrate") && expire.every((c) => c.action === "expire"));
+  const all = [...retract, ...renarrate, ...expire];
+  assert.equal(new Set(all.map((c) => c.findingId)).size, all.length, "no case twice");
+  assert.ok(all.every((c) => !decided.has(c.findingId)), "no case that an earlier file already decided");
+  for (const c of all) {
+    assert.match(c.reason, /^[A-Z].*[.”']$/, "a sentence");
+    assert.ok(!/NDVI|FRP|AOI|bbox|\bMW\b|\bkt\b/.test(c.reason), `jargon in: ${c.reason}`);
+  }
+  // Every retraction says which of the two it is, and what still holds.
+  for (const c of retract) assert.match(c.reason, /^Checked again on 2026-12-22 .*(headline|standard|not a registered gas flare).* What still holds: /, c.reason);
+  // The per-case comparison with the audit covers exactly these cases plus the one left alone.
+  const rows = JSON.parse(readFileSync(new URL("../docs/audits/2026-12-22_recheck-fires-flaring.rows.json", import.meta.url), "utf8")) as { cases: { findingId: string; decision: string; audit: string; comparedWithAudit: string }[] };
+  assert.deepEqual(rows.cases.filter((c) => c.decision !== "nothing").map((c) => c.findingId).sort(), [...retract, ...renarrate].map((c) => c.findingId).sort());
+  assert.ok(rows.cases.every((c) => c.audit && c.comparedWithAudit.length > 20));
+});
+
+test("scripts/run-job.sh corrections: the file and the reviewer travel as one payload the runner accepts; no handle, no call", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { chmodSync } = await import("node:fs");
+  const { parsePayload } = await import("../src/runner/core.js");
+  const dir = mkdtempSync(join(tmpdir(), "earthdeck-runjob-"));
+  const sent = join(dir, "sent.json");
+  // A stand-in `aws`: keeps the payload of `lambda invoke`, answers like the CLI, touches nothing.
+  writeFileSync(
+    join(dir, "aws"),
+    `#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do case "$1" in --payload) cp "\${2#file://}" "${sent}"; shift ;; esac; last=$1; shift; done\ncase "$last" in short) ;; *) echo '{"ok":true}' > "$last"; echo '{"StatusCode":200}' ;; esac\n`,
+  );
+  chmodSync(join(dir, "aws"), 0o755);
+  const run = (...args: string[]) => spawnSync("bash", ["scripts/run-job.sh", ...args], { encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+
+  const file = "docs/audits/2026-12-22_corrections.json";
+  const ok = run("corrections", file, "--reviewer", "audit-2026-12", "--dry-run");
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stderr, /12 correction\(s\) from docs\/audits\/2026-12-22_corrections\.json, decided by reviewer:audit-2026-12 \(dry run\)/);
+  const payload = parsePayload(JSON.parse(readFileSync(sent, "utf8")));
+  assert.deepEqual([payload.job, payload.dryRun, payload.reviewer], ["corrections", true, "audit-2026-12"]);
+  assert.deepEqual(parseCorrections(payload.corrections), parseCorrections(JSON.parse(readFileSync(file, "utf8"))));
+
+  for (const bad of [["corrections", file], ["corrections", file, "--reviewer", "Jane Doe"], ["corrections", "nope.json", "--reviewer", "audit-2026-12"], ["sweep", "controls", "--reviewer", "audit-2026-12"]]) {
+    writeFileSync(sent, "");
+    assert.equal(run(...bad).status, 2, bad.join(" "));
+    assert.equal(readFileSync(sent, "utf8"), "", "nothing was sent");
+  }
 });

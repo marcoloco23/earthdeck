@@ -118,3 +118,20 @@ test("ledger verify (local): an empty ledger FAILS with exit 1; --allow-empty is
   assert.equal(full.code, 0);
   assert.match(full.text, /✓ OK/);
 });
+
+test("the verifier a stranger downloads (verify.mjs, built from source here) names no person, repo or address — and runs", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const out = mkdtempSync(join(tmpdir(), "earthdeck-verifier-"));
+  const built = spawnSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "-c", "vite.verify.config.ts", "--outDir", out, "--logLevel", "error"], { encoding: "utf8" });
+  assert.equal(built.status, 0, built.stderr);
+  const text = readFileSync(join(out, "verify.mjs"), "utf8");
+  // The same two patterns the site export is held to (test/site-export.test.ts).
+  assert.ok(!/marc|sperzel|marcoloco|github\.com|mailto:|reply@example\.org/i.test(text), "verify.mjs is not anonymous");
+  assert.ok(!/[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}/i.test(text), "verify.mjs holds an email address");
+  const run = spawnSync(process.execPath, [join(out, "verify.mjs")], { encoding: "utf8" });
+  assert.equal(run.status, 2, "no site given: usage, not a crash");
+  assert.match(run.stdout + run.stderr, /verify\.mjs/);
+});

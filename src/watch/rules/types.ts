@@ -2,7 +2,7 @@
 // detector, the *independent* signal that confirms it, the neighbourhood it baselines
 // against, and — required — what it cannot see. No LLM is involved in any of this.
 
-import type { Evidence, Finding, Geometry } from "../../ledger/schema.js";
+import type { Evidence, Finding, Geometry, Status } from "../../ledger/schema.js";
 import type { BBox } from "../../types.js";
 import type { WatchAoi } from "../watchlist.js";
 
@@ -77,8 +77,17 @@ export interface Candidate {
 
 export interface Confirmation {
   signal: Evidence;
-  /** `method`: same provider, a different product or check (e.g. USGS review status, a data-stability re-read). */
-  independence: "sensor" | "provider" | "revisit" | "method" | "human";
+  /** `method`: same provider, a different product or check (e.g. USGS review status, a data-stability re-read).
+   *  `statistic`: no second measurement at all: the publisher's own release record of a reported statistic. */
+  independence: "sensor" | "provider" | "revisit" | "method" | "human" | "statistic";
+}
+
+/** What `Rule.review` decided about a case that is already open: close it, with the reason and, if known, the outcome. */
+export interface CaseReview {
+  to: Extract<Status, "expired" | "false_positive" | "resolved" | "retracted">;
+  reason: string;
+  /** What happened, recorded on the case before it is closed. */
+  evidence?: Evidence[];
 }
 
 export interface Rule {
@@ -105,6 +114,14 @@ export interface Rule {
   confirmAnyOf?: string[][];
   /** Days before an open candidate's confirmation is worth retrying (default: every sweep). */
   recheckDays?(observedAt: string, now: string): number;
+  /**
+   * Look again at a case this rule (any version of it) still has open on the AOI, before anything
+   * else runs: too old to act on, forecast window over, opened under checks since replaced. Null
+   * leaves it alone. Runs every sweep, so keep it free of calls unless a case really needs one.
+   */
+  review?(ctx: RuleContext, finding: Finding): Promise<CaseReview | null>;
+  /** Why no case may be opened with these params (reported as skipped, no calls made); null when one may. */
+  skip?(params: Record<string, unknown>): string | null;
   /** Days after `observedAt` when a second signal can no longer count: a candidate that was
    *  checked and not confirmed by then expires, instead of waiting out the general TTL. Not for rules
    *  with `confirmRequires`/`confirmAnyOf`: a check put off for quota would look like a failed one. */
@@ -112,6 +129,11 @@ export interface Rule {
   /** With `supersedes`: instead of being closed unread, each unpublished case is judged again on its original
    *  dates when its pair comes up, then closed with what was found, or re-issued. `detect` must work for any past `now`. */
   rechecksSuperseded?: boolean;
+  /** The cases describe another time than the sweep (last year's statistic): attach no El Niño state or current events. */
+  noSweepContext?: boolean;
+  /** `detect` asks its sources about the day in `ctx.now`, whatever its age (always so with `rechecksSuperseded`):
+   *  `earthdeck recheck` then judges a case again from its first test on, not only from its second signal. */
+  detectsPastDates?: boolean;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;

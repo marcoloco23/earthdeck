@@ -22,6 +22,12 @@
       "publisher": "Agence France-Presse via Manila Bulletin",
       "url": "https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods",
       "supports": "Wire coverage of the emergency, 26–27 August 2022."
+    },
+    {
+      "title": "Kotri Barrage to pass peak of high flood today",
+      "publisher": "Dawn",
+      "url": "https://www.dawn.com/news/1708050",
+      "supports": "Measured flow: Sukkur Barrage passed its flood peak of 579,753 cusecs (16,400 m³/s) on 25 August 2022."
     }
   ],
   "place": {
@@ -46,12 +52,10 @@
       "params": {
         "indicator": "river_discharge",
         "lat": 27.68,
-        "lon": 68.85,
-        "ratio": 2.0,
-        "minSeasonalRatio": 1.5
+        "lon": 68.85
       }
     }
   ],
   "expected": "should_detect",
-  "notes": "Same thresholds as the river points on the live watchlist. The onset is the start of the national flood season; the flood wave on the Indus main stem reached this point in late August, so the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits."
+  "notes": "Same test as the river points on the live watchlist: flow above every day of the same season in 20 earlier years, confirmed by a recorded flood nearby (there is no open gauge here). The river itself was not at a record: the peak measured at Sukkur, 579,753 cusecs, was about half of the 1.13 million cusecs of August 2010, and in the GloFAS model six of the 20 earlier years carried more water at the same time of year. What was at a record was the rain: Sindh and Balochistan had their wettest August on record. pakistan-sindh-rain-2022 replays that. The onset is the start of the national flood season; the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits."
 }

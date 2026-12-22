@@ -258,7 +258,7 @@ export function initWatch(
     const fact = (k: string, v: string) => facts.append(el("dt", "", k), el("dd", "", v));
     fact("Rule", `${f.rule.name} v${f.rule.version}`);
     if (f.aoi?.tags?.length) fact("Tags", f.aoi.tags.join(", "));
-    fact("Confirmed", f.confirmed ? `Yes — independent ${f.confirmed.independence} signal, ${dateOf(f.confirmed.at)}` : "Not yet — single signal");
+    fact("Confirmed", f.confirmed?.independence === "statistic" ? "Published statistic — release record only, no second measurement" : f.confirmed ? `Yes — independent ${f.confirmed.independence} signal, ${dateOf(f.confirmed.at)}` : "Not yet — single signal");
     if (f.attribution) {
       fact("Subject", `${f.attribution.subject.kind}: ${f.attribution.subject.name}`);
       if (f.attribution.party) fact("Party", `${f.attribution.party.name} (via ${f.attribution.party.registry.name}; ${f.attribution.reviewers.length} reviewers)`);

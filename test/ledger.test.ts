@@ -220,8 +220,9 @@ test("ledger: a lower tier publishes with one approval; a rejection blocks", () 
   assert.equal(l.list({ status: ["published"] }).length, 1);
 });
 
-// ---- Policies 2026-09-26-autonomous and 2026-12-22-template-narration: publication without a
-// ---- human, behind checked gates; since the second, a fixed template may write the text ----
+// ---- Policies 2026-09-26-autonomous, 2026-12-22-template-narration, 2026-12-22-published-statistics:
+// ---- publication without a human, behind checked gates; since the second, a fixed template may
+// ---- write the text; since the third, a yearly statistic may rest on its release record ----
 
 const A = "model:claude-opus-5-5"; // narrator
 const B = "model:claude-fable-5-1"; // independent reviewer model
@@ -290,7 +291,7 @@ test("autonomous publish: narration + a different identity's publish verdict; ga
   // Happy path: published by the model, gates on the record.
   const { event } = l.append(publish({ gates }));
   assert.equal(l.get(id)!.status, "published");
-  assert.deepEqual(event.kind === "status_changed" && event.gates, { narratedBy: A, reviewedBy: [B], policy: "2026-12-22-template-narration" });
+  assert.deepEqual(event.kind === "status_changed" && event.gates, { narratedBy: A, reviewedBy: [B], policy: "2026-12-22-published-statistics" });
 
   // After publication a model may move it on — with a reason — and may always retract.
   assert.throws(() => l.append({ kind: "status_changed", findingId: id, actor: A, from: "published", to: "resolved" }), /reason/);
@@ -310,6 +311,31 @@ const templated = (id: string): EventInput => ({
   template: { name: "forest_loss", version: "1.0" },
   promptSha256: "b".repeat(64),
   evidenceRefs: [gfw.id, ndvi.id],
+});
+
+test("published statistic: publishes only under the policy that allows it; a second signal stays publishable under the earlier ones", () => {
+  const confirmedAs = (independence: "statistic" | "sensor"): { l: Ledger; id: string } => {
+    const l = Ledger.open(tmp());
+    const { event } = l.append(created({ tier: 1 }));
+    const id = event.findingId;
+    l.append({ kind: "confirmed", findingId: id, actor: "system:indicator_trend@2.0", signal: ndvi, independence });
+    l.append(narrate(id));
+    l.append({ kind: "reviewed", findingId: id, actor: B, decision: "approve", verdict: "publish", tier: 1 });
+    return { l, id };
+  };
+  const publish = ({ l, id }: { l: Ledger; id: string }, policy: string): EventInput => ({ kind: "status_changed", findingId: id, actor: A, from: "confirmed", to: "published", reason: "Gates passed.", gates: { ...publishGates(l.get(id)!).gates!, policy } });
+
+  const statistic = confirmedAs("statistic");
+  for (const old of ["2026-09-26-autonomous", "2026-12-22-template-narration"]) {
+    assert.throws(() => statistic.l.append(publish(statistic, old)), /does not allow a published statistic without a second signal/);
+  }
+  statistic.l.append(publish(statistic, PUBLISH_POLICY_VERSION));
+  assert.equal(statistic.l.get(statistic.id)!.status, "published");
+
+  const measured = confirmedAs("sensor");
+  measured.l.append(publish(measured, "2026-12-22-template-narration"));
+  assert.equal(measured.l.get(measured.id)!.status, "published");
+  for (const { l } of [statistic, measured]) assert.deepEqual(l.verify().problems, []);
 });
 
 test("template narration: publishes only under the policy that allows it, with a model's review; a template writes narrations and nothing else", () => {
@@ -332,7 +358,7 @@ test("template narration: publishes only under the policy that allows it, with a
   assert.deepEqual(publishGates(l.get(id)!).missing.length, 1, "a narration alone publishes nothing");
   l.append({ kind: "reviewed", findingId: id, actor: B, decision: "approve", verdict: "publish", tier: 1 });
   const g = publishGates(l.get(id)!);
-  assert.deepEqual(g, { ok: true, missing: [], gates: { narratedBy: T, reviewedBy: [B], policy: "2026-12-22-template-narration" } });
+  assert.deepEqual(g, { ok: true, missing: [], gates: { narratedBy: T, reviewedBy: [B], policy: "2026-12-22-published-statistics" } });
   const publish = (actor: string, gates: unknown): EventInput => ({ kind: "status_changed", findingId: id, actor, from: "confirmed", to: "published", reason: "Gates passed.", gates } as EventInput);
 
   // The September policy promised a model-written text: it cannot be claimed for a template's.

@@ -1,10 +1,10 @@
 # Would we have caught it? Backtest results
 
-Generated 2026-12-22 18:43 UTC by `earthdeck backtest`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).
+Generated 2026-12-22 18:46 UTC by `earthdeck backtest`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).
 
-- **Documented events (15):** 10 caught (opened and confirmed by a second signal), 1 opened but never confirmed, 2 missed, 2 could not be judged.
+- **Documented events (16):** 10 caught (opened and confirmed by a second signal), 1 opened but never confirmed, 3 missed, 2 could not be judged.
 - **Controls and known non-events (9):** 8 stayed quiet, 1 opened a false candidate, 0 confirmed a false case, 0 could not be judged.
-- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): firms 926, wdpa 242, gfw 94, noaa-cpc 3, eonet 14, nsidc 2, gee 9, noaa-oisst 43, open-meteo 33.
+- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): firms 926, wdpa 242, gfw 94, noaa-cpc 5, eonet 13, nsidc 1, osisaf 1, gee 9, noaa-crw 179, noaa-oisst 11, open-meteo 935, noaa-psl 118.
 
 Lag is in days, counted from the documented start of the event and from the day it was widely reported, to the simulated day our sweep acted (negative = before). “Opened” is a candidate; “confirmed” is what could have been published.
 
@@ -15,12 +15,13 @@ Lag is in days, counted from the documented start of the event and from the day 
 | Amazon fires 2019: the "Day of Fire" at Novo Progresso and Jamanxim National Forest (2019-07-20 … 2019-08-25) | fires_in_protected@3.0 | caught | 2019-08-08 | 2019-08-08 | -2 / -13 | -2 / -13 | sensor: firms-viirs-snpp | firms 26, wdpa 15, gfw 1, noaa-cpc 1, eonet 1 |
 | Australian Black Summer: the Gospers Mountain fire, Wollemi National Park (2019-10-20 … 2019-11-20) | fires_in_protected@3.0 | caught | 2019-11-07 | 2019-11-07 | +12 / -4 | +12 / -4 | sensor: firms-modis | firms 30, wdpa 8, gfw 1, eonet 1 |
 | Pantanal fires 2020: Encontro das Águas State Park, the jaguar reserve at Porto Jofre (2020-08-10 … 2020-09-20) | fires_in_protected@3.0 | caught | 2020-08-29 | 2020-08-29 | – / -11 | – / -11 | sensor: firms-viirs-snpp | firms 27, wdpa 20, gfw 1, noaa-cpc 1, eonet 1 |
-| Pakistan floods 2022: the Indus at Sukkur Barrage (2022-08-01 … 2022-09-12) | indicator_threshold@1.0 | caught | 2022-09-01 | 2022-09-02 | +79 / +7 | +80 / +8 | revisit: glofas-v4 | eonet 3, open-meteo 33 |
+| Pakistan floods 2022: the rain over upper Sindh (2022-07-01 … 2022-09-12) | weather_extreme@2.0 | caught | 2022-07-06 | 2022-08-25 | +22 / -50 | +72 / 0 | provider: ecmwf-era5 | noaa-psl 118, noaa-cpc 1, eonet 2, open-meteo 32 |
+| Pakistan floods 2022: the Indus at Sukkur Barrage (2022-08-01 … 2022-09-12) | indicator_threshold@2.0 | MISSED | – | – | – / – | – / – | – | open-meteo 903 |
 | Permian Basin methane super-emitter seen by NASA EMIT, August 2022 (2022-08-10 … 2022-09-10) | methane_anomaly@1.0 | not run | – | – | – / – | – / – | – | – |
 | Gas flaring at the Rumaila oil field, Basra (BBC investigation, September 2022) (2022-09-20 … 2022-09-30) | flaring@2.0 | not backtestable | – | – | – / – | – / – | – | firms 40 |
-| Antarctic sea ice record low, February 2023 (2023-01-15 … 2023-02-28) | indicator_threshold@1.0 | caught | 2023-01-15 | 2023-01-16 | -29 / -30 | -28 / -29 | revisit: nsidc-g02135-v4 | eonet 1, nsidc 2 |
+| Antarctic sea ice record low, February 2023 (2023-01-15 … 2023-02-28) | indicator_threshold@2.0 | caught | 2023-01-15 | 2023-01-15 | -29 / -30 | -29 / -30 | provider: osisaf-sea-ice-index-v3 | nsidc 1, noaa-cpc 1, eonet 1, osisaf 1 |
 | Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon (2023-05-25 … 2023-06-12) | fires_in_protected@3.0 | caught | 2023-06-03 | 2023-06-04 | +2 / -3 | +3 / -2 | sensor: firms-viirs-noaa21 | firms 32, wdpa 2, gfw 1, eonet 1 |
-| Florida Keys marine heatwave and coral bleaching, summer 2023 (2023-06-01 … 2023-07-31) | indicator_threshold@1.0 | caught | 2023-07-11 | 2023-07-12 | +27 / -10 | +28 / -9 | revisit: noaa-oisst-v2.1 | eonet 1, noaa-oisst 43 |
+| Florida Keys marine heatwave and coral bleaching, summer 2023 (2023-06-01 … 2023-07-31) | indicator_threshold@2.0 | caught | 2023-07-17 | 2023-07-17 | +33 / -4 | +33 / -4 | sensor: noaa-oisst-v2.1 | eonet 1, noaa-crw 179, noaa-oisst 11 |
 | Maui 2023: the Lahaina fire (2023-08-04 … 2023-08-16) | fires_in_protected@3.0 | MISSED | – | – | – / – | – / – | – | firms 15, wdpa 3 |
 | Evros fire, Greece, August 2023: Dadia–Lefkimi–Soufli Forest National Park (2023-08-10 … 2023-09-05) | fires_in_protected@3.0 | caught | 2023-08-19 | 2023-08-19 | 0 / -3 | 0 / -3 | sensor: firms-modis | firms 26, wdpa 2, gfw 1, eonet 1 |
 | Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada) (2024-07-15 … 2024-08-05) | fires_in_protected@3.0 | caught | 2024-07-23 | 2024-07-23 | +1 / 0 | +1 / 0 | sensor: firms-viirs-noaa21 | firms 15, wdpa 1, gfw 1, eonet 1 |
@@ -111,23 +112,38 @@ In the 2020 drought the Pantanal had its worst fire season on record. Fire that 
 - Sources: [Wildfires sweep into Brazil park harboring jaguars](https://phys.org/news/2020-09-brazil-wetland-threaten-jaguar-reserve.html) (Associated Press, via Phys.org) — Published 9 September 2020: the park (more than 1,000 km²) had been surrounded by fire, then 'the flames advanced and have been wreaking destruction for over a week'.; [Jaguar haven in Brazil's Pantanal burns amid 'new normal' of wildfires](https://news.mongabay.com/2023/10/jaguar-haven-in-brazils-pantanal-burns-amid-new-normal-of-wildfires/) (Mongabay) — 'More than 85% of Encontro das Águas State Park was burned that year' (2020), citing the New York Times of 13 October 2020..
 - API requests: firms 27, wdpa 20, gfw 1, noaa-cpc 1, eonet 1.
 
+### Pakistan floods 2022: the rain over upper Sindh
+
+`pakistan-sindh-rain-2022` · Sukkur and Larkana (Sindh, Pakistan) · box [68.6,27.43,69.1,27.93] · replayed 2022-07-01 … 2022-09-12 every 24 h (56 of 74 sweeps; stopped: every expected rule confirmed).
+
+Monsoon flooding in Pakistan began in mid-June 2022, affected about 33 million people and killed more than 1,700. A state of emergency was declared on 25 August. Sindh had its wettest August on record, with seven to eight times the usual rain.
+
+- Documented start: 2022-06-14; widely reported: 2022-08-25.
+- How to read it: Added after the river test missed the same disaster. The rain line is set the way the live watchlist sets it for each city: the wettest day of a typical year at this grid cell (median of 2012 to 2021, 34 mm). A case also needs a day wetter than every same-season day of the last ten years, and ERA5 has to show the rain too. The onset is the start of the national flood season. ERA5 is published about six days late, so a confirmation cannot come sooner than that. Reading the result: the case of 6 July is an earlier wet day that ERA5 did not confirm, and it expired. The confirmed case opened on 19 August, six days before the emergency.
+- Expected: detect. Result: **caught**.
+- `weather_extreme@2.0`: status confirmed; 2 case(s) opened, 1 confirmed, 1 expired; ran in 56 sweep(s), failed in 0, skipped in 0.
+  - First case: “Extreme rain in Sukkur and Larkana (Sindh, Pakistan): 86.2 mm in one day” — opened 2022-07-06, data dated 2022-07-05, confirmed 2022-08-25.
+  - Second signal (provider, ecmwf-era5): ERA5 (0.25° reanalysis) has 106.3 mm on 2022-08-19, in the top 2% of its own same-season days over 10 years (line 17.5 mm).
+- Caveat — cpc-precip: the archive holds today's file; gauge reports that arrived late are included.
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — era5-precip: past days are the final ERA5, not the preliminary one published about six days after each date.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Sources: [2022 Pakistan floods](https://en.wikipedia.org/wiki/2022_Pakistan_floods) (Wikipedia) — Floods from 14–15 June 2022 (onset); state of emergency declared 25 August 2022 (date widely reported); 33 million affected, 1,739 deaths.; [Pakistan declares emergency as millions affected by floods](https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods) (Agence France-Presse via Manila Bulletin) — Wire coverage of the emergency, 26–27 August 2022.; [Climate change likely increased extreme monsoon rainfall, flooding highly vulnerable communities in Pakistan](https://www.worldweatherattribution.org/climate-change-likely-increased-extreme-monsoon-rain) (World Weather Attribution) — Sindh and Balochistan had their wettest August on record; Sindh had 7 to 8 times its usual monthly rain..
+- API requests: noaa-psl 118, noaa-cpc 1, eonet 2, open-meteo 32.
+
 ### Pakistan floods 2022: the Indus at Sukkur Barrage
 
-`pakistan-indus-flood-2022` · Indus at Sukkur Barrage (Sindh, Pakistan) · box [68.6,27.43,69.1,27.93] · replayed 2022-08-01 … 2022-09-12 every 24 h (33 of 43 sweeps; stopped: every expected rule confirmed).
+`pakistan-indus-flood-2022` · Indus at Sukkur Barrage (Sindh, Pakistan) · box [68.6,27.43,69.1,27.93] · replayed 2022-08-01 … 2022-09-12 every 24 h (43 of 43 sweeps).
 
 Monsoon flooding in Pakistan began in mid-June 2022, affected about 33 million people and killed more than 1,700. A state of emergency was declared on 25 August. On the Indus the flood wave passed Sukkur Barrage in the last days of August with every gate open.
 
 - Documented start: 2022-06-14; widely reported: 2022-08-25.
-- How to read it: Same thresholds as the river points on the live watchlist. The onset is the start of the national flood season; the flood wave on the Indus main stem reached this point in late August, so the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.
-- Expected: detect. Result: **caught**.
-- `indicator_threshold@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 33 sweep(s), failed in 0, skipped in 0.
-  - First case: “Indus at Sukkur Barrage (Sindh, Pakistan) is running high: 11,694 m³/s, 2.83× its 10-year average” — opened 2022-09-01, data dated 2022-09-01, confirmed 2022-09-02.
-  - Second signal (revisit, glofas-v4): Still 2.78× the period mean on 2022-09-02 (11507 m³/s).
-- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- How to read it: Same test as the river points on the live watchlist: flow above every day of the same season in 20 earlier years, confirmed by a recorded flood nearby (there is no open gauge here). The river itself was not at a record: the peak measured at Sukkur, 579,753 cusecs, was about half of the 1.13 million cusecs of August 2010, and in the GloFAS model six of the 20 earlier years carried more water at the same time of year. What was at a record was the rain: Sindh and Balochistan had their wettest August on record. pakistan-sindh-rain-2022 replays that. The onset is the start of the national flood season; the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.
+- Expected: detect. Result: **MISSED**.
+- `indicator_threshold@2.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 43 sweep(s), failed in 0, skipped in 0.
 - Caveat — glofas-discharge: past days are the consolidated GloFAS reanalysis, not the forecast issued on the day.
-- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
-- Sources: [Flooded Sindh awaits another deluge from north](https://www.dawn.com/news/1707315) (Dawn) — 29 August 2022: Sukkur Barrage with all gates open for the flood; the government has declared an emergency.; [2022 Pakistan floods](https://en.wikipedia.org/wiki/2022_Pakistan_floods) (Wikipedia) — Floods from 14–15 June 2022 (onset); state of emergency declared 25 August 2022 (date widely reported); 33 million affected, 1,739 deaths.; [Pakistan declares emergency as millions affected by floods](https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods) (Agence France-Presse via Manila Bulletin) — Wire coverage of the emergency, 26–27 August 2022..
-- API requests: eonet 3, open-meteo 33.
+- Sources: [Flooded Sindh awaits another deluge from north](https://www.dawn.com/news/1707315) (Dawn) — 29 August 2022: Sukkur Barrage with all gates open for the flood; the government has declared an emergency.; [2022 Pakistan floods](https://en.wikipedia.org/wiki/2022_Pakistan_floods) (Wikipedia) — Floods from 14–15 June 2022 (onset); state of emergency declared 25 August 2022 (date widely reported); 33 million affected, 1,739 deaths.; [Pakistan declares emergency as millions affected by floods](https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods) (Agence France-Presse via Manila Bulletin) — Wire coverage of the emergency, 26–27 August 2022.; [Kotri Barrage to pass peak of high flood today](https://www.dawn.com/news/1708050) (Dawn) — Measured flow: Sukkur Barrage passed its flood peak of 579,753 cusecs (16,400 m³/s) on 25 August 2022..
+- API requests: open-meteo 903.
 
 ### Permian Basin methane super-emitter seen by NASA EMIT, August 2022
 
@@ -165,21 +181,22 @@ Rumaila, Iraq's largest oil field, flares more gas than any other oil site in th
 
 ### Antarctic sea ice record low, February 2023
 
-`antarctic-sea-ice-record-2023` · Antarctic sea ice · box [-180,-90,180,-50] · replayed 2023-01-15 … 2023-02-28 every 24 h (2 of 45 sweeps; stopped: every expected rule confirmed).
+`antarctic-sea-ice-record-2023` · Antarctic sea ice · box [-180,-90,180,-50] · replayed 2023-01-15 … 2023-02-28 every 24 h (1 of 45 sweeps; stopped: every expected rule confirmed).
 
 On 13 February 2023 Antarctic sea-ice extent fell to 1.91 million km², below the previous satellite-era record low of 1.92 million km² set on 25 February 2022. It reached its minimum of 1.79 million km² on 21 February 2023.
 
 - Documented start: 2023-02-13; widely reported: 2023-02-14.
-- How to read it: The rule's test is 'below the lowest tenth of 1981–2010 for this day', not 'a new record'. Extent had been below that line for months, so the rule is expected to fire at the start of the window: a negative lag here means the rule flags a weaker, longer-lasting condition than the record itself.
+- How to read it: The rule's test is 'the lowest extent on record for this day of the year, by 0.2 million km² or more', confirmed by a second centre's own series. That is not the same as the lowest extent of any day, which is the record reported on 14 February. Extent was at a record low for the date weeks earlier, so a negative lag is expected; the window opens on 15 January, so an earlier first day would not show.
 - Expected: detect. Result: **caught**.
-- `indicator_threshold@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 2 sweep(s), failed in 0, skipped in 0.
-  - First case: “Antarctic sea ice is below the lowest tenth of past years — 3.40 M km², 1.02 M km² under the p10 line” — opened 2023-01-15, data dated 2023-01-14, confirmed 2023-01-16.
-  - Second signal (revisit, nsidc-g02135-v4): Antarctic extent still below p10 on a later day: 3.355 M km² vs p10 4.306 M km² (2023-01-15).
+- `indicator_threshold@2.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 1 sweep(s), failed in 0, skipped in 0.
+  - First case: “Antarctic sea ice is at a record low for the date — 3.50 M km², 0.53 M km² under the old record” — opened 2023-01-15, data dated 2023-01-14, confirmed 2023-01-15.
+  - Second signal (provider, osisaf-sea-ice-index-v3): EUMETSAT OSI SAF, processed separately from NSIDC, also has a record low for the date: 4.001 M km² against 4.299 in 2019, the lowest of 43 earlier years in its own record.
 - Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
 - Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
 - Caveat — nsidc-sea-ice: the file holds today's (final, reprocessed) extents; the near-real-time value published on the day can differ in the second decimal.
+- Caveat — osisaf-sea-ice: the file holds today's reprocessed extents, not the first value published.
 - Sources: [Antarctic sea ice extent sets a new record low](https://nsidc.org/sea-ice-today/analyses/antarctic-sea-ice-extent-sets-new-record-low) (National Snow and Ice Data Center) — Published 14 February 2023: extent fell to 1.91 million km² on 13 February, below the 2022 record (onset and date widely reported).; [Antarctic Sea Ice Reaches Another Record Low](https://science.nasa.gov/earth/earth-observatory/antarctic-sea-ice-reaches-another-record-low-151093/) (NASA Earth Observatory) — Minimum of 1.79 million km² on 21 February 2023..
-- API requests: eonet 1, nsidc 2.
+- API requests: nsidc 1, noaa-cpc 1, eonet 1, osisaf 1.
 
 ### Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon
 
@@ -207,21 +224,23 @@ At the beginning of June 2023 scores of new fires, many lit by lightning, broke 
 
 ### Florida Keys marine heatwave and coral bleaching, summer 2023
 
-`florida-keys-marine-heatwave-2023` · Florida Keys reef tract (USA) · box [-81.5,24,-80.5,25] · replayed 2023-06-01 … 2023-07-31 every 24 h (42 of 61 sweeps; stopped: every expected rule confirmed).
+`florida-keys-marine-heatwave-2023` · Florida Keys reef tract (USA) · box [-81.5,24,-80.5,25] · replayed 2023-06-01 … 2023-07-31 every 24 h (47 of 61 sweeps; stopped: every expected rule confirmed).
 
 Sea-surface temperature in the Florida Keys crossed the bleaching threshold in mid-June 2023, weeks earlier than in past bleaching years. NOAA Coral Reef Watch issued a bleaching warning on 14 June, Alert Level 1 on 6 July and Alert Level 2, its highest, on 16 July; alerts stayed active through September. Corals were bleaching and dying by mid-July, in the hottest water of the satellite record.
 
 - Documented start: 2023-06-14; widely reported: 2023-07-21.
-- How to read it: The onset is NOAA's first bleaching warning. The rule asks a different question (1.5 °C above the last ten years for five days), so some lag against a warning based on accumulated heat stress is expected.
+- How to read it: The onset is NOAA's first bleaching warning. The rule asks a different question: five days in a row over the line for a strong marine heatwave (twice the gap between normal and the 90th percentile of the last ten years, and at least 1.5 °C), confirmed by a second sea-temperature analysis. Some lag against a warning based on accumulated heat stress is expected.
 - Expected: detect. Result: **caught**.
-- `indicator_threshold@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 42 sweep(s), failed in 0, skipped in 0.
-  - First case: “Marine heatwave at Florida Keys reef tract (USA): the sea surface is 1.6 °C warmer than normal, 5 days running” — opened 2023-07-11, data dated 2023-07-10, confirmed 2023-07-12.
-  - Second signal (revisit, noaa-oisst-v2.1): Still 1.82 °C above normal on 2023-07-11 (6 days running).
+- `indicator_threshold@2.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 47 sweep(s), failed in 0, skipped in 0.
+  - First case: “Marine heatwave at Florida Keys reef tract (USA): the sea surface is 1.9 °C warmer than normal, 5 days running” — opened 2023-07-17, data dated 2023-07-15, confirmed 2023-07-17.
+  - Second signal (sensor, noaa-oisst-v2.1): OISST, a separate analysis that also uses ship and buoy readings, averaged 2.02 °C above its own normal over 5 of the same days (2023-07-11…2023-07-15), at least 1.5 °C on each.
+- Caveat — crw-sst: the archive holds today's version of CoralTemp, not the first near-real-time file.
+- Caveat — crw-sst-anomaly: the archive holds today's version of CoralTemp, not the first near-real-time file.
 - Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
-- Caveat — noaa-oisst: the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree.
 - Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — oisst-sst: the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree.
 - Sources: [Too hot to handle? The impact of the 2023 marine heatwave on Florida Keys coral](https://www.frontiersin.org/articles/10.3389/fmars.2024.1489273/full) (Frontiers in Marine Science (Neely et al., 2024)) — Bleaching warning 14 June 2023, Alert Level 1 on 6 July, Alert Level 2 on 16 July (onset = the warning).; [Florida Keys coral reefs are already bleaching as water temperatures hit record highs, scientists say](https://www.nbcnews.com/science/environment/florida-keys-coral-reefs-are-already-bleaching-water-temperatures-hit-rcna95619) (Associated Press via NBC News) — Published 21 July 2023: bleaching weeks earlier than normal, surface water about 91 °F (date widely reported).; [Extreme ocean temperatures are affecting Florida's coral reef](https://nesdis.noaa.gov/news/extreme-ocean-temperatures-are-affecting-floridas-coral-reef) (NOAA NESDIS) — All of the Florida Keys at Alert Level 2 in August 2023; record satellite sea-surface temperatures..
-- API requests: eonet 1, noaa-oisst 43.
+- API requests: eonet 1, noaa-crw 179, noaa-oisst 11.
 
 ### Maui 2023: the Lahaina fire
 

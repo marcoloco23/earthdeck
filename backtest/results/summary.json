@@ -1,25 +1,25 @@
 {
   "schema": "terrakeep-backtest/1",
-  "generatedAt": "2026-12-22T18:43:58.506Z",
+  "generatedAt": "2026-12-22T18:46:42.649Z",
   "rules": {
     "forest_loss": "2.0",
     "fires_in_protected": "3.0",
     "flaring": "2.0",
     "flaring_stopped": "2.0",
     "methane_anomaly": "1.0",
-    "weather_extreme": "1.0",
-    "indicator_threshold": "1.0",
-    "indicator_trend": "1.0",
+    "weather_extreme": "2.0",
+    "indicator_threshold": "2.0",
+    "indicator_trend": "2.0",
     "improvement": "1.0",
-    "mpa_fishing": "1.0"
+    "mpa_fishing": "2.0"
   },
   "totals": {
-    "events": 24,
+    "events": 25,
     "shouldDetect": {
-      "total": 15,
+      "total": 16,
       "caught": 10,
       "openedNotConfirmed": 1,
-      "missed": 2,
+      "missed": 3,
       "notJudged": 2
     },
     "shouldNotDetect": {
@@ -47,33 +47,48 @@
       },
       "noaa-cpc": {
         "network": 0,
-        "cached": 12,
-        "distinct": 3
+        "cached": 13,
+        "distinct": 5
       },
       "eonet": {
         "network": 8,
-        "cached": 6,
-        "distinct": 14
+        "cached": 5,
+        "distinct": 13
       },
       "nsidc": {
         "network": 0,
-        "cached": 4,
-        "distinct": 2
+        "cached": 1,
+        "distinct": 1
+      },
+      "osisaf": {
+        "network": 0,
+        "cached": 1,
+        "distinct": 1
       },
       "gee": {
         "network": 9,
         "cached": 3,
         "distinct": 9
       },
+      "noaa-crw": {
+        "network": 0,
+        "cached": 179,
+        "distinct": 179
+      },
       "noaa-oisst": {
         "network": 0,
-        "cached": 84,
-        "distinct": 43
+        "cached": 11,
+        "distinct": 11
       },
       "open-meteo": {
         "network": 0,
-        "cached": 33,
-        "distinct": 33
+        "cached": 1009,
+        "distinct": 935
+      },
+      "noaa-psl": {
+        "network": 0,
+        "cached": 126,
+        "distinct": 118
       }
     }
   },
@@ -619,6 +634,166 @@
       "ranAt": "2026-12-22T18:31:33.097Z"
     },
     {
+      "id": "pakistan-sindh-rain-2022",
+      "title": "Pakistan floods 2022: the rain over upper Sindh",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "Monsoon flooding in Pakistan began in mid-June 2022, affected about 33 million people and killed more than 1,700. A state of emergency was declared on 25 August. Sindh had its wettest August on record, with seven to eight times the usual rain.",
+      "citations": [
+        {
+          "title": "2022 Pakistan floods",
+          "url": "https://en.wikipedia.org/wiki/2022_Pakistan_floods",
+          "publisher": "Wikipedia",
+          "supports": "Floods from 14–15 June 2022 (onset); state of emergency declared 25 August 2022 (date widely reported); 33 million affected, 1,739 deaths."
+        },
+        {
+          "title": "Pakistan declares emergency as millions affected by floods",
+          "url": "https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods",
+          "publisher": "Agence France-Presse via Manila Bulletin",
+          "supports": "Wire coverage of the emergency, 26–27 August 2022."
+        },
+        {
+          "title": "Climate change likely increased extreme monsoon rainfall, flooding highly vulnerable communities in Pakistan",
+          "url": "https://www.worldweatherattribution.org/climate-change-likely-increased-extreme-monsoon-rain",
+          "publisher": "World Weather Attribution",
+          "supports": "Sindh and Balochistan had their wettest August on record; Sindh had 7 to 8 times its usual monthly rain."
+        }
+      ],
+      "place": {
+        "name": "Sukkur and Larkana (Sindh, Pakistan)",
+        "bbox": [
+          68.6,
+          27.43,
+          69.1,
+          27.93
+        ]
+      },
+      "onset": "2022-06-14",
+      "onsetNote": null,
+      "notes": "Added after the river test missed the same disaster. The rain line is set the way the live watchlist sets it for each city: the wettest day of a typical year at this grid cell (median of 2012 to 2021, 34 mm). A case also needs a day wetter than every same-season day of the last ten years, and ERA5 has to show the rain too. The onset is the start of the national flood season. ERA5 is published about six days late, so a confirmation cannot come sooner than that. Reading the result: the case of 6 July is an earlier wet day that ERA5 did not confirm, and it expired. The confirmed case opened on 19 August, six days before the emergency.",
+      "widelyReported": "2022-08-25",
+      "window": {
+        "from": "2022-07-01",
+        "to": "2022-09-12",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2022-07-06",
+      "firstConfirmed": "2022-08-25",
+      "lagDays": {
+        "openedVsOnset": 22,
+        "confirmedVsOnset": 72,
+        "openedVsReported": -50,
+        "confirmedVsReported": 0
+      },
+      "secondSignal": {
+        "independence": "provider",
+        "source": "ecmwf-era5",
+        "datetime": "2022-08-19T00:00:00Z",
+        "summary": "ERA5 (0.25° reanalysis) has 106.3 mm on 2022-08-19, in the top 2% of its own same-season days over 10 years (line 17.5 mm)."
+      },
+      "rules": [
+        {
+          "rule": "weather_extreme",
+          "version": "2.0",
+          "status": "confirmed",
+          "firstOpened": "2022-07-06",
+          "firstConfirmed": "2022-08-25",
+          "firstObservedAt": "2022-07-05",
+          "title": "Extreme rain in Sukkur and Larkana (Sindh, Pakistan): 86.2 mm in one day",
+          "secondSignal": {
+            "independence": "provider",
+            "source": "ecmwf-era5",
+            "datetime": "2022-08-19T00:00:00Z",
+            "summary": "ERA5 (0.25° reanalysis) has 106.3 mm on 2022-08-19, in the top 2% of its own same-season days over 10 years (line 17.5 mm)."
+          },
+          "baseline": null,
+          "cases": {
+            "opened": 2,
+            "confirmed": 1,
+            "expired": 1
+          },
+          "sweeps": {
+            "ran": 56,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "cpc-precip",
+          "reason": "the archive holds today's file; gauge reports that arrived late are included."
+        },
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "era5-precip",
+          "reason": "past days are the final ERA5, not the preliminary one published about six days after each date."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        }
+      ],
+      "apiCalls": {
+        "noaa-psl": {
+          "network": 0,
+          "cached": 126,
+          "distinct": 118
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 1
+        },
+        "eonet": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
+        },
+        "open-meteo": {
+          "network": 0,
+          "cached": 106,
+          "distinct": 32
+        }
+      },
+      "sweeps": {
+        "planned": 74,
+        "run": 56,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2022-07-06",
+          "rule": "weather_extreme",
+          "what": "opened"
+        },
+        {
+          "day": "2022-07-19",
+          "rule": "weather_extreme",
+          "what": "expired"
+        },
+        {
+          "day": "2022-08-19",
+          "rule": "weather_extreme",
+          "what": "opened"
+        },
+        {
+          "day": "2022-08-25",
+          "rule": "weather_extreme",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T17:55:40.789Z"
+    },
+    {
       "id": "pakistan-indus-flood-2022",
       "title": "Pakistan floods 2022: the Indus at Sukkur Barrage",
       "kind": "event",
@@ -642,6 +817,12 @@
           "url": "https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods",
           "publisher": "Agence France-Presse via Manila Bulletin",
           "supports": "Wire coverage of the emergency, 26–27 August 2022."
+        },
+        {
+          "title": "Kotri Barrage to pass peak of high flood today",
+          "url": "https://www.dawn.com/news/1708050",
+          "publisher": "Dawn",
+          "supports": "Measured flow: Sukkur Barrage passed its flood peak of 579,753 cusecs (16,400 m³/s) on 25 August 2022."
         }
       ],
       "place": {
@@ -655,53 +836,43 @@
       },
       "onset": "2022-06-14",
       "onsetNote": null,
-      "notes": "Same thresholds as the river points on the live watchlist. The onset is the start of the national flood season; the flood wave on the Indus main stem reached this point in late August, so the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.",
+      "notes": "Same test as the river points on the live watchlist: flow above every day of the same season in 20 earlier years, confirmed by a recorded flood nearby (there is no open gauge here). The river itself was not at a record: the peak measured at Sukkur, 579,753 cusecs, was about half of the 1.13 million cusecs of August 2010, and in the GloFAS model six of the 20 earlier years carried more water at the same time of year. What was at a record was the rain: Sindh and Balochistan had their wettest August on record. pakistan-sindh-rain-2022 replays that. The onset is the start of the national flood season; the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.",
       "widelyReported": "2022-08-25",
       "window": {
         "from": "2022-08-01",
         "to": "2022-09-12",
         "stepHours": 24
       },
-      "outcome": "caught",
-      "pass": true,
-      "detected": true,
-      "firstOpened": "2022-09-01",
-      "firstConfirmed": "2022-09-02",
+      "outcome": "missed",
+      "pass": false,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
       "lagDays": {
-        "openedVsOnset": 79,
-        "confirmedVsOnset": 80,
-        "openedVsReported": 7,
-        "confirmedVsReported": 8
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
       },
-      "secondSignal": {
-        "independence": "revisit",
-        "source": "glofas-v4",
-        "datetime": "2022-09-02T00:00:00Z",
-        "summary": "Still 2.78× the period mean on 2022-09-02 (11507 m³/s)."
-      },
+      "secondSignal": null,
       "rules": [
         {
           "rule": "indicator_threshold",
-          "version": "1.0",
-          "status": "confirmed",
-          "firstOpened": "2022-09-01",
-          "firstConfirmed": "2022-09-02",
-          "firstObservedAt": "2022-09-01",
-          "title": "Indus at Sukkur Barrage (Sindh, Pakistan) is running high: 11,694 m³/s, 2.83× its 10-year average",
-          "secondSignal": {
-            "independence": "revisit",
-            "source": "glofas-v4",
-            "datetime": "2022-09-02T00:00:00Z",
-            "summary": "Still 2.78× the period mean on 2022-09-02 (11507 m³/s)."
-          },
+          "version": "2.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
           "baseline": null,
           "cases": {
-            "opened": 1,
-            "confirmed": 1,
+            "opened": 0,
+            "confirmed": 0,
             "expired": 0
           },
           "sweeps": {
-            "ran": 33,
+            "ran": 43,
             "gaps": 0,
             "skipped": 0
           },
@@ -711,53 +882,24 @@
       "notBacktestable": [],
       "caveats": [
         {
-          "source": "eonet",
-          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-        },
-        {
           "source": "glofas-discharge",
           "reason": "past days are the consolidated GloFAS reanalysis, not the forecast issued on the day."
-        },
-        {
-          "source": "noaa-oni",
-          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
         }
       ],
       "apiCalls": {
-        "noaa-cpc": {
-          "network": 0,
-          "cached": 1,
-          "distinct": 0
-        },
-        "eonet": {
-          "network": 0,
-          "cached": 3,
-          "distinct": 3
-        },
         "open-meteo": {
           "network": 0,
-          "cached": 33,
-          "distinct": 33
+          "cached": 903,
+          "distinct": 903
         }
       },
       "sweeps": {
         "planned": 43,
-        "run": 33,
-        "stoppedEarly": "every expected rule confirmed"
+        "run": 43,
+        "stoppedEarly": null
       },
-      "timeline": [
-        {
-          "day": "2022-09-01",
-          "rule": "indicator_threshold",
-          "what": "opened"
-        },
-        {
-          "day": "2022-09-02",
-          "rule": "indicator_threshold",
-          "what": "confirmed"
-        }
-      ],
-      "ranAt": "2026-12-22T17:16:41.684Z"
+      "timeline": [],
+      "ranAt": "2026-12-22T17:52:52.674Z"
     },
     {
       "id": "permian-methane-emit-2022",
@@ -1052,7 +1194,7 @@
       },
       "onset": "2023-02-13",
       "onsetNote": null,
-      "notes": "The rule's test is 'below the lowest tenth of 1981–2010 for this day', not 'a new record'. Extent had been below that line for months, so the rule is expected to fire at the start of the window: a negative lag here means the rule flags a weaker, longer-lasting condition than the record itself.",
+      "notes": "The rule's test is 'the lowest extent on record for this day of the year, by 0.2 million km² or more', confirmed by a second centre's own series. That is not the same as the lowest extent of any day, which is the record reported on 14 February. Extent was at a record low for the date weeks earlier, so a negative lag is expected; the window opens on 15 January, so an earlier first day would not show.",
       "widelyReported": "2023-02-14",
       "window": {
         "from": "2023-01-15",
@@ -1063,33 +1205,33 @@
       "pass": true,
       "detected": true,
       "firstOpened": "2023-01-15",
-      "firstConfirmed": "2023-01-16",
+      "firstConfirmed": "2023-01-15",
       "lagDays": {
         "openedVsOnset": -29,
-        "confirmedVsOnset": -28,
+        "confirmedVsOnset": -29,
         "openedVsReported": -30,
-        "confirmedVsReported": -29
+        "confirmedVsReported": -30
       },
       "secondSignal": {
-        "independence": "revisit",
-        "source": "nsidc-g02135-v4",
-        "datetime": "2023-01-15T00:00:00Z",
-        "summary": "Antarctic extent still below p10 on a later day: 3.355 M km² vs p10 4.306 M km² (2023-01-15)."
+        "independence": "provider",
+        "source": "osisaf-sea-ice-index-v3",
+        "datetime": "2023-01-14T00:00:00Z",
+        "summary": "EUMETSAT OSI SAF, processed separately from NSIDC, also has a record low for the date: 4.001 M km² against 4.299 in 2019, the lowest of 43 earlier years in its own record."
       },
       "rules": [
         {
           "rule": "indicator_threshold",
-          "version": "1.0",
+          "version": "2.0",
           "status": "confirmed",
           "firstOpened": "2023-01-15",
-          "firstConfirmed": "2023-01-16",
+          "firstConfirmed": "2023-01-15",
           "firstObservedAt": "2023-01-14",
-          "title": "Antarctic sea ice is below the lowest tenth of past years — 3.40 M km², 1.02 M km² under the p10 line",
+          "title": "Antarctic sea ice is at a record low for the date — 3.50 M km², 0.53 M km² under the old record",
           "secondSignal": {
-            "independence": "revisit",
-            "source": "nsidc-g02135-v4",
-            "datetime": "2023-01-15T00:00:00Z",
-            "summary": "Antarctic extent still below p10 on a later day: 3.355 M km² vs p10 4.306 M km² (2023-01-15)."
+            "independence": "provider",
+            "source": "osisaf-sea-ice-index-v3",
+            "datetime": "2023-01-14T00:00:00Z",
+            "summary": "EUMETSAT OSI SAF, processed separately from NSIDC, also has a record low for the date: 4.001 M km² against 4.299 in 2019, the lowest of 43 earlier years in its own record."
           },
           "baseline": null,
           "cases": {
@@ -1098,7 +1240,7 @@
             "expired": 0
           },
           "sweeps": {
-            "ran": 2,
+            "ran": 1,
             "gaps": 0,
             "skipped": 0
           },
@@ -1118,28 +1260,37 @@
         {
           "source": "nsidc-sea-ice",
           "reason": "the file holds today's (final, reprocessed) extents; the near-real-time value published on the day can differ in the second decimal."
+        },
+        {
+          "source": "osisaf-sea-ice",
+          "reason": "the file holds today's reprocessed extents, not the first value published."
         }
       ],
       "apiCalls": {
+        "nsidc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
         "noaa-cpc": {
           "network": 0,
           "cached": 1,
-          "distinct": 0
+          "distinct": 1
         },
         "eonet": {
           "network": 0,
           "cached": 1,
           "distinct": 1
         },
-        "nsidc": {
+        "osisaf": {
           "network": 0,
-          "cached": 4,
-          "distinct": 2
+          "cached": 1,
+          "distinct": 1
         }
       },
       "sweeps": {
         "planned": 45,
-        "run": 2,
+        "run": 1,
         "stoppedEarly": "every expected rule confirmed"
       },
       "timeline": [
@@ -1149,12 +1300,12 @@
           "what": "opened"
         },
         {
-          "day": "2023-01-16",
+          "day": "2023-01-15",
           "rule": "indicator_threshold",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T17:16:40.379Z"
+      "ranAt": "2026-12-22T17:52:50.976Z"
     },
     {
       "id": "canada-wildfires-2023-quebec",
@@ -1370,7 +1521,7 @@
       },
       "onset": "2023-06-14",
       "onsetNote": null,
-      "notes": "The onset is NOAA's first bleaching warning. The rule asks a different question (1.5 °C above the last ten years for five days), so some lag against a warning based on accumulated heat stress is expected.",
+      "notes": "The onset is NOAA's first bleaching warning. The rule asks a different question: five days in a row over the line for a strong marine heatwave (twice the gap between normal and the 90th percentile of the last ten years, and at least 1.5 °C), confirmed by a second sea-temperature analysis. Some lag against a warning based on accumulated heat stress is expected.",
       "widelyReported": "2023-07-21",
       "window": {
         "from": "2023-06-01",
@@ -1380,34 +1531,34 @@
       "outcome": "caught",
       "pass": true,
       "detected": true,
-      "firstOpened": "2023-07-11",
-      "firstConfirmed": "2023-07-12",
+      "firstOpened": "2023-07-17",
+      "firstConfirmed": "2023-07-17",
       "lagDays": {
-        "openedVsOnset": 27,
-        "confirmedVsOnset": 28,
-        "openedVsReported": -10,
-        "confirmedVsReported": -9
+        "openedVsOnset": 33,
+        "confirmedVsOnset": 33,
+        "openedVsReported": -4,
+        "confirmedVsReported": -4
       },
       "secondSignal": {
-        "independence": "revisit",
+        "independence": "sensor",
         "source": "noaa-oisst-v2.1",
-        "datetime": "2023-07-11T00:00:00Z",
-        "summary": "Still 1.82 °C above normal on 2023-07-11 (6 days running)."
+        "datetime": "2023-07-15T00:00:00Z",
+        "summary": "OISST, a separate analysis that also uses ship and buoy readings, averaged 2.02 °C above its own normal over 5 of the same days (2023-07-11…2023-07-15), at least 1.5 °C on each."
       },
       "rules": [
         {
           "rule": "indicator_threshold",
-          "version": "1.0",
+          "version": "2.0",
           "status": "confirmed",
-          "firstOpened": "2023-07-11",
-          "firstConfirmed": "2023-07-12",
-          "firstObservedAt": "2023-07-10",
-          "title": "Marine heatwave at Florida Keys reef tract (USA): the sea surface is 1.6 °C warmer than normal, 5 days running",
+          "firstOpened": "2023-07-17",
+          "firstConfirmed": "2023-07-17",
+          "firstObservedAt": "2023-07-15",
+          "title": "Marine heatwave at Florida Keys reef tract (USA): the sea surface is 1.9 °C warmer than normal, 5 days running",
           "secondSignal": {
-            "independence": "revisit",
+            "independence": "sensor",
             "source": "noaa-oisst-v2.1",
-            "datetime": "2023-07-11T00:00:00Z",
-            "summary": "Still 1.82 °C above normal on 2023-07-11 (6 days running)."
+            "datetime": "2023-07-15T00:00:00Z",
+            "summary": "OISST, a separate analysis that also uses ship and buoy readings, averaged 2.02 °C above its own normal over 5 of the same days (2023-07-11…2023-07-15), at least 1.5 °C on each."
           },
           "baseline": null,
           "cases": {
@@ -1416,7 +1567,7 @@
             "expired": 0
           },
           "sweeps": {
-            "ran": 42,
+            "ran": 47,
             "gaps": 0,
             "skipped": 0
           },
@@ -1426,16 +1577,24 @@
       "notBacktestable": [],
       "caveats": [
         {
+          "source": "crw-sst",
+          "reason": "the archive holds today's version of CoralTemp, not the first near-real-time file."
+        },
+        {
+          "source": "crw-sst-anomaly",
+          "reason": "the archive holds today's version of CoralTemp, not the first near-real-time file."
+        },
+        {
           "source": "eonet",
           "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
         },
         {
-          "source": "noaa-oisst",
-          "reason": "the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree."
-        },
-        {
           "source": "noaa-oni",
           "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "oisst-sst",
+          "reason": "the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree."
         }
       ],
       "apiCalls": {
@@ -1449,30 +1608,35 @@
           "cached": 1,
           "distinct": 1
         },
+        "noaa-crw": {
+          "network": 0,
+          "cached": 179,
+          "distinct": 179
+        },
         "noaa-oisst": {
           "network": 0,
-          "cached": 84,
-          "distinct": 43
+          "cached": 11,
+          "distinct": 11
         }
       },
       "sweeps": {
         "planned": 61,
-        "run": 42,
+        "run": 47,
         "stoppedEarly": "every expected rule confirmed"
       },
       "timeline": [
         {
-          "day": "2023-07-11",
+          "day": "2023-07-17",
           "rule": "indicator_threshold",
           "what": "opened"
         },
         {
-          "day": "2023-07-12",
+          "day": "2023-07-17",
           "rule": "indicator_threshold",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T17:16:41.237Z"
+      "ranAt": "2026-12-22T17:52:51.759Z"
     },
     {
       "id": "maui-lahaina-fire-2023",
@@ -1583,7 +1747,7 @@
         "stoppedEarly": null
       },
       "timeline": [],
-      "ranAt": "2026-12-22T18:43:58.502Z"
+      "ranAt": "2026-12-22T18:46:42.646Z"
     },
     {
       "id": "dadia-evros-fire-2023",

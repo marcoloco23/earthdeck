@@ -148,7 +148,7 @@ is a ledger anyone can verify:
 - **The trust contract is code** (`src/ledger/schema.ts`; plain language: [TRUST.md](TRUST.md)):
   no finding without evidence; a candidate is *confirmed* only by an **independent second
   signal** (never an LLM judge); **publishing is autonomous and verified afterwards**
-  (policy `2026-12-22-template-narration`; entries under `2026-09-26-autonomous` stay
+  (policy `2026-12-22-published-statistics`; entries under the two earlier ones stay
   valid): a narration — by a fixed template or a model — plus a *publish* verdict from a
   **different identity** than the narrator (a template can never review), tier ≤ 2 (tier 3 needs a human), with the gates recorded
   on the publish event and re-checked by the ledger; **two distinct reviewers and a 72 h
@@ -172,6 +172,7 @@ earthdeck dashboard        # → open the Watch tab
 
 earthdeck ledger verify --remote https://<site>          # a stranger's check: the published log, key and checkpoint
 earthdeck recheck --published --rule forest_loss --dry-run   # would today's rule still confirm these cases? reports only
+earthdeck recheck --status candidate --rule forest_loss --max-calls 30 --dry-run --emit proposed.json   # bulk: propose expiries; resumable (--after <id>)
 earthdeck reproduce <case.json | case url | id>          # re-ask the sources: match / drift / not reproducible
 earthdeck corrections apply <file.json> --reviewer <handle> --dry-run   # retract / supersede / expire / renarrate, reviewed and idempotent
 ```
@@ -179,8 +180,15 @@ earthdeck corrections apply <file.json> --reviewer <handle> --dry-run   # retrac
 Corrections are appended, never edits: TRUST.md ("Correcting a published case") says what a
 reader is shown; `schema/README.md` documents the evidence fields `reproduce` reads. In
 production the ledger's only writer is the runner, so a corrections file goes through it:
-`earthdeck corrections payload <file> --reviewer <handle> [--dry-run]` prints the payload
-for the `corrections` job.
+`scripts/run-job.sh corrections <file> --reviewer <handle> [--dry-run]` sends it
+(`earthdeck corrections payload …` prints the same payload).
+
+`recheck` judges a case as the sweep would judge it today. Where a rule can ask its sources
+about a past day (fires in protected areas, gas flaring), the rule's first test is run again
+on the case's own days from the archive, then its second signal — so a case of an earlier
+rule version is judged under the current one. For other rules only the second check runs.
+A source that cannot answer for those days is "cannot be rechecked", never "nothing there".
+`--around-km N` asks about the case's own point when an older case covers a whole watch area.
 
 **The sweep (M2)** — `src/watch/`: a deterministic **Watch Kernel** (no LLM) runs every
 AOI × rule in `watchlists/*.json`, journals every tool call, opens a *candidate* with the
@@ -192,8 +200,11 @@ record → a second look at least 6 hours apart, by another satellite or another
 case from its JSON: `node scripts/check-fire-case.mjs <case.json>`);
 `flaring`: night-time heat on ≥ 7 of 30 nights, or ≥ 5 when it peaks at ≥ 20 MW → a typed, flame-hot record of the EOG annual flare survey, or a later pass).
 `methane_anomaly` (tier 2): Sentinel-5P CH₄ anomaly vs 90 days → EMIT plume in the AOI;
-`weather_extreme` (tier 0, `watchlists/weather.json`): heat over a city's bar for ≥ 2 days → ERA5 agrees or it
-persists; a category ≥ 1 cyclone cone over a region → NASA EONET; ≥ 150 mm/day → GloFAS discharge ≥ 2× or persistence).
+`weather_extreme` (tier 0, `watchlists/weather.json`): ≥ 2 days hotter, or a day wetter, than every same-season day of
+the last 10 years in the weather-station grid → ERA5 finds the same days extreme too; a cyclone's forecast cone over a
+region → ECMWF's model has the storm at that spot (the case carries an end date and is closed with what the storm did);
+`mpa_fishing` (tier 2, `watchlists/marine.json`): ≥ 50 h of apparent fishing in 30 days, and ≥ 1.5× the same days of
+earlier years, in a reserve whose cited law closes it to commercial fishing → it goes on in the next 30 days.
 
 **The flare registry.** What counts as a gas flare is decided by three files pinned by SHA-256 in
 `src/clients/flareRegistry.ts`: the Earth Observation Group's annual flare surveys for 2023 and
@@ -209,16 +220,17 @@ Two zero-key tier-1 rules widen the watch beyond forests and flares
 
 | Rule · `indicator` | Crosses the line when… | Confirmed by |
 | --- | --- | --- |
-| `indicator_threshold` · `sea_ice` | NSIDC daily extent (Arctic / Antarctic) is below the 1981–2010 p10 for the day | a later day still below p10 (revisit) |
-| `indicator_threshold` · `marine_heatwave` | OISST at a reef/sea point is ≥ `minAnomalyC` (1.5 °C) above the same season of the last 10 years for ≥ `minDays` (5) | a later day still that warm (revisit) |
-| `indicator_threshold` · `river_discharge` | GloFAS discharge ≥ `ratio` (2×) the 10-year mean (optionally also ≥ `minSeasonalRatio` × the same month) | an EONET flood within 200 km (provider), else a later day still high |
-| `indicator_threshold` · `air_quality` | CAMS PM2.5 daily mean > the WHO 15 µg/m³ guideline for ≥ `minDays` (3) full days | a later full day still above (revisit) |
-| `indicator_threshold` · `enso` | ONI meets NOAA's event definition (≥ 5 seasons beyond ±0.5 °C) — one global case per event | OISST at the Niño3.4 centre has the same-sign anomaly (method) |
-| `indicator_threshold` · `quake` | USGS M ≥ `minMagnitude` (7.0) inside the AOI box | USGS marks it reviewed with `sig` ≥ `minSig` (600) — same provider (method) |
-| `indicator_trend` | a new year's value of an annual world-pulse indicator (Living Planet Index, Red List Index, fish stocks, ocean pH, tree cover loss, marine protected areas) continues a worsening — or improving (tag `improvement`) — 10-year trend | the same value on a later read (method: data stability) |
+| `indicator_threshold` · `sea_ice` | NSIDC 5-day extent (Arctic / Antarctic) is the lowest on record for the date, by ≥ 0.2 million km² | OSI SAF's own record says the same |
+| `indicator_threshold` · `marine_heatwave` | Coral Reef Watch sea surface is over the "strong heatwave" line for the season for ≥ 5 days | OISST (with ship and buoy readings) is as far above its own normal |
+| `indicator_threshold` · `river_discharge` | GloFAS discharge is above every same-season day of the last 20 years for ≥ 2 days | a river gauge (USGS, WSV) where there is one, else an EONET flood within 100 km |
+| `indicator_threshold` · `air_quality` | CAMS PM2.5 is ≥ 25 % over the season's 95th percentile for ≥ 3 full days | ground monitors (OpenAQ) measured the rise too; without monitors it stays single-source |
+| `indicator_threshold` · `enso` | ONI has just met NOAA's event definition (≥ 5 seasons beyond ±0.5 °C) — one global case per event | OISST at the Niño3.4 centre has the same-sign anomaly (method) |
+| `indicator_threshold` · `quake` | USGS M ≥ `minMagnitude` (7.0) inside the AOI box | EMSC, a separate agency, located it too |
+| `indicator_trend` | a yearly world statistic (Living Planet Index, Red List Index, fish stocks, ocean pH, tree cover loss, marine protected areas) has a recent release, and over ten years it moved one way by more than the series' rounding | nothing: a published statistic, labelled `statistic`, with the source's release record |
 
 `indicator_trend` runs one AOI per indicator (`wp-<name>`, `cooldownDays: 1`) and reads its
-own earlier cases via `ledger_list`, so each indicator-year opens exactly one case, ever.
+own earlier cases via `ledger_list`, so each indicator-year opens one case. It is closed when
+its source revises the value or publishes a newer year.
 Every rule must declare its **blind spots** and keeps a **regional baseline** (the AOI vs
 its neighbourhood ring — "did it stop, or did it move?"); every finding carries **context**
 (ENSO phase, nearby EONET events). Watermarks make late or missed runs self-heal; failures
