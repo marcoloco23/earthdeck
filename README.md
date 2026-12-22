@@ -168,7 +168,18 @@ earthdeck ledger seed      # demo cases into an empty ledger (data/ledger by def
 earthdeck ledger verify    # ✓ OK — every entry is signed, canonical, rule-abiding…
 earthdeck ledger show      # list cases; `show <id>` prints events
 earthdeck dashboard        # → open the Watch tab
+
+earthdeck ledger verify --remote https://<site>          # a stranger's check: the published log, key and checkpoint
+earthdeck recheck --published --rule forest_loss --dry-run   # would today's rule still confirm these cases? reports only
+earthdeck reproduce <case.json | case url | id>          # re-ask the sources: match / drift / not reproducible
+earthdeck corrections apply <file.json> --reviewer <handle> --dry-run   # retract / supersede / expire / renarrate, reviewed and idempotent
 ```
+
+Corrections are appended, never edits: TRUST.md ("Correcting a published case") says what a
+reader is shown; `schema/README.md` documents the evidence fields `reproduce` reads. In
+production the ledger's only writer is the runner, so a corrections file goes through it:
+`earthdeck corrections payload <file> --reviewer <handle> [--dry-run]` prints the payload
+for the `corrections` job.
 
 **The sweep (M2)** — `src/watch/`: a deterministic **Watch Kernel** (no LLM) runs every
 AOI × rule in `watchlists/*.json`, journals every tool call, opens a *candidate* with the

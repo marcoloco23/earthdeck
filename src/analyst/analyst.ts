@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { pushFindingCard } from "../dashboard/push.js";
 import { OverviewError } from "../errors.js";
 import * as schema from "../ledger/schema.js";
-import type { Finding } from "../ledger/schema.js";
+import type { Finding, Status } from "../ledger/schema.js";
 import type { EventInput, Ledger } from "../ledger/store.js";
 import { reviewReplies } from "../replies/review.js";
 import { uuidv7 } from "../util.js";
@@ -149,6 +149,9 @@ export function novelty(f: Finding): number {
   return Math.round(base * (boost > 0 ? boost : 1) * 1000) / 1000;
 }
 
+/** Public statuses whose text can still be corrected (a withdrawn case takes no further events). */
+const REVIEWABLE_PUBLIC: Status[] = ["published", "notified", "replied", "no_response", "ignored", "resolved"];
+
 /** Case-type tag for good news (e.g. flaring_stopped, improvement@1.0); selected as its own group. */
 const IMPROVEMENT_GROUP = "improvement";
 const isImprovement = (f: Finding) => f.aoi?.tags?.includes("improvement") === true;
@@ -166,6 +169,10 @@ const byNovelty = (a: Selected, b: Selected) =>
 export function select(ledger: AnalystLedger, max: number): Selected[] {
   const review: Selected[] = [];
   const groups = new Map<string, Selected[]>();
+  // A corrected text (corrections `renarrate`) on a public case waits for its independent review first.
+  for (const f of ledger.list({ status: REVIEWABLE_PUBLIC })) {
+    if (f.narration && schema.awaitsReview(f)) review.push({ finding: f, needs: "review", score: novelty(f) });
+  }
   for (const f of ledger.list({ status: ["confirmed"] })) {
     if (!f.narration) {
       // Good news is its own group, whatever rule found it, so it always gets a turn.
@@ -330,7 +337,8 @@ export async function runAnalyst(o: AnalystOptions): Promise<AnalystReport> {
       if (outcome.status === "published") report.published.push(f.findingId);
       else if (outcome.status === "false_positive") report.rejected.push(f.findingId);
       else report.held.push(f.findingId);
-      log(`    ${outcome.status === "published" ? "✓ published" : outcome.status === "false_positive" ? "✗ rejected → false_positive" : "○ held (stays confirmed)"} — ${outcome.gate ?? reasons.join("; ")}`);
+      const corrected = f.status !== "confirmed";
+      log(`    ${outcome.status === "published" ? (corrected ? "✓ corrected text approved" : "✓ published") : outcome.status === "false_positive" ? "✗ rejected → false_positive" : corrected ? "○ held" : "○ held (stays confirmed)"} — ${outcome.gate ?? reasons.join("; ")}`);
       const now = o.ledger.get(f.findingId);
       if (now) await pushFindingCard(now);
     } catch (err) {
@@ -389,6 +397,23 @@ export async function runAnalyst(o: AnalystOptions): Promise<AnalystReport> {
   return report;
 }
 
+/**
+ * A fresh template narration of `f`, as the body of a `narrated` event — what a text
+ * correction (`corrections apply`, action `renarrate`) appends. Same template, same checks as
+ * a first narration; throws when the template cannot write the case or its text fails them.
+ */
+export function templateNarrated(f: Finding): { actor: string; text: string; template: { name: string; version: string }; promptSha256: string; evidenceRefs: string[] } {
+  const checked = checkNarration(f, templateNarration(f));
+  if (checked.problems.length || !checked.narration) throw new OverviewError(`template narration fails the checks: ${checked.problems.join(" | ")}`);
+  return {
+    actor: templateActor(f.rule.name),
+    text: narrationToText(checked.narration),
+    template: { name: f.rule.name, version: templateVersion(f.rule.name) },
+    promptSha256: sha256(JSON.stringify(dossier(f), null, 2)),
+    evidenceRefs: [...new Set(checked.narration.keyNumbers.map((k) => k.evidenceId))],
+  };
+}
+
 function checkNarration(f: Finding, data: unknown): { narration: Narration | null; problems: string[] } {
   const p = narrationSchema.safeParse(data);
   if (!p.success) return { narration: null, problems: p.error.issues.map((i) => `${i.path.join(".") || "output"}: ${i.message}`) };
@@ -440,6 +465,9 @@ function append(ledger: AnalystLedger, ev: Record<string, unknown>): void {
 function record(ledger: AnalystLedger, findingId: string, actor: string, verdict: Verdict, reasons: string[]): { status: "published" | "confirmed" | "false_positive"; gate?: string } {
   const f = ledger.get(findingId)!;
   append(ledger, { kind: "reviewed", findingId, actor, tier: f.tier, verdict, decision: verdict === "publish" ? "approve" : "reject", note: reasons.join("; ").slice(0, 2000) });
+  // The review of a corrected text on an already-public case: approval makes the new text current
+  // (ledger/account.ts); anything else leaves the correction pending for a human. No status moves.
+  if (f.status !== "confirmed") return { status: verdict === "publish" ? "published" : "confirmed", ...(verdict === "publish" ? {} : { gate: `corrected text not approved (${verdict}); the correction stays pending` }) };
   if (verdict === "reject") {
     append(ledger, { kind: "status_changed", findingId, actor, from: "confirmed", to: "false_positive", reason: `analyst review: ${reasons.join("; ")}`.slice(0, 2000) });
     return { status: "false_positive" };

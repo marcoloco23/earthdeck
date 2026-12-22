@@ -39,6 +39,18 @@ export interface RuleContext {
   /** Say in plain words why there is no case or no second signal (sweep log; public reason on a case that is
    *  closed). `refuted`: the evidence contradicts what `claim` said, rather than falling short of a stricter bar. */
   note?(why: string, refuted?: boolean): void;
+  /**
+   * Optional: a rule says, in plain words a reader can be shown, how each check of its
+   * confirmation came out — `fail` (this case does not pass it), `pass`, or `unknown` (cannot be
+   * decided now: clouds, too early). Reporting only; it never changes what `confirm` returns.
+   * `earthdeck recheck` listens; the sweep does not.
+   */
+  explain?: (check: string, outcome: "pass" | "fail" | "unknown", detail: string) => void;
+  /**
+   * Optional: evaluate every check even after one has failed, so `explain` can report all of
+   * them (`earthdeck recheck --thorough`). The verdict must be the same either way.
+   */
+  thorough?: boolean;
 }
 
 export interface Candidate {

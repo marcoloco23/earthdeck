@@ -28,24 +28,29 @@ export const WATCHLISTS = ["amazon", "congo-borneo", "controls", "methane", "fla
  * (every file in `watchlists/generated/`), or one generated list `generated/<name>`.
  */
 export type WatchlistName = (typeof WATCHLISTS)[number] | "all-handwritten" | "all-generated" | `generated/${string}`;
-export type JobName = "sweep" | "analyst" | "export" | "digest" | "discover";
+export type JobName = "sweep" | "analyst" | "export" | "digest" | "discover" | "corrections";
 
 const GENERATED = /^generated\/[a-z0-9][a-z0-9-]{0,63}$/;
 const watchlistSchema = z.union([z.enum(WATCHLISTS), z.literal("all-handwritten"), z.literal("all-generated"), z.string().regex(GENERATED, "expected a hand-written name, all-handwritten, all-generated or generated/<name>")]) as z.ZodType<WatchlistName>;
 
 const payloadSchema = z
   .object({
-    job: z.enum(["sweep", "analyst", "export", "digest", "discover", "all"]),
+    job: z.enum(["sweep", "analyst", "export", "digest", "discover", "corrections", "all"]),
     watchlist: watchlistSchema.optional(),
     shard: z.string().regex(/^\d{1,3}\/\d{1,3}$/, "expected i/n").refine((s) => { const [i, n] = s.split("/").map(Number); return n! >= 1 && i! < n!; }, "expected 0 ≤ i < n").optional(),
     timeBudgetSec: z.number().int().positive().max(900).optional(),
     dryRun: z.boolean().optional(),
+    /** job "corrections": the reviewed corrections file itself (the bundle ships no docs/), validated by the CLI. */
+    corrections: z.record(z.string(), z.unknown()).optional(),
+    /** job "corrections": neutral handle of who decided; recorded as the actor `reviewer:<handle>`. */
+    reviewer: z.string().regex(/^[a-z0-9][a-z0-9._-]{1,62}$/, "expected a neutral handle (lower-case letters, digits, . _ -)").optional(),
   })
   .strict()
   .refine((p) => p.watchlist === undefined || p.job === "sweep", { message: "watchlist is only valid with job \"sweep\"" })
   .refine((p) => p.shard === undefined || p.job === "sweep", { message: "shard is only valid with job \"sweep\"" })
   .refine((p) => p.timeBudgetSec === undefined || p.job === "sweep", { message: "timeBudgetSec is only valid with job \"sweep\"" })
-  .refine((p) => !p.dryRun || p.job === "sweep" || p.job === "discover", { message: "dryRun is only valid with job \"sweep\" or \"discover\"" });
+  .refine((p) => !p.dryRun || p.job === "sweep" || p.job === "discover" || p.job === "corrections", { message: "dryRun is only valid with job \"sweep\", \"discover\" or \"corrections\"" })
+  .refine((p) => (p.job === "corrections") === (p.corrections !== undefined && p.reviewer !== undefined), { message: "job \"corrections\" needs corrections and reviewer (and only it takes them)" });
 
 export type Payload = z.infer<typeof payloadSchema>;
 
@@ -71,6 +76,8 @@ export interface Step {
   /** Sweep time budget in seconds (`--time-budget`); set by the runner from the remaining Lambda time. */
   timeBudgetSec?: number;
   dryRun: boolean;
+  /** job "corrections": the corrections file and who decided it. */
+  corrections?: { reviewer: string; file: Record<string, unknown> };
 }
 
 /** `all` = every watchlist swept (for real), then the analyst, then the export. Manual use only (900 s cap). */
@@ -78,6 +85,7 @@ export function stepsFor(p: Payload): Step[] {
   if (p.job === "all") {
     return [...WATCHLISTS.map((w): Step => ({ job: "sweep", watchlist: w, dryRun: false })), { job: "analyst", dryRun: false }, { job: "export", dryRun: false }];
   }
+  if (p.job === "corrections") return [{ job: "corrections", dryRun: p.dryRun ?? false, corrections: { reviewer: p.reviewer!, file: p.corrections! } }];
   return [{ job: p.job, watchlist: p.watchlist, ...(p.shard ? { shard: p.shard } : {}), ...(p.timeBudgetSec ? { timeBudgetSec: p.timeBudgetSec } : {}), dryRun: p.dryRun ?? false }];
 }
 
@@ -119,6 +127,7 @@ export function cliArgs(step: Step, siteDir: string, repliesDir?: string, lists:
   }
   if (step.job === "discover") return ["discover", "--previous", lists.current ?? "watchlists/generated", "--out", lists.out ?? "watchlists/generated", ...(step.dryRun ? ["--dry-run"] : [])];
   if (step.job === "digest") return ["ledger", "verify"]; // the rest of the digest only reads
+  if (step.job === "corrections") return ["corrections", "apply", correctionsPath(siteDir), "--reviewer", step.corrections?.reviewer ?? "", ...(step.dryRun ? ["--dry-run"] : [])];
   if (step.job === "analyst") return ["analyst", "--once", ...(repliesDir ? ["--replies", repliesDir] : [])];
   // Public-site metadata comes from the function's environment (set by the stack). No
   // --contact: the site is anonymous; replies go through the reply wall (EARTHDECK_REPLY_URL).
@@ -137,14 +146,17 @@ export function cliArgs(step: Step, siteDir: string, repliesDir?: string, lists:
   ];
 }
 
+/** Where the runner writes a corrections payload for the CLI to read: next to the site working dir, outside the ledger. */
+export const correctionsPath = (siteDir: string) => join(dirname(siteDir), "corrections.json");
+
 /** Which optional subcommands this build's CLI advertises in `--help`. */
 export function availableJobs(helpText: string): Record<JobName, boolean> {
-  return { sweep: true, analyst: /\banalyst\b/.test(helpText), export: /\bwatch export\b/.test(helpText), digest: true, discover: true };
+  return { sweep: true, analyst: /\banalyst\b/.test(helpText), export: /\bwatch export\b/.test(helpText), digest: true, discover: true, corrections: /\bcorrections apply\b/.test(helpText) };
 }
 
 /** Jobs that change the ledger dir — they need the signing key and the verify→upload guard. */
 export function writesLedger(step: Step): boolean {
-  return ((step.job === "sweep" || step.job === "discover") && !step.dryRun) || step.job === "analyst";
+  return ((step.job === "sweep" || step.job === "discover" || step.job === "corrections") && !step.dryRun) || step.job === "analyst";
 }
 
 // ── secrets ──────────────────────────────────────────────────────────────────────────────
@@ -570,8 +582,13 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
     base.timeBudgetSec = t.timeBudgetSec;
     timeoutMs = t.killAfterMs;
   }
+  if (step.corrections) {
+    mkdirSync(dirname(correctionsPath(cfg.siteDir)), { recursive: true });
+    writeFileSync(correctionsPath(cfg.siteDir), JSON.stringify(step.corrections.file));
+  }
   const run = await deps.exec(cliArgs(runStepAs, cfg.siteDir, cfg.repliesDir, lists), { env, timeoutMs });
-  const outputTail = run.output.slice(-2_000);
+  // A corrections run (above all its dry run) is read by a person: return the whole plan, not a tail.
+  const outputTail = run.output.slice(step.job === "corrections" ? -64_000 : -2_000);
 
   if (step.job === "digest") {
     await sendDigest(cfg, deps, { ok: run.code === 0, entries: entriesBefore });
@@ -599,12 +616,13 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
   }
 
   if (!writing) {
-    // dry-run sweep: nothing leaves /tmp
+    // dry run (sweep or corrections): nothing leaves /tmp
     return done({ ok: run.code === 0, status: run.code === 0 ? "ok" : "failed", exitCode: run.code, uploaded: false, reason: "dry run", outputTail });
   }
 
-  const verify = await deps.exec(["ledger", "verify"], { env, timeoutMs: Math.max(60_000, cfg.budgetMs()) });
   const entriesAfter = countEntries(cfg.ledgerDir);
+  // An empty ledger does not verify — except a brand-new one that this job left empty.
+  const verify = await deps.exec(["ledger", "verify", ...(entriesBefore === 0 && entriesAfter === 0 ? ["--allow-empty"] : [])], { env, timeoutMs: Math.max(60_000, cfg.budgetMs()) });
   const decision = uploadDecision({ dryRun: false, verifyExit: verify.code, entriesBefore, entriesAfter });
   const common = { exitCode: run.code, verified: verify.code === 0, entriesBefore, entriesAfter, outputTail };
   if (!decision.upload) return done({ ok: false, status: "failed", uploaded: false, reason: decision.reason, ...common });

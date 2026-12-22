@@ -75,8 +75,76 @@ test("stepsFor + cliArgs map payloads to CLI invocations", () => {
 });
 
 test("availableJobs probes --help for optional subcommands", () => {
-  assert.deepEqual(availableJobs("earthdeck watch --once    sweep"), { sweep: true, analyst: false, export: false, digest: true, discover: true });
-  assert.deepEqual(availableJobs("earthdeck analyst --once\nearthdeck watch export --out DIR"), { sweep: true, analyst: true, export: true, digest: true, discover: true });
+  assert.deepEqual(availableJobs("earthdeck watch --once    sweep"), { sweep: true, analyst: false, export: false, digest: true, discover: true, corrections: false });
+  assert.deepEqual(availableJobs("earthdeck analyst --once\nearthdeck watch export --out DIR\nearthdeck corrections apply <file>"), { sweep: true, analyst: true, export: true, digest: true, discover: true, corrections: true });
+});
+
+// ── corrections: the one job that applies a reviewed corrections file with the signing key ──
+
+const CORRECTIONS = { version: 1, corrections: [{ findingId: "01923e5a-0000-7000-8000-000000000001", action: "retract", reason: "The fires were outside the park boundary." }] };
+
+test("corrections payload: needs the file and a neutral reviewer handle; dryRun allowed", () => {
+  assert.deepEqual(parsePayload({ job: "corrections", reviewer: "audit-2026-12-22", corrections: CORRECTIONS, dryRun: true }), { job: "corrections", reviewer: "audit-2026-12-22", corrections: CORRECTIONS, dryRun: true });
+  assert.throws(() => parsePayload({ job: "corrections", corrections: CORRECTIONS }), /needs corrections and reviewer/);
+  assert.throws(() => parsePayload({ job: "corrections", reviewer: "audit-2026-12-22" }), /needs corrections and reviewer/);
+  assert.throws(() => parsePayload({ job: "corrections", reviewer: "Jane Doe", corrections: CORRECTIONS }), /neutral handle/);
+  assert.throws(() => parsePayload({ job: "sweep", reviewer: "audit-2026-12-22", corrections: CORRECTIONS }), /only it takes them/);
+  const [step] = stepsFor(parsePayload({ job: "corrections", reviewer: "audit-2026-12-22", corrections: CORRECTIONS }));
+  assert.deepEqual(cliArgs(step!, "/tmp/earthdeck/site"), ["corrections", "apply", "/tmp/earthdeck/corrections.json", "--reviewer", "audit-2026-12-22"]);
+  assert.deepEqual(cliArgs({ ...step!, dryRun: true }, "/tmp/earthdeck/site").slice(-1), ["--dry-run"]);
+});
+
+test("corrections job: writes the file for the CLI, verifies, uploads the ledger; a dry run uploads nothing and returns the whole plan", async () => {
+  const help = "earthdeck watch --once\nearthdeck corrections apply <file.json> --reviewer <handle> [--dry-run]";
+  let seen: unknown;
+  const h = harness({
+    help,
+    job: (args, dir) => {
+      seen = JSON.parse(readFileSync(args[2]!, "utf8"));
+      if (!args.includes("--dry-run")) appendEntry(dir, "retracted");
+      return 0;
+    },
+  });
+  await h.store.put("state", "ledger/entries.jsonl", Buffer.from("e1\n"));
+  await h.store.put("state", "ledger/checkpoint", Buffer.from("cp e1\n"));
+  const dry = await runPayload(parsePayload({ job: "corrections", reviewer: "audit-2026-12-22", corrections: CORRECTIONS, dryRun: true }), h.cfg, h.deps);
+  assert.equal(dry.ok, true);
+  assert.equal(dry.steps[0]!.uploaded, false);
+  assert.equal(dry.steps[0]!.outputTail, "ran");
+  assert.deepEqual(seen, CORRECTIONS);
+  assert.equal(h.store.text("state", "ledger/entries.jsonl"), "e1\n");
+  assert.deepEqual(h.calls.map((c) => c[0]), ["--help", "corrections"]);
+
+  const real = await runPayload(parsePayload({ job: "corrections", reviewer: "audit-2026-12-22", corrections: CORRECTIONS }), h.cfg, h.deps);
+  assert.equal(real.ok, true);
+  assert.equal(real.steps[0]!.uploaded, true);
+  assert.equal(real.steps[0]!.entriesAfter, 2);
+  assert.equal(h.store.text("state", "ledger/entries.jsonl"), "e1\nretracted\n");
+  assert.deepEqual(h.calls.slice(-2), [["corrections", "apply", join(h.cfg.siteDir, "..", "corrections.json"), "--reviewer", "audit-2026-12-22"], ["ledger", "verify"]]);
+  h.cleanup();
+});
+
+test("corrections job: refused without the signing key, unavailable on an older build, and nothing uploaded when verify fails", async () => {
+  const payload = parsePayload({ job: "corrections", reviewer: "audit-2026-12-22", corrections: CORRECTIONS });
+  const noKey = harness({ help: "earthdeck corrections apply" }, {});
+  assert.match((await runPayload(payload, noKey.cfg, noKey.deps)).steps[0]!.reason ?? "", /EARTHDECK_LEDGER_KEY missing/);
+  noKey.cleanup();
+  const old = harness({ help: "earthdeck watch --once" });
+  assert.equal((await runPayload(payload, old.cfg, old.deps)).steps[0]!.status, "unavailable");
+  old.cleanup();
+  const bad = harness({ help: "earthdeck corrections apply", job: (_a, dir) => (appendEntry(dir, "x"), 0), verifyExit: 1 });
+  await bad.store.put("state", "ledger/entries.jsonl", Buffer.from("e1\n"));
+  const r = await runPayload(payload, bad.cfg, bad.deps);
+  assert.equal(r.ok, false);
+  assert.equal(bad.store.text("state", "ledger/entries.jsonl"), "e1\n");
+  bad.cleanup();
+});
+
+test("post-job verify: an empty ledger is only tolerated when it was empty before and after", async () => {
+  const h = harness({});
+  await runPayload({ job: "sweep" }, h.cfg, h.deps);
+  assert.deepEqual(h.calls.at(-1), ["ledger", "verify", "--allow-empty"]);
+  h.cleanup();
 });
 
 test("envFromParameters maps /earthdeck/* to env names and ignores the rest", () => {

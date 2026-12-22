@@ -29,12 +29,14 @@ import {
 import {
   applyEvent,
   checkAppend,
+  checkReferences,
   dssePae,
   envelope as envelopeSchema,
   eventHash,
   statement as statementSchema,
   toStatement,
   PAYLOAD_TYPE,
+  PUBLIC_STATUSES,
   type Envelope,
   type Finding,
   type FindingEvent,
@@ -56,6 +58,8 @@ export interface VerifyReport {
   root: string;
   signedBy: string[];
   findings: number;
+  /** Findings that are public and not withdrawn. */
+  publicFindings: number;
   problems: VerifyProblem[];
 }
 
@@ -161,6 +165,7 @@ export class Ledger {
     };
     const ev = statementSchema.shape.predicate.parse(candidate);
     checkAppend(current, ev);
+    checkReferences(ev, (id) => this.findings.has(id));
 
     const stmt = toStatement(ev);
     const payload = Buffer.from(canonicalize(stmt), "utf8");
@@ -194,83 +199,8 @@ export class Ledger {
 
   /** Independent re-derivation of everything from `entries.jsonl`. Never throws; reports. */
   verify(opts: { trustedCheckpoint?: string } = {}): VerifyReport {
-    const problems: VerifyProblem[] = [];
     const path = join(this.dir, "entries.jsonl");
-    const raw = existsSync(path) ? readFileSync(path, "utf8") : "";
-    const lines = raw === "" ? [] : raw.replace(/\n$/, "").split("\n");
-    const leaves: Buffer[] = [];
-    const findings = new Map<string, Finding>();
-
-    lines.forEach((line, index) => {
-      leaves.push(hashLeaf(Buffer.from(line, "utf8")));
-      let env: Envelope;
-      try {
-        const parsed: unknown = JSON.parse(line);
-        if (canonicalize(parsed) !== line) problems.push({ index, message: "line is not in canonical (RFC 8785) form" });
-        env = envelopeSchema.parse(parsed);
-      } catch (e) {
-        problems.push({ index, message: `malformed envelope: ${(e as Error).message}` });
-        return;
-      }
-      const payload = Buffer.from(env.payload, "base64");
-      if (this.verifyKeys.length === 0) {
-        problems.push({ index, message: "no public key available to verify the signature" });
-      } else {
-        const ok = env.signatures.some((s) =>
-          this.verifyKeys.some(
-            (k) => s.keyid === k.keyHash.toString("hex") && cryptoVerify(null, dssePae(env.payloadType, payload), k.publicKey, Buffer.from(s.sig, "base64")),
-          ),
-        );
-        if (!ok) problems.push({ index, message: "no valid signature by a known key" });
-      }
-      let ev: FindingEvent;
-      try {
-        const stmt = statementSchema.parse(JSON.parse(payload.toString("utf8")));
-        ev = stmt.predicate;
-        if (stmt.subject[0]!.name !== ev.findingId || stmt.subject[0]!.digest.sha256 !== eventHash(ev)) {
-          problems.push({ index, message: "statement subject does not match its predicate" });
-        }
-      } catch (e) {
-        problems.push({ index, message: `invalid statement: ${(e as Error).message}` });
-        return;
-      }
-      const current = findings.get(ev.findingId) ?? null;
-      try {
-        checkAppend(current, ev);
-        findings.set(ev.findingId, applyEvent(current, ev));
-      } catch (e) {
-        problems.push({ index, message: `rule violation: ${(e as Error).message}` });
-      }
-    });
-
-    const root = rootHash(leaves);
-    let signedBy: string[] = [];
-    const cpText = this.checkpointText();
-    if (!cpText) {
-      if (lines.length > 0) problems.push({ message: "no checkpoint file" });
-    } else {
-      try {
-        const cp = parseCheckpoint(cpText, this.verifyKeys);
-        signedBy = cp.signedBy;
-        if (cp.size !== lines.length) problems.push({ message: `checkpoint size ${cp.size} ≠ ${lines.length} entries` });
-        if (!cp.root.equals(root)) problems.push({ message: "checkpoint root ≠ recomputed root (entries were altered)" });
-        if (this.verifyKeys.length > 0 && signedBy.length === 0) problems.push({ message: "checkpoint not signed by a known key" });
-      } catch (e) {
-        problems.push({ message: `bad checkpoint: ${(e as Error).message}` });
-      }
-    }
-    if (opts.trustedCheckpoint) {
-      try {
-        const t = parseCheckpoint(opts.trustedCheckpoint, this.verifyKeys);
-        if (t.size > leaves.length) problems.push({ message: `log shrank: trusted size ${t.size} > current ${leaves.length}` });
-        else if (t.size > 0 && !verifyConsistency(t.size, leaves.length, t.root, root, consistencyProof(leaves, t.size))) {
-          problems.push({ message: "log is NOT consistent with the trusted checkpoint (history rewritten)" });
-        }
-      } catch (e) {
-        problems.push({ message: `bad trusted checkpoint: ${(e as Error).message}` });
-      }
-    }
-    return { ok: problems.length === 0, size: lines.length, root: root.toString("hex"), signedBy, findings: findings.size, problems };
+    return verifyLog(existsSync(path) ? readFileSync(path, "utf8") : "", this.checkpointText(), this.verifyKeys, opts);
   }
 
   // ---- internals ------------------------------------------------------------------------
@@ -325,6 +255,91 @@ export class Ledger {
     }
   }
 }
+
+/**
+ * Re-derive a whole log from its text: every line signed, canonical and rule-abiding, and the
+ * signed checkpoint matching the recomputed root. Pure (no disk), so a mirror fetched over
+ * HTTP is checked by exactly the code that checks the local ledger. Never throws; reports.
+ */
+export function verifyLog(raw: string, cpText: string | null, verifyKeys: readonly VerifyingKey[], opts: { trustedCheckpoint?: string } = {}): VerifyReport {
+  const problems: VerifyProblem[] = [];
+  const lines = raw === "" ? [] : raw.replace(/\n$/, "").split("\n");
+  const leaves: Buffer[] = [];
+  const findings = new Map<string, Finding>();
+
+  lines.forEach((line, index) => {
+    leaves.push(hashLeaf(Buffer.from(line, "utf8")));
+    let env: Envelope;
+    try {
+      const parsed: unknown = JSON.parse(line);
+      if (canonicalize(parsed) !== line) problems.push({ index, message: "line is not in canonical (RFC 8785) form" });
+      env = envelopeSchema.parse(parsed);
+    } catch (e) {
+      problems.push({ index, message: `malformed envelope: ${(e as Error).message}` });
+      return;
+    }
+    const payload = Buffer.from(env.payload, "base64");
+    if (verifyKeys.length === 0) {
+      problems.push({ index, message: "no public key available to verify the signature" });
+    } else {
+      const ok = env.signatures.some((s) =>
+        verifyKeys.some(
+          (k) => s.keyid === k.keyHash.toString("hex") && cryptoVerify(null, dssePae(env.payloadType, payload), k.publicKey, Buffer.from(s.sig, "base64")),
+        ),
+      );
+      if (!ok) problems.push({ index, message: "no valid signature by a known key" });
+    }
+    let ev: FindingEvent;
+    try {
+      const stmt = statementSchema.parse(JSON.parse(payload.toString("utf8")));
+      ev = stmt.predicate;
+      if (stmt.subject[0]!.name !== ev.findingId || stmt.subject[0]!.digest.sha256 !== eventHash(ev)) {
+        problems.push({ index, message: "statement subject does not match its predicate" });
+      }
+    } catch (e) {
+      problems.push({ index, message: `invalid statement: ${(e as Error).message}` });
+      return;
+    }
+    const current = findings.get(ev.findingId) ?? null;
+    try {
+      checkAppend(current, ev);
+      checkReferences(ev, (id) => findings.has(id));
+      findings.set(ev.findingId, applyEvent(current, ev));
+    } catch (e) {
+      problems.push({ index, message: `rule violation: ${(e as Error).message}` });
+    }
+  });
+
+  const root = rootHash(leaves);
+  let signedBy: string[] = [];
+  if (!cpText) {
+    if (lines.length > 0) problems.push({ message: "no checkpoint file" });
+  } else {
+    try {
+      const cp = parseCheckpoint(cpText, verifyKeys);
+      signedBy = cp.signedBy;
+      if (cp.size !== lines.length) problems.push({ message: `checkpoint size ${cp.size} ≠ ${lines.length} entries` });
+      if (!cp.root.equals(root)) problems.push({ message: "checkpoint root ≠ recomputed root (entries were altered)" });
+      if (verifyKeys.length > 0 && signedBy.length === 0) problems.push({ message: "checkpoint not signed by a known key" });
+    } catch (e) {
+      problems.push({ message: `bad checkpoint: ${(e as Error).message}` });
+    }
+  }
+  if (opts.trustedCheckpoint) {
+    try {
+      const t = parseCheckpoint(opts.trustedCheckpoint, verifyKeys);
+      if (t.size > leaves.length) problems.push({ message: `log shrank: trusted size ${t.size} > current ${leaves.length}` });
+      else if (t.size > 0 && !verifyConsistency(t.size, leaves.length, t.root, root, consistencyProof(leaves, t.size))) {
+        problems.push({ message: "log is NOT consistent with the trusted checkpoint (history rewritten)" });
+      }
+    } catch (e) {
+      problems.push({ message: `bad trusted checkpoint: ${(e as Error).message}` });
+    }
+  }
+  const publicFindings = [...findings.values()].filter((f) => PUBLIC_STATUSES.includes(f.status) && f.status !== "retracted").length;
+  return { ok: problems.length === 0, size: lines.length, root: root.toString("hex"), signedBy, findings: findings.size, publicFindings, problems };
+}
+
 
 function loadKey(dir: string, opts: OpenOptions): SigningKey | null {
   if (opts.key) return opts.key;

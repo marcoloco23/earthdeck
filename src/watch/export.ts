@@ -28,6 +28,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LedgerView } from "../dashboard/ledger-view.js";
+import { accountOf } from "../ledger/account.js";
 import { PUBLIC_STATUSES, STATUSES, type Finding, type Status } from "../ledger/schema.js";
 import { ledgerDir as defaultLedgerDir } from "../config.js";
 import { SITE } from "../site.config.js";
@@ -39,7 +40,7 @@ import { marineSnapshots } from "./marine-export.js";
 import { newsForCases } from "./news.js";
 import { listSituations } from "./situation.js";
 import { CallBudget, gdeltCapFromEnv } from "./quota.js";
-import { casePage, developersPage, FALLBACK_TEMPLATE, NEWS_NOTE, fillTemplate, landingPage, robots, sitemap, trustPage, watchIndexPage, webManifest, type CaseData, type Ctx } from "./site-render.js";
+import { casePage, developersPage, FALLBACK_TEMPLATE, NEWS_NOTE, fillTemplate, landingPage, plainTitle, robots, sitemap, trustPage, watchIndexPage, webManifest, type CaseData, type Ctx } from "./site-render.js";
 
 const PKG_ROOT = fileURLToPath(new URL("../../", import.meta.url)); // dist/watch → root, src/watch → root
 const MARKER = ".earthdeck-site";
@@ -237,6 +238,18 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     write(`api/ledger/${f.findingId}.json`, json);
     cases.push(JSON.parse(json) as CaseData);
   }
+  // What pages show: each case with the text an independent review last approved — never a
+  // rewrite that is still waiting for its review (ledger/account.ts). The API files above stay raw.
+  const shown = cases.map((d) => ({ ...d.finding, narration: accountOf(d.events).narration ?? d.finding.narration }));
+  const titleOf = new Map(shown.map((f) => [f.findingId, plainTitle(f)]));
+  // A withdrawn case that was replaced points at its replacement, and the replacement points back.
+  for (const d of cases) {
+    const by = d.finding.retracted?.supersededBy;
+    if (!by || !titleOf.has(by)) continue;
+    d.links = { ...d.links, replacedBy: { id: by, title: titleOf.get(by)! } };
+    const target = cases.find((x) => x.finding.findingId === by)!;
+    target.links = { ...target.links, replaces: [...(target.links?.replaces ?? []), { id: d.finding.findingId, title: titleOf.get(d.finding.findingId)! }] };
+  }
   const feed = JSON.parse(body(await view.handle("/feed.json"))) as { findings: { findingId: string; url?: string }[] };
   if (baseUrl) for (const item of feed.findings) item.url = `${baseUrl}/watch/case/${item.findingId}/`;
   write("feed.json", JSON.stringify(feed));
@@ -263,7 +276,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     now,
   );
   write("api/stats.json", JSON.stringify(stats));
-  write("api/map.json", JSON.stringify(mapData(findings, now)));
+  write("api/map.json", JSON.stringify(mapData(shown, now)));
   write("api/metrics.json", JSON.stringify(computeMetrics(findings, stats, now)));
   // The daily Situation (written by the analyst into <ledger>/situation/): latest + one file per day.
   // A draft that failed the checks or the reviewer stays in the ledger dir, never on the site.
@@ -319,11 +332,11 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   } else log(`  note: built site not found${siteDir ? ` at ${siteDir}` : ""} — run \`pnpm build\`; pages are written unstyled.`);
 
   // ---- pages ----
-  const ctx = (depth: number, path: string): Ctx => ({ depth, path, baseUrl, stats });
+  const ctx = (depth: number, path: string): Ctx => ({ depth, path, baseUrl, stats, verifier: web && existsSync(join(siteDir!, "verify.mjs")) });
   const published = findings.filter((f) => PUBLIC_STATUSES.includes(f.status));
-  write("index.html", fillTemplate(tpl, 0, "landing", landingPage(ctx(0, ""), findings, situation)));
+  write("index.html", fillTemplate(tpl, 0, "landing", landingPage(ctx(0, ""), shown, situation)));
   write("developers/index.html", fillTemplate(tpl, 1, "developers", developersPage(ctx(1, "developers/"))));
-  write("watch/index.html", fillTemplate(tpl, 1, "watch", watchIndexPage(ctx(1, "watch/"), findings)));
+  write("watch/index.html", fillTemplate(tpl, 1, "watch", watchIndexPage(ctx(1, "watch/"), shown)));
   let replyCount = 0;
   for (const d of cases) {
     const path = `watch/case/${d.finding.findingId}/`;

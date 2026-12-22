@@ -1,0 +1,62 @@
+# The finding-event schema
+
+`finding-event.v1.json` is the published form of one ledger event (JSON Schema 2020-12). It is
+generated from the zod schemas in `src/ledger/schema.ts` by `pnpm schema`; a test fails when the
+two drift. The schema describes the shape of an event. The state rules (which step may follow
+which, who may review, what may be published) are enforced by the ledger itself and checked by
+`earthdeck ledger verify`.
+
+Everything below was added without changing the meaning of older entries: new fields are
+optional, and an entry written before they existed still verifies byte for byte.
+
+## Evidence that can be fetched again
+
+A piece of evidence says what was observed (`id`, `source`, `datetime`, `summary`, `values`). Four
+optional fields make it re-fetchable by a stranger and honest about its date:
+
+| field | what it holds |
+|---|---|
+| `dataset` | The provider's dataset or layer id, when `source` names only the provider. |
+| `query` | The exact request that returned this evidence (below). |
+| `asOf` | When the source was asked (RFC 3339, UTC). Providers revise and backfill, so a total is only true as of a moment. |
+| `records` | The records the source returned (detections with coordinates, table rows), as flat objects of strings, numbers, booleans or null. At most 2,000. |
+| `validUntil` | For a forecast or other time-limited observation: when it stops being current. The case page then says when it expired. |
+
+`query` is one of two shapes:
+
+```jsonc
+// an HTTP request
+{ "url": "https://example.org/api/detections?bbox=47,30.2,47.6,30.8&key={KEY}",
+  "method": "GET",                  // or "POST", with "body"
+  "keyEnv": "FIRMS_MAP_KEY",        // the env var that fills {KEY}; the key itself is never stored
+  "recordsPath": "features",        // where `records` are in the answer
+  "valuePaths": { "detections": "meta.count" } }   // where each of `values` is in the answer
+
+// an earthdeck tool call
+{ "tool": "forest_alerts", "args": { "bbox": [-55.6, -7.4, -55.1, -6.9], "days": 90 },
+  "valuePaths": { "ha": "areaHa", "alerts": "alertCount" } }
+```
+
+A path is dot-separated (`data.0.area`); `[key=value]` picks the first element of a list whose
+`key` equals `value` (`rows.[Year=2022].value`). A CSV answer is read as a list of rows.
+Never put a secret in `url`: write `{KEY}` and name the variable in `keyEnv`.
+
+## `earthdeck reproduce`
+
+`earthdeck reproduce <case.json | https://<site>/api/ledger/<id>.json | findingId>` takes a case's
+public JSON and asks each source again. Per piece of evidence it reports:
+
+- **match** — the source returns today what the case recorded (`records`, the `values` named in
+  `valuePaths`, or, with neither, the `digest` of the raw answer);
+- **drift** — it returns something else, and what changed;
+- **not reproducible** — no `query` is stored, or nothing is stored to compare the answer with;
+- **could not ask** — a key is missing here, or the source failed.
+
+It follows this schema only and knows no rule, so a rule becomes reproducible by storing `query`
+(and `records` or `valuePaths`) on the evidence it writes. Cases written before these fields
+existed report "not reproducible (no query stored)".
+
+## Withdrawing and replacing
+
+A `retracted` event may carry `supersededBy`: the id of the finding that replaces this one (a
+revised source, a duplicate). The ledger refuses an id that does not exist, or the finding's own.

@@ -7,12 +7,14 @@
 // allow-listed to http(s), and JSON-LD is emitted with `<` escaped so it can't close its tag.
 // Class names mirror web/src/watch.ts + styles.css so the site and dashboard look the same.
 
+import { accountOf, type Account } from "../ledger/account.js";
 import { PUBLIC_STATUSES, TERMINAL_STATUSES, type Evidence, type Finding, type FindingEvent } from "../ledger/schema.js";
 import { SITE } from "../site.config.js";
 import type { NewsItem } from "../clients/gdelt.js";
 import { livingValueOf, type SiteStats, type RateCell } from "./export.js";
 import { indicatorOf, isGlobalCase } from "./map-data.js";
 import { LEVEL_LABEL, type SituationRecord } from "./situation.js";
+import { collapseEvidence, explain, mergeCaveats, plainDay, plainHeadline, plainNumber, plainPlace, plainText, termsIn, tilePart, type EvidenceGroup, type Explained } from "./plain.js";
 import { indicatorBlindSpots } from "./rules/indicatorThreshold.js";
 
 // TODO: import { GLOBAL_NATURE_VALUE } from "../clients/naturalvalue.js" once natural_value
@@ -87,6 +89,18 @@ const SOURCE_NAMES: [RegExp, string][] = [
   [/^climate-trace/, "Climate TRACE facility records"],
   [/nightfire|^eog/, "Gas-flare detections (VIIRS Nightfire)"],
   [/^gbif/, "GBIF species records"],
+  [/^owid/, "Our World in Data"],
+  [/^nsidc/, "NSIDC Sea Ice Index"],
+  [/^noaa-nhc/, "NOAA National Hurricane Center advisories"],
+  [/^noaa-oisst|^noaa-crw/, "NOAA sea-surface temperature"],
+  [/^noaa-cpc/, "NOAA Climate Prediction Center"],
+  [/^nasa-eonet/, "NASA natural-event list (EONET)"],
+  [/^globalfishingwatch/, "Global Fishing Watch"],
+  [/^cams/, "Copernicus air-quality model (CAMS)"],
+  [/^glofas/, "Copernicus river-flow model (GloFAS)"],
+  [/^open-meteo/, "Open-Meteo weather forecast"],
+  [/^ecmwf/, "ECMWF weather reanalysis"],
+  [/^gdacs/, "GDACS disaster alerts"],
 ];
 export const sourceName = (src: string) => SOURCE_NAMES.find(([re]) => re.test(src))?.[1] ?? src;
 
@@ -94,9 +108,9 @@ export const sourceName = (src: string) => SOURCE_NAMES.find(([re]) => re.test(s
 const sig2 = (v: number) => Number(v.toPrecision(2)).toLocaleString("en-US");
 
 /** Largest area (hectares) any evidence reports, or null. */
-export function areaHaOf(f: Finding): number | null {
+export function areaHaOf(f: Finding, list: readonly Evidence[] = [...f.evidence, ...(f.confirmed ? [f.confirmed.signal] : [])]): number | null {
   let best: number | null = null;
-  for (const e of [...f.evidence, ...(f.confirmed ? [f.confirmed.signal] : [])]) {
+  for (const e of list) {
     for (const k of ["ha", "area_ha", "areaHa"]) {
       const v = e.values?.[k];
       if (typeof v === "number" && Number.isFinite(v) && v > 0 && (best === null || v > best)) best = v;
@@ -127,8 +141,8 @@ export function parseNarration(text: string): { headline: string | null; body: s
   return { headline, body, caveats };
 }
 
-/** The plain headline: the narration's when present, else the finding title. */
-export const plainTitle = (f: Finding) => (f.narration ? parseNarration(f.narration.text).headline : null) ?? f.title;
+/** The plain headline: the narration's when present, else the finding title — without tile numbers, bare coordinates or raw floats. */
+export const plainTitle = (f: Finding) => plainHeadline((f.narration ? parseNarration(f.narration.text).headline : null) ?? f.title, f.aoi?.name);
 
 /** "Sep 2, 2026" — a date a person reads. */
 const plainDate = (iso: string) => {
@@ -137,7 +151,7 @@ const plainDate = (iso: string) => {
 };
 
 /** How a case's text was produced — said on the page, truthfully, for both kinds of writer. */
-export function writtenBy(f: Finding): string {
+export function writtenBy(f: Pick<Finding, "narration">): string {
   return f.narration?.template
     ? "Written by a fixed template straight from the measurements below: no AI chose the words or the numbers. A separate AI reviewer then checked it against the evidence before publication."
     : "Written by AI, then checked by a separate reviewer before publication. Every claim points at the evidence below.";
@@ -183,6 +197,18 @@ export interface Ctx {
   path: string;
   baseUrl: string | null;
   stats: SiteStats;
+  /** True when this export serves the single-file verifier at /verify.mjs (the built bundle was present). */
+  verifier?: boolean;
+}
+
+/**
+ * The command that verifies this site's ledger, for someone with nothing but Node. With the
+ * bundle: fetch the site's own single-file verifier and run it (works for an anonymous site;
+ * nothing to install). Without it: the same check from a checkout of the source.
+ */
+export function verifyCommand(c: Ctx, extra = ""): string {
+  const base = c.baseUrl ?? "https://<this-site>";
+  return c.verifier ? `curl -sfO ${base}/verify.mjs && node verify.mjs ${base}${extra}` : `node dist/cli.js ledger verify --remote ${base}${extra}`;
 }
 
 const root = (c: Ctx) => (c.depth === 0 ? "./" : "../".repeat(c.depth));
@@ -289,7 +315,7 @@ const section = (title: string, body: string, count?: number | string, id?: stri
 function caseRow(f: Finding, href: string, cls = ""): string {
   const ha = areaHaOf(f);
   const lv = livingValueOf(f);
-  const meta = [f.aoi?.name, ha !== null ? plainArea(ha) : "", lv !== null ? `nature’s work worth ≈ ${fmtUsd(lv)} a year` : ""].filter(Boolean).join(" · ");
+  const meta = [f.aoi?.name ? plainPlace(f.aoi.name) : "", ha !== null ? plainArea(ha) : "", lv !== null ? `nature’s work worth ≈ ${fmtUsd(lv)} a year` : ""].filter(Boolean).join(" · ");
   const title = plainTitle(f);
   return `<a class="case-row${cls ? ` ${cls}` : ""}" href="${esc(href)}" data-case="${esc(f.findingId)}"><span class="case-top">${plainStatus(f.status)}${time(f.updatedAt, plainDate(f.updatedAt), "case-when")}</span><span class="case-title" title="${esc(title)}">${esc(title)}</span>${meta ? `<span class="case-meta">${esc(meta)}</span>` : ""}</a>`;
 }
@@ -578,9 +604,9 @@ export function developersPage(c: Ctx): { head: string; body: string } {
         "Verify it yourself",
         `<p class="section-lede">The ledger is a transparency log: every event is signed (DSSE, Ed25519), hashed into an RFC 6962 Merkle tree and sealed by a signed checkpoint. Three commands:</p>
         <ol class="steps-v">
-          <li><h3>Mirror the log</h3><p>The raw entries, the signed checkpoint and the public key — static files on this site.</p>${cmdline(`mkdir ew && cd ew && curl -sf --remote-name-all ${base}/ledger/entries.jsonl ${base}/ledger/checkpoint && curl -sf ${base}/ledger/pub -o ledger.pub`, c.baseUrl ? "" : ' data-base-cmd=""')}</li>
-          <li><h3>Re-derive everything</h3><p>Checks every signature, the canonical form of every entry, every trust rule (no publication without confirmation and review), and that the root matches the checkpoint.</p>${cmdline("EARTHDECK_LEDGER_DIR=. npx -y earthdeck ledger verify")}</li>
-          <li><h3>Prove history wasn’t rewritten</h3><p>Keep today’s checkpoint. Next time, check that the new log extends it — a consistency proof, not a promise.</p>${cmdline("EARTHDECK_LEDGER_DIR=. npx -y earthdeck ledger verify --trusted ../saved-checkpoint")}</li>
+          <li><h3>Re-derive everything</h3><p>One file, nothing to install but Node 20 or newer. It downloads the log, the signed checkpoint and the public key from this site, then checks every signature, the canonical form of every entry, every trust rule (no publication without confirmation and review), and that the root matches the checkpoint. An empty or missing log fails.${c.verifier ? " The verifier is plain JavaScript: read it before you run it." : ""}</p>${cmdline(verifyCommand(c), c.baseUrl ? "" : ' data-base-cmd=""')}</li>
+          <li><h3>Keep today’s checkpoint</h3><p>The raw entries, the signed checkpoint and the public key are static files on this site. Save the checkpoint and pin the key.</p>${cmdline(`curl -sf ${base}/ledger/checkpoint -o saved-checkpoint && curl -sf ${base}/ledger/pub`, c.baseUrl ? "" : ' data-base-cmd=""')}</li>
+          <li><h3>Prove history wasn’t rewritten</h3><p>Next time, check that the new log extends the checkpoint you saved — a consistency proof, not a promise.</p>${cmdline(verifyCommand(c, " --trusted saved-checkpoint"), c.baseUrl ? "" : ' data-base-cmd=""')}</li>
         </ol>
         <dl class="kv">${s.ledger.root ? `<dt>Signed root</dt><dd>${hash(s.ledger.root)}</dd>` : ""}<dt>Entries</dt><dd>${esc(s.ledger.size)}</dd></dl>`,
         undefined,
@@ -690,13 +716,15 @@ export interface CaseData {
   finding: Finding;
   events: FindingEvent[];
   inclusion: null | { index: number; leafHash: string; proof: string[]; size: number; root: string };
+  /** Other cases this one points at or is pointed at by (filled by the export from `retracted.supersededBy`). */
+  links?: { replacedBy?: { id: string; title: string }; replaces?: { id: string; title: string }[] };
 }
 
 const MAIN_PATH = ["candidate", "confirmed", "published", "notified", "resolved"];
 const NOT_PUBLIC: Record<string, string> = {
-  candidate: "Not published yet: only one source has seen this so far. We wait for a second, separate one before anything goes up.",
-  confirmed: "Not published yet: a second, separate source agreed, and it is now waiting for a reviewer.",
-  expired: "Never published: no second source confirmed it in time, or it did not meet our current, stricter standard, so it was dropped — but it stays on this site.",
+  candidate: "Not published yet: only one signal has seen this so far. We wait for a second, independent check before anything goes up.",
+  confirmed: "Not published yet: a second check agreed, and it is now waiting for a reviewer.",
+  expired: "Never published: no second check confirmed it in time, or it did not meet our current, stricter standard, so it was dropped — but it stays on this site.",
   false_positive: "Never published: on a closer look it turned out wrong. It stays on this site so mistakes are counted, not hidden.",
 };
 const CHANGE_MIND =
@@ -719,50 +747,149 @@ export function newsHtml(items: readonly NewsItem[] | undefined): string {
   return li.length ? section("In the news", `<ul class="plain-list news-list">${li.join("")}</ul><p class="section-lede">${esc(NEWS_NOTE)}</p>`) : "";
 }
 
+/** What kind of second check confirmed a case, in words — never "a separate source" when it was not one. */
+const INDEPENDENCE: Record<string, string> = {
+  sensor: "a different instrument",
+  provider: "a different data provider",
+  revisit: "the same source again, on a later date",
+  method: "the same data, checked a second way",
+  human: "a person",
+};
+
+/** The independence a reader is told: the label the confirmation carries, downgraded when the second signal is the first one's own source. */
+function independenceOf(f: Finding): string | null {
+  if (!f.confirmed) return null;
+  const same = f.evidence.some((x) => x.source === f.confirmed!.signal.source);
+  const label = f.confirmed.independence;
+  return same && (label === "sensor" || label === "provider") ? "revisit" : label;
+}
+
+/** Rules whose cases are forecasts: current only while new advisories keep arriving. */
+const FORECAST_RULES = new Set(["weather_extreme"]);
+const FORECAST_STALE_MS = 2 * 86_400_000;
+
+/** A sentence saying a time-limited case is over, or "" while it is current (or not time-limited). */
+function expiredNote(f: Finding, a: Account, now: string): string {
+  if (a.validUntil) return a.validUntil < now ? `This was a time-limited observation. It was valid until ${plainDay(a.validUntil)} and has expired; it is kept as a record.` : "";
+  if (!FORECAST_RULES.has(f.rule.name)) return "";
+  const last = [...a.evidence, ...a.since].map((x) => x.datetime).sort().pop();
+  return last && Date.parse(now) - Date.parse(last) > FORECAST_STALE_MS ? `This was a forecast. The last advisory on record is dated ${plainDay(last)}; the forecast has expired and is kept as a record.` : "";
+}
+
+/** "26 Sep 2026" — or just "2022" when the latest observation is a yearly value. */
+function asOfWords(a: Account): string | null {
+  if (!a.asOf) return null;
+  const year = Number(a.asOf.slice(0, 4));
+  const yearly = a.asOf.endsWith("-01-01T00:00:00Z") && [...a.evidence, ...(a.signal ? [a.signal] : [])].some((x) => x.datetime === a.asOf && x.values?.year === year);
+  return yearly ? `${year} (the latest yearly value)` : plainDay(a.asOf);
+}
+
+/** The date of one observation: a day, or just the year for a yearly value. */
+const obsDay = (x: Evidence) => (x.datetime.endsWith("-01-01T00:00:00Z") && x.values?.year === Number(x.datetime.slice(0, 4)) ? x.datetime.slice(0, 4) : plainDay(x.datetime));
+
+/** One row of "What we saw" / "Since then": a kind of reading, said once. */
+function seenRow(g: EvidenceGroup, seen: Explained, which: "first" | "latest", label?: string): string {
+  const x = which === "first" ? g.first : g.latest;
+  const href = safeUrl(x.href);
+  const more =
+    g.count > 1
+      ? which === "first"
+        ? ` — and ${g.count - 1} more reading${g.count === 2 ? "" : "s"} of the same kind, up to ${plainDay(g.to)}`
+        : ` — the latest of ${g.count} readings of the same kind, ${plainDay(g.from)} to ${plainDay(g.to)}`
+      : "";
+  return `<li><b>${esc(label ?? sourceName(x.source))}</b>${x.summary ? ` — ${esc(explain(plainText(x.summary), seen))}` : ""} <span class="seen-when">(${esc(obsDay(x))})</span>${esc(more)}${href ? ` <a class="link" href="${esc(href)}" rel="noopener nofollow">See the source ↗</a>` : ""}</li>`;
+}
+
 export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; replyEndpoint?: string | null; news?: readonly NewsItem[] } = {}): { head: string; body: string } {
   const f = d.finding;
   const s = c.stats;
   const isPublic = PUBLIC_STATUSES.includes(f.status);
   const pubEv = d.events.find((e) => e.kind === "status_changed" && e.to === "published");
   const published = pubEv?.at;
-  const where = f.aoi?.name ?? f.aoi?.id;
+  const where = f.aoi?.name ? plainPlace(f.aoi.name) : f.aoi?.id;
   const [w, so, e, n] = f.bbox;
-  const nar = f.narration ? parseNarration(f.narration.text) : null;
-  const title = plainTitle(f);
+  // The reviewed account: the last text an independent review approved, the evidence it was
+  // written from, and its date. Later evidence is shown apart ("Since then"), never mixed in.
+  const acct = accountOf(d.events);
+  const shown = acct.narration ?? f.narration;
+  const nar = shown ? parseNarration(shown.text) : null;
+  const title = plainHeadline(nar?.headline ?? f.title, f.aoi?.name);
+  const seen: Explained = new Set();
+  const headTerms = termsIn(title, seen);
+  const asOf = asOfWords(acct);
+  const indep = independenceOf(f);
 
-  // What we saw: size and value in words, then each piece of evidence by its source's plain name.
-  const ha = areaHaOf(f);
+  // What we saw: size and value in words, then each kind of reading once, by its source's plain name.
+  const account = { evidence: acct.evidence.length ? acct.evidence : f.evidence, signal: acct.narration ? acct.signal : (f.confirmed?.signal ?? null) };
+  const ha = areaHaOf(f, [...account.evidence, ...(account.signal ? [account.signal] : [])]);
   const lv = livingValueOf(f);
-  const allEv = [...f.evidence, ...(f.confirmed ? [f.confirmed.signal] : [])];
-  const seen = [
+  const seenList = [
     ...(ha !== null ? [`<li><b>Area:</b> ${esc(plainArea(ha))}</li>`] : []),
     ...(lv !== null ? [`<li><b>Nature’s work at stake:</b> about ${esc(fmtUsd(lv))} a year (a rough estimate of what this land does for people — clean water, carbon, food).</li>`] : []),
-    ...allEv.map((x) => {
-      const href = safeUrl(x.href);
-      return `<li><b>${esc(sourceName(x.source))}</b>${x.summary ? ` — ${esc(x.summary)}` : ""} <span class="seen-when">(${esc(plainDate(x.datetime))})</span>${href ? ` <a class="link" href="${esc(href)}" rel="noopener nofollow">See the source ↗</a>` : ""}</li>`;
-    }),
+    ...collapseEvidence(account.evidence).map((g) => seenRow(g, seen, "first")),
+    ...(account.signal ? [seenRow({ first: account.signal, latest: account.signal, count: 1, from: account.signal.datetime, to: account.signal.datetime }, seen, "first", `Second check (${INDEPENDENCE[indep ?? ""] ?? "a second signal"}): ${sourceName(account.signal.source)}`)] : []),
   ];
+  const sinceGroups = acct.narration ? collapseEvidence(acct.since) : [];
+  const sinceLast = acct.since.map((x) => x.datetime).sort().pop();
+  const sinceHtml = sinceGroups.length
+    ? section(
+        "Since then",
+        `<p class="section-lede">${esc(`${acct.since.length} later reading${acct.since.length === 1 ? "" : "s"} arrived after the account above was written${sinceLast ? `, the latest dated ${plainDay(sinceLast)}` : ""}. They are listed as recorded. They are not part of the reviewed text, and nobody has reviewed them.`)}</p><ul class="plain-list">${sinceGroups.map((g) => seenRow(g, seen, "latest")).join("")}</ul>`,
+        acct.since.length,
+        "since",
+      )
+    : "";
+  // One list of caveats: the text's own, then the rule's blind spots, repeats dropped.
   // Older indicator_threshold entries carry every indicator's blind spots; show only this case's.
   const spots = f.rule.name === "indicator_threshold" ? indicatorBlindSpots(f.blindSpots ?? [], indicatorOf(f)) : (f.blindSpots ?? []);
-  const doubts = [...(nar?.caveats ?? []), ...spots];
+  const doubts = mergeCaveats(nar?.caveats ?? [], spots).map((x) => explain(plainText(x), seen));
   const replies = rightOfReplyHtml(f);
 
+  // Banners, most important first: withdrawn / replaced, a correction, a forecast that is over.
+  const link = (x: { id: string; title: string }) => `<a class="link" href="../${esc(x.id)}/">${esc(x.title)}</a>`;
+  const banners: string[] = [];
+  if (f.retracted) {
+    const by = d.links?.replacedBy;
+    banners.push(
+      `<p class="banner banner--danger"><b>${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${time(f.retracted.at, plainDay(f.retracted.at))}.</b> ${esc(plainText(f.retracted.reason))}${by ? ` Read instead: ${link(by)}.` : ""} What was published is kept below as a record. It no longer stands.</p>`,
+    );
+  }
+  for (const old of d.links?.replaces ?? []) banners.push(`<p class="banner banner--muted">This case replaces an earlier one, which was withdrawn: ${link(old)}.</p>`);
+  if (acct.pending && !f.retracted) {
+    banners.push(
+      `<p class="banner banner--muted"><b>Correction pending since ${time(acct.pending.at, plainDay(acct.pending.at))}.</b> ${esc(plainText(acct.pending.reason))} The text below is the last version that passed review. ${acct.pending.rewritten ? "A rewritten text is waiting for an independent review and will replace it once approved." : "A rewritten text will follow."}</p>`,
+    );
+  } else if (acct.corrected && !f.retracted) {
+    banners.push(`<p class="banner banner--muted"><b>Corrected on ${time(acct.corrected.at, plainDay(acct.corrected.at))}.</b> ${esc(plainText(acct.corrected.reason))} The text below is the corrected version${acct.reviewedAt ? `, reviewed on ${plainDay(acct.reviewedAt)}` : ""}.</p>`);
+  }
+  const over = expiredNote(f, acct, s.generatedAt);
+  if (over && !f.retracted) banners.push(`<p class="banner banner--muted">${esc(over)}</p>`);
+  // A case a reviewer closed (a recheck, a correction) says so in the reviewer's words; the stock sentence would be wrong for it.
+  const closedBy = isPublic ? undefined : [...d.events].reverse().find((e) => e.kind === "status_changed" && e.to === f.status && e.actor.startsWith("reviewer:") && e.reason);
+  const notPublic = closedBy?.kind === "status_changed" ? `Never published: dropped on ${plainDay(closedBy.at)}. ${plainText(closedBy.reason ?? "")} It stays on this site.` : !isPublic ? whySentence(f, undefined) : "";
+  if (notPublic) banners.push(`<p class="banner banner--muted">${esc(notPublic)}</p>`);
+  const dated = asOf ? ` It describes the situation as of ${asOf}.${sinceGroups.length ? " Readings that arrived later are listed under “Since then” and are not part of this text." : ""}` : "";
+
   // Technical details (collapsed).
+  const part = f.aoi?.name ? tilePart(f.aoi.name) : null;
   const facts: [string, string][] = [
     ["Rule", `${f.rule.name} v${f.rule.version}`],
     ["Tier", `T${f.tier}`],
     ...(f.aoi?.tags?.length ? ([["Tags", f.aoi.tags.join(", ")]] as [string, string][]) : []),
-    ["Confirmed", f.confirmed ? `Yes — independent ${f.confirmed.independence} signal, ${dateOf(f.confirmed.at)}` : "Not yet — single signal"],
+    ["Confirmed", f.confirmed ? `Yes — by ${INDEPENDENCE[indep ?? ""] ?? indep}, ${plainDay(f.confirmed.at)}` : "Not yet — single signal"],
     ...(f.attribution ? ([["Subject", `${f.attribution.subject.kind}: ${f.attribution.subject.name}`]] as [string, string][]) : []),
     ...(f.attribution?.party ? ([["Party", `${f.attribution.party.name} (via ${f.attribution.party.registry.name}; ${f.attribution.reviewers.length} reviewers)`]] as [string, string][]) : []),
     ["Rule FP rate", formatRate(s.falsePositiveRate.byRule[f.rule.name])],
-    ["Location", `${fmtLat((so + n) / 2)} ${fmtLon((w + e) / 2)}`],
-    ["Observed", dateOf(f.observedAt)],
-    ["Opened", `${dateOf(f.createdAt)} by ${plainActor(f.createdBy)}`],
+    ["Location", `${fmtLat((so + n) / 2)} ${fmtLon((w + e) / 2)}${part ? ` — ${part} of the watched area` : ""}`],
+    ["Observed", plainDay(f.observedAt)],
+    ["Opened", `${plainDay(f.createdAt)} by ${plainActor(f.createdBy)}`],
   ];
-  const ev = allEv.map((x, i) => evidenceHtml(x, i >= f.evidence.length));
-  const ctxHtml = contextHtml(f);
+  const techGroups = collapseEvidence(account.evidence);
+  const ev = [...techGroups.map((g) => evidenceHtml(g.first, false, g.count)), ...(account.signal ? [evidenceHtml(account.signal, true, 1)] : [])];
+  const evSince = sinceGroups.map((g) => evidenceHtml(g.latest, false, g.count));
+  const ctxHtml = contextHtml(f, doubts);
   const hist = [...f.history].reverse().map((h) => tl(h.at, `${words(h.kind)} → ${words(h.status)}`, plainActor(h.actor))).join("");
+  const badge = f.retracted?.supersededBy ? `<span class="status-badge status--retracted"><span class="status-dot"></span>Replaced</span>` : plainStatus(f.status);
 
   // Map first (at least half the screen, the case area outlined), the words below. Readers with
   // JavaScript are taken into the same case on the live map (web/src/site/main.ts); this page is
@@ -773,24 +900,26 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
       <nav class="crumbs" aria-label="Breadcrumb"><a class="btn btn--ghost btn--back" href="../../">All cases</a></nav>
       <article class="case" itemscope itemtype="https://schema.org/Report" data-case="${esc(f.findingId)}">
         <header class="case-head">
-          <div class="case-top">${plainStatus(f.status)}</div>
+          <div class="case-top">${badge}</div>
           <h1 class="case-h" itemprop="headline">${esc(title)}</h1>
-          <p class="case-sub">${[where ? esc(where) : "", `seen ${time(f.observedAt, plainDate(f.observedAt))}`, published ? `published ${time(published, plainDate(published))}` : ""].filter(Boolean).join(" · ")}</p>
+          <p class="case-sub">${[where ? esc(where) : "", asOf ? `<span class="as-of">Situation as of ${esc(asOf)}</span>` : `seen ${time(f.observedAt, plainDay(f.observedAt))}`, published ? `published ${time(published, plainDay(published))}` : ""].filter(Boolean).join(" · ")}</p>
+          ${headTerms.length ? `<p class="case-sub case-terms">${esc(`In the headline — ${headTerms.join("; ")}.`)}</p>` : ""}
         </header>
-        ${nar ? `<div class="case-summary narrative" itemprop="articleBody">${renderMarkdown(nar.body, 1)}<p class="disclosure">${esc(writtenBy(f))}</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(f.summary)}</p>`}
-        ${isPublic ? "" : `<p class="banner banner--muted">${esc(NOT_PUBLIC[f.status] ?? `Not published: ${PLAIN_STATUS[f.status] ?? words(f.status)}.`)}</p>`}
-        ${f.retracted ? `<p class="banner banner--danger">Withdrawn ${time(f.retracted.at, plainDate(f.retracted.at))} — ${esc(f.retracted.reason)}</p>` : ""}
-        ${section("What we saw", `<ul class="plain-list">${seen.join("")}</ul>`)}
+        ${banners.join("\n        ")}
+        ${nar ? `<div class="case-summary narrative${f.retracted ? " narrative--withdrawn" : ""}" itemprop="articleBody">${renderMarkdown(explain(plainText(nar.body), seen), 1)}<p class="disclosure">${esc(writtenBy({ narration: shown }))}${esc(dated)}</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(explain(plainText(f.summary), seen))}</p>`}
+        ${section("What we saw", `${asOf ? `<p class="section-lede">${esc(`What the account above was written from, as of ${asOf}.`)}</p>` : ""}<ul class="plain-list">${seenList.join("")}</ul>`)}
+        ${sinceHtml}
         ${newsHtml(wall.news)}
         ${section("What it might not be", doubts.length ? `<ul class="plain-list">${doubts.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : `<p class="section-lede">${esc(NOT_SURE_DEFAULT)}</p>`)}
         ${section("What would change our mind", `<p class="section-lede">${esc(CHANGE_MIND)}</p>`)}
-        ${section(isPublic ? "Why this was published" : "Why this is not published", `<p class="section-lede">${esc(whySentence(f, pubEv))}</p>`)}
+        ${section(isPublic ? "Why this was published" : "Why this is not published", `<p class="section-lede">${esc(notPublic || whySentence(f, pubEv, account.evidence))}</p>`)}
         ${section("Replies", `${replies}${replyWallHtml(f.findingId, wall.replies ?? [], wall.replyEndpoint ?? null)}<p class="case-id">Ledger id <code>${esc(f.findingId)}</code>${copyBtn(f.findingId)}</p>`, wall.replies?.length || undefined, "challenge")}
         <details class="tech" id="technical">
           <summary class="tech-sum">Technical details <span>rule, evidence ids, history, proof</span></summary>
           <dl class="kv kv--case">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd${k === "Rule FP rate" ? ` title="${esc(s.falsePositiveRate.definition)}"` : ""}>${esc(v)}</dd>`).join("")}</dl>
           ${stepperHtml(f)}
-          ${section("Evidence", ev.join(""), ev.length)}
+          ${section(acct.narration ? "Evidence the account rests on" : "Evidence", ev.join(""), account.evidence.length + (account.signal ? 1 : 0))}
+          ${evSince.length ? section("Evidence since then (not reviewed)", evSince.join(""), acct.since.length) : ""}
           ${ctxHtml ? section("Context", ctxHtml) : ""}
           ${section("Publication gates", whyHtml(f, pubEv))}
           ${section("History", `<ol class="tl">${hist}</ol>`, f.history.length)}
@@ -807,8 +936,8 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   const report = {
     "@context": "https://schema.org",
     "@type": "Report",
-    headline: clip(f.title, 110),
-    description: f.summary,
+    headline: clip(title, 110),
+    description: plainText(f.summary),
     url: abs(c, c.path) ?? undefined,
     image: abs(c, SITE.ogImage) ?? undefined,
     datePublished: published ?? f.createdAt,
@@ -818,14 +947,14 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     publisher: { "@type": "Organization", "@id": orgId, name: SITE.organization.name, url: SITE.organization.url },
     about: { "@type": "Place", name: where ?? `${fmtLat((so + n) / 2)} ${fmtLon((w + e) / 2)}`, geo },
     keywords: [f.rule.name, ...(f.aoi?.tags ?? [])].join(", "),
-    isBasedOn: allEv.map((x) => safeUrl(x.href)).filter(Boolean),
+    isBasedOn: [...new Set([...account.evidence, ...(account.signal ? [account.signal] : [])].map((x) => safeUrl(x.href)).filter(Boolean))],
     isPartOf: { "@id": `${abs(c, "watch/") ?? "watch/"}#dataset` },
-    ...(f.narration ? { creativeWorkStatus: isPublic ? "Published" : "Draft" } : {}),
+    ...(f.narration ? { creativeWorkStatus: f.retracted ? "Withdrawn" : isPublic ? "Published" : "Draft" } : {}),
   };
   return {
     head: head(c, {
-      title: `${f.title} · ${SITE.name}`,
-      description: f.summary,
+      title: `${title} · ${SITE.name}`,
+      description: plainText(f.summary),
       type: "article",
       noindex: !isPublic,
       publishedTime: published,
@@ -836,15 +965,29 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   };
 }
 
-/** "Why this was published", in one plain sentence. */
-function whySentence(f: Finding, pub: FindingEvent | undefined): string {
-  if (f.status === "retracted") return "It was published, then withdrawn — the reason is shown above.";
+/** "Why this was published", in one plain sentence — saying what kind of second check it really was. */
+function whySentence(f: Finding, pub: FindingEvent | undefined, evidence: readonly Evidence[] = f.evidence): string {
+  if (f.status === "retracted") return "It was published, then withdrawn. The reason is at the top of this page.";
   if (!PUBLIC_STATUSES.includes(f.status)) return NOT_PUBLIC[f.status] ?? `Not published: ${PLAIN_STATUS[f.status] ?? words(f.status)}.`;
-  const first = [...new Set(f.evidence.map((x) => sourceName(x.source)))].join(" and ");
+  const first = [...new Set(evidence.map((x) => sourceName(x.source)))].join(" and ");
   const second = f.confirmed ? sourceName(f.confirmed.signal.source) : null;
   const gates = pub && pub.kind === "status_changed" ? (pub as unknown as { gates?: { reviewedBy?: unknown } }).gates : undefined;
   const reviewers = Math.max(new Set(f.reviews.filter((r) => r.decision === "approve").map((r) => r.actor)).size, Array.isArray(gates?.reviewedBy) ? gates.reviewedBy.length : 0);
-  return `Two separate sources agreed — ${first}${second ? `, then ${second}` : ""} — and ${reviewers <= 1 ? "a reviewer" : `${reviewers} reviewers`} checked the evidence before it went up.`;
+  const checked = `${reviewers <= 1 ? "a reviewer" : `${reviewers} reviewers`} checked the evidence before it went up.`;
+  switch (independenceOf(f)) {
+    case "provider":
+      return `A different data provider agreed with the first signal — ${first}, then ${second} — and ${checked}`;
+    case "sensor":
+      return `A different instrument agreed with the first signal — ${first}, then ${second} — and ${checked}`;
+    case "revisit":
+      return `The same source showed it again on a later date (${second}). That is a repeat observation, not a second, separate source. Then ${checked}`;
+    case "method":
+      return `The same data was checked a second way (${second}). That is a cross-check, not a second, separate source. Then ${checked}`;
+    case "human":
+      return `A person confirmed the first signal (${first}), and ${checked}`;
+    default:
+      return `One signal (${first}) was seen, and ${checked}`;
+  }
 }
 
 function heroHtml(f: Finding): string {
@@ -886,34 +1029,38 @@ function stepperHtml(f: Finding): string {
   return `<ol class="steps" aria-label="Case lifecycle">${taken.map((st, i) => li(st, i === taken.length - 1 ? "current" : "done")).join("")}${future.map((st) => li(st, "future")).join("")}</ol>`;
 }
 
-function evidenceHtml(e: Evidence, confirming: boolean): string {
+function evidenceHtml(e: Evidence, confirming: boolean, count: number): string {
   const vals = e.values && Object.keys(e.values).length
-    ? `<div class="chips">${Object.entries(e.values).map(([k, v]) => `<span class="chip chip--num"><span class="chip-k">${esc(k)}</span> ${esc(v)}</span>`).join("")}</div>`
+    ? `<div class="chips">${Object.entries(e.values).map(([k, v]) => `<span class="chip chip--num"><span class="chip-k">${esc(humanKey(k))}</span> ${esc(plainNumber(v))}</span>`).join("")}</div>`
     : "";
   const href = safeUrl(e.href);
-  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? '<span class="evidence-flag">Confirming signal</span>' : ""}</div>${e.summary ? `<p class="evidence-sum">${esc(e.summary)}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime)} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
+  const similar = count > 1 ? `<span class="evidence-flag">${esc(`1 of ${count} readings of this kind — all are in the case JSON`)}</span>` : "";
+  const asked = e.asOf ? ` · source asked ${esc(plainDay(e.asOf))}` : "";
+  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? '<span class="evidence-flag">Second check</span>' : ""}${similar}</div>${e.summary ? `<p class="evidence-sum">${esc(plainText(e.summary))}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime, plainDay(e.datetime))}${asked} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
 }
 
-function contextHtml(f: Finding): string {
+/** Baseline, climate and event context. Notes already said in the caveat list (`said`) are not repeated. */
+function contextHtml(f: Finding, said: readonly string[] = []): string {
   const out: string[] = [];
   const b = f.context?.baseline;
   if (b && Number.isFinite(b.aoiValue) && Number.isFinite(b.regionalValue)) {
     const max = Math.max(Math.abs(b.aoiValue), Math.abs(b.regionalValue)) || 1;
     const ratio = b.ratio ?? (b.regionalValue !== 0 ? b.aoiValue / b.regionalValue : null);
     out.push(
-      `<div class="baseline"><svg viewBox="0 0 64 64" class="baseline-ring" aria-hidden="true"><circle cx="32" cy="32" r="24" class="ring-outer" style="opacity:${(0.25 + 0.75 * (Math.abs(b.regionalValue) / max)).toFixed(3)}"/><circle cx="32" cy="32" r="11" class="ring-inner" style="opacity:${(0.25 + 0.75 * (Math.abs(b.aoiValue) / max)).toFixed(3)}"/></svg><div class="baseline-text"><div class="baseline-ratio">${ratio === null ? "—" : `${esc(ratio.toFixed(2))}×`}</div><div class="baseline-cap">AOI vs its ${esc(b.ringKm)} km neighbourhood</div><dl class="kv kv--tight"><dt>AOI</dt><dd class="num">${esc(b.aoiValue)}</dd><dt>Ring</dt><dd class="num">${esc(b.regionalValue)}</dd><dt>Metric</dt><dd>${esc(b.metric)}</dd></dl></div></div>`,
+      `<div class="baseline"><svg viewBox="0 0 64 64" class="baseline-ring" aria-hidden="true"><circle cx="32" cy="32" r="24" class="ring-outer" style="opacity:${(0.25 + 0.75 * (Math.abs(b.regionalValue) / max)).toFixed(3)}"/><circle cx="32" cy="32" r="11" class="ring-inner" style="opacity:${(0.25 + 0.75 * (Math.abs(b.aoiValue) / max)).toFixed(3)}"/></svg><div class="baseline-text"><div class="baseline-ratio">${ratio === null ? "—" : `${esc(ratio.toFixed(2))}×`}</div><div class="baseline-cap">This area against the ${esc(b.ringKm)} km around it</div><dl class="kv kv--tight"><dt>Here</dt><dd class="num">${esc(plainNumber(b.aoiValue))}</dd><dt>Around</dt><dd class="num">${esc(plainNumber(b.regionalValue))}</dd><dt>Measured as</dt><dd>${esc(b.metric)}</dd></dl></div></div>`,
     );
   }
   const chips: string[] = [];
-  if (f.context?.enso) chips.push(`<span class="chip">ENSO ${esc(f.context.enso.phase)} · ONI ${f.context.enso.oni >= 0 ? "+" : ""}${esc(f.context.enso.oni)}</span>`);
+  if (f.context?.enso) chips.push(`<span class="chip">${esc(f.context.enso.phase)} when recorded · strength index ${f.context.enso.oni >= 0 ? "+" : "−"}${esc(plainNumber(Math.abs(f.context.enso.oni)))}</span>`);
   for (const x of f.context?.events ?? []) chips.push(`<span class="chip">${esc(x.category)}: ${esc(x.title)}</span>`);
   if (chips.length) out.push(`<div class="chips">${chips.join("")}</div>`);
-  if (f.context?.notes?.length) out.push(`<ul class="notes">${f.context.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`);
+  const notes = mergeCaveats(f.context?.notes ?? []).map((x) => plainText(x)).filter((x) => mergeCaveats(said, [x]).length > said.length);
+  if (notes.length) out.push(`<ul class="notes">${notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`);
   return out.join("");
 }
 
 function tl(at: string | null, what: string, sub: string, cls = ""): string {
-  return `<li class="tl-item${cls ? ` ${cls}` : ""}"><span class="tl-dot"></span>${at ? time(at, dateOf(at), "tl-when") : '<span class="tl-when"></span>'}<span class="tl-what">${esc(what)}</span>${sub ? `<span class="tl-sub">${esc(sub)}</span>` : ""}</li>`;
+  return `<li class="tl-item${cls ? ` ${cls}` : ""}"><span class="tl-dot"></span>${at ? time(at, plainDay(at), "tl-when") : '<span class="tl-when"></span>'}<span class="tl-what">${esc(what)}</span>${sub ? `<span class="tl-sub">${esc(sub)}</span>` : ""}</li>`;
 }
 
 /** The public reply wall under a case: reviewed replies, then the form's mount point (built by web/src/site/reply.ts). */
@@ -947,7 +1094,7 @@ function whyHtml(f: Finding, pub: FindingEvent | undefined): string {
   const sources = [...new Set(f.evidence.map((x) => x.source))];
   const items = [
     check(f.evidence.length > 0, `Evidence — ${f.evidence.length} piece${f.evidence.length === 1 ? "" : "s"} from ${sources.join(", ")}`),
-    check(f.confirmed !== null, f.confirmed ? `Independent confirmation — a different ${f.confirmed.independence} (${f.confirmed.signal.source}), ${dateOf(f.confirmed.at)}` : "Independent confirmation — not yet"),
+    check(f.confirmed !== null, f.confirmed ? `Second check — ${INDEPENDENCE[independenceOf(f) ?? ""] ?? f.confirmed.independence} (${f.confirmed.signal.source}), ${plainDay(f.confirmed.at)}` : "Second check — not yet"),
     check(
       approvers.length >= needed,
       needed === 0 ? "Human approval — not required at tier 0" : `Human approval — ${approvers.length} of ${needed} needed at tier ${f.tier}`,
@@ -955,7 +1102,7 @@ function whyHtml(f: Finding, pub: FindingEvent | undefined): string {
   ];
   if (f.tier >= 3) {
     const notice = f.notifications.find((x) => x.to.kind !== "public");
-    items.push(check(!!notice, notice ? `Private notice to ${notice.to.name} — public from ${dateOf(notice.publicAt)}` : "Private notice + right-of-reply window — not yet"));
+    items.push(check(!!notice, notice ? `Private notice to ${notice.to.name} — public from ${plainDay(notice.publicAt)}` : "Private notice + right-of-reply window — not yet"));
   }
   if (f.narration) {
     const by = f.narration.template ? `written by the fixed template ${f.narration.template.name} v${f.narration.template.version} from the evidence (no AI)` : `AI-drafted by ${f.narration.model?.id ?? "a model"}`;
@@ -963,7 +1110,7 @@ function whyHtml(f: Finding, pub: FindingEvent | undefined): string {
   }
   let detail = "";
   if (pub && pub.kind === "status_changed") {
-    const rows: [string, string][] = [["Published", `${dateOf(pub.at)} by ${plainActor(pub.actor)}`]];
+    const rows: [string, string][] = [["Published", `${plainDay(pub.at)} by ${plainActor(pub.actor)}`]];
     // `gates` is written by newer publishers; render whatever it holds, generically — but
     // identities (narratedBy, reviewedBy, …) only as roles: ledger actor ids stay off the page.
     const gates = (pub as unknown as { gates?: unknown }).gates;
@@ -984,15 +1131,16 @@ function humanKey(k: string): string {
 }
 function show(v: unknown): string {
   if (Array.isArray(v)) return v.map(show).join(", ");
-  if (v && typeof v === "object") return JSON.stringify(v);
-  return String(v);
+  if (v && typeof v === "object") return Object.entries(v).map(([k, x]) => `${humanKey(k)}: ${show(x)}`).join("; ");
+  if (typeof v === "number") return plainNumber(v);
+  return plainText(String(v));
 }
 
 function verifyHtml(c: Ctx, d: CaseData): string {
   const f = d.finding;
   const cpText = c.stats.ledger.checkpoint;
   const inc = d.inclusion;
-  const cmd = `npx -y earthdeck ledger verify --remote ${c.baseUrl ?? "https://<this-site>"}`;
+  const cmd = verifyCommand(c);
   const rows: string[] = [];
   const row = (k: string, v: string) => rows.push(`<dt>${esc(k)}</dt><dd>${v}</dd>`);
   if (cpText) {
@@ -1020,7 +1168,7 @@ function verifyHtml(c: Ctx, d: CaseData): string {
           <ul class="checks checks--verify" hidden aria-live="polite">${checks}</ul>
           <noscript><p class="section-lede">Turn on JavaScript to check this proof in your browser — or run the command below.</p></noscript>
           <dl class="kv">${rows.join("")}</dl>
-          <p class="section-lede verify-cli">Re-derive every entry, signature and trust rule yourself:</p>
+          <p class="section-lede verify-cli">Re-derive every entry, signature and trust rule yourself${c.verifier ? " (needs only Node 20 or newer; the verifier is one readable file served by this site)" : ""}:</p>
           ${cmdline(cmd, c.baseUrl ? "" : ' data-base-cmd="remote"')}
           <div class="verify-links"><a class="link" href="../../../api/ledger/${esc(f.findingId)}.json">Case events + proof (JSON)</a><a class="link" href="../../../ledger/checkpoint">Signed checkpoint</a><a class="link" href="../../../ledger/pub">Public key</a><a class="link" href="../../../ledger/entries.jsonl">Full log (JSONL)</a></div>
         </div>`;
