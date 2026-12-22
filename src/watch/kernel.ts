@@ -259,7 +259,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
           o.journal.setWatermark(aoi.id, rule.name, now);
           return;
         }
-        const conf = await tryConfirm(rule, ctx, { observedAt: open.observedAt, evidence: open.evidence, values: valuesOf(open), geometry: open.geometry });
+        const conf = await tryConfirm(rule, ctx, { observedAt: open.observedAt, evidence: open.evidence, values: valuesOf(open), geometry: open.geometry, baseline: open.context?.baseline });
         if (conf) {
           if (!report.dryRun) o.ledger.append({ kind: "confirmed", findingId: open.findingId, actor, signal: conf.signal, independence: conf.independence, at: now });
           report.confirmed.push(open.findingId);

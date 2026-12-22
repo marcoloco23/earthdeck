@@ -78,13 +78,18 @@ export interface Rule {
   defaults: Record<string, unknown>;
   detect(ctx: RuleContext): Promise<Candidate | null>;
   /** Try to confirm with an independent signal; null = not (yet) confirmable. */
-  confirm(ctx: RuleContext, candidate: Pick<Candidate, "observedAt" | "evidence" | "values" | "geometry">): Promise<Confirmation | null>;
+  confirm(ctx: RuleContext, candidate: Pick<Candidate, "observedAt" | "evidence" | "values" | "geometry" | "baseline">): Promise<Confirmation | null>;
 }
 
 export function defineRule(rule: Rule): Rule {
   if (rule.blindSpots.length === 0) throw new Error(`rule ${rule.name}: blindSpots[] is required — every rule must say what it cannot see`);
   if (!/^\d+\.\d+$/.test(rule.version)) throw new Error(`rule ${rule.name}: version must be MAJOR.MINOR`);
   return rule;
+}
+
+/** Scene ids of eo_compare's provenance blocks (its `scenes` are `{ id, datetime, … }` objects). */
+export function sceneIds(...provenance: ({ scenes?: { id: string }[] } | undefined)[]): string[] {
+  return provenance.flatMap((p) => p?.scenes ?? []).map((s) => s.id);
 }
 
 // ---- small geo helpers shared by rules ---------------------------------------------------

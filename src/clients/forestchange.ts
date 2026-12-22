@@ -3,13 +3,18 @@
 //
 // Why not the mean over the watch area: the areas are 0.25–4 deg² and the clearings a few
 // hundred hectares, so a box-wide mean cannot see them — it sees the dry season instead.
-// Two small requests keep it cheap (measured 2026-12-22: 70 EECU-seconds together on average, n = 36):
+// Two small requests keep it cheap (measured 2026-12-22: 60–70 EECU-seconds together on average, n = 52):
 //
 //   1. alertCells — bin newly alerted pixels (GLAD-L, GLAD-S2, RADD: the three systems
 //      behind GFW's integrated layer) into 0.02° (~2 km) cells, keep the CELLS fullest.
 //   2. cellStats — in those cells, the median Cloud-Score+-masked NDVI before the alert
 //      window and after it, for alerted pixels and for un-alerted intact forest beside them.
 //      The second group is the control: a seasonal or haze-driven change moves both.
+//      Also counted there: alerted pixels flagged by radar and by an optical system both,
+//      and alerted pixels where MODIS saw fire.
+//
+// `yearsBack` is the negative test: the same pixels and the same season, N years earlier,
+// when the forest still stood. It must not show a loss.
 //
 // Every "after" scene is acquired after the alert window closed, so it is a later pass. The
 // output names the cells, windows, scenes and alert layers: step 2 can be re-run from it.
@@ -37,6 +42,7 @@ export const COMPOSITE_DAYS = 60;
 /** A pixel "lost vegetation" when its NDVI fell by at least this much. */
 export const PIXEL_DROP = 0.15;
 const NODATA = -9;
+const FIRE = "FIRMS"; // MODIS active fire, daily, 1 km
 
 export const FOREST_CHANGE_SOURCE =
   "Copernicus Sentinel-2 L2A + Cloud Score+ (CC-BY 4.0, Google) on alerts from RADD (WUR), GLAD-L and GLAD-S2 (UMD), via Google Earth Engine";
@@ -47,10 +53,14 @@ export interface ForestChangeOpts {
   dateTo: string;
   /** Last day scenes may come from (YYYY-MM-DD) — "today" for the caller. */
   asOf: string;
+  /** Negative test: read the composites this many years earlier, on the same alerted pixels (default 0). */
+  yearsBack?: number;
 }
 
 export interface SurfaceStats {
-  /** Area of this group inside the checked cells. */
+  /** 20 m pixels of this group inside the checked cells, and how many are clear in both composites. */
+  pixels: number;
+  clearPixels: number;
   ha: number;
   ndviBefore: number | null;
   ndviAfter: number | null;
@@ -73,6 +83,13 @@ export interface ForestChange {
   reference: SurfaceStats;
   /** alerted.delta − reference.delta: the change the season does not explain. */
   netDelta: number | null;
+  /** Alerted pixels by who flagged them: radar (RADD), optical (GLAD-L or GLAD-S2), or both. */
+  overlap: { radarPixels: number; opticalPixels: number; bothPixels: number };
+  /** % of alerted pixels inside a 1 km MODIS fire detection between the window's start and the last scene day. */
+  firePct: number;
+  /** When this was computed (RFC 3339): alert layers are revised later, so totals hold as of now. */
+  computedAt: string;
+  yearsBack: number;
   scenes: { before: string[]; after: string[] };
   alertLayers: string[];
   source: string;
@@ -125,6 +142,9 @@ const intactForest = (): ValueNode =>
 interface AlertGraph {
   /** 1 where a system confirmed an alert dated in the window and none had alerted before it. */
   mask: ValueNode;
+  /** 1 where RADD / where GLAD-L or GLAD-S2 confirmed an alert in the window. */
+  radar: ValueNode;
+  optical: ValueNode;
   defs: Record<string, ValueNode>;
   /** The image collections the mask was built from (for provenance). */
   layers: ValueNode[];
@@ -140,7 +160,8 @@ function newAlerts(geometry: ValueNode, from: string, to: string): AlertGraph {
   const s2Conf = unmask(ee.image(`${GLAD_S2}/alert`));
   const s2Date = unmask(ee.image(`${GLAD_S2}/alertDate`));
 
-  let hit = op("or", inWindow(raddConf, 3, raddDate, yydoy(from), yydoy(to)), inWindow(s2Conf, 2, s2Date, gladS2Day(from), gladS2Day(to)));
+  const radar = inWindow(raddConf, 3, raddDate, yydoy(from), yydoy(to));
+  let optical = inWindow(s2Conf, 2, s2Date, gladS2Day(from), gladS2Day(to));
   let old = op("or", before(raddDate, yydoy(from)), before(s2Date, gladS2Day(from)));
   const defs = layerDefs(newest(RADD, geometry, "Alert", 2, "system:time_end"), raddBands);
   const layers = [ref("layer_Alert")];
@@ -150,12 +171,13 @@ function newAlerts(geometry: ValueNode, from: string, to: string): AlertGraph {
     const yy = String(y).slice(2);
     const bands = [`conf${yy}`, `alertDate${yy}`];
     const [conf, date] = bands.map((b) => ee.select(ref(`mosaic_conf${yy}`), [b])) as [ValueNode, ValueNode];
-    hit = op("or", hit, and(inWindow(conf, 3, date, y === y0 ? dayOfYear(from) : 1, y === y1 ? dayOfYear(to) : 366), intactForest()));
+    optical = op("or", optical, and(inWindow(conf, 3, date, y === y0 ? dayOfYear(from) : 1, y === y1 ? dayOfYear(to) : 366), intactForest()));
     if (y === y0) old = op("or", old, before(date, dayOfYear(from)));
     Object.assign(defs, layerDefs(newest(GLAD_L, geometry, bands[0]!, 4, "system:time_start"), bands));
     layers.push(ref(`layer_conf${yy}`));
   }
-  return { mask: ref("newAlerts"), defs: { ...defs, newAlerts: and(hit, op("eq", old, img(0))) }, layers };
+  const newAlerts = and(op("or", ref("radar"), ref("optical")), op("eq", old, img(0)));
+  return { mask: ref("newAlerts"), radar: ref("radar"), optical: ref("optical"), defs: { ...defs, radar, optical, newAlerts }, layers };
 }
 
 /** Pure: histogram of newly alerted pixels per 0.02° cell (cell = column + 1000 × row). */
@@ -192,9 +214,10 @@ export interface Windows {
 /** Pure: composites end the day before the alert window and start the day after it (inclusive dates). */
 export function compositeWindows(o: ForestChangeOpts): Windows {
   const last = addDays(o.dateTo, COMPOSITE_DAYS);
+  const shift = (d: string) => addDays(d, -365 * (o.yearsBack ?? 0));
   return {
-    before: { from: addDays(o.dateFrom, -COMPOSITE_DAYS), to: addDays(o.dateFrom, -1) },
-    after: { from: addDays(o.dateTo, 1), to: o.asOf < last ? o.asOf : last },
+    before: { from: shift(addDays(o.dateFrom, -COMPOSITE_DAYS)), to: shift(addDays(o.dateFrom, -1)) },
+    after: { from: shift(addDays(o.dateTo, 1)), to: shift(o.asOf < last ? o.asOf : last) },
   };
 }
 
@@ -236,27 +259,42 @@ export function cellStatsExpression(cells: BBox[], o: ForestChangeOpts): Express
       rename(and(both, dropped), `${prefix}_drop`),
     ];
   };
-  const bands = cat([...group("alert", alerts.mask), ...group("ref", and(intactForest(), op("eq", alerts.mask, img(0))))]);
+  const fires = ee.filter(ee.filter(ee.collection(FIRE), ee.boundsFilter(region)), ee.dateFilter(o.dateFrom, addDays(compositeWindows({ ...o, yearsBack: 0 }).after.to, 1)));
+  const noFire = cast("Float", rename(img(0), "T21"));
+  const burned = op("gt", ee.mosaic(call("ImageCollection.merge", { collection1: call("ImageCollection.fromImages", { images: list([noFire]) }), collection2: call("Collection.map", { collection: fires, baseAlgorithm: { functionDefinitionValue: { argumentNames: ["f"], body: "fireBand" } } }) })), img(0));
+  const bands = cat([
+    ...group("alert", alerts.mask),
+    ...group("ref", and(intactForest(), op("eq", alerts.mask, img(0)))),
+    rename(and(alerts.mask, alerts.radar), "alert_radar"),
+    rename(and(alerts.mask, alerts.optical), "alert_optical"),
+    rename(and(alerts.mask, alerts.radar, alerts.optical), "alert_both"),
+    rename(and(alerts.mask, burned), "alert_fire"),
+  ]);
   // Per cell, not over their union: one region spanning the watch area costs ~5× the compute.
   const perCell = call("Image.reduceRegions", { image: bands, collection: fc, reducer: ee.reducer("sum"), scale: k(STATS_SCALE_M) });
   const stats = call("Collection.toList", { collection: perCell, count: k(cells.length) });
   return expression(
     { dictionaryValue: { values: { stats, scenesBefore: ids(scenes(w.before)), scenesAfter: ids(scenes(w.after)), layers: list(alerts.layers.map(ids)) } } },
-    { ...alerts.defs, clearNdvi, ndviBefore, ndviAfter },
+    { ...alerts.defs, clearNdvi, ndviBefore, ndviAfter, fireBand: cast("Float", ee.select({ argumentReference: "f" }, ["T21"])) },
   );
 }
 
 const round = (v: number, d: number): number => Math.round(v * 10 ** d) / 10 ** d;
 
+type CellSums = { properties: Record<string, number | null> }[];
+const total = (cells: CellSums, band: string): number => cells.reduce((t, c) => t + (c.properties[band] ?? 0), 0);
+
 /** Pure: fold the per-cell sums of one group into its statistics. */
-export function surfaceStats(cells: { properties: Record<string, number | null> }[], prefix: "alert" | "ref"): SurfaceStats {
-  const sum = (name: string) => cells.reduce((t, c) => t + (c.properties[`${prefix}_${name}`] ?? 0), 0);
+export function surfaceStats(cells: CellSums, prefix: "alert" | "ref"): SurfaceStats {
+  const sum = (name: string) => total(cells, `${prefix}_${name}`);
   const haPerPixel = STATS_SCALE_M ** 2 / 10_000;
   const [n, ok] = [sum("n"), sum("ok")];
   const mean = (name: string) => (ok > 0 ? sum(name) / ok : null);
   const [before, after] = [mean("before"), mean("after")];
   const pct = (v: number) => (n > 0 ? Math.floor((100 * v) / n) : 0);
   return {
+    pixels: Math.round(n),
+    clearPixels: Math.round(ok),
     ha: round(n * haPerPixel, 1),
     ndviBefore: before === null ? null : round(before, 3),
     ndviAfter: after === null ? null : round(after, 3),
@@ -278,13 +316,14 @@ export async function forestChange(bbox: BBox, o: ForestChangeOpts, client: GeeC
   const cells = topCells(await client.computeValue(alertCellsExpression(bbox, o.dateFrom, o.dateTo)), bbox);
   const r = cells.length
     ? ((await client.computeValue(cellStatsExpression(cells, o))) as {
-        stats: { properties: Record<string, number | null> }[];
+        stats: CellSums;
         scenesBefore: string[];
         scenesAfter: string[];
         layers: string[][];
       })
     : null;
-  const [alerted, reference] = [surfaceStats(r?.stats ?? [], "alert"), surfaceStats(r?.stats ?? [], "ref")];
+  const sums = r?.stats ?? [];
+  const [alerted, reference] = [surfaceStats(sums, "alert"), surfaceStats(sums, "ref")];
   return {
     method: { ...FOREST_CHANGE_METHOD },
     alertWindow: { from: o.dateFrom, to: o.dateTo },
@@ -293,6 +332,10 @@ export async function forestChange(bbox: BBox, o: ForestChangeOpts, client: GeeC
     alerted,
     reference,
     netDelta: alerted.delta === null || reference.delta === null ? null : round(alerted.delta - reference.delta, 3),
+    overlap: { radarPixels: Math.round(total(sums, "alert_radar")), opticalPixels: Math.round(total(sums, "alert_optical")), bothPixels: Math.round(total(sums, "alert_both")) },
+    firePct: alerted.pixels ? Math.round((100 * total(sums, "alert_fire")) / total(sums, "alert_n")) : 0,
+    computedAt: new Date().toISOString(),
+    yearsBack: o.yearsBack ?? 0,
     scenes: { before: r?.scenesBefore ?? [], after: r?.scenesAfter ?? [] },
     alertLayers: r?.layers.flat() ?? [],
     source: FOREST_CHANGE_SOURCE,
