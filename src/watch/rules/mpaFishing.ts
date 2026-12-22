@@ -108,7 +108,7 @@ export const mpaFishing = defineRule({
         datetime: dayStart(r.lastDataDate),
         href: GFW_HREF,
         method: { name: "fishing_activity", version: "1.0", params: { ...args, sameDaysBefore: past } },
-        query: { tool: "fishing_activity", args, keyEnv: "GFW_FISHING_TOKEN" },
+        query: { tool: "fishing_activity", args, keyEnv: "GFW_FISHING_TOKEN", valuePaths: { hours: "totalHours", activeDays: "activeDays" } },
         asOf: ctx.now,
         summary:
           `${r1(r.totalHours)} h of apparent fishing inside the legal boundary of MPA ${String(p.mpaId)} (GFW polygon clip), ${from}..${to}, as of ${today}` +
@@ -160,7 +160,7 @@ export const mpaFishing = defineRule({
         datetime: dayStart(r.lastDataDate),
         href: GFW_HREF,
         method: { name: "fishing_activity", version: "1.0", params: args },
-        query: { tool: "fishing_activity", args, keyEnv: "GFW_FISHING_TOKEN" },
+        query: { tool: "fishing_activity", args, keyEnv: "GFW_FISHING_TOKEN", valuePaths: { hours: "totalHours", activeDays: "activeDays" } },
         asOf: ctx.now,
         summary: `Fishing went on: ${r1(r.totalHours)} h from ${from} to ${to}, as of ${today}${byFlag ? `; by flag state: ${byFlag}` : ""}. No day in common with the first period.`,
         values: { hours: r1(r.totalHours), days: Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000), activeDays: r.activeDays },

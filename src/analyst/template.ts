@@ -11,6 +11,7 @@
 import { indicator as owidIndicator } from "../clients/owid.js";
 import type { Evidence, Finding } from "../ledger/schema.js";
 import { inPlace } from "../watch/rules/flaring.js";
+import { moved, unitText } from "../watch/rules/indicatorTrend.js";
 import { closureOf } from "../watch/rules/mpaFishing.js";
 import { HAZARD_CODE } from "../watch/rules/weatherExtreme.js";
 import { isControl, narrationSchema, type Narration } from "./checks.js";
@@ -88,6 +89,7 @@ const INDEPENDENCE: Record<string, string> = {
   revisit: "the same source at a later time",
   method: "the same data checked a different way",
   human: "a human check",
+  statistic: "the publisher's release record",
 };
 
 /** The second signal when a template has no sentence for its shape: true for any confirmation. */
@@ -723,39 +725,41 @@ function indicatorThreshold(k: Case): Draft {
 }
 
 function indicatorTrend(k: Case): Draft {
+  onlyRule2(k);
   const { v, e, p } = k;
   const ind = typeof p.indicator === "string" ? owidIndicator(p.indicator) : undefined;
   if (!ind) throw new TemplateError(`indicator_trend: no template for indicator "${String(p.indicator)}"`);
-  // Three decimals under 10 (pH 8.042 vs 8.037), whole numbers from 1,000 (hectares a year).
-  const fmt = (x: number | undefined) => n(x, x !== undefined && Math.abs(x) < 10 ? 3 : x !== undefined && Math.abs(x) < 1000 ? 2 : 0);
-  const trend = v.pctPerDecade;
-  const improving = trend !== undefined ? trend > 0 === (ind.betterWhen === "up") : k.f.aoi?.tags?.includes("improvement") === true;
-  const moved = v.previous === undefined || v.value === undefined || v.previous === v.value ? null : v.value > v.previous;
-  const against = moved !== null && (moved === (ind.betterWhen === "up")) !== improving;
+  if (v.value === undefined || v.year === undefined || v.tenYearsAgo === undefined || v.tenYearsAgoYear === undefined) throw new TemplateError("indicator_trend: the evidence lacks the value or the earlier year");
+  const said = (e.method.params ?? {}) as { unit?: string; released?: string };
+  // Three decimals under 10 (pH 8.042), whole numbers from 1,000 (hectares a year); never more than the evidence holds.
+  const fmt = (x: number) => n(x, Math.abs(x) < 10 ? 3 : Math.abs(x) < 1000 ? 2 : 0);
+  const full = (x: number) => fmt(x) + unitText(said.unit);
+  const up = v.value > v.tenYearsAgo;
+  const better = up === (ind.betterWhen === "up");
+  const recent = v.previous === undefined || v.previousYear === undefined ? 0 : moved(v.previous, v.value, v.step ?? 0);
+  const lastStep =
+    v.previous === undefined || v.previousYear === undefined
+      ? ""
+      : recent === 0
+        ? ` The difference to ${v.previousYear} (${fmt(v.previous)}) is no larger than the rounding of the series, so it says nothing about the latest year.`
+        : ` In ${v.previousYear} it was ${fmt(v.previous)}${(recent > 0) === up ? "" : ", so the latest step went the other way"}.`;
   return {
-    headline: [
-      `${ind.label}: ${fmt(v.value)} (${ind.unit}) in ${v.year ?? "the latest year"}, ${improving ? "improving" : "worsening"} over ten years`,
-      `${ind.label}: ${improving ? "improving" : "worsening"} over ten years`,
-    ],
+    headline: [`${ind.label}: ${full(v.value)} in ${v.year}, ${up ? "up" : "down"} from ${fmt(v.tenYearsAgo)} in ${v.tenYearsAgoYear}`, `${ind.label}: ${full(v.value)} in ${v.year}`],
     seen:
-      `${ind.label} stood at ${fmt(v.value)} (${ind.unit}) in ${v.year ?? "the latest year"}` +
-      `${moved === null || v.previous === undefined ? "" : `, ${moved ? "up" : "down"} from ${fmt(v.previous)} in the reading before`}. ` +
-      `Over the last ten years of data the trend is ${improving ? "improving" : "worsening"}${trend !== undefined ? `: ${trend < 0 ? "down" : "up"} ${n(trend, 1)}% per decade` : ""}. ` +
-      `${against ? "The latest year moved the other way, which one year can do without changing the trend. " : ""}` +
-      `The series is published by ${ind.upstream} and read through Our World in Data.`,
+      `${ind.label} stood at ${full(v.value)} in ${v.year}. In ${v.tenYearsAgoYear} it was ${fmt(v.tenYearsAgo)}, so it has ${better ? "improved" : "worsened"} over that time.${lastStep} ` +
+      `The figure is published by ${ind.upstream}; we read it through Our World in Data${said.released ? `, which last updated the series on ${day(said.released)}` : ""}.`,
     second:
-      k.ind === "method" && k.sig
-        ? `The second check is a later reading of the same source: on ${day(k.f.confirmed!.at)} the value was unchanged, so the publisher had not revised it. It shows the number is stable; it is not an independent measurement.`
+      k.ind === "statistic"
+        ? "This is a published statistic, not something we detected, and there is no second measurement of it. What we checked is the source's own release record: the value, its unit and its date."
         : null,
     limits:
-      "This shows the direction of one world figure. It does not show where change happens: a steady world figure can mask collapse in one region and recovery in another. " +
-      "Indicators that come out once a year run years behind, and the trend is the direction of ten years of data, not a forecast.",
+      "This compares two years of one world figure. It does not show where change happens: a steady figure can mask collapse in one region and recovery in another. " +
+      "Figures like this run years behind, and publishers revise them. It is not a forecast.",
     numbers: [
-      [`${ind.label} (${ind.unit})`.slice(0, 120), v.value, e],
+      [`${ind.label}${unitText(said.unit)}`.slice(0, 120), v.value, e],
       ["Year of the value", v.year, e],
-      ["The reading before", v.previous, e],
-      ["Change on the reading before (%)", v.changePct, e],
-      ["Ten-year trend (% per decade)", v.pctPerDecade, e],
+      [`Value in ${v.tenYearsAgoYear}`, v.tenYearsAgo, e],
+      ["The value before", v.previous, e],
     ],
   };
 }
@@ -781,6 +785,7 @@ const CAVEAT: Record<string, string> = {
   provider: "The second signal comes from a different provider. It can still share upstream data with the first.",
   revisit: "The second signal is the same source at a later time. It shows the signal lasted, not that a different instrument agrees.",
   method: "The second signal uses the same provider's data. It shows the number holds up, not that an independent source agrees.",
+  statistic: "This is a statistic as its publisher reports it. We have not measured it ourselves, and no second source confirms it.",
 };
 
 const MAX_NARRATIVE = narrationSchema.shape.narrative.maxLength ?? 1200;

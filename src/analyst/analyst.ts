@@ -105,7 +105,7 @@ Check each of these and answer honestly:
 - checks.controlAoi: the watch area is tagged "control".
 
 verdict, exactly one of:
-- "publish": every check holds and the finding itself is fit for the public record. The second signal genuinely supports the first observation: same place, a plausible gap in time, not contradicted by the later readings shown.
+- "publish": every check holds and the finding itself is fit for the public record. The second signal genuinely supports the first observation: same place, a plausible gap in time, not contradicted by the later readings shown. One exception: when confirmation.independence is "statistic", the case reports a published yearly statistic. Its signal is the publisher's release record, not a second measurement; that is expected, as long as the narration says so.
 - "hold": something is unclear, overclaimed, or needs a human. When in doubt, hold.
 - "reject": the finding itself looks like a false positive (the evidence does not show that the thing happened), or the watch area is a control.
 

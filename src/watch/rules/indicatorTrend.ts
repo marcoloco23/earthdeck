@@ -1,50 +1,38 @@
-// indicator_trend@1.0 — the annual world-pulse indicators (Living Planet Index, Red List
-// Index, fish stocks, ocean pH, tree cover loss, marine protected areas, …): when a NEW
-// year's value appears and the 10-year direction is worsening (or improving → tag
-// `improvement`), open one case for that indicator-year. Confirmation: the value reads the
-// same on a later sweep (data stability — the source did not revise or retract it); same
-// provider, so `independence: "method"`.
+// indicator_trend@2.0 — yearly world statistics (Living Planet Index, Red List Index, fish stocks,
+// ocean pH, tree cover loss, marine protected areas). These are not detections: a publisher
+// releases a number, and the case reports it as a *statistic*. When a recent release brings a
+// year this watch has not reported and the ten years up to it moved one way by more than the
+// series' own rounding, one case opens for that indicator-year.
 //
-// Stable case scheme (the kernel keys cases by rule + AOI):
-//   • one AOI per indicator, id `wp-<short>`, params.indicator = the OWID slug, cooldownDays 1
-//     — so each new year's value opens a fresh case instead of piling onto last year's;
-//   • detect reads this rule's earlier cases for the AOI from the ledger (`ledger_list`) and
-//     stays quiet when one already has observedAt in the latest year — an indicator-year is
-//     never re-opened, even after the cooldown or after the case is closed;
-//   • evidence id `owid-<slug>-<year>`, observedAt `<year>-01-01T00:00:00Z`.
-// If the ledger read fails the pair is a gap (fail closed), never a duplicate case.
+//   • Unit, release date and citation come from the source's metadata, never from our registry.
+//   • A difference no larger than one step of the last published decimal is rounding, not a change.
+//   • There is no second measurement and none is claimed: `independence: "statistic"` says the
+//     signal is the source's own release record.
+//   • No sweep-day context (El Niño, current events): the number describes an earlier year.
+//   • `review` reads the source again for every open case: a revised value or a newer year closes it.
+//
+// Stable case scheme (the kernel keys cases by rule + AOI): one AOI per indicator with
+// cooldownDays 1; evidence id `owid-<slug>-<year>`; observedAt `<year>-01-01T00:00:00Z`. Detect
+// reads earlier cases from `ledger_list`; a year once reported is never re-opened, except when
+// its case expired unpublished or was a closed case of version 1.0. If the ledger read fails the pair is a gap, never a duplicate.
 
-import type { Evidence } from "../../ledger/schema.js";
+import type { OwidStatistic } from "../../clients/owid.js";
+import { PUBLIC_STATUSES, TERMINAL_STATUSES, type Evidence, type Status } from "../../ledger/schema.js";
 import { round } from "../../series.js";
-import { defineRule, type Candidate, type Confirmation, type RuleContext } from "./types.js";
+import { shared } from "./indicatorThreshold.js";
+import { dayStart, defineRule, num, type Candidate, type CaseReview, type Confirmation, type RuleContext } from "./types.js";
 
-interface PulseRow {
-  slug: string;
-  label: string;
-  unit: string;
-  betterWhen: "up" | "down";
-  upstream: string;
-  status: "ok" | "unavailable";
-  error?: string;
-  latest?: { t: string; v: number | null } | null;
-  previous?: { t: string; v: number | null } | null;
-  direction?: "improving" | "worsening" | "flat";
-  pctPerDecade?: number | null;
-}
-interface WorldPulseResult {
-  indicators: PulseRow[];
-}
 interface LedgerListResult {
-  findings: { observedAt: string; rule: string; aoi?: { id: string } }[];
+  findings: { observedAt: string; status: Status; rule: string }[];
 }
 
 /** Plain-language tails for the tracked indicators: [worsening, improving]. */
 const PLAIN: Record<string, [string, string]> = {
-  "global-living-planet-index": ["wildlife populations keep shrinking", "wildlife populations are recovering"],
-  "red-list-index": ["more species are sliding towards extinction", "fewer species are heading for extinction"],
-  "fish-stocks-within-sustainable-levels": ["more of the ocean's fish stocks are overfished", "more fish stocks are fished sustainably"],
-  "seawater-ph": ["the ocean keeps acidifying as it absorbs CO₂", "ocean acidification is easing"],
-  "tree-cover-loss": ["the world keeps losing tree cover faster", "tree cover loss is slowing"],
+  "global-living-planet-index": ["monitored wildlife populations are smaller on average", "monitored wildlife populations are larger on average"],
+  "red-list-index": ["species are closer to extinction overall", "species are further from extinction overall"],
+  "fish-stocks-within-sustainable-levels": ["a smaller share of fish stocks is fished sustainably", "a larger share of fish stocks is fished sustainably"],
+  "seawater-ph": ["the water has become more acidic", "the water has become less acidic"],
+  "tree-cover-loss": ["the world loses more tree cover a year", "the world loses less tree cover a year"],
   "marine-protected-areas": ["less of the ocean is protected", "more of the ocean is protected"],
 };
 
@@ -57,63 +45,69 @@ export function fmtValue(v: number): string {
   return String(Number(v.toPrecision(4)));
 }
 
-const obsOf = (year: string) => `${year}-01-01T00:00:00Z`;
+/** The source's unit as it reads after a number: "%", " (1970 = 1)"; nothing where the label says it already. */
+export const unitText = (unit = "") => (unit === "" || /^(index|pH)$/i.test(unit) ? "" : `${unit.startsWith("%") ? "" : " "}${unit}`);
+const withUnit = (v: number, unit: string) => fmtValue(v) + unitText(unit);
 
-async function row(ctx: RuleContext): Promise<PulseRow> {
+/** −1, 0 or 1: how `to` compares with `from`, 0 when the gap is within the series' rounding. */
+export const moved = (from: number, to: number, step: number) => (Math.abs(to - from) <= step * 1.000001 ? 0 : Math.sign(to - from));
+
+const HREF = "https://ourworldindata.org/grapher/";
+const ageDays = (now: string, day: string) => (Date.parse(now) - Date.parse(dayStart(day))) / 86_400_000;
+
+async function statistic(ctx: RuleContext): Promise<OwidStatistic> {
   const slug = ctx.params.indicator;
   if (typeof slug !== "string" || !slug) throw new Error("indicator_trend: params.indicator (an OWID slug) is required");
-  const r = (await ctx.call("world_pulse", { indicators: [slug] })) as WorldPulseResult;
-  const x = r.indicators.find((i) => i.slug === slug);
-  if (!x) throw new Error(`world_pulse: no row for ${slug}`);
-  if (x.status !== "ok") throw new Error(`world_pulse: ${slug} unavailable (${x.error ?? "no reason"})`);
-  return x;
+  return (await shared(ctx, "owid_statistic", { slug })) as OwidStatistic;
 }
 
 export const indicatorTrend = defineRule({
   name: "indicator_trend",
-  version: "1.0",
+  version: "2.0",
+  supersedes: ["1.0"],
+  noSweepContext: true,
   tier: 1,
-  description: "A new annual value of a world indicator (wildlife, species, fish, ocean pH, forests, protected ocean) continues a worsening — or improving — 10-year trend.",
+  description: "A newly released yearly world statistic (wildlife, species, fish, ocean pH, forests, protected ocean), with its direction over ten years. Reported from its publisher, not detected.",
   blindSpots: [
-    "Annual global indicators lag reality by 1–5 years: a 'new' value can describe a year long past.",
-    "The direction is the 10-year trend, not the single year: one year can move against the trend, and the title then says so.",
-    "Global aggregates hide where it happens — a stable global number can mask collapse in one region and recovery in another.",
-    "Confirmation only proves the source did not revise the number on a later read — same provider, not an independent measurement.",
-    "Some series are single sites (ocean pH is Station ALOHA, Hawaii) or modelled composites (Living Planet Index) with wide uncertainty bands we do not show.",
-    "Upstream methods change between releases; a revised back-series can make a year look new or change the trend.",
+    "This is a published statistic, not something we observed: we have no second measurement of it.",
+    "Yearly world figures run 1–5 years behind: a newly released value can describe a year long past.",
+    "The direction compares the latest year with the one about ten years earlier; single years go up and down.",
+    "World totals hide where it happens: a stable figure can mask collapse in one region and recovery in another.",
+    "Some series are single sites (ocean pH is one station off Hawaii) or modelled composites (Living Planet Index) with wide uncertainty we do not show.",
+    "Publishers change methods between releases and revise earlier years; part of a change can come from that.",
   ],
   requires: [],
   ringKm: 0,
-  defaults: {},
+  defaults: { maxReleaseDays: 180, reviseShare: 0.05 },
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
-    const x = await row(ctx);
-    const v = x.latest?.v;
-    const year = x.latest?.t?.slice(0, 4);
-    if (v == null || !year || !x.direction || x.direction === "flat") return null;
+    const p = { ...indicatorTrend.defaults, ...ctx.params };
+    const x = await statistic(ctx);
+    const last = x.series[x.series.length - 1]!;
+    const first = x.series[0]!;
+    const prev = x.series[x.series.length - 2];
+    if (x.direction === "flat" || last.year - first.year < 8) return null;
+    if (ageDays(ctx.now, x.lastUpdated) > num(p.maxReleaseDays, 180)) {
+      ctx.note?.(`the last release is from ${x.lastUpdated}`);
+      return null;
+    }
 
-    // Never re-open an indicator-year: this rule's earlier cases on this AOI carry their year in observedAt.
     const seen = (await ctx.call("ledger_list", { rule: "indicator_trend", aoi: ctx.aoi.id, limit: 500 })) as LedgerListResult;
-    const years = seen.findings.filter((f) => f.rule.startsWith("indicator_trend") && (!f.aoi || f.aoi.id === ctx.aoi.id)).map((f) => f.observedAt.slice(0, 4));
-    if (years.includes(year)) return null;
-    const lastSeen = years.sort().pop();
+    // A closed case of version 1.0 does not count: its wording was wrong, so the year may be told again, properly.
+    const counts = (f: LedgerListResult["findings"][number]) => (TERMINAL_STATUSES.includes(f.status) ? f.status !== "expired" && f.rule === "indicator_trend@2.0" : true);
+    if (seen.findings.some((f) => f.observedAt.startsWith(`${last.year}-`) && counts(f))) return null;
 
-    const prev = x.previous?.v ?? null;
-    const prevYear = x.previous?.t?.slice(0, 4) ?? null;
-    const changePct = prev !== null && prev !== 0 ? round(((v - prev) / Math.abs(prev)) * 100, 2) : null;
-    const verb = prev === null || v === prev ? "stood at" : v > prev ? "rose to" : "fell to";
     const improving = x.direction === "improving";
-    // Did this year move with the trend or against it? (For "down is better" series, a rise is bad.)
-    const yearGood = prev === null || v === prev ? null : (v > prev) === (x.betterWhen === "up");
-    const plain = PLAIN[x.slug]?.[improving ? 1 : 0] ?? `the 10-year trend is ${x.direction}`;
-    const against = yearGood !== null && yearGood !== improving;
-    const tail = against ? `a ${yearGood ? "better" : "worse"} year, but over ten years ${plain}` : plain;
+    const good = x.betterWhen === "up" ? 1 : -1;
+    if (moved(first.v, last.v, x.step) !== (improving ? good : -good)) return null; // within rounding, or the ends contradict the trend
 
-    const values: Record<string, number> = { value: v, year: Number(year) };
-    if (prev !== null) values.previous = prev;
-    if (changePct !== null) values.changePct = changePct;
-    if (typeof x.pctPerDecade === "number") values.pctPerDecade = x.pctPerDecade;
-    const observedAt = obsOf(year);
+    const year = String(last.year);
+    const now = withUnit(last.v, x.unit);
+    const before = prev ? moved(prev.v, last.v, x.step) : null;
+    const plain = PLAIN[x.slug]?.[improving ? 1 : 0] ?? `the direction is ${x.direction}`;
+    const values: Record<string, number> = { value: last.v, year: last.year, tenYearsAgo: first.v, tenYearsAgoYear: first.year, step: x.step };
+    if (prev) Object.assign(values, { previous: prev.v, previousYear: prev.year });
+    const observedAt = dayStart(`${year}-01-01`);
     const evidence: Evidence[] = [
       {
         id: `owid-${x.slug}-${year}`,
@@ -121,51 +115,84 @@ export const indicatorTrend = defineRule({
         source: "owid-grapher",
         collection: x.slug,
         datetime: observedAt,
-        href: `https://ourworldindata.org/grapher/${x.slug}`,
-        // retrievedAt: when this sweep read the value — confirmation needs a strictly later read.
-        method: { name: "indicator_trend", version: "1.0", params: { indicator: x.slug, retrievedAt: ctx.now } },
-        summary: `${x.label}: ${year} = ${v}${prev !== null ? ` (${prevYear} = ${prev})` : ""} ${x.unit}; 10-year trend ${x.pctPerDecade ?? "?"}% per decade (${x.direction}). Upstream: ${x.upstream}.`.slice(0, 2000),
+        href: HREF + x.slug,
+        method: { name: "indicator_trend", version: "2.0", params: { indicator: x.slug, unit: x.unit, citation: x.citation, released: x.lastUpdated, csvUrl: x.csvUrl } },
+        query: { tool: "owid_statistic", args: { slug: x.slug }, recordsPath: "series" },
+        asOf: ctx.now,
+        records: x.series.map((r) => ({ ...r })),
+        summary: `${x.label}: ${now} in ${year}, ${withUnit(first.v, x.unit)} in ${first.year}. Published by ${x.upstream}; read through Our World in Data, series updated ${x.lastUpdated}.`,
         values,
       },
     ];
     return {
-      title: `${x.label} ${verb} ${fmtValue(v)} (${x.unit}) in ${year} — ${tail}`.slice(0, 200),
+      title: `${x.label}: ${now} in ${year}, ${last.v > first.v ? "up" : "down"} from ${fmtValue(first.v)} in ${first.year} — ${plain}`.slice(0, 200),
       summary:
-        `${x.label} ${verb} ${fmtValue(v)} (${x.unit}) in ${year}` +
-        (prev !== null && changePct !== null ? `, from ${fmtValue(prev)} in ${prevYear} (${changePct >= 0 ? "+" : ""}${changePct}%)` : "") +
-        `. Over the last ten years of data it is ${x.direction}` +
-        (typeof x.pctPerDecade === "number" ? ` (${x.pctPerDecade >= 0 ? "+" : ""}${x.pctPerDecade}% per decade)` : "") +
-        (against ? ` — this year moved the other way, which one year can do without changing the trend` : "") +
-        `. Source: ${x.upstream}, via Our World in Data. A later read showing the same value confirms the source has not revised it.`,
+        `${x.label} stood at ${now} in ${year}, against ${withUnit(first.v, x.unit)} in ${first.year}: ${plain}. ` +
+        (prev && before !== null ? `${before === 0 ? `The difference to ${prev.year} (${fmtValue(prev.v)}) is within the rounding of the series` : `In ${prev.year} it was ${fmtValue(prev.v)}`}. ` : "") +
+        `A statistic published by ${x.upstream}, not a detection of ours. Our World in Data last updated the series on ${x.lastUpdated}.`,
       observedAt,
       evidence,
       values,
-      notes: [`Dataset: ${x.upstream} via Our World in Data (grapher ${x.slug}); annual series, direction = 10-year linear trend.${lastSeen ? ` Last year this watch reported: ${lastSeen}.` : ""}`],
-      tags: [improving ? "improvement" : "worsening"],
+      tags: [improving ? "improvement" : "worsening", "statistic"],
     };
   },
 
+  /** The source's release record. Not a second measurement, and labelled so. */
   async confirm(ctx: RuleContext, c): Promise<Confirmation | null> {
-    const year = String(c.values.year ?? "");
-    const first = c.evidence.find((e) => e.id.endsWith(`-${year}`) && typeof e.method.params?.retrievedAt === "string");
-    const readAt = first?.method.params?.retrievedAt as string | undefined;
-    if (!readAt || Date.parse(ctx.now) <= Date.parse(readAt)) return null; // same sweep: not a second read
-    const x = await row(ctx);
-    if (x.latest?.t?.slice(0, 4) !== year || x.latest.v == null) return null;
-    if (Math.abs(x.latest.v - Number(c.values.value)) > 1e-9 * Math.max(1, Math.abs(x.latest.v))) return null; // revised: not stable (yet)
+    const x = await statistic(ctx);
+    const last = x.series[x.series.length - 1]!;
+    if (last.year !== c.values.year || last.v !== c.values.value) return null;
     return {
-      independence: "method",
+      independence: "statistic",
       signal: {
-        id: `owid-${x.slug}-${year}-reread-${ctx.now.slice(0, 10)}`,
-        kind: "series",
-        source: "owid-grapher",
+        id: `owid-release-${x.slug}-${x.lastUpdated}`,
+        kind: "document",
+        source: "owid-grapher-metadata",
         collection: x.slug,
-        datetime: obsOf(year),
-        href: `https://ourworldindata.org/grapher/${x.slug}`,
-        method: { name: "indicator_trend", version: "1.0", params: { indicator: x.slug, retrievedAt: ctx.now } },
-        summary: `Re-read on ${ctx.now.slice(0, 10)}: ${year} value unchanged at ${x.latest.v} — the source has not revised it. Same provider (data stability, not an independent measurement).`,
-        values: { value: x.latest.v, year: Number(year) },
+        datetime: dayStart(x.lastUpdated),
+        href: x.metadataUrl,
+        method: { name: "release_record", version: "1.0", params: { unit: x.unit, citation: x.citation, nextUpdate: x.nextUpdate } },
+        asOf: ctx.now,
+        summary: `Release record: series last updated ${x.lastUpdated}${x.unit ? `, unit "${x.unit}"` : ""}. Citation: ${x.citation}. A record of who published the number and when, not a second measurement.`.slice(0, 2000),
       },
+    };
+  },
+
+  async review(ctx, f): Promise<CaseReview | null> {
+    const e = f.evidence[0];
+    const year = e?.values?.year;
+    const told = e?.values?.value;
+    if (!e || year === undefined || told === undefined) return null;
+    const p = { ...indicatorTrend.defaults, ...ctx.params };
+    const x = await statistic(ctx);
+    const last = x.series[x.series.length - 1]!;
+    const then = x.series.find((r) => r.year === year);
+    const why: string[] = [];
+    const wide = Math.max(x.step, num(p.reviseShare, 0.05) * Math.abs(last.v - x.series[0]!.v));
+    if (then && Math.abs(then.v - told) > wide) why.push(`The source has changed the value for ${year}: this case said ${fmtValue(told)}, the source now gives ${withUnit(then.v, x.unit)}.`);
+    if (last.year > year) why.push(`The series now runs to ${last.year}, so ${year} is no longer the latest year.`);
+    const isPublic = PUBLIC_STATUSES.includes(f.status);
+    if (!why.length && !isPublic && ageDays(ctx.now, x.lastUpdated) > num(p.maxReleaseDays, 180)) why.push(`The release of ${x.lastUpdated} is too old to report as new.`);
+    if (!why.length) return null;
+    return {
+      to: isPublic ? "resolved" : "expired",
+      reason: why.join(" "),
+      evidence: [
+        {
+          id: `owid-${x.slug}-${year}-as-of-${x.lastUpdated}`,
+          kind: "series",
+          source: "owid-grapher",
+          collection: x.slug,
+          datetime: dayStart(x.lastUpdated),
+          href: HREF + x.slug,
+          method: { name: "indicator_trend", version: "2.0", params: { indicator: x.slug, unit: x.unit, released: x.lastUpdated, csvUrl: x.csvUrl } },
+          query: { tool: "owid_statistic", args: { slug: x.slug }, recordsPath: "series" },
+          asOf: ctx.now,
+          records: x.series.map((r) => ({ ...r })),
+          summary: why.join(" "),
+          values: { year, ...(then ? { value: then.v } : {}), latestYear: last.year, latestValue: last.v },
+        },
+      ],
     };
   },
 });

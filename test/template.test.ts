@@ -19,7 +19,7 @@ import { writtenBy } from "../src/watch/site-render.js";
 
 type Values = Record<string, number>;
 interface Signal {
-  independence: "sensor" | "provider" | "revisit" | "method";
+  independence: "sensor" | "provider" | "revisit" | "method" | "statistic";
   source: string;
   datetime?: string;
   values: Values;
@@ -310,7 +310,7 @@ test("template: every rule the watch runs, every kind and hazard it can emit, ha
   refuses({ rule: "constructor", values: { x: 1 } }, /no template for rule "constructor"/);
   refuses({ rule: "improvement", params: { kind: "rivers_cleaner" }, values: { x: 1 } }, /improvement: no template for kind "rivers_cleaner"/);
   refuses({ rule: "indicator_threshold", params: { indicator: "volcano" }, values: { x: 1 } }, /no template for indicator "volcano"/);
-  refuses({ rule: "indicator_trend", params: { indicator: "not-an-owid-slug" }, values: { value: 1 } }, /no template for indicator "not-an-owid-slug"/);
+  refuses({ rule: "indicator_trend", version: "2.0", params: { indicator: "not-an-owid-slug" }, values: { value: 1 } }, /no template for indicator "not-an-owid-slug"/);
   refuses({ rule: "weather_extreme", values: { hazardCode: 9, tmaxC: 40 } }, /no template for hazard code 9/);
   // A case whose opening evidence lacks the template's numbers is refused too — no "undefined hectares".
   refuses({ rule: "forest_loss", values: { alerts: 420 } }, /lacks a number this template needs/);
@@ -319,28 +319,34 @@ test("template: every rule the watch runs, every kind and hazard it can emit, ha
 test("template: every OWID indicator the trend rule tracks reads correctly, in both directions", () => {
   assert.ok(INDICATORS.length > 10);
   for (const ind of INDICATORS) {
-    for (const trend of [-4.3, 6.1]) {
+    for (const before of [38.5, 30.2]) {
       const spec: Spec = {
         rule: "indicator_trend",
+        version: "2.0",
         params: { indicator: ind.slug },
-        // As the rule writes them (indicatorTrend.ts): label and unit in the title, the upstream in the summary.
-        title: `${ind.label} at 34.2 (${ind.unit}) in 2023`,
-        summary: `${ind.label}: 2023 = 34.2 ${ind.unit}. Upstream: ${ind.upstream}.`,
+        // As the rule writes them (indicatorTrend.ts): the unit and release date come from the source's metadata.
+        evidenceParams: { indicator: ind.slug, unit: "(1970 = 1)", released: "2026-09-30" },
+        title: `${ind.label}: 34.2 (1970 = 1) in 2023, against ${before} in 2013`,
+        summary: `${ind.label}: 34.2 (1970 = 1) in 2023. Published by ${ind.upstream}; read through Our World in Data, series updated 2026-09-30.`,
         place: "World",
-        values: { value: 34.2, year: 2023, previous: 35.1, changePct: -2.56, pctPerDecade: trend },
-        confirm: { independence: "method", source: "owid", values: { value: 34.2, year: 2023 } },
+        values: { value: 34.2, year: 2023, previous: 35.1, previousYear: 2022, tenYearsAgo: before, tenYearsAgoYear: 2013, step: 0.1 },
+        confirm: { independence: "statistic", source: "owid-grapher-metadata", values: {} },
       };
       const { n, seen, second } = narrate(spec);
-      const improving = trend > 0 === (ind.betterWhen === "up");
-      assert.ok(seen!.startsWith(`${ind.label} stood at 34.2 (${ind.unit}) in 2023, down from 35.1 in the reading before. `), ind.slug);
-      assert.match(seen!, new RegExp(`the trend is ${improving ? "improving" : "worsening"}: ${trend < 0 ? "down 4\\.3" : "up 6\\.1"}% per decade\\.`), ind.slug);
-      assert.ok(seen!.endsWith(`The series is published by ${ind.upstream} and read through Our World in Data.`), ind.slug);
-      // The latest step (down) is called out when it runs against the ten-year direction.
-      assert.equal(/The latest year moved the other way/.test(seen!), (ind.betterWhen === "down") !== improving, ind.slug);
-      assert.match(second!, /the value was unchanged, so the publisher had not revised it\. It shows the number is stable; it is not an independent measurement\./);
+      const down = before > 34.2;
+      const improving = down === (ind.betterWhen === "down");
+      assert.ok(seen!.startsWith(`${ind.label} stood at 34.2 (1970 = 1) in 2023. In 2013 it was ${before}, so it has ${improving ? "improved" : "worsened"} over that time. In 2022 it was 35.1`), `${ind.slug}: ${seen}`);
+      assert.equal(/the latest step went the other way/.test(seen!), !down, ind.slug);
+      assert.ok(seen!.endsWith(`The figure is published by ${ind.upstream}; we read it through Our World in Data, which last updated the series on 30 September 2026.`), ind.slug);
+      assert.match(second!, /^This is a published statistic, not something we detected, and there is no second measurement of it\./);
       assert.equal(n.confidence, "low");
+      assert.ok(!/confirmed|per decade|revised it/.test(n.narrative), ind.slug);
     }
   }
+  // A step no larger than the last published decimal is rounding (Red List Index 0.75 → 0.74), and 1.0 cases are not written up.
+  const rli = { rule: "indicator_trend", version: "2.0", params: { indicator: "red-list-index" }, evidenceParams: { unit: "index", released: "2026-07-31" }, summary: "Published by IUCN / BirdLife via UN SDG 15.5.1.", place: "World", values: { value: 0.74, year: 2025, previous: 0.75, previousYear: 2024, tenYearsAgo: 0.77, tenYearsAgoYear: 2015, step: 0.01 } };
+  assert.match(narrate(rli).seen!, /stood at 0\.74 in 2025\. .* The difference to 2024 \(0\.75\) is no larger than the rounding of the series/);
+  assert.throws(() => templateNarration(finding({ ...rli, version: "1.0" })), /superseded/);
 });
 
 test("template: an unconfirmed case says so; an unknown shape of second signal gets a true generic sentence", () => {

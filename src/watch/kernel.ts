@@ -447,7 +447,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       // New finding: context first (best-effort), then the created event, then a confirmation attempt.
       const context: Context = { notes: [] };
       if (candidate.baseline) context.baseline = candidate.baseline;
-      if (enso === undefined) {
+      if (!rule.noSweepContext && enso === undefined) {
         try {
           const e = (await call("enso", { months: 12 })) as { phase: string; latest: { oni: number } };
           enso = { phase: e.phase, oni: e.latest.oni };
@@ -455,8 +455,8 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
           enso = null;
         }
       }
-      if (enso) context.enso = enso;
-      try {
+      if (enso && !rule.noSweepContext) context.enso = enso;
+      if (!rule.noSweepContext) try {
         const ev = (await call("events", { bbox: ringBBox(candidate.bbox ?? aoi.bbox, 100), days: 30, limit: 20 })) as { events: { id: string; title: string; category: string }[] };
         context.events = ev.events.slice(0, 20).map((e) => ({ id: e.id, title: e.title, category: e.category }));
       } catch {

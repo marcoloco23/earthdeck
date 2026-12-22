@@ -212,7 +212,7 @@ Two zero-key tier-1 rules widen the watch beyond forests and flares
 | `indicator_threshold` · `air_quality` | CAMS PM2.5 daily mean > the WHO 15 µg/m³ guideline for ≥ `minDays` (3) full days | a later full day still above (revisit) |
 | `indicator_threshold` · `enso` | ONI meets NOAA's event definition (≥ 5 seasons beyond ±0.5 °C) — one global case per event | OISST at the Niño3.4 centre has the same-sign anomaly (method) |
 | `indicator_threshold` · `quake` | USGS M ≥ `minMagnitude` (7.0) inside the AOI box | USGS marks it reviewed with `sig` ≥ `minSig` (600) — same provider (method) |
-| `indicator_trend` | a new year's value of an annual world-pulse indicator (Living Planet Index, Red List Index, fish stocks, ocean pH, tree cover loss, marine protected areas) continues a worsening — or improving (tag `improvement`) — 10-year trend | the same value on a later read (method: data stability) |
+| `indicator_trend` | a new year's value of an annual world-pulse indicator (Living Planet Index, Red List Index, fish stocks, ocean pH, tree cover loss, marine protected areas) has a recent release and moved one way over ten years by more than the series' rounding | none: a published statistic, labelled `statistic`, with the source's release record |
 
 `indicator_trend` runs one AOI per indicator (`wp-<name>`, `cooldownDays: 1`) and reads its
 own earlier cases via `ledger_list`, so each indicator-year opens exactly one case, ever.

@@ -123,7 +123,7 @@ const pointGeom = (lat: number, lon: number): Geometry => ({ type: "Point", coor
 // caller (the kernel exposes it as `base` on its per-rule wrappers) AND the sweep's `now`, so
 // a caller reused across sweeps never serves last sweep's data.
 const memo = new WeakMap<ToolCall, { now: string; m: Map<string, Promise<unknown>> }>();
-function shared(ctx: RuleContext, tool: string, args: Record<string, unknown>): Promise<unknown> {
+export function shared(ctx: RuleContext, tool: string, args: Record<string, unknown>): Promise<unknown> {
   const call = ctx.call;
   const scope = (call as ToolCall & { base?: ToolCall }).base ?? call;
   let slot = memo.get(scope);
@@ -524,7 +524,7 @@ async function confirmRiver(ctx: RuleContext, p: P, c0: Pick<Candidate, "observe
           source: "wsv-pegelonline",
           datetime: g.at,
           href: g.url,
-          query: { tool: "river_level", args: { station: gauge.station } },
+          query: { tool: "river_level", args: { station: gauge.station }, valuePaths: { gauge_cm: "levelCm" } },
           asOf: ctx.now,
           method: method("river_discharge", { gauge }),
           summary: `The German waterway gauge ${gauge.station} stood at ${g.levelCm} cm on ${g.at}; its operator rates that above mean high water${g.meanHighWaterCm !== null ? ` (${g.meanHighWaterCm} cm)` : ""}.`,
@@ -683,7 +683,7 @@ async function detectEnso(ctx: RuleContext, p: P): Promise<Candidate | null> {
         source: "noaa-cpc-oni",
         datetime: observedAt,
         href: "https://origin.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ONI_v5.php",
-        query: { tool: "enso", args: { months: 36 }, recordsPath: "series" },
+        query: { tool: "enso", args: { months: 36 }, valuePaths: { oni_c: "latest.oni" } },
         asOf: ctx.now,
         method: method("enso", { maxSeasons: num(p.maxSeasons, 6), dataUrl: "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt" }),
         summary: `ONI ${r.consecutiveSeasons} consecutive seasons beyond ±0.5 °C, ${start}…${end} (season midpoints); latest ${r.latest.season} ${r.latest.year} = ${r.latest.oni} °C.`,
@@ -754,7 +754,7 @@ async function detectQuake(ctx: RuleContext, p: P): Promise<Candidate | null> {
       source: "usgs-comcat",
       datetime: q.time.replace(/\.\d+Z$/, "Z"),
       href: q.url.startsWith("http") ? q.url : undefined,
-      query: { tool: "quakes", args, recordsPath: "quakes" },
+      query: { tool: "quakes", args, valuePaths: { magnitude: `quakes.[id=${q.id}].mag` } },
       asOf: ctx.now,
       method: method("quake", { minMagnitude: minMag, days }),
       summary: `M${q.mag} ${q.place}${q.depthKm !== null ? `, ${q.depthKm} km deep` : ""}; USGS status ${q.status ?? "unknown"}.`,
@@ -786,7 +786,7 @@ async function confirmQuake(ctx: RuleContext, p: P, c0: Pick<Candidate, "evidenc
       source: "emsc-seismicportal",
       datetime: q.time.replace(/\.\d+Z$/, "Z"),
       href: q.url,
-      query: { tool: "quakes", args, recordsPath: "quakes" },
+      query: { tool: "quakes", args, valuePaths: { emsc_magnitude: `quakes.[id=${q.id}].mag` } },
       asOf: ctx.now,
       method: method("quake", { matchSeconds: 60, matchKm: 100 }),
       summary: `The European-Mediterranean Seismological Centre lists the same earthquake: M${q.mag}, ${km} km from the USGS position${q.depthKm !== null ? `, ${q.depthKm} km deep` : ""}.`,

@@ -17,6 +17,9 @@ A finding goes public only if all of these hold:
    dates, method and version).
 2. **A second, independent signal.** A different sensor, a different provider, or a later
    pass agreed. This step is decided by fixed rules, never by an AI's opinion.
+   One exception: yearly statistics from an official publisher (for example the Red List
+   Index). We cannot measure them a second time, so the case is labelled a *published
+   statistic* and cites the publisher's release record instead of a second signal.
 3. **A written account.** A fixed template wrote a plain-language narration straight from
    the finding's measurements: what was seen, by which sensor, what the second signal was,
    and what the case does not prove. No AI chooses the words or the numbers. Every number

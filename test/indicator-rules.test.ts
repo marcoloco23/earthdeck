@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseOpenaqDay, parseWsvLevel } from "../src/clients/monitors.js";
-import { INDICATORS } from "../src/clients/owid.js";
+import { INDICATORS, parseOwidCsv, parseOwidMeta } from "../src/clients/owid.js";
 import { fullDayMeans, parseOsisaf, parseUsgsDaily, sameSeason, seasonalHistory, yearsBefore } from "../src/clients/seasonal.js";
 import { parseEmsc } from "../src/clients/usgs.js";
 import { Ledger } from "../src/ledger/store.js";
@@ -31,7 +31,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 const ENSO = fx("ind-enso-2026-09-27.json"); // El Niño, 3 seasons: not yet an event
 const QUAKES = fx("ind-quakes-japan-2026-09-27.json"); // two M5.0, sig 385, reviewed
-const PULSE = fx("ind-world-pulse-life-2026-09-27.json");
+const STATISTICS = fx("ind-owid-statistics-2026-12-22.json");
 const NINO = { recent: fx("ind-sst-nino34-recent-2026-09-27.json"), base: fx("ind-sst-nino34-base-2016-2025.json") };
 
 const NOW = "2026-09-27T06:00:00Z";
@@ -460,10 +460,10 @@ test("indicator_threshold: unknown indicator is a gap, not a crash", async () =>
 
 // ---- indicator_trend ---------------------------------------------------------------------
 
-function pulseWith(slug: string, patch: (row: Json) => void = () => {}): Json {
-  const r = clone(PULSE);
-  r.indicators = r.indicators.filter((i: Json) => i.slug === slug);
-  patch(r.indicators[0]);
+/** One recorded `owid_statistic` answer (2026-12-22); `patch` edits it. */
+function statisticOf(slug: string, patch: (r: Json) => void = () => {}): Json {
+  const r = clone(STATISTICS[slug]);
+  patch(r);
   return r;
 }
 
@@ -473,83 +473,127 @@ function ledgerList(s: ReturnType<typeof setup>) {
     findings: s.ledger
       .list({})
       .filter((f) => (!a.rule || f.rule.name === a.rule) && (!a.aoi || f.aoi?.id === a.aoi))
-      .map((f) => ({ findingId: f.findingId, observedAt: f.observedAt, rule: `${f.rule.name}@${f.rule.version}`, aoi: f.aoi ? { id: f.aoi.id, name: f.aoi.name } : undefined })),
+      .map((f) => ({ findingId: f.findingId, status: f.status, observedAt: f.observedAt, rule: `${f.rule.name}@${f.rule.version}`, aoi: f.aoi ? { id: f.aoi.id, name: f.aoi.name } : undefined })),
   });
 }
 
 const trendList = (slug: string) => parseWatchlist({ version: 1, name: "t", aois: [{ id: "wp-test", name: "World: test", bbox: [-180, -90, 180, 90], cooldownDays: 1, rules: [{ name: "indicator_trend", params: { indicator: slug } }] }] });
-
-test("indicator_trend: a new year opens one case; a later unchanged read confirms; the year never re-opens; next year opens a new case", async () => {
-  const s = setup();
-  let pulse = pulseWith("global-living-planet-index");
-  const { call, calls } = fakeCall({ world_pulse: () => pulse, ledger_list: ledgerList(s), ...context });
-  const wl = trendList("global-living-planet-index");
-
-  const r1 = await run(s, wl, call, NOW);
-  assert.equal(r1.created.length, 1);
-  assert.equal(r1.confirmed.length, 0, "the same sweep's read is not a second read");
-  assert.deepEqual(calls.find((c) => c.tool === "world_pulse")!.args, { indicators: ["global-living-planet-index"] });
-  const f = s.ledger.get(r1.created[0]!)!;
-  assert.equal(f.title, "Living Planet Index (wildlife populations) fell to 27.1 (index, 1970 = 100) in 2020 — wildlife populations keep shrinking");
-  assert.equal(f.observedAt, "2020-01-01T00:00:00Z");
-  assert.equal(f.evidence[0]!.id, "owid-global-living-planet-index-2020");
-  assert.equal(f.evidence[0]!.kind, "series");
-  assert.deepEqual(Object.keys(f.evidence[0]!.values!).sort(), ["changePct", "pctPerDecade", "previous", "value", "year"]);
-  assert.equal(f.evidence[0]!.values!.changePct, -0.71);
-  assert.ok(f.aoi?.tags?.includes("worsening"));
-
-  const r2 = await run(s, wl, call, NEXT);
-  assert.deepEqual(r2.confirmed, [f.findingId]);
-  assert.equal(s.ledger.get(f.findingId)!.confirmed?.independence, "method");
-
-  // Days, then a year later: same indicator-year → never re-opened (cooldown 1 day notwithstanding).
-  for (const now of ["2026-09-30T06:00:00Z", "2027-09-30T06:00:00Z"]) {
-    const r = await run(s, wl, call, now);
-    assert.equal(r.created.length + r.evidenceAdded.length, 0, now);
+const DEC = "2026-12-22T06:00:00Z";
+/** A sweep of one statistic; `now` defaults to the day the answers were recorded. */
+async function trend(s: ReturnType<typeof setup>, slug: string, patch?: (r: Json) => void, now = DEC) {
+  const f = fakeCall({ owid_statistic: () => statisticOf(slug, patch), ledger_list: ledgerList(s), ...context });
+  return { r: await run(s, trendList(slug), f.call, now), calls: f.calls };
+}
+/** A case as version 1.0 wrote it, published or not. */
+function openV1(s: ReturnType<typeof setup>, slug: string, year: number, value: number, status: "confirmed" | "published") {
+  const findingId = uuidv7();
+  const base = { findingId, actor: "system:indicator_trend@1.0", at: "2026-10-01T06:00:00Z" };
+  const ev = (id: string) => ({ id, kind: "series" as const, source: "owid-grapher", datetime: `${year}-01-01T00:00:00Z`, method: { name: "indicator_trend", version: "1.0", params: { indicator: slug } }, values: { value, year } });
+  s.ledger.append({ ...base, kind: "created", rule: { name: "indicator_trend", version: "1.0", params: { indicator: slug } }, title: "t", summary: "s", tier: 1, geometry: { type: "Point", coordinates: [0, 0] }, bbox: [-180, -90, 180, 90], aoi: { id: "wp-test" }, observedAt: `${year}-01-01T00:00:00Z`, evidence: [ev("a")] });
+  s.ledger.append({ ...base, kind: "confirmed", signal: ev("b"), independence: "method" });
+  if (status === "published") {
+    for (const who of ["a", "b"]) s.ledger.append({ ...base, kind: "reviewed", actor: `reviewer:${who}`, decision: "approve", tier: 1 });
+    s.ledger.append({ ...base, kind: "status_changed", actor: "reviewer:a", from: "confirmed", to: "published" });
   }
+  s.journal.setFinding(Journal.findingKey("indicator_trend", "1.0", "wp-test"), findingId);
+  return findingId;
+}
 
-  // A new year appears → a new case for 2021.
-  pulse = pulseWith("global-living-planet-index", (row) => {
-    row.previous = row.latest;
-    row.latest = { t: "2021", v: 26.5 };
-  });
-  const r4 = await run(s, wl, call, "2027-10-01T06:00:00Z");
-  assert.equal(r4.created.length, 1);
-  const g = s.ledger.get(r4.created[0]!)!;
-  assert.match(g.title, /fell to 26\.5 .* in 2021/);
-  assert.ok(g.context?.notes?.some((n) => n.includes("Last year this watch reported: 2020")));
-  assert.equal(s.ledger.list({}).length, 2);
+test("indicator_trend: a new release opens one case as a published statistic, with the source's unit and no sweep-day context", async () => {
+  const s = setup();
+  const { r, calls } = await trend(s, "global-living-planet-index");
+  const f = s.ledger.get(r.created[0]!)!;
+  assert.equal(f.title, "Living Planet Index (wildlife populations): 0.2677 (1970 = 1) in 2022, down from 0.3089 in 2012 — monitored wildlife populations are smaller on average");
+  assert.equal(f.observedAt, "2022-01-01T00:00:00Z");
+  assert.equal(f.context?.enso, undefined);
+  assert.equal(f.context?.events, undefined);
+  assert.ok(!calls.some((c) => c.tool === "enso" || c.tool === "events"));
+  assert.equal(calls.filter((c) => c.tool === "owid_statistic").length, 1, "asked once per sweep");
+  const e = f.evidence[0]!;
+  assert.deepEqual(e.query, { tool: "owid_statistic", args: { slug: "global-living-planet-index" }, recordsPath: "series" });
+  assert.equal(e.records!.length, 11);
+  // Confirmed in the same sweep, and labelled for what it is.
+  assert.deepEqual(r.confirmed, r.created);
+  assert.equal(f.confirmed?.independence, "statistic");
+  assert.equal(f.confirmed?.signal.id, "owid-release-global-living-planet-index-2026-09-30");
+  assert.equal(f.confirmed?.signal.datetime, "2026-09-30T00:00:00Z");
+  assert.match(f.confirmed!.signal.summary!, /not a second measurement/);
+
+  // The year never re-opens; the next release brings a new case and closes the older one.
+  for (const now of ["2026-12-24T06:00:00Z", "2027-02-01T06:00:00Z"]) assert.equal((await trend(s, "global-living-planet-index", undefined, now)).r.created.length, 0, now);
+  const next = await trend(s, "global-living-planet-index", (x) => { x.series.push({ year: 2023, v: 0.262 }); x.series.shift(); x.lastUpdated = "2027-02-10"; }, "2027-02-11T06:00:00Z");
+  assert.deepEqual(next.r.expired, [f.findingId]);
+  assert.match(s.ledger.get(next.r.created[0]!)!.title, /in 2023/);
+  assert.equal(s.ledger.verify().ok, true);
 });
 
-test("indicator_trend: improving → tag improvement; flat → quiet; a revised value does not confirm", async () => {
+test("indicator_trend: a step within the rounding is not called a change; an old release, a flat or a contradicted series stays quiet", async () => {
   const s = setup();
-  let pulse = pulseWith("marine-protected-areas");
-  const { call } = fakeCall({ world_pulse: () => pulse, ledger_list: ledgerList(s), ...context });
-  const r = await run(s, trendList("marine-protected-areas"), call, NOW);
+  const { r } = await trend(s, "red-list-index");
   const f = s.ledger.get(r.created[0]!)!;
-  assert.ok(f.aoi?.tags?.includes("improvement"));
-  assert.match(f.title, /^Marine protected areas rose to 17\.5 \(% of territorial waters\) in 2025 — more of the ocean is protected$/);
-  pulse = pulseWith("marine-protected-areas", (row) => (row.latest.v = 17.9));
-  const r2 = await run(s, trendList("marine-protected-areas"), call, NEXT);
-  assert.equal(r2.confirmed.length, 0);
+  assert.match(f.title, /^Red List Index \(species survival\): 0\.74 in 2025, down from 0\.77 in 2015/);
+  assert.match(f.summary, /The difference to 2024 \(0\.75\) is within the rounding of the series/);
+  assert.ok(!/%/.test(f.title + f.summary), "no percentage from a rounding step");
 
-  const q = setup();
-  const flat = pulseWith("red-list-index", (row) => (row.direction = "flat"));
-  const rq = await run(q, trendList("red-list-index"), fakeCall({ world_pulse: () => flat, ledger_list: ledgerList(q), ...context }).call, NOW);
-  assert.equal(rq.created.length, 0);
+  const quiet = async (slug: string, patch?: (x: Json) => void) => (await trend(setup(), slug, patch)).r;
+  assert.equal((await quiet("tree-cover-loss")).created.length, 0, "released 2025-08-26");
+  assert.equal((await quiet("red-list-index", (x) => (x.direction = "flat"))).created.length, 0);
+  assert.equal((await quiet("red-list-index", (x) => (x.series[0].v = 0.75))).created.length, 0, "one rounding step in ten years");
+  assert.equal((await quiet("red-list-index", (x) => (x.series[0].v = 0.7))).created.length, 0, "the ends contradict the trend");
 });
 
-test("indicator_trend: a year moving against the trend says so; the ledger read failing is a gap", async () => {
+test("indicator_trend: improving → tag improvement; the ledger read failing is a gap", async () => {
   const s = setup();
-  const r = await run(s, trendList("fish-stocks-within-sustainable-levels"), fakeCall({ world_pulse: () => pulseWith("fish-stocks-within-sustainable-levels"), ledger_list: ledgerList(s), ...context }).call, NOW);
+  const { r } = await trend(s, "marine-protected-areas");
   const f = s.ledger.get(r.created[0]!)!;
-  assert.match(f.title, /rose to 64\.5 \(% of stocks\) in 2021 — a better year, but over ten years more of the ocean's fish stocks are overfished/);
-  assert.ok(f.aoi?.tags?.includes("worsening"));
+  assert.deepEqual(f.aoi?.tags?.filter((t) => t !== "world-indicator"), ["improvement", "statistic"]);
+  assert.match(f.title, /^Marine protected areas: 17\.5% of territorial waters in 2025, up from 9\.006 in 2015 — more of the ocean is protected$/);
 
   const g = setup();
-  const rg = await run(g, trendList("red-list-index"), fakeCall({ world_pulse: () => pulseWith("red-list-index"), ...context }).call, NOW);
+  const rg = await run(g, trendList("red-list-index"), fakeCall({ owid_statistic: () => statisticOf("red-list-index"), ...context }).call, DEC);
   assert.equal(rg.created.length, 0);
   assert.equal(rg.gaps.length, 1);
+});
+
+test("indicator_trend: a public case is closed when its source revises the value or publishes a newer year; an unchanged one stays", async () => {
+  const s = setup();
+  // The audited LPI 2020 case: 27.13 when published, 0.278 for the same year today, and the series runs to 2022.
+  const old = openV1(s, "global-living-planet-index", 2020, 27.134067, "published");
+  const { r } = await trend(s, "global-living-planet-index");
+  assert.deepEqual(r.expired, [old]);
+  assert.equal(s.ledger.get(old)!.status, "resolved");
+  const why = [...s.ledger.eventsOf(old)].pop() as Json;
+  assert.equal(why.reason, "The source has changed the value for 2020: this case said 27.1, the source now gives 0.2783 (1970 = 1). The series now runs to 2022, so 2020 is no longer the latest year.");
+  assert.match(s.ledger.get(r.created[0]!)!.title, /0\.2677 \(1970 = 1\) in 2022/);
+
+  const t = setup();
+  const same = openV1(t, "red-list-index", 2025, 0.74, "published");
+  const again = await trend(t, "red-list-index");
+  assert.equal(t.ledger.get(same)!.status, "published");
+  assert.equal(again.r.created.length, 0, "the year is already told");
+  // A reviewer withdraws the badly worded 1.0 case → the year is told again, properly, once.
+  t.ledger.append({ kind: "retracted", findingId: same, actor: "reviewer:a", reason: "wording", at: DEC });
+  assert.equal((await trend(t, "red-list-index", undefined, "2026-12-23T06:00:00Z")).r.created.length, 1);
+  assert.equal((await trend(t, "red-list-index", undefined, "2026-12-26T06:00:00Z")).r.created.length, 0);
+});
+
+test("indicator_trend: unpublished 1.0 cases close and the year is judged afresh", async () => {
+  const s = setup();
+  const old = openV1(s, "fish-stocks-within-sustainable-levels", 2023, 62.4, "confirmed");
+  const { r } = await trend(s, "fish-stocks-within-sustainable-levels");
+  assert.equal(s.ledger.get(old)!.status, "expired");
+  assert.match(s.ledger.get(r.created[0]!)!.title, /^Fish stocks within sustainable levels: 62\.4% in 2023, down from 68 in 2013 — a smaller share of fish stocks is fished sustainably$/);
+});
+
+test("owid: unit and release date come from the metadata; an unfinished year of a daily chart is left out", () => {
+  const meta = { columns: { a: { unit: " (1970 = 1) ", lastUpdated: "2026-09-30", citationShort: "WWF" }, b: { unit: "x", lastUpdated: "2025-01-01" } } };
+  assert.deepEqual(parseOwidMeta(meta), { unit: "(1970 = 1)", lastUpdated: "2026-09-30", nextUpdate: null, citation: "WWF" });
+  assert.equal(parseOwidMeta(meta, "b").unit, "x");
+  assert.throws(() => parseOwidMeta({ columns: {} }), /no release date/);
+  const csv = (last: string) => `entity,day,ph\nHawaii,2023-12-10,8.03\nHawaii,2024-06-01,8.05\nHawaii,${last},8.04\n`;
+  const read = (last: string) => parseOwidCsv(csv(last), { entity: "Hawaii", wholeYears: true }).map((p) => p.t);
+  assert.deepEqual(read("2024-12-20"), ["2023", "2024"]);
+  assert.deepEqual(read("2024-09-20"), ["2023"]);
 });
 
 test("fmtValue: readable numbers", () => {

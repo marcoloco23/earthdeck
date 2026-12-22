@@ -1083,7 +1083,8 @@
                 "provider",
                 "revisit",
                 "method",
-                "human"
+                "human",
+                "statistic"
               ]
             }
           },

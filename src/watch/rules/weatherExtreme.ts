@@ -347,7 +347,7 @@ async function confirmCyclone(ctx: RuleContext, c: Pick<Candidate, "observedAt" 
       collection: "ifs-0.25",
       datetime: m.t,
       href: m.url,
-      query: { tool: "model_low", args },
+      query: { tool: "model_low", args, valuePaths: { lowPressureHpa: "minPressureHpa", modelWindKt: "maxWindKt" } },
       asOf: ctx.now,
       method: { name: "model_low", version: VERSION, params: { ...args, maxPressureHpa: LOW_HPA, minWindKt: LOW_WIND_KT, radiusDeg: 1.5 } },
       summary: `ECMWF's global model has a storm in the same place: ${m.minPressureHpa} hPa at ${m.at.lat}, ${m.at.lon} and winds up to ${m.maxWindKt} kt within 1.5° of the advisory's position (a coarse model shows weaker winds than the storm has).`,

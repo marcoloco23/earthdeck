@@ -52,7 +52,7 @@ export const INDICATORS: readonly Indicator[] = [
   { slug: "number-of-deaths-from-natural-disasters", label: "Deaths from natural disasters", unit: "people/yr", betterWhen: "down", upstream: "EM-DAT (CRED)", licence: "EM-DAT terms — non-commercial; attribute", column: "total_dead_all_disasters_yearly", group: "civilization" },
   // ── The living world & the physical planet (added 2026-09-26). Each slug live-verified
   // to have a World row (full CSV) and its headline column checked against the header.
-  { slug: "global-living-planet-index", label: "Living Planet Index (wildlife populations)", unit: "index, 1970 = 100", betterWhen: "up", upstream: "WWF / ZSL Living Planet Report", licence: "CC BY 4.0 (OWID); WWF/ZSL — attribute", column: "lpi_final", group: "life" },
+  { slug: "global-living-planet-index", label: "Living Planet Index (wildlife populations)", unit: "index, 1970 = 1", betterWhen: "up", upstream: "WWF / ZSL Living Planet Report", licence: "CC BY 4.0 (OWID); WWF/ZSL — attribute", column: "lpi_final", group: "life" },
   { slug: "red-list-index", label: "Red List Index (species survival)", unit: "index, 1 = none threatened", betterWhen: "up", upstream: "IUCN / BirdLife via UN SDG 15.5.1", licence: "CC BY 4.0", group: "life" },
   { slug: "fish-stocks-within-sustainable-levels", label: "Fish stocks within sustainable levels", unit: "% of stocks", betterWhen: "up", upstream: "FAO SOFIA", licence: "CC BY 4.0", column: "sustainable_fish", group: "life" },
   { slug: "marine-protected-areas", label: "Marine protected areas", unit: "% of territorial waters", betterWhen: "up", upstream: "UNEP-WCMC via World Bank", licence: "CC BY 4.0", group: "life" },
@@ -93,9 +93,10 @@ export class OwidEntityMissing extends OverviewError {
  * (matched on the `code` column, or on the `entity` name when the chart has no codes).
  * Reads `column` if given, else the first column after `year` — grapher charts with
  * several columns put the headline first. Daily charts (`day` instead of `year`, e.g.
- * seawater-ph) collapse to the last non-null value of each year.
+ * seawater-ph) collapse to the last non-null value of each year; `wholeYears` leaves out a
+ * final year whose rows do not reach December yet.
  */
-export function parseOwidCsv(text: string, opts: { entity?: string; column?: string } = {}): SeriesPoint[] {
+export function parseOwidCsv(text: string, opts: { entity?: string; column?: string; wholeYears?: boolean } = {}): SeriesPoint[] {
   const entity = opts.entity ?? "OWID_WRL";
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
   if (lines.length < 2) throw new OverviewError("OWID CSV: no data rows");
@@ -111,6 +112,7 @@ export function parseOwidCsv(text: string, opts: { entity?: string; column?: str
   const out: SeriesPoint[] = [];
   const dayIdx = new Map<string, number>(); // daily charts: year → index in `out`
   let sawEntity = false;
+  let lastDay = "";
   for (const line of lines.slice(1)) {
     const cols = splitCsv(line);
     if (matchIdx >= 0 && cols[matchIdx] !== entity) continue;
@@ -125,11 +127,13 @@ export function parseOwidCsv(text: string, opts: { entity?: string; column?: str
       out.push(p);
       continue;
     }
+    if (p.v !== null && raw! > lastDay) lastDay = raw!;
     const at = dayIdx.get(p.t);
     if (at === undefined) dayIdx.set(p.t, out.push(p) - 1);
     else if (p.v !== null) out[at] = p; // rows are date-ordered: keep the year's last value
   }
   if (!sawEntity) throw new OwidEntityMissing(entity);
+  if (opts.wholeYears && lastDay && lastDay.slice(5, 7) !== "12") out.splice(0, out.length, ...out.filter((p) => p.t < lastDay.slice(0, 4)));
   if (out.length === 0) throw new OverviewError("OWID CSV: no year rows parsed");
   return out.sort((a, b) => (a.t < b.t ? -1 : 1));
 }
@@ -197,14 +201,64 @@ export function assess(points: SeriesPoint[], betterWhen: "up" | "down", flatPct
   return { latest, trend10y, direction, pace, pctPerDecade };
 }
 
-export async function fetchIndicator(ind: Indicator): Promise<SeriesPoint[]> {
-  const opts = { entity: ind.entity, column: ind.column };
+export async function fetchIndicator(ind: Indicator, wholeYears = false): Promise<SeriesPoint[]> {
+  const opts = { entity: ind.entity, column: ind.column, wholeYears };
   try {
     return parseOwidCsv(await getCsv(ind, "filtered"), opts);
   } catch (err) {
     if (!(err instanceof OwidEntityMissing)) throw err;
     return parseOwidCsv(await getCsv(ind, "full"), opts); // the entity filter was ignored or unsupported
   }
+}
+
+/** What the source says about one series: unit, release date, who made it. */
+export interface OwidMeta {
+  unit: string;
+  /** Day Our World in Data last updated the series (YYYY-MM-DD). */
+  lastUpdated: string;
+  nextUpdate: string | null;
+  citation: string;
+}
+
+export const owidMetaUrl = (slug: string) => `${OWID_BASE}/${slug}.metadata.json?v=1&csvType=filtered&useColumnShortNames=true`;
+
+/** The chart's own metadata for the column we read (default: its first column, as in the CSV). */
+export function parseOwidMeta(raw: unknown, column?: string): OwidMeta {
+  const cols = (raw as { columns?: Record<string, Record<string, unknown>> } | null)?.columns ?? {};
+  const c = column ? cols[column] : Object.values(cols)[0];
+  const text = (k: string) => (typeof c?.[k] === "string" ? (c[k] as string).trim() : "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text("lastUpdated"))) throw new OverviewError(`OWID metadata: no release date${column ? ` for ${column}` : ""} — format changed?`);
+  return { unit: text("unit"), lastUpdated: text("lastUpdated"), nextUpdate: text("nextUpdate") || null, citation: text("citationShort") };
+}
+
+export interface OwidStatistic extends OwidMeta {
+  slug: string;
+  label: string;
+  betterWhen: "up" | "down";
+  upstream: string;
+  csvUrl: string;
+  metadataUrl: string;
+  /** One unit in the last decimal place the series is published with: smaller differences are rounding. */
+  step: number;
+  /** Direction of the last ten years (`assess`). */
+  direction: Direction;
+  /** The latest value and the ten years before it, oldest first; years without a value left out. */
+  series: { year: number; v: number }[];
+}
+
+/** One yearly statistic as published, with the unit and release date its source states. */
+export async function owidStatistic(ind: Indicator): Promise<OwidStatistic> {
+  const metadataUrl = owidMetaUrl(ind.slug);
+  const res = await fetch(metadataUrl, { headers: { "user-agent": USER_AGENT, accept: "application/json" }, redirect: "follow" });
+  if (!res.ok) throw new OverviewError(`OWID ${ind.slug} metadata request failed (${res.status})`, res.status);
+  const meta = parseOwidMeta(await res.json(), ind.column);
+  const points = await fetchIndicator(ind, true);
+  const valid = points.flatMap((p) => (p.v === null ? [] : [{ year: Number(p.t), v: p.v }]));
+  const last = valid[valid.length - 1];
+  if (!last) throw new OverviewError(`OWID ${ind.slug}: no values`);
+  const series = valid.filter((p) => p.year >= last.year - 10);
+  const decimals = Math.max(...series.map((p) => String(p.v).split(".")[1]?.length ?? 0));
+  return { slug: ind.slug, label: ind.label, betterWhen: ind.betterWhen, upstream: ind.upstream, ...meta, csvUrl: owidUrl(ind), metadataUrl, step: Number(`1e-${decimals}`), direction: assess(points, ind.betterWhen, ind.flatPct).direction, series };
 }
 
 async function getCsv(ind: Indicator, csvType: "filtered" | "full"): Promise<string> {

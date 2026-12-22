@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { assess, fetchIndicator, INDICATOR_GROUPS, INDICATORS, indicator, type Assessment, type Indicator, type IndicatorGroup } from "../clients/owid.js";
+import { assess, fetchIndicator, INDICATOR_GROUPS, INDICATORS, indicator, owidStatistic, type Assessment, type Indicator, type IndicatorGroup } from "../clients/owid.js";
 import { pushCard } from "../dashboard/push.js";
 import { OverviewError } from "../errors.js";
 import { safe } from "../result.js";
@@ -135,6 +135,18 @@ export function registerWorldPulseTools(server: McpServer): void {
         });
         return { source: SOURCE, counts, summary, indicators: rows.map(({ sparkline, ...r }) => r), dashboard: pushed ? "card pushed" : "dashboard not running" };
       }),
+  );
+
+  server.registerTool(
+    "owid_statistic",
+    {
+      title: "One yearly statistic, as its source publishes it",
+      description:
+        "One Our World in Data series (zero-key) with the unit, release date and citation from the source's own metadata, " +
+        "the latest value and the ten years before it, the precision it is published with, and the exact URLs asked.",
+      inputSchema: { slug: z.string().describe(`Indicator slug. Known: ${INDICATORS.map((i) => i.slug).join(", ")}`) },
+    },
+    async ({ slug }) => safe(async () => ({ source: SOURCE, ...(await owidStatistic(indicator(slug) ?? unknownIndicator(slug))) })),
   );
 }
 

@@ -297,7 +297,7 @@ export function siteFoot(c: Ctx): string {
           <li><b>NOAA</b> — ONI (CPC), OISST, Mauna Loa CO₂ (GML), Coral Reef Watch. U.S. Government work, public domain.</li>
           <li><b>EOG</b> — VIIRS Nightfire, Earth Observation Group, Payne Institute, Colorado School of Mines. Monthly and annual aggregates only.</li>
         </ul>
-        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a second, independent signal and a separate review. ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
+        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a separate review and a second, independent signal (yearly statistics from official publishers are the exception and say so). ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
       </div>
     </footer>`;
 }
@@ -563,7 +563,7 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
               `<h2 class="pane-h">How a case is made</h2>
               <ol class="flow">${flow.map(([k, v], i) => `<li><span class="flow-n">${i + 1}</span><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ol>
               <h3 class="pane-sub">Why you can trust it — or check it</h3>
-              <p class="pane-lede">Automatic rules watch open satellite data. Each case is written up in plain words from the measurements — by a fixed template or, where the case says so, by AI — and a separate AI reviewer checks it. Nothing is published without a second, independent signal and a reviewer’s approval, and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
+              <p class="pane-lede">Automatic rules watch open satellite data. Each case is written up in plain words from the measurements — by a fixed template or, where the case says so, by AI — and a separate AI reviewer checks it. Nothing is published without a reviewer’s approval and a second, independent signal (yearly statistics from official publishers are the exception, and say so), and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
               <h3 class="pane-sub">False alarms</h3>
               <p class="pane-lede">${esc(fpLine)}</p>
               <h3 class="pane-sub" id="challenge">Named in a case? Think it’s wrong?</h3>
@@ -754,6 +754,7 @@ const INDEPENDENCE: Record<string, string> = {
   revisit: "the same source again, on a later date",
   method: "the same data, checked a second way",
   human: "a person",
+  statistic: "no second measurement; the publisher's own release record",
 };
 
 /** The independence a reader is told: the label the confirmation carries, downgraded when the second signal is the first one's own source. */
@@ -829,7 +830,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     ...(ha !== null ? [`<li><b>Area:</b> ${esc(plainArea(ha))}</li>`] : []),
     ...(lv !== null ? [`<li><b>Nature’s work at stake:</b> about ${esc(fmtUsd(lv))} a year (a rough estimate of what this land does for people — clean water, carbon, food).</li>`] : []),
     ...collapseEvidence(account.evidence).map((g) => seenRow(g, seen, "first")),
-    ...(account.signal ? [seenRow({ first: account.signal, latest: account.signal, count: 1, from: account.signal.datetime, to: account.signal.datetime }, seen, "first", `Second check (${INDEPENDENCE[indep ?? ""] ?? "a second signal"}): ${sourceName(account.signal.source)}`)] : []),
+    ...(account.signal ? [seenRow({ first: account.signal, latest: account.signal, count: 1, from: account.signal.datetime, to: account.signal.datetime }, seen, "first", indep === "statistic" ? `Release record: ${sourceName(account.signal.source)}` : `Second check (${INDEPENDENCE[indep ?? ""] ?? "a second signal"}): ${sourceName(account.signal.source)}`)] : []),
   ];
   const sinceGroups = acct.narration ? collapseEvidence(acct.since) : [];
   const sinceLast = acct.since.map((x) => x.datetime).sort().pop();
@@ -879,7 +880,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     ["Rule", `${f.rule.name} v${f.rule.version}`],
     ["Tier", `T${f.tier}`],
     ...(f.aoi?.tags?.length ? ([["Tags", f.aoi.tags.join(", ")]] as [string, string][]) : []),
-    ["Confirmed", f.confirmed ? `Yes — by ${INDEPENDENCE[indep ?? ""] ?? indep}, ${plainDay(f.confirmed.at)}` : "Not yet — single signal"],
+    ["Confirmed", indep === "statistic" ? `Published statistic — ${INDEPENDENCE.statistic}` : f.confirmed ? `Yes — by ${INDEPENDENCE[indep ?? ""] ?? indep}, ${plainDay(f.confirmed.at)}` : "Not yet — single signal"],
     ...(f.attribution ? ([["Subject", `${f.attribution.subject.kind}: ${f.attribution.subject.name}`]] as [string, string][]) : []),
     ...(f.attribution?.party ? ([["Party", `${f.attribution.party.name} (via ${f.attribution.party.registry.name}; ${f.attribution.reviewers.length} reviewers)`]] as [string, string][]) : []),
     ["Rule FP rate", formatRate(s.falsePositiveRate.byRule[f.rule.name])],
@@ -986,6 +987,8 @@ function whySentence(f: Finding, pub: FindingEvent | undefined, evidence: readon
       return `The same source showed it again on a later date (${second}). That is a repeat observation, not a second, separate source. Then ${checked}`;
     case "method":
       return `The same data was checked a second way (${second}). That is a cross-check, not a second, separate source. Then ${checked}`;
+    case "statistic":
+      return `This is a published statistic, not something our rules detected (${first}). The check behind it is the source's own release record, not a second measurement. Then ${checked}`;
     case "human":
       return `A person confirmed the first signal (${first}), and ${checked}`;
     default:
@@ -1097,7 +1100,7 @@ function whyHtml(f: Finding, pub: FindingEvent | undefined): string {
   const sources = [...new Set(f.evidence.map((x) => x.source))];
   const items = [
     check(f.evidence.length > 0, `Evidence — ${f.evidence.length} piece${f.evidence.length === 1 ? "" : "s"} from ${sources.join(", ")}`),
-    check(f.confirmed !== null, f.confirmed ? `Second check — ${INDEPENDENCE[independenceOf(f) ?? ""] ?? f.confirmed.independence} (${f.confirmed.signal.source}), ${plainDay(f.confirmed.at)}` : "Second check — not yet"),
+    check(f.confirmed !== null, independenceOf(f) === "statistic" ? `Published statistic — ${INDEPENDENCE.statistic} (${f.confirmed!.signal.source})` : f.confirmed ? `Second check — ${INDEPENDENCE[independenceOf(f) ?? ""] ?? f.confirmed.independence} (${f.confirmed.signal.source}), ${plainDay(f.confirmed.at)}` : "Second check — not yet"),
     check(
       approvers.length >= needed,
       needed === 0 ? "Human approval — not required at tier 0" : `Human approval — ${approvers.length} of ${needed} needed at tier ${f.tier}`,

@@ -77,8 +77,9 @@ export interface Candidate {
 
 export interface Confirmation {
   signal: Evidence;
-  /** `method`: same provider, a different product or check (e.g. USGS review status, a data-stability re-read). */
-  independence: "sensor" | "provider" | "revisit" | "method" | "human";
+  /** `method`: same provider, a different product or check (e.g. USGS review status, a data-stability re-read).
+   *  `statistic`: no second measurement at all: the publisher's own release record of a reported statistic. */
+  independence: "sensor" | "provider" | "revisit" | "method" | "human" | "statistic";
 }
 
 /** What `Rule.review` decided about a case that is already open: close it, with the reason and, if known, the outcome. */
@@ -128,6 +129,8 @@ export interface Rule {
   /** With `supersedes`: instead of being closed unread, each unpublished case is judged again on its original
    *  dates when its pair comes up, then closed with what was found, or re-issued. `detect` must work for any past `now`. */
   rechecksSuperseded?: boolean;
+  /** The cases describe another time than the sweep (last year's statistic): attach no El Niño state or current events. */
+  noSweepContext?: boolean;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;
