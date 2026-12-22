@@ -483,8 +483,8 @@ test("analyst (template): default run — no narrator call, one cheap review, pu
   assert.match(f.narration!.text, /São Félix do Xingu/);
   const published = ledger.eventsOf(ids[0]!).at(-1)!;
   assert.equal(published.actor, `model:${HAIKU_MODEL}`);
-  assert.deepEqual((published as unknown as { gates: unknown }).gates, { narratedBy: `template:forest_loss@${TEMPLATE_VERSION}`, reviewedBy: [`model:${HAIKU_MODEL}`], policy: "2026-12-22-template-narration" });
-  assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-template-narration");
+  assert.deepEqual((published as unknown as { gates: unknown }).gates, { narratedBy: `template:forest_loss@${TEMPLATE_VERSION}`, reviewedBy: [`model:${HAIKU_MODEL}`], policy: "2026-12-22-published-statistics" });
+  assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-published-statistics");
   assert.ok(ledger.verify().ok);
 
   // The reviewer is told who wrote the text, gets it as data, and Haiku gets no fallback header.

@@ -69,7 +69,7 @@ test("ledger tools: registered; descriptions state the publish policy", async (t
   assert.deepEqual(names, ["ledger_advance", "ledger_get", "ledger_list", "ledger_narrate", "ledger_propose_attribution", "ledger_review", "ledger_verify"]);
   const desc = (n: string) => tools.find((x) => x.name === n)!.description!;
   assert.match(desc("ledger_propose_attribution"), /NEVER publishes/);
-  assert.match(desc("ledger_advance"), /autonomous under policy 2026-12-22-template-narration/);
+  assert.match(desc("ledger_advance"), /autonomous under policy 2026-12-22-published-statistics/);
   assert.match(desc("ledger_advance"), /DIFFERENT identity than the narrator/);
   assert.match(desc("ledger_advance"), /tier 3 needs a human reviewer: actor/);
   assert.match(desc("ledger_advance"), /72 h/);
@@ -185,7 +185,7 @@ test("ledger tools: the autonomous publish flow end to end (narrate → second m
   assert.equal(pub.body.finding.status, "published");
   assert.equal(pub.body.finding.public, true);
   const ev = Ledger.open(dir, { createKey: false }).eventsOf(CONFIRMED).at(-1)!;
-  assert.deepEqual(ev.kind === "status_changed" && ev.gates, { narratedBy: narrator, reviewedBy: ["model:claude-fable-5-1"], policy: "2026-12-22-template-narration" });
+  assert.deepEqual(ev.kind === "status_changed" && ev.gates, { narratedBy: narrator, reviewedBy: ["model:claude-fable-5-1"], policy: "2026-12-22-published-statistics" });
   assert.equal((await call("ledger_verify", {})).body.ok, true);
 });
 

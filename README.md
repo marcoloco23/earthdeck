@@ -147,7 +147,7 @@ is a ledger anyone can verify:
 - **The trust contract is code** (`src/ledger/schema.ts`; plain language: [TRUST.md](TRUST.md)):
   no finding without evidence; a candidate is *confirmed* only by an **independent second
   signal** (never an LLM judge); **publishing is autonomous and verified afterwards**
-  (policy `2026-12-22-template-narration`; entries under `2026-09-26-autonomous` stay
+  (policy `2026-12-22-published-statistics`; entries under the two earlier ones stay
   valid): a narration — by a fixed template or a model — plus a *publish* verdict from a
   **different identity** than the narrator (a template can never review), tier ≤ 2 (tier 3 needs a human), with the gates recorded
   on the publish event and re-checked by the ledger; **two distinct reviewers and a 72 h
