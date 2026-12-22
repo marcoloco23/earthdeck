@@ -1,0 +1,78 @@
+// `earthdeck reproduce`: re-ask the source what the evidence cites and compare. Generic over
+// the evidence schema — no rule is involved. Offline: stub fetch, stub tool caller.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { evidence as evidenceSchema, type Evidence } from "../src/ledger/schema.js";
+import { atPath, parseCase, parseCsv, reproduceCase, reproduceEvidence } from "../src/reproduce/reproduce.js";
+
+const base: Evidence = { id: "firms-1", kind: "alert", source: "firms-viirs", datetime: "2026-09-26T00:00:00Z", method: { name: "fires_in", version: "1.0" }, values: { detections: 2 } };
+const answer = (body: unknown, status = 200) => (async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status })) as typeof fetch;
+const records = [
+  { lat: -7.85, lon: -52.95, frp: 40.2, acqDate: "2026-09-26" },
+  { lat: -7.86, lon: -52.95, frp: 12, acqDate: "2026-09-26" },
+];
+
+test("evidence without a stored query is 'not reproducible'; old evidence still parses", async () => {
+  assert.equal(evidenceSchema.parse(base).query, undefined);
+  const r = await reproduceEvidence(base, "evidence");
+  assert.deepEqual([r.outcome, r.detail], ["not_reproducible", "no query stored"]);
+  const q = await reproduceEvidence({ ...base, query: { url: "https://example.org/x" } }, "evidence", { fetch: answer({}) });
+  assert.equal(q.outcome, "not_reproducible");
+  assert.match(q.detail, /no records, value paths or digest/);
+});
+
+test("records: the same records in any order match; a changed, missing or new record is drift", async () => {
+  const e = evidenceSchema.parse({ ...base, asOf: "2026-09-26T06:00:00Z", query: { url: "https://example.org/fires?bbox=1,2,3,4", recordsPath: "data.fires" }, records });
+  const same = await reproduceEvidence(e, "evidence", { fetch: answer({ data: { fires: [{ ...records[1], satellite: "N20" }, { ...records[0], satellite: "N20" }] } }) });
+  assert.equal(same.outcome, "match", same.detail);
+  assert.equal(same.asOf, "2026-09-26T06:00:00Z");
+  const more = await reproduceEvidence(e, "evidence", { fetch: answer({ data: { fires: [...records, { lat: -7.9, lon: -52.9, frp: 5, acqDate: "2026-09-26" }] } }) });
+  assert.equal(more.outcome, "drift");
+  assert.match(more.detail, /2 recorded, 3 returned now \(2 unchanged, 0 gone or changed, 1 new\)/);
+  const changed = await reproduceEvidence(e, "evidence", { fetch: answer({ data: { fires: [records[0], { ...records[1], frp: 13 }] } }) });
+  assert.match(changed.detail, /1 unchanged, 1 gone or changed, 1 new/);
+  assert.equal((await reproduceEvidence(e, "evidence", { fetch: answer({ data: {} }) })).outcome, "drift");
+});
+
+test("values: each value is read at its path; a revised number is drift and says which", async () => {
+  const e = evidenceSchema.parse({ ...base, source: "owid-grapher", values: { value: 0.2677, year: 2022 }, query: { url: "https://example.org/lpi.csv", valuePaths: { value: "[Year=2022].lpi", year: "[Year=2022].Year" } } });
+  const csv = 'Entity,Year,lpi\nWorld,2021,0.2722\n"World",2022,0.2677\n';
+  assert.equal((await reproduceEvidence(e, "evidence", { fetch: answer(csv) })).outcome, "match");
+  const revised = await reproduceEvidence(e, "evidence", { fetch: answer(csv.replace("0.2677", "0.2701")) });
+  assert.deepEqual([revised.outcome, revised.detail], ["drift", "value: 0.2677 recorded, 0.2701 now"]);
+});
+
+test("digest: with nothing else stored, the raw answer's hash is compared", async () => {
+  const raw = '{"a":1}';
+  const e = evidenceSchema.parse({ ...base, digest: createHash("sha256").update(raw).digest("hex"), query: { url: "https://example.org/a" } });
+  assert.equal((await reproduceEvidence(e, "evidence", { fetch: answer(raw) })).outcome, "match");
+  assert.equal((await reproduceEvidence(e, "evidence", { fetch: answer('{"a":2}') })).outcome, "drift");
+});
+
+test("keys, tools and failures: the key is filled from the environment and never stored; what cannot be asked says why", async () => {
+  const e = evidenceSchema.parse({ ...base, query: { url: "https://example.org/api/{KEY}/fires", keyEnv: "FIRMS_MAP_KEY", recordsPath: "" }, records });
+  assert.deepEqual((await reproduceEvidence(e, "evidence", { env: {}, fetch: answer(records) })).detail, "needs the key FIRMS_MAP_KEY (not set here)");
+  let asked = "";
+  const spy = (async (url: string) => ((asked = url), new Response(JSON.stringify(records)))) as unknown as typeof fetch;
+  assert.equal((await reproduceEvidence(e, "evidence", { env: { FIRMS_MAP_KEY: "s3cret" }, fetch: spy })).outcome, "match");
+  assert.equal(asked, "https://example.org/api/s3cret/fires");
+  assert.equal((await reproduceEvidence(e, "evidence", { env: { FIRMS_MAP_KEY: "k" }, fetch: answer("gone", 503) })).detail, "the source answered HTTP 503");
+
+  const viaTool = evidenceSchema.parse({ ...base, values: { ha: 38.2 }, query: { tool: "forest_alerts", args: { days: 90 }, valuePaths: { ha: "areaHa" } } });
+  assert.equal((await reproduceEvidence(viaTool, "evidence")).outcome, "could_not_ask");
+  assert.equal((await reproduceEvidence(viaTool, "evidence", { call: async (tool, args) => (assert.deepEqual([tool, args], ["forest_alerts", { days: 90 }]), { areaHa: 38.2 }) })).outcome, "match");
+  assert.equal((await reproduceEvidence(viaTool, "evidence", { call: async () => Promise.reject(new Error("upstream timeout")) })).detail, "upstream timeout");
+  assert.throws(() => evidenceSchema.parse({ ...base, query: { url: "ftp://example.org/x" } }));
+});
+
+test("a case JSON is reproduced piece by piece, confirming signal included", async () => {
+  const caseJson = { finding: { findingId: "01923e5a-0000-7000-8000-000000000001", title: "t", evidence: [base, { ...base, id: "firms-2", query: { url: "https://example.org/f", recordsPath: "" }, records }], confirmed: { signal: { ...base, id: "s2" } } }, events: [] };
+  const r = await reproduceCase(caseJson, { fetch: answer(records) });
+  assert.deepEqual(r.rows.map((x) => [x.evidenceId, x.role, x.outcome]), [["firms-1", "evidence", "not_reproducible"], ["firms-2", "evidence", "match"], ["s2", "confirming signal", "not_reproducible"]]);
+  assert.throws(() => parseCase({ nope: 1 }), /not a case JSON/);
+  assert.equal(atPath({ a: [{ k: "x", v: 1 }, { k: "y", v: 2 }] }, "a.[k=y].v"), 2);
+  assert.equal(atPath({ a: 1 }, "a.b.c"), undefined);
+  assert.deepEqual(parseCsv('a,b\n1,"x, ""y"""\n'), [{ a: 1, b: 'x, "y"' }]);
+});

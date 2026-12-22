@@ -63,6 +63,7 @@ function fakeSite(): string {
   writeFileSync(join(dir, "assets", "index-abc.js"), "console.log('site')");
   writeFileSync(join(dir, "assets", "index-abc.css"), "body{}");
   writeFileSync(join(dir, "og.png"), "png");
+  writeFileSync(join(dir, "verify.mjs"), "// the single-file verifier (built by vite.verify.config.ts)\n");
   writeFileSync(
     join(dir, "index.html"),
     `<!doctype html><html lang="en"><head><!--ssr:head--><script type="module" crossorigin src="./assets/index-abc.js"></script><link rel="stylesheet" href="./assets/index-abc.css"></head><body class="site" data-page=""><!--ssr:body--></body></html>`,
@@ -205,9 +206,12 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   const dev = readFileSync(join(out, "developers/index.html"), "utf8");
   assert.equal(dev.match(/<h1\b/g)?.length, 1);
   assert.ok(dev.includes('src="../assets/index-abc.js"'));
-  for (const k of ["npx -y earthdeck ledger verify", `${BASE}/ledger/entries.jsonl`, 'href="../feed.json"', 'href="../schema/finding-event.v1.json"', "Source code: coming."]) {
+  // The verify command must work for a stranger today: the site's own single-file verifier, no package to install.
+  for (const k of [`curl -sfO ${BASE}/verify.mjs &amp;&amp; node verify.mjs ${BASE}`, `node verify.mjs ${BASE} --trusted saved-checkpoint`, `${BASE}/ledger/checkpoint`, 'href="../feed.json"', 'href="../schema/finding-event.v1.json"', "Source code: coming."]) {
     assert.ok(dev.includes(k), `developers page lacks ${k}`);
   }
+  assert.ok(!dev.includes("npx -y earthdeck"), "no command that needs a package which does not carry `ledger verify`");
+  assert.ok(files.includes("verify.mjs"), "the verifier is served from the site root");
 
   // Case page: full content in HTML, Report JSON-LD with the publish date, assets rebased.
   const page = readFileSync(join(out, `watch/case/${PUB_ID}/index.html`), "utf8");
@@ -218,9 +222,10 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   const report2 = jsonLdOf(page)[0]!;
   assert.equal(report2["@type"], "Report");
   assert.equal(report2.datePublished, "2026-09-02T09:01:00Z");
-  for (const s of ["What we saw", "What it might not be", "What would change our mind", "Why this was published", "Two separate sources agreed", "Replies", "Global Forest Watch alerts", "Technical details", "Verify", "gfw-integrated-alerts", "2784", "IBAMA", "Rule FP rate", PUB_ID]) {
+  for (const s of ["What we saw", "What it might not be", "What would change our mind", "Why this was published", "A different instrument agreed with the first signal", "Situation as of 30 Aug 2026", "Replies", "Global Forest Watch alerts", "Technical details", "Verify", "gfw-integrated-alerts", "2,784", "IBAMA", "Rule FP rate", PUB_ID]) {
     assert.ok(page.includes(s), `case page lacks ${s}`);
   }
+  assert.ok(!page.includes("Two separate sources agreed"), "the page says what kind of second check it was, never more");
   assert.ok(page.includes(`data-index="${one.inclusion.index}"`));
   // The map first (the case area outlined), then the words; the article names its case for the map redirect.
   assert.ok(page.indexOf('<div class="case-map"><figure class="case-hero">') < page.indexOf("<article"));
@@ -233,7 +238,7 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   // Unpublished pages exist (transparency) but are noindex and not in the sitemap.
   const cand = readFileSync(join(out, "watch/case/01994a2e-0000-7000-8000-00000000d002/index.html"), "utf8");
   assert.ok(cand.includes('<meta name="robots" content="noindex, follow" />'));
-  assert.ok(cand.includes("Not published yet: only one source has seen this so far."));
+  assert.ok(cand.includes("Not published yet: only one signal has seen this so far."));
   assert.ok(cand.includes("Why this is not published"));
   const sm = readFileSync(join(out, "sitemap.xml"), "utf8");
   assert.ok(sm.includes(`<loc>${BASE}/watch/case/${PUB_ID}/</loc>`));

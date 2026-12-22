@@ -74,12 +74,42 @@ To name a responsible party (an operator, an owner):
 - **Right of reply.** If you are named, you are told privately first. Your reply is
   recorded word for word and shown next to the finding. "No response" is also shown.
 - **Retraction.** A finding that turns out to be wrong is retracted, with a reason. Nothing
-  is deleted: the finding, the retraction and the reason stay in the public ledger.
+  is deleted: the finding, the retraction and the reason stay in the public ledger. See
+  "Correcting a published case" below.
 - **Our error rate is public.** False positives and retractions are kept forever and
   counted, so anyone can see how often we are wrong.
 - **Community votes are a signal, not a gate.** Votes and comments can prompt a re-check or
   a retraction, but they never publish or suppress a finding on their own. The evidence and
   the rules above decide.
+
+## Correcting a published case
+
+When a published case turns out to be wrong, out of date or badly worded, it is corrected in
+the open. A correction is a signed entry in the same ledger, added after the original. The
+original entries are never changed or removed, and every correction records who decided it
+and why.
+
+- **Withdrawn.** The case was wrong. Its page leads with the date and the reason, and keeps
+  what was published below as a record that no longer stands.
+- **Replaced.** The case was right when published but another case now tells it better: the
+  source revised its numbers, or the same event was published twice. The old page says so
+  and links to the case that stands; that case links back.
+- **Text corrected.** The evidence holds but the words did not. The reviewer who decides puts
+  the text on hold with the reason, and a new text is written from the evidence by the fixed
+  template. The new text counts for nothing until an independent review approves it. Until
+  then the page shows the last text that passed review, under a notice that a correction is
+  pending and why. If the new text is not approved, the notice stays until a person decides.
+- **Dropped before publication.** A case that was never published and that today's checks no
+  longer confirm is closed as expired, with the reason. It stays in the ledger.
+
+Corrections come as a reviewed list — case, action, reason — and the ledger refuses the whole
+list if any line names an unknown case or a step these rules do not allow. Applying the same
+list twice adds nothing.
+
+**Every published text carries its date.** A case page says "situation as of" the date of the
+latest observation its text was written from. The watch keeps reading the same place after
+publication; those later readings are listed separately under "Since then". They are not
+part of the reviewed text, and nobody has reviewed them. A forecast says when it expired.
 
 ## The daily Situation — how the level is set
 

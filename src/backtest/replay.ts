@@ -74,7 +74,7 @@ export interface EventResult {
 
 export interface ReplayOptions {
   rules: ReadonlyMap<string, Rule>;
-  /** The real tools (see `connectTools`), or a stub in tests. */
+  /** The real tools (see `inProcessToolCall`), or a stub in tests. */
   call: ToolCall;
   /** Counts and budget of the guarded fetch, when one is installed. */
   net?: Pick<GuardedFetch, "snapshot" | "budgetSpent" | "offlineMisses">;

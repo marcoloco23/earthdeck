@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { dashboardUrl } from "../config.js";
 import { RULES } from "../watch/rules/index.js";
-import { connectTools } from "../watch/run.js";
+import { inProcessToolCall } from "../watch/toolcall.js";
 import { eventAoi, loadEvent, loadEvents, type BacktestEvent } from "./event.js";
 import { GuardedFetch } from "./fetch.js";
 import { DENIABLE, replayEvent, type EventResult } from "./replay.js";
@@ -63,7 +63,7 @@ export async function runBacktestCli(args: string[]): Promise<void> {
   const verbose = flag("--verbose");
 
   const net = new GuardedFetch({ cacheDir: opt("--cache") ?? defaultCacheDir(), offline, maxCalls: parseMaxCalls(opt("--max-calls")), dashboardUrl: dashboardUrl() });
-  const tools = await connectTools("earthdeck-backtest");
+  const tools = await inProcessToolCall("earthdeck-backtest");
   net.install();
   const versions = Object.fromEntries([...RULES.values()].map((r) => [r.name, r.version]));
   const results: EventResult[] = [];

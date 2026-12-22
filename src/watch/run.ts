@@ -4,17 +4,15 @@
 // deliberately absent in v1: schedule `--once` (cron / GitHub Actions) and let watermarks
 // do the catch-up — see the plan's scheduling section for why.
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ledgerDir } from "../config.js";
-import { buildServer } from "../index.js";
 import { Ledger } from "../ledger/store.js";
 import { Journal } from "./journal.js";
 import { parseShard, sweep } from "./kernel.js";
 import { capsFromEnv, QuotaGovernor } from "./quota.js";
-import { RULES, ToolError, type ToolCall } from "./rules/index.js";
+import { RULES } from "./rules/index.js";
+import { inProcessToolCall } from "./toolcall.js";
 import { loadWatchlists } from "./watchlist.js";
 
 const out = (s: string) => process.stdout.write(`${s}\n`);
@@ -51,9 +49,9 @@ export async function runWatch(args: string[]): Promise<void> {
   const journal = new Journal(join(dir, "watch"));
   const quota = new QuotaGovernor(journal.dir, capsFromEnv());
 
-  const { call: rawCall, close } = await connectTools();
+  const tools = await inProcessToolCall("earthdeck-watch");
   // Every governed tool call is counted against today's per-provider cap (quota.json).
-  const call = quota.wrap(rawCall);
+  const call = quota.wrap(tools.call);
   const usage = () => `cdse ${quota.used("cdse")}/${quota.caps.cdse} · gfw ${quota.used("gfw")}/${quota.caps.gfw} · firms ${quota.used("firms")}/${quota.caps.firms} · gee ${quota.used("gee")}/${quota.caps.gee}` + (quota.exhaustedUntil("cdse") ? ` · cdse monthly quota spent until ${quota.exhaustedUntil("cdse")}` : "");
 
   out(`earthdeck watch — ${watchlists.length} watchlist(s), ${watchlists.reduce((n, w) => n + w.aois.length, 0)} AOIs, rules: ${[...RULES.keys()].join(", ")}${dryRun ? " — DRY RUN" : ""}`);
@@ -70,46 +68,5 @@ export async function runWatch(args: string[]): Promise<void> {
     const v = ledger.verify();
     out(v.ok ? `ledger verified ✓ (${v.size} entries, root ${v.root.slice(0, 16)}…)` : `ledger verify FAILED: ${v.problems.map((p) => p.message).join("; ")}`);
   }
-  await close();
-}
-
-/** The real tools, in-process: an MCP client linked to `buildServer()` over memory. Shared with `earthdeck backtest`. */
-export async function connectTools(name = "earthdeck-watch"): Promise<{ call: ToolCall; close: () => Promise<void> }> {
-  const server = buildServer();
-  const [st, ct] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name, version: "1.0.0" });
-  await Promise.all([server.connect(st), client.connect(ct)]);
-
-  const call: ToolCall = async (tool, a) => {
-    const res = await client.callTool({ name: tool, arguments: a }, undefined, { timeout: 120_000 });
-    const texts = (res.content as { type: string; text?: string }[]).filter((c) => c.type === "text" && typeof c.text === "string");
-    const text = texts[texts.length - 1]?.text ?? "";
-    if (res.isError) {
-      const d = errorDetail(text);
-      throw new ToolError(tool, d.message, d.status, d.body);
-    }
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new ToolError(tool, "non-JSON result");
-    }
-  };
-  return {
-    call,
-    close: async () => {
-      await client.close();
-      await server.close();
-    },
-  };
-}
-
-/** The tool's error message, plus the upstream status/body when `errorResult` reported them. */
-function errorDetail(text: string): { message: string; status?: number; body?: unknown } {
-  try {
-    const j = JSON.parse(text) as { error?: string; status?: number; body?: unknown };
-    if (j.error) return { message: j.error, ...(typeof j.status === "number" ? { status: j.status } : {}), ...(j.body !== undefined ? { body: j.body } : {}) };
-  } catch {
-    /* plain text */
-  }
-  return { message: text.split("\n")[0]?.slice(0, 200) ?? "error" };
+  await tools.close();
 }

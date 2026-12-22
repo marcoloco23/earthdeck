@@ -103,21 +103,60 @@ export const method = z.object({
   params: z.record(z.string(), z.unknown()).optional(),
 });
 
+const envName = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
+/**
+ * The exact request behind a piece of evidence, so a stranger can ask the source again
+ * (`earthdeck reproduce`). Either an HTTP request or an earthdeck tool call. A secret is never
+ * stored: write `{KEY}` where the key goes in the URL and name its env var in `keyEnv`.
+ * `recordsPath` / `valuePaths` say where the stored `records` / `values` are in the answer
+ * (dot paths, e.g. `features` or `data.0.area__ha`). Documented in schema/README.md.
+ */
+export const evidenceQuery = z.union([
+  z.object({
+    url: z.string().url().regex(/^https?:\/\//, "an http(s) URL"),
+    method: z.enum(["GET", "POST"]).optional(),
+    body: z.string().max(10_000).optional(),
+    keyEnv: envName.optional(),
+    recordsPath: z.string().max(200).optional(),
+    valuePaths: z.record(z.string(), z.string().max(200)).optional(),
+  }),
+  z.object({
+    tool: z.string().min(1).max(100),
+    args: z.record(z.string(), z.unknown()),
+    keyEnv: envName.optional(),
+    recordsPath: z.string().max(200).optional(),
+    valuePaths: z.record(z.string(), z.string().max(200)).optional(),
+  }),
+]);
+export type EvidenceQuery = z.infer<typeof evidenceQuery>;
+
 /**
  * One piece of evidence, STAC-Item-shaped. `id` + `source` must let a third party fetch
- * the same input; `digest` pins any derived artifact we produced from it.
+ * the same input; `digest` pins any derived artifact we produced from it. The optional
+ * `query`, `asOf`, `records` (and `dataset`, `validUntil`) make it re-fetchable and honest
+ * about its date; entries written before they existed simply lack them.
  */
 export const evidence = z.object({
   id: z.string().min(1),
   kind: z.enum(["scene", "alert", "series", "raster", "record", "document"]),
   source: z.string().min(1), // provider / dataset, e.g. "sentinel-2-l2a", "gfw-integrated-alerts"
   collection: z.string().optional(),
+  /** The provider's dataset or layer id, when `source` names only the provider. */
+  dataset: z.string().max(200).optional(),
   datetime: rfc3339,
   href: z.string().url().optional(),
   digest: sha256Hex.optional(),
   method,
   summary: z.string().max(2000).optional(),
   values: z.record(z.string(), z.number()).optional(),
+  /** The exact request that returned this evidence. */
+  query: evidenceQuery.optional(),
+  /** When the source was asked. Providers revise and backfill, so a total only holds as of a moment. */
+  asOf: rfc3339.optional(),
+  /** The records the source returned (detections with coordinates, table rows), as flat objects. */
+  records: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))).max(2000).optional(),
+  /** For a forecast or other time-limited observation: when it stops being current. */
+  validUntil: rfc3339.optional(),
 });
 export type Evidence = z.infer<typeof evidence>;
 
@@ -280,7 +319,12 @@ export const eventPayload = z.discriminatedUnion("kind", [
     text: z.string().min(1).max(20_000),
     receivedAt: rfc3339,
   }),
-  base.extend({ kind: z.literal("retracted"), reason: z.string().min(1).max(2000) }),
+  base.extend({
+    kind: z.literal("retracted"),
+    reason: z.string().min(1).max(2000),
+    /** Set when the finding is withdrawn because another one replaces it (a revised source, a duplicate). */
+    supersededBy: uuid.optional(),
+  }),
   base.extend({
     kind: z.literal("commented"),
     /**
@@ -370,7 +414,7 @@ export interface Finding {
   reviews: Extract<FindingEvent, { kind: "reviewed" }>[];
   notifications: Extract<FindingEvent, { kind: "notified" }>[];
   replies: Extract<FindingEvent, { kind: "replied" }>[];
-  retracted: null | { at: string; reason: string };
+  retracted: null | { at: string; reason: string; supersededBy?: string };
   history: { at: string; kind: EventKind; status: Status; actor: string }[];
   eventCount: number;
   lastEventHash: string;
@@ -465,9 +509,21 @@ export function checkAppend(f: Finding | null, ev: FindingEvent): void {
       if (!/^(model|reviewer):/.test(ev.actor)) throw new Error("a public reply must be accepted by a model: or reviewer: actor");
       if (!PUBLIC_STATUSES.includes(f.status)) throw new Error(`public replies are only taken on public cases (status is ${f.status})`);
       return;
-    case "evidence_added":
     case "retracted":
+      if (ev.supersededBy === ev.findingId) throw new Error("a finding cannot be superseded by itself");
       return;
+    case "evidence_added":
+      return;
+  }
+}
+
+/**
+ * The one rule that looks beyond a single finding: a `supersededBy` must name a finding that
+ * already exists in the log. The store calls this (append and verify) with its own findings.
+ */
+export function checkReferences(ev: FindingEvent, exists: (findingId: string) => boolean): void {
+  if (ev.kind === "retracted" && ev.supersededBy && !exists(ev.supersededBy)) {
+    throw new Error(`supersededBy names a finding that does not exist (${ev.supersededBy})`);
   }
 }
 
@@ -485,6 +541,14 @@ function reviewsSinceNarration(f: Finding): Finding["reviews"] {
   });
   const before = f.history.slice(0, lastNarrated + 1).filter((h) => h.kind === "reviewed").length;
   return f.reviews.slice(before);
+}
+
+/**
+ * True when the finding's latest narration has had no model review yet — a confirmed case
+ * waiting for its first review, or a public case whose text a correction rewrote.
+ */
+export function awaitsReview(f: Finding): boolean {
+  return f.narration !== null && !reviewsSinceNarration(f).some((r) => r.actor.startsWith("model:"));
 }
 
 const HOUR_MS = 3_600_000;
@@ -666,7 +730,7 @@ export function applyEvent(f: Finding | null, ev: FindingEvent): Finding {
       if (n.status === "notified" || n.status === "no_response") n.status = "replied";
       break;
     case "retracted":
-      n.retracted = { at: ev.at, reason: ev.reason };
+      n.retracted = { at: ev.at, reason: ev.reason, ...(ev.supersededBy ? { supersededBy: ev.supersededBy } : {}) };
       n.status = "retracted";
       break;
   }
