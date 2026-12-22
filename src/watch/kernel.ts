@@ -370,7 +370,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
           o.journal.setWatermark(aoi.id, rule.name, now);
           return;
         }
-        const conf = await tryConfirm(rule, ctx, { observedAt: open.observedAt, evidence: open.evidence, values: valuesOf(open), geometry: open.geometry, baseline: open.context?.baseline });
+        const conf = await tryConfirm(rule, ctx, confirmInput(open));
         if (conf) {
           if (!report.dryRun) o.ledger.append({ kind: "confirmed", findingId: open.findingId, actor, signal: conf.signal, independence: conf.independence, at: now });
           report.confirmed.push(open.findingId);
@@ -481,8 +481,17 @@ function summary(r: SweepReport): Record<string, unknown> {
   return { pairs: r.pairs, created: r.created.length, confirmed: r.confirmed.length, evidenceAdded: r.evidenceAdded.length, expired: r.expired.length, rejected: r.rejected.length, gaps: r.gaps.length, skipped: r.skipped.length, dryRun: r.dryRun, ...(r.budgetExhausted ? { budgetExhausted: r.budgetExhausted } : {}) };
 }
 
-function valuesOf(f: Finding): Record<string, number> {
+function valuesOf(f: Pick<Finding, "evidence">): Record<string, number> {
   return Object.assign({}, ...f.evidence.map((e) => e.values ?? {})) as Record<string, number>;
+}
+
+/**
+ * What a rule's `confirm` is given for an open finding. `earthdeck recheck` builds its question
+ * with this too (passing the evidence the case held when it was first confirmed), so a recheck
+ * asks the rule exactly what the sweep asked.
+ */
+export function confirmInput(f: Finding, evidence: Finding["evidence"] = f.evidence): Parameters<Rule["confirm"]>[1] {
+  return { observedAt: f.observedAt, evidence, values: valuesOf({ evidence }), geometry: f.geometry, baseline: f.context?.baseline };
 }
 
 /** Best-effort dashboard card for a finding (never blocks the sweep). */

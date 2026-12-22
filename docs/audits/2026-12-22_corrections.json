@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "source": "Audit of the 105 published cases, 2026-12-22 (docs/audits/2026-12-22_published-cases.md): the 10 cases judged wrong or superseded, and the 2 duplicate pairs. The 26 weak-evidence cases are not decided here; see `earthdeck recheck`.",
+  "corrections": [
+    {
+      "findingId": "01a0df8a-1654-71ba-b521-9c7852719df8",
+      "action": "retract",
+      "reason": "The headline placed 622 hectares of forest alerts inside Kerinci Seblat national park, but only about 4% of the watched area lies inside the park, and the alert data used does not say where in that area the alerts were. The drop in greenness that was meant to confirm the loss was averaged over the whole watched area, of which the alerts are a tiny fraction, so it did not test them."
+    },
+    {
+      "findingId": "01a0e060-4c7e-736b-ac27-ffee68cdc6d5",
+      "action": "retract",
+      "reason": "The fires were not inside Mavinga National Park. Checked against the park's legal boundary, 2 of the 95 detections in the period were inside it and none of the later ones; most were dozens of kilometres outside, some across the border in Zambia."
+    },
+    {
+      "findingId": "01a0e071-97f3-7a39-bee5-b4e4eb4d12b5",
+      "action": "retract",
+      "reason": "This is not a gas flare. The steady night-time heat source sits next to a steelworks near Sinton, Texas, about 150 km from the place named in the headline, and the nearest recorded gas flare is 18 km away."
+    },
+    {
+      "findingId": "01a0e078-f120-7ec4-8454-afbb8e99676b",
+      "action": "retract",
+      "reason": "The fires were not inside the Terra do Meio ecological station. All of the detections were in the neighbouring Triunfo do Xingu Environmental Protection Area, which has a different and less strict protection status."
+    },
+    {
+      "findingId": "01a0e1f1-0e95-73bc-b08a-bd20cc919b9d",
+      "action": "supersede",
+      "supersededBy": "01a11a78-5a6f-750b-af82-cf1418be00e2",
+      "reason": "The source has since revised this series: the 2020 value reported here is no longer the source's figure, and the series now runs to 2022. This was not an error when it was published. A newer case reports the current data."
+    },
+    {
+      "findingId": "01a0e6ae-8c99-7467-adae-fbbadc53f8a3",
+      "action": "retract",
+      "reason": "This was a volcano, not a fire. All of the detections sit on the summit crater of Nyamulagira, a volcano inside Virunga National Park that has been erupting since 2018."
+    },
+    {
+      "findingId": "01a0e96e-fd2c-7de6-b27d-7261a3203793",
+      "action": "retract",
+      "reason": "The fires were not inside Selous Game Reserve. None of the 13 detections was inside the reserve's legal boundary; most were in the Kilombero Valley floodplain, typically more than 70 km from it."
+    },
+    {
+      "findingId": "01a0ea8b-fc7f-72fe-a509-7a1740efacbd",
+      "action": "retract",
+      "reason": "The fires were not inside Serra das Confusões National Park. None of the detections was inside the park's legal boundary; the nearest was about 6 km outside it, on land with no listed protection."
+    },
+    {
+      "findingId": "01a10326-a113-7fb7-95d6-3885fb8a81bc",
+      "action": "retract",
+      "reason": "The fires were not inside the Terra do Meio ecological station. All 10 detections were in the neighbouring Cachoeira Seca Indigenous Area, a few kilometres outside the station's boundary."
+    },
+    {
+      "findingId": "01a1032f-44cc-75ec-b096-3533df772006",
+      "action": "retract",
+      "reason": "The fires were not inside Amazônia National Park. None of the detections was inside the park's legal boundary; most were in the neighbouring Itaituba II National Forest, about 20 km outside it."
+    },
+    {
+      "findingId": "01a0e6b5-a503-72fb-bc89-d099570dc766",
+      "action": "supersede",
+      "supersededBy": "01a0e04a-1131-76be-9560-64d9e8461a07",
+      "reason": "This is the same heat source as another published case, found a second time through an overlapping watch area. The two are merged, and the other case is the one that stands."
+    },
+    {
+      "findingId": "01a0e071-5000-7b85-a404-9027e43d4c9b",
+      "action": "supersede",
+      "supersededBy": "01a0df46-b82d-74ed-b67a-509c003e071f",
+      "reason": "The main heat source of this case is the same one reported in the Rumaila case, found a second time through an overlapping watch area, and it lies about 47 km from the place named here. The two are merged, and the Rumaila case is the one that stands."
+    }
+  ]
+}
