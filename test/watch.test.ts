@@ -219,6 +219,16 @@ test("watchlists: seeds load and validate; bad input is rejected", () => {
   assert.throws(() => parseWatchlist({ version: 1, name: "x", aois: [{ ...forestAoi, id: "Bad Id" }] }), /id/);
 });
 
+test("forest_loss: no case opens at the regional rate; unknown surroundings are a gap, not a quiet area", async () => {
+  const rule = RULES.get("forest_loss")!;
+  const aoi = parseWatchlist({ version: 1, name: "t", aois: [forestAoi] }).aois[0]!;
+  const detect = (ring: () => unknown) =>
+    rule.detect({ aoi, params: {}, now: NOW, since: null, call: fakeCall({ forest_alerts: (a) => ((a.bbox as number[])[0]! < aoi.bbox[0] ? ring() : alerts(420, 38.2)), natural_value: () => ({}) }).call });
+  assert.ok(await detect(() => alerts(900, 60)), "denser than its surroundings: opens");
+  assert.equal(await detect(() => alerts(90_000, 9000)), null, "the surroundings lose as much per area: stays quiet");
+  await assert.rejects(detect(() => { throw new ToolError("forest_alerts", "504"); }), /504/);
+});
+
 test("rules: every rule declares blind spots, a version and an independent confirmation path", async () => {
   for (const r of RULES.values()) {
     assert.ok(r.blindSpots.length >= 3, r.name);
