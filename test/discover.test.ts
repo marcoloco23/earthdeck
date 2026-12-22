@@ -165,7 +165,7 @@ test("controls: IFL picks interleave continents; narrow interiors and hotspot ov
 function replay() {
   return mockFetch((url) => {
     const u = new URL(url);
-    if (u.hostname === "eogdata.mines.edu") return textResponse(VNF_KML);
+    if (url.includes("eogdata.mines.edu")) return textResponse(VNF_KML); // the Internet Archive capture carries the original URL
     if (u.hostname === "nominatim.openstreetmap.org") {
       const key = `${Number(u.searchParams.get("lat")).toFixed(3)},${Number(u.searchParams.get("lon")).toFixed(3)}`;
       return jsonResponse(FX.nominatim[key] ?? { error: "Unable to geocode" });

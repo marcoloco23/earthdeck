@@ -75,9 +75,7 @@ export const REVIEW_JSON_SCHEMA = {
 // *context* one day. They must never reach the reviewer's checks or count as confirmation —
 // GDELT matches by place name and keyword, not by location, and is noisy.
 export function dossier(f: Finding) {
-  // Raw detection rows stay out: hundreds of coordinates would let almost any number pass as "in the evidence".
-  const method = ({ params, ...m }: Evidence["method"]) => (params ? { ...m, params: { ...params, detections: undefined } } : m);
-  const ev = (e: Evidence) => ({ id: e.id, kind: e.kind, source: e.source, datetime: e.datetime, method: method(e.method), summary: e.summary, values: e.values, href: e.href });
+  const ev = (e: Evidence) => ({ id: e.id, kind: e.kind, source: e.source, datetime: e.datetime, method: e.method.params ? { ...e.method, params: withoutRows(e.method.params) } : e.method, summary: e.summary, values: e.values, href: e.href });
   return {
     findingId: f.findingId,
     title: f.title,
@@ -92,6 +90,10 @@ export function dossier(f: Finding) {
     blindSpots: f.blindSpots ?? [],
   };
 }
+
+/** Raw rows (a detection list) stay in the ledger for re-checking; a reader of the dossier gets their count. */
+const withoutRows = (params: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(params).map(([k, v]) => [k, Array.isArray(v) && v.length > 0 && v.every(Array.isArray) ? `${v.length} rows, stored with the evidence` : v]));
 
 export const isControl = (f: Finding) => Boolean(f.aoi?.tags?.includes("control"));
 

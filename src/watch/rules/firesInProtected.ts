@@ -7,7 +7,7 @@
 //
 // 2.0 replaced 1.0 after the audit of 2026-12-22: 1.0 counted detections anywhere in the
 // watch box and took any later detection in it as the second signal. Open 1.0 cases are
-// checked again under these rules by the kernel (`supersedes`), on their original dates.
+// checked again under these rules by the kernel (`rechecksSuperseded`), on their original dates.
 //
 // The map pin stays coarse, and on Indigenous land the stored coordinates are rounded too:
 // the people nearest a fire must never be put at risk by a precise public pin.
@@ -44,6 +44,7 @@ export const firesInProtected = defineRule({
   name: "fires_in_protected",
   version: "2.0",
   supersedes: ["1.0"],
+  rechecksSuperseded: true,
   tier: 1,
   description: "Hot fire detections inside a protected area's legal boundary, denser than around it, seen again nearby by another satellite or on a later pass.",
   blindSpots: [

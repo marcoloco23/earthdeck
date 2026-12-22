@@ -41,6 +41,7 @@ Then just ask: *"What's the state of the planet right now?"* · *"Is El Niño co
 | `eo_snapshot` | Quick satellite image of a bbox (NASA Worldview/GIBS, MODIS/VIIRS) — true-color, false-color, or fire overlay | — |
 | `events` | Live natural-disaster events worldwide (NASA EONET): wildfires, storms, volcanoes, floods | — |
 | `geo_resolve` | Turn a place name into a bounding box (OpenStreetMap) | — |
+| `place_at` | The county/state/country a point lies in, and any mapped hot industry nearby (OpenStreetMap) | — |
 | `stac_search` | Search open satellite archives (Sentinel-2/-1, Landsat) for scenes + COG asset URLs (Earth Search STAC) | — |
 | `narrate` | Stream rich text notes/interpretations to the dashboard alongside the data — update one note in place as the story develops | — |
 | `eo_similar` | "Find everywhere that looks like this": AlphaEarth 64-d embedding similarity over a search area (2017–2025, 10 m source) | — |
@@ -48,7 +49,7 @@ Then just ask: *"What's the state of the planet right now?"* · *"Is El Niño co
 | `points_in_protected_areas` | Which of up to 5,000 points lie inside a protected area's legal boundary (WDPA via UNEP-WCMC, simplified to ~330 m), and how much of a box it covers. Returns indices and areas, never the geometry (WDPA licence) | — |
 | `emitters` | Emitting assets in a bbox (or point + radius) from Climate TRACE v7 (CC BY 4.0): name, sector, country, lat/lon, latest annual t CO2e + CH4, source id; plus area-wide aggregates for the municipalities touched. Optional sector filter | — |
 | `fires_in` | Active fire / thermal-anomaly detections (NASA FIRMS), near-real-time | `FIRMS_MAP_KEY` |
-| `flaring` | Gas flaring: night-time VIIRS heat clusters (~1 km) persisting across nights (NOAA-20/21 via FIRMS), matched to the EOG VIIRS Nightfire annual flare summary (per-site BCM, zero-key) | `FIRMS_MAP_KEY` |
+| `flaring` | Gas flaring: night-time VIIRS heat clusters (~1 km) persisting across nights (NOAA-20/21 via FIRMS), judged against the EOG flare registry (annual surveys + 2012–2025 site catalogue; files pinned by SHA-256, zero-key) | `FIRMS_MAP_KEY` |
 | `forest_alerts` | Integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD via Global Forest Watch) — daily, 10 m, tropics | `GFW_API_KEY` |
 | `eo_render` | High-res (10 m) Sentinel-2 imagery — trueColor / falseColor / NDVI ramp; `composite: median` for a cloud-free temporal-median composite | CDSE |
 | `sar_render` | All-weather Sentinel-1 SAR backscatter (sees through cloud/smoke/night) — VV / VH / false-color | CDSE |
@@ -175,10 +176,20 @@ primary signal, and marks it *confirmed* only when the rule's **independent seco
 agrees (`forest_loss`: GFW alerts → NDVI drop in a Sentinel-2 median composite;
 `fires_in_protected`: VIIRS detections inside the legal boundary, ≥ 1.5× as dense as around it → another satellite,
 or a later pass, within 5 km (recompute any such case from its JSON: `node scripts/check-fire-case.mjs <case.json>`);
-`flaring`: night-time heat persisting ≥ N nights → a VNF annual flare site or a later pass).
+`flaring`: night-time heat on ≥ 7 of 30 nights, or ≥ 5 when it peaks at ≥ 20 MW → a typed, flame-hot record of the EOG annual flare survey, or a later pass).
 `methane_anomaly` (tier 2): Sentinel-5P CH₄ anomaly vs 90 days → EMIT plume in the AOI;
 `weather_extreme` (tier 0, `watchlists/weather.json`): heat over a city's bar for ≥ 2 days → ERA5 agrees or it
 persists; a category ≥ 1 cyclone cone over a region → NASA EONET; ≥ 150 mm/day → GloFAS discharge ≥ 2× or persistence).
+
+**The flare registry.** What counts as a gas flare is decided by three files pinned by SHA-256 in
+`src/clients/flareRegistry.ts`: the Earth Observation Group's annual flare surveys for 2023 and
+2024 (KML; its own links return 404, the bytes are on the Internet Archive) and its 2012–2025 site
+catalogue ([Zenodo](https://doi.org/10.5281/zenodo.23091822), CC BY-NC 4.0). They live in
+`<ledger dir>/registry/`. The catalogue downloads itself; the Internet Archive does not serve
+programs, so put the two KMLs there once (plain or `.gz`; the error names URL and hash). Until all
+three are readable, flaring sweeps record a gap and open no case. Anyone can re-do a case's numbers
+from its public JSON: `node scripts/verify-flaring-case.mjs <case.json | URL> [registry.kml]`.
+
 Two zero-key tier-1 rules widen the watch beyond forests and flares
 (`watchlists/indicators.json`, 30 AOIs):
 
@@ -219,7 +230,7 @@ run is ~19 requests and under a minute (no CDSE, no FIRMS); it needs `GFW_API_KE
 | File | Source (open data) | Default N | What becomes an AOI | Rules |
 | --- | --- | --- | --- | --- |
 | `forest-hotspots.json` | GFW `gadm__integrated_alerts__adm2_daily_alerts` (high+ confidence, primary forest, last 30 days) + GADM 4.1 boxes | 150 districts | GADM level-2 box, tiled to ≤ 4 deg² / ≤ 2° a side (`<iso>-<adm1>-<adm2>-<i>`) | `forest_loss`, `minHa = max(25, ⌈100 ha/deg² × tile⌉)`, `minAlerts = 10 × minHa`, 90 d |
-| `flaring-fields.json` | EOG VIIRS Nightfire annual flare sites (~14k) | 60 fields | sites chained within 15 km, box + 10 km, ≤ 25 deg² | `flaring`, 30 d, `minNights` 5 |
+| `flaring-fields.json` | EOG VIIRS Nightfire annual flare sites (~14k) | 60 fields | sites chained within 15 km, box + 10 km, ≤ 25 deg² | `flaring` + `flaring_stopped`, 30 d |
 | `methane-basins.json` | Climate TRACE v7 oil & gas CH₄ (production, refining, transport) | 40 basins | sources chained within 50 km, box + ~0.5°, ≤ 2° a side | `methane_anomaly` (defaults) |
 | `protected-fires.json` | WDPA via GFW (IDs/stats only) + GFW alerts per protected area | 80 areas | tropical areas > 2,000 km² with primary forest, IUCN Ia–IV first, tiled ≤ 4 deg² | `fires_in_protected` + `forest_loss` (60 d, `minHa = max(5, ⌈40 ha/deg² × tile⌉)`), cooldown 14 d |
 | `controls-generated.json` | Intact Forest Landscapes 2020 via GFW | 20 cores | ≤ 0.5° box on each IFL's deepest interior point (maximum inscribed circle), clear of hotspot tiles | `controls.json` thresholds, `control: true` |

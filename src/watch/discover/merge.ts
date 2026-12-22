@@ -35,7 +35,7 @@ export function openCasesFrom(ledger: Ledger, journal: Pick<Journal, "findingFor
   return (aoi) =>
     aoi.rules.flatMap(({ name }) => {
       const rule = RULES.get(name);
-      const id = rule && journal.findingFor(Journal.findingKey(rule.name, rule.version, aoi.id));
+      const id = rule && [rule.version, ...(rule.supersedes ?? [])].map((v) => journal.findingFor(Journal.findingKey(rule.name, v, aoi.id))).find(Boolean);
       const f = id ? ledger.get(id) : undefined;
       return f && !TERMINAL_STATUSES.includes(f.status) ? [f] : [];
     });
