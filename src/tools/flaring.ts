@@ -21,8 +21,9 @@ export function registerFlaringTools(server: McpServer): void {
         "gas flares. Pulls NASA FIRMS VIIRS (NOAA-20 + NOAA-21 by default) for the last N days, keeps " +
         "night detections with FRP ≥ minFrp, clusters them to ~1 km and counts distinct nights per " +
         "cluster; clusters lit on ≥ minNights nights are reported (persistence separates a flare from " +
-        "a wildfire). Each cluster is matched to the Earth Observation Group VIIRS Nightfire ANNUAL " +
-        "flare summary (zero-key public aggregate: per-site flared volume in BCM + site type). " +
+        "a wildfire). Each cluster is judged against the Earth Observation Group flare registry (annual " +
+        "summaries with site type, flared volume in BCM and flame temperature, plus the 2012–2025 site " +
+        "catalogue): a registered flare, a site known from another year, other heat, or in no file at all. " +
         "Requires FIRMS_MAP_KEY. Cannot tell a flare from a furnace, refinery or volcano on its own.",
       inputSchema: {
         bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]).describe("Bounding box [west, south, east, north] in degrees"),
@@ -32,17 +33,19 @@ export function registerFlaringTools(server: McpServer): void {
         minNights: z.number().int().min(1).max(60).optional().describe(`Nights a cluster must be lit to count as persistent (default ${FLARING_DEFAULTS.minNights}).`),
         clusterKm: z.number().min(0.3).max(5).optional().describe(`Cluster radius, km (default ${FLARING_DEFAULTS.clusterKm}).`),
         sources: z.array(z.enum(FLARING_SOURCES)).min(1).max(2).optional().describe("FIRMS VIIRS sources (default NOAA-20 + NOAA-21; S-NPP ends Nov 2026)."),
-        vnf: z.boolean().optional().describe("Match against the EOG VNF annual flare summary (default true; ~12 MB download, cached)."),
+        vnf: z.boolean().optional().describe("Judge clusters against the EOG flare registry (default true; needs the registry files in the ledger folder, see README)."),
         vnfYear: z
           .number()
           .int()
           .refine((y) => y in VNF_ANNUAL, "unsupported VNF year")
           .optional()
           .describe(`VNF annual summary year (${Object.keys(VNF_ANNUAL).join(", ")}; default ${FLARING_DEFAULTS.vnfYear}).`),
+        minTempK: z.number().min(0).max(3000).optional().describe("Lowest mean temperature at which a registry record counts as a flare, K (default 1400)."),
+        detections: z.boolean().optional().describe("Return every detection of each cluster (position, time, radiant power). Default false: long."),
         limit: z.number().int().min(1).max(200).optional().describe(`Max persistent clusters returned (default ${FLARING_DEFAULTS.limit}).`),
       },
     },
-    async ({ bbox, days, endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, limit }) =>
+    async ({ bbox, days, endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, minTempK, detections, limit }) =>
       safe(async () => {
         const key = firmsMapKey();
         if (!key) {
@@ -54,7 +57,7 @@ export function registerFlaringTools(server: McpServer): void {
         const area = (box[2] - box[0]) * (box[3] - box[1]);
         if (area > MAX_AREA_DEG2) throw new OverviewError(`bbox too large for flaring (${area.toFixed(1)} deg² > ${MAX_AREA_DEG2}); narrow it to a basin or field.`);
 
-        const r = await flaringReport(key, box, { days, end: endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, limit });
+        const r = await flaringReport(key, box, { days, end: endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, minTempK, detections, limit });
 
         const pushed = await pushCard({
           id: newId(),
