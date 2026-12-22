@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "canada-wildfires-2023-quebec",
+  "kind": "event",
+  "title": "Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon",
+  "summary": "At the beginning of June 2023 scores of new fires, many lit by lightning, broke out across Quebec; more than 150 were active by 5 June. About 2,000 residents of Lebel-sur-Quévillon were ordered out on the evening of Friday 2 June. Smoke from these fires reached New York on 6 and 7 June, where air quality was the worst of any large city in the world.",
+  "citations": [
+    {
+      "title": "Fires Burn Across Quebec",
+      "publisher": "NASA Earth Observatory",
+      "url": "https://science.nasa.gov/earth/earth-observatory/fires-burn-across-quebec-151430/",
+      "supports": "Scores of new fires at the beginning of June 2023, some lit by lightning; more than 150 active on 5 June (onset)."
+    },
+    {
+      "title": "Forest fires in Northern Quebec: Another 2,000 evacuated from their homes",
+      "publisher": "CTV News Montreal",
+      "url": "https://montreal.ctvnews.ca/forest-fires-in-northern-quebec-another-2-000-evacuated-from-their-homes-1.6426008",
+      "supports": "Mandatory evacuation of about 2,000 residents of Lebel-sur-Quévillon on a Friday evening (2 June 2023)."
+    },
+    {
+      "title": "Smoke Smothers the Northeast",
+      "publisher": "NASA Earth Observatory",
+      "url": "https://science.nasa.gov/earth/earth-observatory/smoke-smothers-the-northeast-151433/",
+      "supports": "Quebec smoke over the north-eastern United States; New York's record particulate readings on 6 and 7 June 2023 (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Forest around Lebel-sur-Quévillon (Quebec, Canada)",
+    "bbox": [
+      -77.8,
+      48.8,
+      -76.4,
+      49.6
+    ]
+  },
+  "onset": "2023-06-01",
+  "widelyReported": "2023-06-06",
+  "window": {
+    "from": "2023-05-25",
+    "to": "2023-06-12",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "fires_in_protected",
+      "params": {
+        "dayRange": 2,
+        "minFrp": 20,
+        "minDetections": 5
+      }
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "Not a protected area: the rule is run on a plain box to see whether its fire logic sees a boreal outbreak. The onset is NASA's 'beginning of June'; 2 June is inferred from 'Friday evening' in the CTV report."
+}

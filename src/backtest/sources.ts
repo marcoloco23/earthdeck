@@ -137,13 +137,18 @@ export function judgeRequest(req: OutboundRequest, instant: string, dashboardUrl
   }
 
   if (host === "earthengine.googleapis.com" || host === "sh.dataspace.copernicus.eu") {
-    // Both take their dates in the body. Earth Engine date filters end exclusive, Sentinel Hub
-    // ranges end at an instant: the newest day named may be the day after the simulated one.
-    const provider: Provider = host.startsWith("earthengine") ? "gee" : "cdse";
-    const days = [...(req.body ?? "").matchAll(new RegExp(`"(${DAY.source})(?:T[0-9:.]+Z?)?"`, "g"))].map((x) => x[1]!);
-    const latest = days.sort().pop();
-    if (!latest) return { ok: true, provider, cache: "request", latest: today }; // undated products (annual maps): the client gates those
-    return bounded(provider, addDays(latest, -1), today, "a date in the request");
+    // Both take their dates in the body, as quoted days or instants.
+    const stamps = [...(req.body ?? "").matchAll(new RegExp(`"(${DAY.source}(?:T[0-9:.]+Z?)?)"`, "g"))].map((x) => x[1]!);
+    const gee = host.startsWith("earthengine");
+    const provider: Provider = gee ? "gee" : "cdse";
+    if (stamps.length === 0) return { ok: true, provider, cache: "request", latest: today }; // undated products (annual maps): the client gates those
+    const latest = stamps.map((x) => x.slice(0, 10)).sort().pop()!;
+    // Earth Engine date filters end exclusive, so the day after the simulated one may be named.
+    if (gee) return bounded(provider, addDays(latest, -1), today, "a date in the request");
+    // Sentinel Hub ranges are instants: nothing later than the next midnight (an exclusive end).
+    const newest = Math.max(...stamps.map((x) => Date.parse(x.length === 10 ? `${x}T00:00:00Z` : x.endsWith("Z") ? x : `${x}Z`)));
+    if (!(newest <= Date.parse(`${addDays(today, 1)}T00:00:00Z`))) return refuse(provider, `a time in the request (${latest}) is after the simulated day ${today}`);
+    return { ok: true, provider, cache: "request", latest: latest > today ? today : latest };
   }
 
   return refuse("other", `no as-of rule for ${host}: this source has not been shown to honour a past date (add one to src/backtest/sources.ts with a test)`);

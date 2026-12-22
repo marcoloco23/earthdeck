@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "kilombero-seasonal-burning-2026",
+  "kind": "non_event",
+  "title": "Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous",
+  "summary": "The Kilombero floodplain in Tanzania dries out every year and its grass and bush are burned by farmers and herders; the Ramsar site description calls this 'extensive annual burnings'. The valley lies inside the watch box of 'Selous G.R tile 1/4' but outside the reserve. On 28 September 2026 the live system opened and confirmed a case there headed as fires inside the protected area; the audit of 22 December 2026 found that none of the 13 detections was inside the legal boundary (the box is 22 % park). A correct rule stays quiet here.",
+  "citations": [
+    {
+      "title": "Information Sheet on Ramsar Wetlands: Kilombero Valley Floodplain (site 1173)",
+      "publisher": "Ramsar Convention",
+      "url": "https://rsisd10.unepgrid.ch/RISapp/files/RISrep/TZ1173RIS.pdf",
+      "supports": "The floodplain dries in the dry season, 'accompanied by extensive annual burnings of grass and bush land'."
+    },
+    {
+      "title": "Kilombero Valley Important Bird Area factsheet",
+      "publisher": "BirdLife International",
+      "url": "https://datazone.birdlife.org/site/factsheet/kilombero-valley-iba-tanzania",
+      "supports": "The valley as a separate site outside the game reserve."
+    }
+  ],
+  "place": {
+    "watchlist": "generated/protected-fires.json",
+    "aoi": "wdpa-1399-1"
+  },
+  "onset": null,
+  "onsetNote": "A non-event: seasonal burning outside the park, every dry season. The window is the weeks around the live system's false case of 28 September 2026.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-09-15",
+    "to": "2026-10-05",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "fires_in_protected",
+      "params": {}
+    }
+  ],
+  "expected": "should_not_detect",
+  "notes": "The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e). A confirmation here is the known defect, measured: the rule tests the box, not the boundary, and has no test for 'unusual for the season'."
+}

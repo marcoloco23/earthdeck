@@ -15,7 +15,8 @@ import { judgeRequest, redactUrl, type Provider } from "./sources.js";
 const SETTLED_DAYS = 3;
 
 /** Smallest gap between two requests to one provider, ms. */
-const PACE_MS: Partial<Record<Provider, number>> = { firms: 700, gfw: 700, gee: 1500, cdse: 1500, "gfw-fishing": 1000 };
+// Open-Meteo counts a ten-year request as many calls against its per-minute limit.
+const PACE_MS: Partial<Record<Provider, number>> = { firms: 700, gfw: 700, gee: 1500, cdse: 1500, "gfw-fishing": 1000, "open-meteo": 1500 };
 const DEFAULT_PACE_MS = 200;
 
 export class OfflineMiss extends Error {
@@ -148,7 +149,7 @@ export class GuardedFetch {
     const text = await res.text();
     const entry: CacheEntry = { url: redactUrl(url), method, status: res.status, contentType: res.headers.get("content-type"), fetchedAt: new Date(this.realNow()).toISOString(), body: text };
     const settled = v.cache === "file" || v.latest <= new Date(this.realNow() - SETTLED_DAYS * 86_400_000).toISOString().slice(0, 10);
-    if (res.status === 200 && settled) writeEntry(file, entry);
+    if (res.status === 200 && settled && looksLikeData(v.provider, text)) writeEntry(file, entry);
     return respond(entry);
   };
 
@@ -159,6 +160,11 @@ export class GuardedFetch {
     if (due > now) await new Promise((r) => setTimeout(r, due - now));
     this.lastHit.set(provider, Date.now());
   }
+}
+
+/** FIRMS answers a bad key or a spent quota with a sentence and status 200: never keep that as "no fires". */
+function looksLikeData(provider: Provider, body: string): boolean {
+  return provider !== "firms" || /^(latitude|data_id|country_id),/.test(body);
 }
 
 function respond(e: CacheEntry): Response {

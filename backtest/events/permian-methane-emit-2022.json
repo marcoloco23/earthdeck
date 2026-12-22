@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "permian-methane-emit-2022",
+  "kind": "event",
+  "title": "Permian Basin methane super-emitter seen by NASA EMIT, August 2022",
+  "summary": "NASA's EMIT instrument on the International Space Station recorded a methane plume about 3 km long south-east of Carlsbad, New Mexico, in the Permian Basin, in August 2022. NASA estimated about 18,300 kg of methane per hour and published it on 25 October 2022.",
+  "citations": [
+    {
+      "title": "Methane 'Super-Emitters' Mapped by NASA's New Earth Space Mission",
+      "publisher": "NASA Jet Propulsion Laboratory",
+      "url": "https://www.jpl.nasa.gov/news/methane-super-emitters-mapped-by-nasas-new-earth-space-mission/",
+      "supports": "Published 25 October 2022: plume about 2 miles long south-east of Carlsbad, about 18,300 kg per hour (date widely reported)."
+    },
+    {
+      "title": "EMIT Spots Methane Hotspots (PIA25592)",
+      "publisher": "NASA Science Photojournal",
+      "url": "https://science.nasa.gov/photojournal/emit-spots-methane-hotspots",
+      "supports": "The data were collected by EMIT in August 2022."
+    }
+  ],
+  "place": {
+    "watchlist": "methane.json",
+    "aoi": "us-permian-delaware"
+  },
+  "onset": null,
+  "onsetNote": "NASA gives the month (August 2022), not the day, and Permian super-emitters recur; no onset day is documented.",
+  "widelyReported": "2022-10-25",
+  "window": {
+    "from": "2022-08-10",
+    "to": "2022-09-10",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "methane_anomaly",
+      "params": {}
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "methane_anomaly reads Sentinel-5P through Copernicus. Sentinel-5P sees basin-wide column enhancements at ~7 km; a single 3 km plume may be below what it can show, so a miss here would not be surprising."
+}

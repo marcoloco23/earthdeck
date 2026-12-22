@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "control-jau-forest",
+  "kind": "control",
+  "title": "Control: Jaú National Park core, forest loss, one year",
+  "summary": "The same forest core, watched for deforestation alerts. Radar alerts on seasonally flooded forest are a known source of noise here; a confirmed case counts against forest_loss.",
+  "citations": [
+    {
+      "title": "Central Amazon Conservation Complex",
+      "publisher": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/998",
+      "supports": "Jaú National Park as the core of the largest protected area of the Amazon basin: a place where nothing should fire."
+    }
+  ],
+  "place": {
+    "watchlist": "controls.json",
+    "aoi": "ctl-br-jau-core"
+  },
+  "onset": null,
+  "onsetNote": "A control: nothing is documented to have happened here.",
+  "widelyReported": null,
+  "window": {
+    "from": "2025-11-01",
+    "to": "2026-10-31",
+    "stepHours": 672
+  },
+  "rules": [
+    {
+      "name": "forest_loss",
+      "params": {}
+    }
+  ],
+  "expected": "should_not_detect",
+  "notes": "One sweep every 28 days, each looking back 90 days, so every day of the year is covered three times while staying inside the Global Forest Watch daily quota. A daily run could open a case a few weeks earlier but not a different one."
+}

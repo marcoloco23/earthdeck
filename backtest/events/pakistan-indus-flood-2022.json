@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "pakistan-indus-flood-2022",
+  "kind": "event",
+  "title": "Pakistan floods 2022: the Indus at Sukkur Barrage",
+  "summary": "Monsoon flooding in Pakistan began in mid-June 2022, affected about 33 million people and killed more than 1,700. A state of emergency was declared on 25 August. On the Indus the flood wave passed Sukkur Barrage in the last days of August with every gate open.",
+  "citations": [
+    {
+      "title": "Flooded Sindh awaits another deluge from north",
+      "publisher": "Dawn",
+      "url": "https://www.dawn.com/news/1707315",
+      "supports": "29 August 2022: Sukkur Barrage with all gates open for the flood; the government has declared an emergency."
+    },
+    {
+      "title": "2022 Pakistan floods",
+      "publisher": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/2022_Pakistan_floods",
+      "supports": "Floods from 14–15 June 2022 (onset); state of emergency declared 25 August 2022 (date widely reported); 33 million affected, 1,739 deaths."
+    },
+    {
+      "title": "Pakistan declares emergency as millions affected by floods",
+      "publisher": "Agence France-Presse via Manila Bulletin",
+      "url": "https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods",
+      "supports": "Wire coverage of the emergency, 26–27 August 2022."
+    }
+  ],
+  "place": {
+    "name": "Indus at Sukkur Barrage (Sindh, Pakistan)",
+    "bbox": [
+      68.6,
+      27.43,
+      69.1,
+      27.93
+    ]
+  },
+  "onset": "2022-06-14",
+  "widelyReported": "2022-08-25",
+  "window": {
+    "from": "2022-08-01",
+    "to": "2022-09-12",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "indicator_threshold",
+      "params": {
+        "indicator": "river_discharge",
+        "lat": 27.68,
+        "lon": 68.85,
+        "ratio": 2.0,
+        "minSeasonalRatio": 1.5
+      }
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "Same thresholds as the river points on the live watchlist. The onset is the start of the national flood season; the flood wave on the Indus main stem reached this point in late August, so the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits."
+}
