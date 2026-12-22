@@ -29,55 +29,39 @@
   },
   "onset": null,
   "onsetNote": "A non-event: seasonal burning outside the park, every dry season. The window is the weeks around the live system's false case of 28 September 2026.",
-  "notes": "The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counts only detections inside the legal boundary, so the audited case (detections of 19–28 September, all outside the reserve) should no longer appear. The window runs a week past it; a case opened there on detections inside the boundary is a different question — whether late dry-season fire inside the reserve is unusual — which the sources cited here do not settle. It is still counted against the rule, because nothing documented happened.",
+  "notes": "The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counted only detections inside the legal boundary and no longer opened that case, but on 3 October 2026 it opened and confirmed another: 18 detections inside the reserve, 4.2 times the density of its surroundings, seen again the same day by a second VIIRS satellite. Late dry-season fire inside Selous is real and happens every year: the most strong detections inside this boundary and box within two days was 27 to 112 in each year from 2012 to 2025 (Suomi NPP record), and 43 in 2026. Version 3.0 (2026-12-22) opens a case only above the level all but one of those years stayed under, so this must stay quiet.",
   "widelyReported": null,
   "window": {
     "from": "2026-09-15",
     "to": "2026-10-05",
     "stepHours": 24
   },
-  "outcome": "false_confirmation",
-  "pass": false,
-  "detected": true,
-  "firstOpened": "2026-10-03",
-  "firstConfirmed": "2026-10-03",
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
   "lagDays": {
     "openedVsOnset": null,
     "confirmedVsOnset": null,
     "openedVsReported": null,
     "confirmedVsReported": null
   },
-  "secondSignal": {
-    "independence": "sensor",
-    "source": "firms-viirs-noaa21",
-    "datetime": "2026-10-03T10:32:00Z",
-    "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
-  },
+  "secondSignal": null,
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "2.0",
-      "status": "confirmed",
-      "firstOpened": "2026-10-03",
-      "firstConfirmed": "2026-10-03",
-      "firstObservedAt": "2026-10-03",
-      "title": "Fires inside Selous G.R: 18 hot detections",
-      "secondSignal": {
-        "independence": "sensor",
-        "source": "firms-viirs-noaa21",
-        "datetime": "2026-10-03T10:32:00Z",
-        "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
-      },
-      "baseline": {
-        "metric": "hot detections per 1,000 km²",
-        "ringKm": 30,
-        "aoiValue": 3.265,
-        "regionalValue": 0.777,
-        "ratio": 4.2
-      },
+      "version": "3.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
       "cases": {
-        "opened": 1,
-        "confirmed": 1,
+        "opened": 0,
+        "confirmed": 0,
         "expired": 0
       },
       "sweeps": {
@@ -91,16 +75,12 @@
   "notBacktestable": [],
   "caveats": [
     {
-      "source": "eonet",
-      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-    },
-    {
       "source": "firms",
       "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
-      "source": "noaa-oni",
-      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
     },
     {
       "source": "wdpa",
@@ -110,16 +90,16 @@
   "apiCalls": {
     "firms": {
       "network": 0,
-      "cached": 74,
-      "distinct": 42
+      "cached": 43,
+      "distinct": 23
     },
-    "noaa-cpc": {
+    "wdpa": {
       "network": 0,
       "cached": 1,
-      "distinct": 0
+      "distinct": 1
     },
-    "eonet": {
-      "network": 0,
+    "gfw": {
+      "network": 1,
       "cached": 1,
       "distinct": 1
     }
@@ -129,17 +109,6 @@
     "run": 21,
     "stoppedEarly": null
   },
-  "timeline": [
-    {
-      "day": "2026-10-03",
-      "rule": "fires_in_protected",
-      "what": "opened"
-    },
-    {
-      "day": "2026-10-03",
-      "rule": "fires_in_protected",
-      "what": "confirmed"
-    }
-  ],
-  "ranAt": "2026-12-22T17:16:41.425Z"
+  "timeline": [],
+  "ranAt": "2026-12-22T18:28:52.295Z"
 }

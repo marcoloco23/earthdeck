@@ -20,7 +20,7 @@ import { isControl, narrationSchema, type Narration } from "./checks.js";
 export const TEMPLATE_VERSION = "1.0";
 
 /** Templates reworded on their own since then. */
-const REWORDED: Record<string, string> = { fires_in_protected: "2.0", indicator_threshold: "2.0", indicator_trend: "2.0", mpa_fishing: "2.0", weather_extreme: "2.0" };
+const REWORDED: Record<string, string> = { fires_in_protected: "3.0", forest_loss: "2.0", indicator_threshold: "2.0", indicator_trend: "2.0", mpa_fishing: "2.0", weather_extreme: "2.0" };
 export const templateVersion = (rule: string) => REWORDED[rule] ?? TEMPLATE_VERSION;
 
 /** The ledger actor of a template narration: `template:<rule>@<version>`. */
@@ -131,6 +131,14 @@ const pixelTest = (k: Case) =>
 
 // ---- The templates ---------------------------------------------------------------------------
 
+/** The place against its own past (forest_loss 2.0): the test that opened the case, in its numbers. */
+function ownRecord(v: V, days: number | undefined): string | null {
+  if (v.record_ha === undefined || v.history_years === undefined) return null;
+  const past = `the ${n(v.history_years, 1)} years before`;
+  if (v.record_ha === 0 || v.times_record === undefined) return `The same area had no such alerts at all in ${past}.`;
+  return `That is ${n(v.times_record)} times the most the same area had in any ${days ? `${n(days, 0)} days` : "period of that length"} of ${past} (${n(v.record_ha)} hectares).`;
+}
+
 function forestLoss(k: Case): Draft {
   const { v, c, e, p, place } = k;
   const days = numParam(p, "days");
@@ -142,7 +150,7 @@ function forestLoss(k: Case): Draft {
       `Satellite deforestation alerts covered ${n(v.ha)} hectares in the watch area at ${place} ${span}. ` +
       `The alerts come from Global Forest Watch, which combines several satellite alert systems. It counted ${n(v.alerts, 0)} alert pixels` +
       `${typeof p.minConfidence === "string" ? ` of ${p.minConfidence} confidence or better` : ""}.`,
-    extra: [v.highest_ha !== undefined && `Of the area, ${n(v.highest_ha)} hectares carry the highest confidence.`, baseline(k.f)],
+    extra: [ownRecord(v, days), v.highest_ha !== undefined && `Of the area, ${n(v.highest_ha)} hectares carry the highest confidence.`, baseline(k.f)],
     second: k.ind === "sensor" && ndvi(k) ? `A second, different satellite agrees: ${ndvi(k)}.` : pixelTest(k) ? `A separate check on later satellite passes agrees. ${pixelTest(k)}.` : null,
     limits:
       "This shows that tree cover was lost. It does not show why, or by whom: fire, storm damage, drought, legal harvesting and plantation cycles can look the same from space. " +
@@ -151,6 +159,8 @@ function forestLoss(k: Case): Draft {
       ["Alerted area (hectares)", v.ha, e],
       ["Alert pixels (count)", v.alerts, e],
       ["Highest-confidence area (hectares)", v.highest_ha, e],
+      ["Most in any such period of the years before (hectares)", v.record_ha, e],
+      ["Years of alerts compared with (count)", v.history_years, e],
       ...(k.sig ? ([["Greenness (NDVI) change", c.deltaNdvi, k.sig], ["Greenness (NDVI) change on alerted ground", c.alertedDeltaNdvi, k.sig], ["Greenness (NDVI) change on forest beside it", c.controlDeltaNdvi, k.sig], ["Vegetation lost (hectares)", c.confirmedLossHa, k.sig], ["Cloud-free pixels, earlier images (%)", c.validPctA, k.sig], ["Cloud-free pixels, later images (%)", c.validPctB, k.sig]] as KeyNumber[]) : []),
     ],
     caveats: [enso && /ni[ñn]o/i.test(enso.phase) && `An ${enso.phase} was under way when this was seen (index ${n(enso.oni)} °C): drought can lower greenness without any clearing.`],
@@ -173,25 +183,30 @@ function firesInProtected(k: Case): Draft {
   const minFrp = numParam(p, "minFrp");
   const km = numParam(p, "confirmKm");
   const count = `${n(v.detections, 0)} strong heat detection${s(v.detections)}`;
-  const again = `${n(c.detections ?? 0, 0)} strong heat detection${s(c.detections)} inside the same boundary, ${km ? `all within ${n(km)} kilometres of the first ones` : "near the first ones"}`;
-  const usual = v.earlierYearsDetections;
-  const season =
-    usual !== undefined && v.earlierYears
-      ? `Around the same date in the last ${n(v.earlierYears, 0)} years the same sensor recorded ${usual === 0 ? "none there" : `${n(usual, 1)} on average there over as many days`}` +
-        `${v.detections !== undefined && v.detections <= 1.5 * usual ? ", so burning like this is usual for the season." : "."}`
-      : null;
+  const hours = numParam(p, "revisitHours");
+  const again =
+    `${n(c.detections ?? 0, 0)} strong heat detection${s(c.detections)} inside the same boundary, ${km ? `${hours && sig?.method.params?.minHoursApart !== undefined ? `each within ${n(km)} kilometres of one of the first and at least ${n(hours)} hours apart from it` : `all within ${n(km)} kilometres of the first ones`}` : "near the first ones"}`;
+  // The test that opened the case (3.0): this boundary's own record, year by year. Years are printed as years.
+  const record = v.earlierYears !== undefined && v.earlierYearsFrom !== undefined ? `the ${n(v.earlierYears, 0)} earlier years on record (from ${v.earlierYearsFrom})` : null;
+  const own = !record
+    ? null
+    : v.earlierYearsPeak === 0
+      ? `None of ${record} had any there.`
+      : v.earlierYearsHigher === 0
+        ? `That is more than in any ${days ? `${n(days, 0)} days` : "such period"} of ${record}, when the most was ${n(v.earlierYearsPeak, 0)}, in ${v.earlierYearsPeakYear}.`
+        : `Only ${n(v.earlierYearsHigher, 0)} of ${record} had as many or more there within ${days ? `${n(days, 0)} days` : "such a period"}; the most was ${n(v.earlierYearsPeak, 0)}, in ${v.earlierYearsPeakYear}.`;
   return {
     headline: [`Fires inside ${area}: ${count}${days ? ` in ${n(days, 0)} days` : ""}`, `Fires inside ${area}`],
     seen:
       `A NASA fire-detecting sensor (${FIRE_SENSOR[String(p.source)] ?? "VIIRS"}) recorded ${count} inside the legal boundary of ${area} ` +
       `${days ? `in the ${n(days, 0)} days to` : "up to"} ${day(e.datetime)}. ` +
       `${minFrp ? `Each gave off at least ${n(minFrp)} megawatts of radiant heat; the` : "The"} strongest reached ${n(v.maxFrp)} megawatts.`,
-    extra: [season, v.densityRatio !== undefined && `Per unit area that is ${n(v.densityRatio)} times the level just outside it.`],
+    extra: [own, v.densityRatio !== undefined && `Per unit area that is ${n(v.densityRatio)} times the level just outside it.`],
     second:
       sig && ind === "sensor"
         ? `The second signal is another satellite: ${FIRE_SENSOR[String(sig.method.params?.platform)] ?? "a second sensor"} recorded ${again}, starting on ${day(sig.datetime)}.`
         : sig && ind === "revisit"
-          ? `The second signal is the same satellite on a later pass: it recorded ${again}, starting on ${day(sig.datetime)}.`
+          ? `The second signal is the same satellite on another pass: it recorded ${again}, starting on ${day(sig.datetime)}.`
           : null,
     limits:
       "This shows that something was burning inside the boundary. It does not show whether it was a wildfire, a managed burn or a farm fire, or who lit it. " +
@@ -200,8 +215,10 @@ function firesInProtected(k: Case): Draft {
       ["Strong heat detections inside the boundary (count)", v.detections, e],
       ["Strongest detection (megawatts)", v.maxFrp, e],
       ["Density compared with the land around it (times)", v.densityRatio, e],
-      ["Average around this date in earlier years (count)", v.earlierYearsDetections, e],
-      ...(sig ? ([["Detections in the second signal (count)", c.detections, sig], ["Farthest of those from a first detection (km)", c.maxKm, sig]] as KeyNumber[]) : []),
+      ["Earlier years on record (count)", v.earlierYears, e],
+      ["Earlier years with as many or more (count)", v.earlierYearsHigher, e],
+      ["Most in any earlier year (count)", v.earlierYearsPeak, e],
+      ...(sig ? ([["Detections in the second signal (count)", c.detections, sig], ["Farthest of those from a first detection (km)", c.maxKm, sig], ["Closest of those in time to a first detection (hours)", c.hoursApart, sig]] as KeyNumber[]) : []),
     ],
   };
 }

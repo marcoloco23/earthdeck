@@ -1,0 +1,129 @@
+{
+  "id": "control-ifl-sea-37-forest",
+  "title": "Control: intact forest core SEA_37 (New Guinea), forest loss, one year",
+  "kind": "control",
+  "expected": "should_not_detect",
+  "summary": "A 0.2° to 0.3° box at the deepest interior of one of the largest tropical Intact Forest Landscapes, tens of kilometres from any edge. Nothing is documented to have happened here; a confirmed case counts against forest_loss.",
+  "citations": [
+    {
+      "title": "Intact Forest Landscapes",
+      "url": "https://intactforests.org/",
+      "publisher": "intactforests.org (Greenpeace, University of Maryland, World Resources Institute and others)",
+      "supports": "Intact Forest Landscapes: unbroken forest with no remotely detected signs of human activity; the box sits at the deepest interior point of one (IFL 2020)."
+    }
+  ],
+  "place": {
+    "name": "Intact forest core SEA_37 (Southeast Asia & New Guinea)",
+    "bbox": [
+      142.04,
+      -7.77,
+      142.34,
+      -7.47
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A control: nothing is documented to have happened here.",
+  "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest). Chosen because it is the hardest control for the new test: in the weekly simulation of 2026-12-22 (matured alerts) this box reached 49 ha of alerts against 8 ha in any 90 days of the five years before, on 3 October 2026, the largest step above its own record at any of the eight controls simulated. If the own-record gate opens a case here, the question is whether the pixel test still refuses to confirm it.",
+  "widelyReported": null,
+  "window": {
+    "from": "2025-11-01",
+    "to": "2026-10-31",
+    "stepHours": 672
+  },
+  "outcome": "false_candidate",
+  "pass": false,
+  "detected": true,
+  "firstOpened": "2026-10-03",
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "forest_loss",
+      "version": "2.0",
+      "status": "opened",
+      "firstOpened": "2026-10-03",
+      "firstConfirmed": null,
+      "firstObservedAt": "2026-10-03",
+      "title": "Forest loss, Intact forest core SEA_37 (Southeast Asia & New Guinea): 48.52 ha in 90 d",
+      "secondSignal": null,
+      "baseline": {
+        "metric": "alert ha per deg², ring without the area itself",
+        "ringKm": 25,
+        "aoiValue": 539.111,
+        "regionalValue": 2155.138,
+        "ratio": 0.25
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 14,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "gee-forest-change",
+      "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
+    },
+    {
+      "source": "gfw-integrated-alerts",
+      "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "gfw": {
+      "network": 15,
+      "cached": 0,
+      "distinct": 15
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    },
+    "gee": {
+      "network": 2,
+      "cached": 0,
+      "distinct": 2
+    }
+  },
+  "sweeps": {
+    "planned": 14,
+    "run": 14,
+    "stoppedEarly": null
+  },
+  "timeline": [
+    {
+      "day": "2026-10-03",
+      "rule": "forest_loss",
+      "what": "opened"
+    }
+  ],
+  "ranAt": "2026-12-22T18:39:16.232Z"
+}

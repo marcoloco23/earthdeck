@@ -231,7 +231,7 @@ test("quota governor: a confirm-only provider defers confirmation, never the det
   });
   const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 0, gee: 0 }, DAY);
   const { call: raw, calls } = recorder((tool) => {
-    if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 900, areaHa: 60, byConfidence: { high: { alertCount: 900, areaHa: 60 } } };
+    if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 900, areaHa: 60, byConfidence: { high: { alertCount: 900, areaHa: 60 } }, history: { from: "2021-06-28", to: "2026-06-27", years: 5, record: { areaHa: 10, from: "2024-07-03", to: "2024-10-01" }, sameSeason: [] } };
     if (tool === "enso") return { phase: "Neutral", latest: { oni: 0 } };
     if (tool === "events") return { events: [] };
     throw new Error(`unexpected tool ${tool}`);
@@ -281,7 +281,7 @@ test("quota governor: methane's CDSE sub-cap leaves the rest of the budget to fo
   const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 16, gee: 0, perRule: { METHANE_ANOMALY: { cdse: 10 } } }, DAY);
   const { call: raw, calls } = recorder((tool, args) => {
     if (tool === "methane_plumes") return {}; // no usable retrievals → quiet
-    if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 9000, areaHa: 120, byConfidence: { high: { alertCount: 9000, areaHa: 120 } } };
+    if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 9000, areaHa: 120, byConfidence: { high: { alertCount: 9000, areaHa: 120 } }, history: { from: "2021-06-28", to: "2026-06-27", years: 5, record: { areaHa: 10, from: "2024-07-03", to: "2024-10-01" }, sameSeason: [] } };
     if (tool === "eo_compare") return { validPctA: 95, validPctB: 95, delta: { meanChange: String(args.dateB).startsWith("2026") ? -0.3 : 0 } };
     if (tool === "enso") return { phase: "Neutral", latest: { oni: 0 } };
     if (tool === "events") return { events: [] };

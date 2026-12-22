@@ -57,7 +57,7 @@
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "2.0",
+      "version": "3.0",
       "status": "quiet",
       "firstOpened": null,
       "firstConfirmed": null,
@@ -92,13 +92,13 @@
   "apiCalls": {
     "firms": {
       "network": 0,
-      "cached": 26,
-      "distinct": 14
+      "cached": 27,
+      "distinct": 15
     },
     "wdpa": {
       "network": 0,
-      "cached": 2,
-      "distinct": 2
+      "cached": 3,
+      "distinct": 3
     }
   },
   "sweeps": {
@@ -107,5 +107,5 @@
     "stoppedEarly": null
   },
   "timeline": [],
-  "ranAt": "2026-12-22T17:16:41.451Z"
+  "ranAt": "2026-12-22T18:46:42.646Z"
 }

@@ -1,0 +1,55 @@
+{
+ "version": 1,
+ "id": "dadia-evros-fire-2023",
+ "kind": "event",
+ "title": "Evros fire, Greece, August 2023: Dadia–Lefkimi–Soufli Forest National Park",
+ "summary": "A fire that broke out near Alexandroupolis on 19 August 2023 joined another on the heights of Dadia and burned for more than two weeks through the Dadia–Lefkimi–Soufli Forest National Park, a refuge for vultures and other birds of prey. On 22 August the bodies of 18 people were found in the burned forest near Avantas. It consumed more than 90,000 hectares and was classed by the European Commission as the largest fire ever recorded in the EU.",
+ "citations": [
+  {
+   "title": "Desolation in Greece's Dadia park after Europe's biggest fire",
+   "publisher": "AFP, via Phys.org",
+   "url": "https://phys.org/news/2023-11-desolation-greece-dadia-europe-biggest.html",
+   "supports": "'A first fire broke out on August 19 before linking up with another on the heights of Dadia'; more than 90,000 hectares; classed by the European Commission as the largest ever recorded in the EU; part of the national park destroyed."
+  },
+  {
+   "title": "Greek authorities find 18 bodies as they continue to combat raging wildfires",
+   "publisher": "NPR (Associated Press)",
+   "url": "https://www.npr.org/2023/08/22/1195252627/greece-wildfires-18-bodies-found",
+   "supports": "22 August 2023: 18 bodies found in the area of the fire in north-eastern Greece, near the Dadia forest (widely reported)."
+  },
+  {
+   "title": "Wildfires in Greece: Parnitha, Evros, Boeotia flare-ups",
+   "publisher": "in.gr",
+   "url": "https://www.in.gr/2023/08/25/english-edition/wildfires-greece-parnitha-evros-boeotia-flare-ups/",
+   "supports": "25 August 2023, the seventh day: 72,344 hectares burned in Evros according to Copernicus; most flare-ups in Dadia."
+  }
+ ],
+ "place": {
+  "name": "Dadia–Lefkimi–Soufli Forest National Park (Evros, Greece)",
+  "bbox": [
+   25.9,
+   40.85,
+   26.5,
+   41.3
+  ]
+ },
+ "onset": "2023-08-19",
+ "widelyReported": "2023-08-22",
+ "window": {
+  "from": "2023-08-10",
+  "to": "2023-09-05",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "fires_in_protected",
+   "params": {
+    "dayRange": 2,
+    "minFrp": 20,
+    "minDetections": 5
+   }
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "The onset is the day the first fire broke out near Alexandroupolis, outside the park; the day it crossed the park boundary is not documented in the sources (it had reached the Dadia forest by 21–22 August). A fire burned part of the same park in July 2022, so 'more than in any earlier year' would have to beat that; 'more than in all but one' does not."
+}

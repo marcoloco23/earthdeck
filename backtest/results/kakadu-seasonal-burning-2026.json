@@ -1,0 +1,114 @@
+{
+  "id": "kakadu-seasonal-burning-2026",
+  "title": "Seasonal burning, Kakadu National Park (NT, Australia), dry season 2026",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "Kakadu's savanna is burned every year. Traditional Owners and park rangers light small, cool, patchy fires in the early dry season, from about April to July, to break up fuel before the severe fires of the late dry season; large parts of the park burn in a typical year. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "Kakadu cultural burns",
+      "url": "https://kakadu.gov.au/news/kakadu-cultural-burns/",
+      "publisher": "Parks Australia, Kakadu National Park",
+      "supports": "Burning by Bininj/Mungguy Traditional Owners and rangers in the early dry season (about April to July): 'small, cool and patchy grass fires' that act as a barrier against severe late-dry-season fires."
+    },
+    {
+      "title": "Huge fires are burning northern Australia every year: it's time to get them under control",
+      "url": "https://theconversation.com/huge-fires-are-burning-northern-australia-every-year-its-time-to-get-them-under-control-49431",
+      "publisher": "The Conversation",
+      "supports": "Planned burns cover roughly 10 % to 30 % of Kakadu and western Arnhem Land each year (31 % of Kakadu in 2015)."
+    }
+  ],
+  "place": {
+    "name": "Kakadu National Park, south-east (NT, Australia)",
+    "bbox": [
+      132.2,
+      -13.4,
+      133,
+      -12.5
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+  "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 31 to 144 per year, and 47 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-07-01",
+    "to": "2026-10-15",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "3.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 107,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 108,
+      "cached": 106,
+      "distinct": 108
+    },
+    "wdpa": {
+      "network": 40,
+      "cached": 0,
+      "distinct": 40
+    },
+    "gfw": {
+      "network": 1,
+      "cached": 38,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 107,
+    "run": 107,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T18:34:43.422Z"
+}

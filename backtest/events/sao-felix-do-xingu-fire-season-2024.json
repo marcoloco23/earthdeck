@@ -1,0 +1,41 @@
+{
+ "version": 1,
+ "id": "sao-felix-do-xingu-fire-season-2024",
+ "kind": "event",
+ "title": "São Félix do Xingu (PA, Brazil), 2024: the municipality with the most fire in Brazil",
+ "summary": "In the drought of 2024 São Félix do Xingu became, in the words of InfoAmazonia, 'the epicentre of fires in Brazil': 7,356 fire hotspots in the year, more than any other municipality, 3,334 of them inside the Triunfo do Xingu protection area. In the last week of August alone INPE counted 1,440 fire outbreaks, the highest number in the country. Fire went through standing forest, and forest-disturbance alerts in the watched box reached the highest level since the alert record began.",
+ "citations": [
+  {
+   "title": "Amazon: Wildfires persist in 37 municipalities",
+   "publisher": "Agência Brasil",
+   "url": "https://agenciabrasil.ebc.com.br/en/geral/noticia/2024-09/amazon-wildfires-persist-37-municipalities",
+   "supports": "Published 2 September 2024: INPE counted 1,440 fire outbreaks in São Félix do Xingu from 25 to 31 August 2024, the highest number in the country."
+  },
+  {
+   "title": "Queimadas em São Félix do Xingu, município mais afetado pelo fogo, ocorreram dentro de imóveis rurais em 2024",
+   "publisher": "InfoAmazonia, via Conexão Tocantins",
+   "url": "https://conexaoto.com.br/2025/03/13/queimadas-em-sao-felix-do-xingu-municipio-mais-afetado-pelo-fogo-ocorreram-dentro-de-imoveis-rurais-em-2024",
+   "supports": "'São Félix do Xingu se tornou o epicentro das queimadas no Brasil em 2024': 7,356 hotspots, first among municipalities (INPE BD Queimadas); 3,334 in the Triunfo do Xingu protection area."
+  }
+ ],
+ "place": {
+  "watchlist": "amazon.json",
+  "aoi": "br-sao-felix-do-xingu"
+ },
+ "onset": null,
+ "onsetNote": "Burning built up through August 2024; no single start date is documented. The question is whether the rule opens and confirms a case during the season.",
+ "widelyReported": "2024-09-02",
+ "window": {
+  "from": "2024-08-03",
+  "to": "2024-11-09",
+  "stepHours": 336
+ },
+ "rules": [
+  {
+   "name": "forest_loss",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "The same box as the 2025 event, in the year when something out of the ordinary did happen there. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets, so dates are good to two weeks. The alerts here are of forest disturbance, much of it by fire; the rule cannot tell clearing from burning. Alert density stood at 1.58 times the surrounding 25 km on 14 September 2024 and fell to 0.84 times by late November as the whole region burned: version 1.0's test against the surroundings would have opened this late or not at all."
+}

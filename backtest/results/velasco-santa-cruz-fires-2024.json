@@ -1,0 +1,161 @@
+{
+  "id": "velasco-santa-cruz-fires-2024",
+  "title": "Bolivia's record fire year 2024: Velasco province, Santa Cruz",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "Bolivia's 2024 fire season was the worst on record: more than 10 million hectares burned, most of it in the tropical east, according to Fundación Tierra. Fires were active in San Ignacio de Velasco from late July; the government declared a national disaster on 30 September. In the forests of Velasco province the area under forest-disturbance alerts was the highest since the alert record began.",
+  "citations": [
+    {
+      "title": "Bolivia wildfires burn record area, scorching homes and farms",
+      "url": "https://www.thestar.com.my/news/world/2024/10/08/bolivia-wildfires-burn-record-area-scorching-homes-and-farms",
+      "publisher": "Reuters, via The Star",
+      "supports": "7 October 2024: more than 10 million hectares burned in 2024, mostly in the tropical east, 'smashing records for its worst-ever fire season' (Fundación Tierra)."
+    },
+    {
+      "title": "Natural Hazards Monitoring, 1 August 2024",
+      "url": "https://www.paho.org/en/natural-hazards-monitoring/natural-hazards-monitoring-1-august-2024",
+      "publisher": "Pan American Health Organization",
+      "supports": "30 July 2024: active fires in Santa Cruz in the municipalities of San Matías, Concepción, San Rafael and San Ignacio de Velasco (Bolivian Ministry of Defence)."
+    },
+    {
+      "title": "Bolivia declara \"desastre nacional\" ante magnitud de incendios forestales",
+      "url": "https://primicias.ec/internacional/incendios-bolivia-gobierno-desastre-nacional-80112",
+      "publisher": "Primicias",
+      "supports": "National disaster declared on 30 September 2024. Taken from the headline and search summary; the page itself was not opened."
+    }
+  ],
+  "place": {
+    "name": "Velasco, Santa Cruz (Bolivia) — tile 4/4",
+    "bbox": [
+      -60.82,
+      -17.41,
+      -59.49,
+      -15.44
+    ]
+  },
+  "onset": null,
+  "onsetNote": "Fires were reported in the province from late July 2024 and grew through August and September; no single start date is documented.",
+  "notes": "The watched box is tile 4/4 of the province's bounding box, about 2.6 square degrees. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets. 'Widely reported' is the national disaster declaration; a national emergency was declared earlier in September (date not verified). Alert density here was 0.85 to 1.0 times that of the surrounding 12 km from late September to early November 2024 and passed 1.5 times only in December: version 1.0's test against the surroundings would have opened a case more than two months after this became the largest loss the area has on record.",
+  "widelyReported": "2024-09-30",
+  "window": {
+    "from": "2024-08-03",
+    "to": "2024-11-09",
+    "stepHours": 336
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2024-09-28",
+  "firstConfirmed": "2024-10-12",
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": -2,
+    "confirmedVsReported": 12
+  },
+  "secondSignal": {
+    "independence": "revisit",
+    "source": "sentinel-2-l2a",
+    "datetime": "2024-10-12T00:00:00Z",
+    "summary": "Later satellite passes: in the 5 cells (~2 km) with the most alerts, 1489.5 ha of alerted forest went from NDVI 0.771 (2024-05-01…2024-06-29) to 0.182 (2024-09-29…2024-10-12), a change of -0.589; forest without alerts in the same cells changed -0.372. 1488.2 ha lost at least 0.15 NDVI. Clear views of 100% / 100% of alerted pixels (Cloud Score+ masked medians, 48 / 12 scenes). Of 37238 alerted pixels, radar flagged 37238, optical 82, both 82. Fire was detected (MODIS, 1 km) over 100% of them. Alert layers as of 2026-12-22."
+  },
+  "rules": [
+    {
+      "rule": "forest_loss",
+      "version": "2.0",
+      "status": "confirmed",
+      "firstOpened": "2024-09-28",
+      "firstConfirmed": "2024-10-12",
+      "firstObservedAt": "2024-09-28",
+      "title": "Forest loss, Velasco, Santa Cruz (Bolivia) — tile 4/4: 42878.06 ha in 90 d",
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "sentinel-2-l2a",
+        "datetime": "2024-10-12T00:00:00Z",
+        "summary": "Later satellite passes: in the 5 cells (~2 km) with the most alerts, 1489.5 ha of alerted forest went from NDVI 0.771 (2024-05-01…2024-06-29) to 0.182 (2024-09-29…2024-10-12), a change of -0.589; forest without alerts in the same cells changed -0.372. 1488.2 ha lost at least 0.15 NDVI. Clear views of 100% / 100% of alerted pixels (Cloud Score+ masked medians, 48 / 12 scenes). Of 37238 alerted pixels, radar flagged 37238, optical 82, both 82. Fire was detected (MODIS, 1 km) over 100% of them. Alert layers as of 2026-12-22."
+      },
+      "baseline": {
+        "metric": "alert ha per deg², ring without the area itself",
+        "ringKm": 12,
+        "aoiValue": 16365.047,
+        "regionalValue": 19327.577,
+        "ratio": 0.847
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 6,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "gee-mapbiomas",
+      "reason": "this map was not published before 2025-09-01; the simulated date is 2024-09-28"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "gee-forest-change",
+      "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
+    },
+    {
+      "source": "gfw-integrated-alerts",
+      "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "gfw": {
+      "network": 7,
+      "cached": 0,
+      "distinct": 7
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    },
+    "gee": {
+      "network": 2,
+      "cached": 0,
+      "distinct": 2
+    }
+  },
+  "sweeps": {
+    "planned": 8,
+    "run": 6,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2024-09-28",
+      "rule": "forest_loss",
+      "what": "opened"
+    },
+    {
+      "day": "2024-10-12",
+      "rule": "forest_loss",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T18:36:46.439Z"
+}

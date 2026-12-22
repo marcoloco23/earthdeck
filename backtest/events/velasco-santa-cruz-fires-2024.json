@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "id": "velasco-santa-cruz-fires-2024",
+ "kind": "event",
+ "title": "Bolivia's record fire year 2024: Velasco province, Santa Cruz",
+ "summary": "Bolivia's 2024 fire season was the worst on record: more than 10 million hectares burned, most of it in the tropical east, according to Fundación Tierra. Fires were active in San Ignacio de Velasco from late July; the government declared a national disaster on 30 September. In the forests of Velasco province the area under forest-disturbance alerts was the highest since the alert record began.",
+ "citations": [
+  {
+   "title": "Bolivia wildfires burn record area, scorching homes and farms",
+   "publisher": "Reuters, via The Star",
+   "url": "https://www.thestar.com.my/news/world/2024/10/08/bolivia-wildfires-burn-record-area-scorching-homes-and-farms",
+   "supports": "7 October 2024: more than 10 million hectares burned in 2024, mostly in the tropical east, 'smashing records for its worst-ever fire season' (Fundación Tierra)."
+  },
+  {
+   "title": "Natural Hazards Monitoring, 1 August 2024",
+   "publisher": "Pan American Health Organization",
+   "url": "https://www.paho.org/en/natural-hazards-monitoring/natural-hazards-monitoring-1-august-2024",
+   "supports": "30 July 2024: active fires in Santa Cruz in the municipalities of San Matías, Concepción, San Rafael and San Ignacio de Velasco (Bolivian Ministry of Defence)."
+  },
+  {
+   "title": "Bolivia declara \"desastre nacional\" ante magnitud de incendios forestales",
+   "publisher": "Primicias",
+   "url": "https://primicias.ec/internacional/incendios-bolivia-gobierno-desastre-nacional-80112",
+   "supports": "National disaster declared on 30 September 2024. Taken from the headline and search summary; the page itself was not opened."
+  }
+ ],
+ "place": {
+  "watchlist": "generated/forest-hotspots.json",
+  "aoi": "bol-8-14-4"
+ },
+ "onset": null,
+ "onsetNote": "Fires were reported in the province from late July 2024 and grew through August and September; no single start date is documented.",
+ "widelyReported": "2024-09-30",
+ "window": {
+  "from": "2024-08-03",
+  "to": "2024-11-09",
+  "stepHours": 336
+ },
+ "rules": [
+  {
+   "name": "forest_loss",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "The watched box is tile 4/4 of the province's bounding box, about 2.6 square degrees. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets. 'Widely reported' is the national disaster declaration; a national emergency was declared earlier in September (date not verified). Alert density here was 0.85 to 1.0 times that of the surrounding 12 km from late September to early November 2024 and passed 1.5 times only in December: version 1.0's test against the surroundings would have opened a case more than two months after this became the largest loss the area has on record."
+}

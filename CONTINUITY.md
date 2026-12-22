@@ -68,6 +68,19 @@ cases re-judged on the next sweep: false_positive only when the old claim is con
 **Applied to the production ledger 2026-12-22 by `reviewer:audit-2026-12`:** `docs/audits/2026-12-22_corrections.json`
 (9 retractions, 3 supersedes) and `docs/audits/2026-12-22_forest-recheck.proposed.json` (9 retractions, 7 expiries).
 Ledger 8,235 entries, 84 published and standing; live verify OK.
+**Gates 2026-12-22 night (PR open, not deployed):** `forest_loss` 2.0 and `fires_in_protected` 3.0 test "unusual
+for this place" instead of "denser than the surroundings" (measurements: `backtest/README.md`, last section).
+Forest: alerted area ≥ 1.25× the box's own record of any same-length window in ≤ 5 years (from 2020) and ≥ 40 ha
+above it, one `forest_alerts` call with `historyYears`; ring = context. Fires: more inside the boundary within 2 days
+than in all but one earlier year (new tool `fire_history`, Suomi NPP via GFW, 1 GFW unit), second look ≥ 6 h apart
+within 5 km, 3 days before to 3 after. First sweep after deploy: unpublished forest 1.0 candidates are closed as
+expired (`supersedes`) and judged afresh; unpublished fire 1.0/2.0 cases are re-judged on their own dates
+(`rechecksSuperseded`); published cases stay. Dry runs on a copy of the production ledger, 2026-12-22:
+`recheck --published --rule forest_loss` proposes retracting the one standing forest case (Santa Rita, 72 ha
+against a record of 1,155); `recheck --published --rule fires_in_protected` proposes retracting all 15 published
+fire cases (9 contradicted: fewer than 5 detections inside the boundary; 6 real fires that were usual for their
+place). Nothing was applied. Known limit: the pixel test did not confirm São Félix 2024 (un-alerted forest in the
+same cells fell as much).
 **Still open after this:** indicator/fishing/weather/trend rule hardening (worker running); backtest harness
 (worker running); recheck must also re-run `detect` (fires 2.0 keeps its boundary test there) and then decide the
 remaining weak published cases (7 fires, 5 flaring, 3 fishing, 1 air) and re-narrate the 23 text corrections;

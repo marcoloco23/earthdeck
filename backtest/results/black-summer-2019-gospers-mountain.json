@@ -51,39 +51,39 @@
   "outcome": "caught",
   "pass": true,
   "detected": true,
-  "firstOpened": "2019-10-27",
-  "firstConfirmed": "2019-10-27",
+  "firstOpened": "2019-11-07",
+  "firstConfirmed": "2019-11-07",
   "lagDays": {
-    "openedVsOnset": 1,
-    "confirmedVsOnset": 1,
-    "openedVsReported": -15,
-    "confirmedVsReported": -15
+    "openedVsOnset": 12,
+    "confirmedVsOnset": 12,
+    "openedVsReported": -4,
+    "confirmedVsReported": -4
   },
   "secondSignal": {
     "independence": "sensor",
-    "source": "firms-viirs-snpp",
-    "datetime": "2019-10-27T03:55:00Z",
-    "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
+    "source": "firms-modis",
+    "datetime": "2019-11-06T12:10:00Z",
+    "summary": "57 detections of 20 MW or more by MODIS on Terra and Aqua, 2019-11-06 to 2019-11-07, inside Wollemi, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.8 km, farthest 4.7 km; closest in time 8.2 h)."
   },
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "2.0",
+      "version": "3.0",
       "status": "confirmed",
-      "firstOpened": "2019-10-27",
-      "firstConfirmed": "2019-10-27",
-      "firstObservedAt": "2019-10-27",
-      "title": "Fires inside Wollemi: 14 hot detections",
+      "firstOpened": "2019-11-07",
+      "firstConfirmed": "2019-11-07",
+      "firstObservedAt": "2019-11-07",
+      "title": "Fires inside Wollemi: 215 hot detections",
       "secondSignal": {
         "independence": "sensor",
-        "source": "firms-viirs-snpp",
-        "datetime": "2019-10-27T03:55:00Z",
-        "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
+        "source": "firms-modis",
+        "datetime": "2019-11-06T12:10:00Z",
+        "summary": "57 detections of 20 MW or more by MODIS on Terra and Aqua, 2019-11-06 to 2019-11-07, inside Wollemi, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.8 km, farthest 4.7 km; closest in time 8.2 h)."
       },
       "baseline": {
         "metric": "hot detections per 1,000 km²",
         "ringKm": 30,
-        "aoiValue": 5.586,
+        "aoiValue": 85.78,
         "regionalValue": 0,
         "ratio": null
       },
@@ -93,7 +93,7 @@
         "expired": 0
       },
       "sweeps": {
-        "ran": 8,
+        "ran": 19,
         "gaps": 0,
         "skipped": 0
       },
@@ -108,11 +108,19 @@
     },
     {
       "source": "firms",
+      "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
       "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
       "source": "firms",
       "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
     },
     {
       "source": "noaa-oni",
@@ -125,13 +133,18 @@
   ],
   "apiCalls": {
     "firms": {
-      "network": 0,
-      "cached": 23,
-      "distinct": 16
+      "network": 10,
+      "cached": 38,
+      "distinct": 30
     },
     "wdpa": {
-      "network": 0,
+      "network": 7,
       "cached": 1,
+      "distinct": 8
+    },
+    "gfw": {
+      "network": 1,
+      "cached": 7,
       "distinct": 1
     },
     "noaa-cpc": {
@@ -140,27 +153,27 @@
       "distinct": 0
     },
     "eonet": {
-      "network": 0,
-      "cached": 1,
+      "network": 1,
+      "cached": 0,
       "distinct": 1
     }
   },
   "sweeps": {
     "planned": 32,
-    "run": 8,
+    "run": 19,
     "stoppedEarly": "every expected rule confirmed"
   },
   "timeline": [
     {
-      "day": "2019-10-27",
+      "day": "2019-11-07",
       "rule": "fires_in_protected",
       "what": "opened"
     },
     {
-      "day": "2019-10-27",
+      "day": "2019-11-07",
       "rule": "fires_in_protected",
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T17:16:40.405Z"
+  "ranAt": "2026-12-22T18:30:15.901Z"
 }

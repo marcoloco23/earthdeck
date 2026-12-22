@@ -35,7 +35,7 @@
   },
   "onset": null,
   "onsetNote": "Clearing here is chronic and seasonal; no single start date is documented. The question is whether the rule opens and confirms a case during the 2025 dry season.",
-  "notes": "Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. Since 2026-12-22 forest_loss opens a case only where alerts are at least 1.5 times as dense as in the surrounding 25 km; in a municipality where the whole region is being cleared that test can fail by design.",
+  "notes": "Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. forest_loss 1.0 missed this because alerts here were 0.41 times as dense as in the surrounding 25 km. forest_loss 2.0 (2026-12-22) compares the box with its own past instead, and still opens nothing, for a reason the numbers give: the 90 days to 30 September 2025 held 952 ha of alerts, where the same dates held 16,020 ha in 2024, 610 in 2023, 3,555 in 2022, 1,241 in 2021 and 5,895 in 2020. Clearing went on in 2025, but it was the second-quietest dry season this box has on record. A rule that asks 'is this unusual for the place' does not report a chronic frontier in a quiet year; the 2024 season is a separate event (sao-felix-do-xingu-fire-season-2024).",
   "widelyReported": "2025-10-10",
   "window": {
     "from": "2025-07-01",
@@ -57,7 +57,7 @@
   "rules": [
     {
       "rule": "forest_loss",
-      "version": "1.0",
+      "version": "2.0",
       "status": "quiet",
       "firstOpened": null,
       "firstConfirmed": null,
@@ -78,12 +78,7 @@
       "problems": []
     }
   ],
-  "notBacktestable": [
-    {
-      "source": "gee-mapbiomas",
-      "reason": "this map was not published before 2025-09-01; the simulated date is 2025-07-01"
-    }
-  ],
+  "notBacktestable": [],
   "caveats": [
     {
       "source": "gfw-integrated-alerts",
@@ -92,14 +87,9 @@
   ],
   "apiCalls": {
     "gfw": {
-      "network": 0,
-      "cached": 56,
-      "distinct": 56
-    },
-    "gee": {
-      "network": 0,
-      "cached": 5,
-      "distinct": 1
+      "network": 14,
+      "cached": 0,
+      "distinct": 14
     }
   },
   "sweeps": {
@@ -108,5 +98,5 @@
     "stoppedEarly": null
   },
   "timeline": [],
-  "ranAt": "2026-12-22T17:16:42.052Z"
+  "ranAt": "2026-12-22T18:32:37.382Z"
 }

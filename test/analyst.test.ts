@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { novelty, runAnalyst, select, type AnalystLedger } from "../src/analyst/analyst.js";
-import { TEMPLATE_VERSION } from "../src/analyst/template.js";
+import { TEMPLATE_VERSION, templateActor, templateVersion } from "../src/analyst/template.js";
 import { callJson, costUsd, ProviderError } from "../src/analyst/anthropic.js";
 import { canPublish, faithfulness, personalNames, type Narration } from "../src/analyst/checks.js";
 import { anthropicProvider, reviewProvider } from "../src/analyst/providers.js";
@@ -21,6 +21,8 @@ import { uuidv7 } from "../src/util.js";
 import { Journal, readJournal } from "../src/watch/journal.js";
 import { QuotaGovernor } from "../src/watch/quota.js";
 import { jsonResponse, mockFetch, type CapturedCall } from "./helpers.js";
+
+const FOREST_TEMPLATE = templateActor("forest_loss");
 
 const NARRATION_FIXTURE = JSON.parse(readFileSync("test/fixtures/anthropic-narration.json", "utf8")) as { content: { type: string; text?: string }[]; model: string };
 const REVIEW_FIXTURE = JSON.parse(readFileSync("test/fixtures/anthropic-review.json", "utf8")) as typeof NARRATION_FIXTURE;
@@ -475,15 +477,15 @@ test("analyst (template): default run — no narrator call, one cheap review, pu
 
   const f = ledger.get(ids[0]!)!;
   assert.equal(f.status, "published");
-  assert.equal(f.narration!.actor, `template:forest_loss@${TEMPLATE_VERSION}`);
-  assert.deepEqual(f.narration!.template, { name: "forest_loss", version: TEMPLATE_VERSION });
+  assert.equal(f.narration!.actor, FOREST_TEMPLATE);
+  assert.deepEqual(f.narration!.template, { name: "forest_loss", version: templateVersion("forest_loss") });
   assert.equal(f.narration!.model, undefined);
   assert.match(f.narration!.promptSha256, /^[0-9a-f]{64}$/);
   assert.deepEqual(f.narration!.evidenceRefs, [GFW, S2]);
   assert.match(f.narration!.text, /São Félix do Xingu/);
   const published = ledger.eventsOf(ids[0]!).at(-1)!;
   assert.equal(published.actor, `model:${HAIKU_MODEL}`);
-  assert.deepEqual((published as unknown as { gates: unknown }).gates, { narratedBy: `template:forest_loss@${TEMPLATE_VERSION}`, reviewedBy: [`model:${HAIKU_MODEL}`], policy: "2026-12-22-published-statistics" });
+  assert.deepEqual((published as unknown as { gates: unknown }).gates, { narratedBy: FOREST_TEMPLATE, reviewedBy: [`model:${HAIKU_MODEL}`], policy: "2026-12-22-published-statistics" });
   assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-published-statistics");
   assert.ok(ledger.verify().ok);
 
@@ -493,7 +495,7 @@ test("analyst (template): default run — no narrator call, one cheap review, pu
   const body = JSON.parse(req.body!) as { model: string; fallbacks?: unknown; messages: { content: string }[] };
   assert.equal(body.model, HAIKU_MODEL);
   assert.equal(body.fallbacks, undefined);
-  assert.match(body.messages[0]!.content, new RegExp(`<narration written_by="template:forest_loss@${TEMPLATE_VERSION}">`));
+  assert.match(body.messages[0]!.content, new RegExp(`<narration written_by="${FOREST_TEMPLATE}">`));
   assert.match(body.messages[0]!.content, /"evidenceOmitted": 0/);
   const calls = journalRecs(j).filter((x) => x.kind === "analyst_call");
   assert.deepEqual(calls.map((c) => [c.purpose, c.provider, c.model]), [["review", "anthropic", HAIKU_MODEL]]);
@@ -568,7 +570,7 @@ test("analyst (template): dry run calls no model, appends nothing and uses no ca
   assert.equal(r.selected, 2);
   assert.equal(ledger.get(ids[0]!)!.narration, null);
   assert.equal(q.analystCasesLeft(), 10);
-  assert.equal(lines.filter((s) => s.includes(`would append narrated (template:forest_loss@${TEMPLATE_VERSION}), then review with anthropic claude-haiku-5-5`)).length, 2);
+  assert.equal(lines.filter((s) => s.includes(`would append narrated (${FOREST_TEMPLATE}), then review with anthropic claude-haiku-5-5`)).length, 2);
   assert.ok(lines.some((s) => /Confidence: medium/.test(s)), "the narration is printed");
 });
 

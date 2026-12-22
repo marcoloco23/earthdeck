@@ -101,7 +101,7 @@ const EL_NINO = { enso: { phase: "El Niño", oni: 1.8 } };
 
 const FIRES = {
   rule: "fires_in_protected",
-  params: { dayRange: 2, minFrp: 20, confirmKm: 5, source: "VIIRS_NOAA20" },
+  params: { dayRange: 2, minFrp: 20, confirmKm: 5, revisitHours: 6, source: "VIIRS_NOAA20" },
   place: "Reserva Teste",
   evidenceParams: { boundary: { wdpaId: "1", name: "Reserva Teste" } },
   summary: "23 detections by VIIRS on NOAA-20 inside the legal boundary of Reserva Teste, simplified to about 330 m.",
@@ -112,26 +112,32 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   [
     "forest_loss / Sentinel-2 NDVI",
     { rule: "forest_loss", params: { days: 90, minConfidence: "high" }, values: { alerts: 420, ha: 38.2, highest_ha: 12.5 }, context: { ...EL_NINO, ...ring("alert ha per deg²", 1.47) }, confirm: { independence: "sensor", source: "sentinel-2-l2a", values: { deltaNdvi: -0.21, validPctA: 95, validPctB: 91 } } },
-    /covered 38\.2 hectares in the watch area at Test Valley in the 90 days to 26 September 2026\..*Global Forest Watch.*420 alert pixels of high confidence or better\..*12\.5 hectares carry the highest confidence\. Per unit area that is 1\.47 times the level in the surrounding 25 km\./,
+    /covered 38\.2 hectares in the watch area at Test Valley in the 90 days to 26 September 2026\..*Global Forest Watch.*420 alert pixels of high confidence or better\. Of the area, 12\.5 hectares carry the highest confidence\. Per unit area that is 1\.47 times the level in the surrounding 25 km\./,
     /A second, different satellite agrees: Sentinel-2 optical images show the vegetation greenness index \(NDVI\) fell by 0\.21 .* 95% and 91% free of cloud\./,
   ],
   [
     "forest_loss / pixel test on Earth Engine",
-    { rule: "forest_loss", params: { days: 90, minConfidence: "high" }, values: { alerts: 420, ha: 38.2, highest_ha: 12.5 }, context: { ...ring("alert ha per deg²", 2.1) }, confirm: { independence: "revisit", source: "earth-engine", values: { alertedDeltaNdvi: -0.31, controlDeltaNdvi: -0.04, netDeltaNdvi: -0.27, confirmedLossHa: 62.4, alertedPixels: 900, radarAndOpticalPixels: 310, validPctA: 99, validPctB: 97 } } },
-    /covered 38\.2 hectares in the watch area at Test Valley/,
+    { rule: "forest_loss", params: { days: 90, minConfidence: "high" }, values: { alerts: 9420, ha: 138.2, highest_ha: 12.5, record_ha: 59.3, times_record: 2.33, history_years: 5 }, context: { ...ring("alert ha per deg²", 0.9) }, confirm: { independence: "revisit", source: "earth-engine", values: { alertedDeltaNdvi: -0.31, controlDeltaNdvi: -0.04, netDeltaNdvi: -0.27, confirmedLossHa: 62.4, alertedPixels: 900, radarAndOpticalPixels: 310, validPctA: 99, validPctB: 97 } } },
+    /covered 138\.2 hectares in the watch area at Test Valley in the 90 days to 26 September 2026\..*9,420 alert pixels of high confidence or better\. That is 2\.33 times the most the same area had in any 90 days of the 5 years before \(59\.3 hectares\)\. Of the area, 12\.5 hectares carry the highest confidence\. Per unit area that is 0\.9 times the level in the surrounding 25 km\./,
     /A separate check on later satellite passes agrees\. Sentinel-2 optical images from before and after were compared on the alerted ground itself\. Its greenness index \(NDVI\) fell by 0\.31, while forest beside it that had no alerts fell by 0\.04 over the same dates, so the season does not explain it\. About 62 hectares lost vegetation\. Radar and optical alert systems both flagged 310 of the 900 alerted pixels\./,
   ],
   [
     "fires_in_protected / later pass",
-    { ...FIRES, values: { detections: 23, maxFrp: 85.4, watchBoxDetections: 30, densityRatio: 4.31, earlierYearsDetections: 3.4, earlierYears: 3 }, confirm: { independence: "revisit", source: "firms-viirs-noaa20", values: { detections: 4, maxKm: 3.9 } } },
-    /\(VIIRS on the NOAA-20 satellite\) recorded 23 strong heat detections inside the legal boundary of Reserva Teste in the 2 days to 26 September 2026\. Each gave off at least 20 megawatts of radiant heat; the strongest reached 85\.4 megawatts\. Around the same date in the last 3 years the same sensor recorded 3\.4 on average there over as many days\. Per unit area that is 4\.31 times the level just outside it\./,
-    /same satellite on a later pass: it recorded 4 strong heat detections inside the same boundary, all within 5 kilometres of the first ones, starting on 3 October 2026\./,
+    { ...FIRES, values: { detections: 23, maxFrp: 85.4, watchBoxDetections: 30, densityRatio: 0.74, earlierYears: 14, earlierYearsFrom: 2012, earlierYearsHigher: 0, earlierYearsPeak: 9, earlierYearsPeakYear: 2019 }, confirm: { independence: "revisit", source: "firms-viirs-noaa20", values: { detections: 4, maxKm: 3.9, hoursApart: 12.6 }, method: { platform: "VIIRS_NOAA20", minHoursApart: 6 } } },
+    /\(VIIRS on the NOAA-20 satellite\) recorded 23 strong heat detections inside the legal boundary of Reserva Teste in the 2 days to 26 September 2026\. Each gave off at least 20 megawatts of radiant heat; the strongest reached 85\.4 megawatts\. That is more than in any 2 days of the 14 earlier years on record \(from 2012\), when the most was 9, in 2019\. Per unit area that is 0\.74 times the level just outside it\./,
+    /same satellite on another pass: it recorded 4 strong heat detections inside the same boundary, each within 5 kilometres of one of the first and at least 6 hours apart from it, starting on 3 October 2026\./,
   ],
   [
-    "fires_in_protected / another satellite, usual for the season",
-    { ...FIRES, values: { detections: 23, maxFrp: 85.4, densityRatio: 4.31, earlierYearsDetections: 22, earlierYears: 3 }, confirm: { independence: "sensor", source: "firms-modis", values: { detections: 4, maxKm: 3.9 }, method: { platform: "MODIS" } } },
-    /recorded 22 on average there over as many days, so burning like this is usual for the season\./,
-    /another satellite: a different sensor \(MODIS, on the Terra and Aqua satellites\) recorded 4 strong heat detections inside the same boundary/,
+    "fires_in_protected / another satellite, one earlier year above",
+    { ...FIRES, values: { detections: 62, maxFrp: 85.4, densityRatio: 4.31, earlierYears: 7, earlierYearsFrom: 2012, earlierYearsHigher: 1, earlierYearsPeak: 71, earlierYearsPeakYear: 2014 }, confirm: { independence: "sensor", source: "firms-modis", values: { detections: 4, maxKm: 3.9, hoursApart: 9.1 }, method: { platform: "MODIS", minHoursApart: 6 } } },
+    /megawatts\. Only 1 of the 7 earlier years on record \(from 2012\) had as many or more there within 2 days; the most was 71, in 2014\. Per unit area/,
+    /another satellite: a different sensor \(MODIS, on the Terra and Aqua satellites\) recorded 4 strong heat detections inside the same boundary, each within 5 kilometres of one of the first and at least 6 hours apart from it/,
+  ],
+  [
+    "fires_in_protected / a case of rule version 2.0 (no record of earlier years, second look at any time)",
+    { ...FIRES, values: { detections: 23, maxFrp: 85.4, densityRatio: 4.31 }, confirm: { independence: "sensor", source: "firms-viirs-noaa21", values: { detections: 4, maxKm: 3.9 }, method: { platform: "VIIRS_NOAA21" } } },
+    /megawatts\. Per unit area that is 4\.31 times the level just outside it\./,
+    /another satellite: VIIRS on the NOAA-21 satellite recorded 4 strong heat detections inside the same boundary, all within 5 kilometres of the first ones, starting on/,
   ],
   [
     "flaring / flare survey",
@@ -370,7 +376,8 @@ test("template: deterministic; honest identity; control areas and wider patterns
   const spec = CASES[0]![1];
   const f = finding(spec);
   assert.deepEqual(templateNarration(f), templateNarration(f));
-  assert.equal(templateActor("forest_loss"), `template:forest_loss@${TEMPLATE_VERSION}`);
+  assert.equal(templateActor("forest_loss"), "template:forest_loss@2.0");
+  assert.equal(templateActor("fires_in_protected"), "template:fires_in_protected@3.0");
 
   // El Niño context becomes a caveat; a ring ratio below 1 is called a wider pattern.
   const first = narrate(spec);

@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "id": "jasper-wildfire-2024",
+ "kind": "event",
+ "title": "Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada)",
+ "summary": "On the evening of 22 July 2024 several fires were reported within minutes of each other south and north-east of the town of Jasper, inside Jasper National Park. The park and the town of about 4,700 residents were evacuated that night. On 24 July the southern fire ran up Whistlers Mountain and embers set buildings in the town alight; about a third of its structures were destroyed. The fire was declared held on 17 August and under control on 7 September.",
+ "citations": [
+  {
+   "title": "Timeline of the Jasper Wildfire",
+   "publisher": "Parks Canada",
+   "url": "https://parks.canada.ca/pn-np/ab/jasper/visit/feu-alert-fire/feudeforet-jasper-wildfire/chronologie-timeline",
+   "supports": "'At 7:02 pm on July 22, 2024, a fire was reported near the Jasper Transfer Station', further fires minutes later; over 3,000 hectares within four hours; embers ignited buildings on 24 July; held 17 August, under control 7 September."
+  },
+  {
+   "title": "Jasper wildfire: A timeline of the evacuation",
+   "publisher": "Global News",
+   "url": "https://globalnews.ca/news/10643218/jasper-wildfire-timeline/",
+   "supports": "Evacuation alert at 8:35 pm and evacuation order for the park and townsite at 10 pm on 22 July 2024 (widely reported from 23 July)."
+  }
+ ],
+ "place": {
+  "name": "Jasper National Park around the townsite (Alberta, Canada)",
+  "bbox": [
+   -118.4,
+   52.5,
+   -117.6,
+   53.0
+  ]
+ },
+ "onset": "2024-07-22",
+ "widelyReported": "2024-07-23",
+ "window": {
+  "from": "2024-07-15",
+  "to": "2024-08-05",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "fires_in_protected",
+   "params": {
+    "dayRange": 2,
+    "minFrp": 20,
+    "minDetections": 5
+   }
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "A fast fire: the town burned about 48 hours after the first report. 'Widely reported' is the morning after the night evacuation of 22 July. Dates in the report are UTC days; 7 pm local time on 22 July is 01:00 UTC on the 23rd."
+}

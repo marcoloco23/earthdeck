@@ -113,7 +113,7 @@ test("forest change: two requests; one when nothing is alerted; refuses a window
 const REFUSED = '{"error":{"status":403,"reason":"Forbidden","message":"Insufficient processing units or requests available in your account.","code":"ACCESS_INSUFFICIENT_PROCESSING_UNITS"}}';
 const NOW = "2026-12-22T06:00:00Z";
 const DAY = "2026-12-22";
-const alerts = { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 900, areaHa: 60 };
+const alerts = { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 900, areaHa: 60, history: { from: "2021-06-28", to: "2026-06-27", years: 5, record: { areaHa: 10, from: "2024-07-03", to: "2024-10-01" }, sameSeason: [] } };
 
 function setup() {
   const dir = mkdtempSync(join(tmpdir(), "earthdeck-gee-"));

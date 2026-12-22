@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { GFW_CONFIDENCES, integratedAlerts, type GfwConfidence } from "../clients/gfw.js";
+import { GFW_CONFIDENCES, integratedAlerts, integratedAlertsWithHistory, type GfwConfidence, type GfwOwnHistory } from "../clients/gfw.js";
 import { gfwApiKey } from "../config.js";
 import { pushCard } from "../dashboard/push.js";
 import { OverviewError } from "../errors.js";
@@ -37,9 +37,16 @@ export function registerForestTools(server: McpServer): void {
           .enum(GFW_CONFIDENCES)
           .optional()
           .describe("Minimum alert confidence: nominal (default, all), high, or highest."),
+        historyYears: z
+          .number()
+          .int()
+          .min(1)
+          .max(8)
+          .optional()
+          .describe("Also compare the window with the place's own past: the highest total of any window of the same length in up to N years before it (not before 2020), and the same dates in earlier years."),
       },
     },
-    async ({ bbox, days, endDate, minConfidence }) =>
+    async ({ bbox, days, endDate, minConfidence, historyYears }) =>
       safe(async () => {
         const key = gfwApiKey();
         if (!key) {
@@ -62,7 +69,9 @@ export function registerForestTools(server: McpServer): void {
         const lookback = days ?? 90;
         const dateTo = endDate ?? isoDate(0);
         const dateFrom = addDays(dateTo, -lookback);
-        const { summary, daily } = await integratedAlerts(key, box, dateFrom, conf, endDate);
+        const { summary, daily, history }: Awaited<ReturnType<typeof integratedAlerts>> & { history?: GfwOwnHistory } = historyYears
+          ? await integratedAlertsWithHistory(key, box, dateFrom, conf, dateTo, historyYears)
+          : await integratedAlerts(key, box, dateFrom, conf, endDate);
 
         // The layer only covers the tropics — flag AOIs that poke outside it.
         const coverageNote =
@@ -103,6 +112,7 @@ export function registerForestTools(server: McpServer): void {
           areaHa: summary.areaHa,
           byConfidence: summary.byConfidence,
           dailyCounts: daily,
+          ...(history ? { history } : {}),
           ...(coverageNote ? { note: coverageNote } : {}),
           citation:
             'Hansen et al. 2016 (GLAD-L); Pickens et al. 2020 (GLAD-S2); Reiche et al. 2021 (RADD). "Integrated Deforestation Alerts", UMD/GLAD and WUR, accessed through Global Forest Watch.',

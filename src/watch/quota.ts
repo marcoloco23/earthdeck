@@ -84,6 +84,7 @@ const TOOL_PROVIDER: Record<string, Provider> = {
   eo_search: "cdse",
   methane_plumes: "cdse",
   fires_in: "firms",
+  fire_history: "gfw",
   flaring: "firms",
   fishing_activity: "gfw_fishing",
   gee_query: "gee",

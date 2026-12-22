@@ -1,0 +1,90 @@
+{
+  "id": "control-ifl-afr-198-1-forest",
+  "title": "Control: intact forest core AFR_198_1 (Central Africa), forest loss, one year",
+  "kind": "control",
+  "expected": "should_not_detect",
+  "summary": "A 0.2° to 0.3° box at the deepest interior of one of the largest tropical Intact Forest Landscapes, tens of kilometres from any edge. Nothing is documented to have happened here; a confirmed case counts against forest_loss.",
+  "citations": [
+    {
+      "title": "Intact Forest Landscapes",
+      "url": "https://intactforests.org/",
+      "publisher": "intactforests.org (Greenpeace, University of Maryland, World Resources Institute and others)",
+      "supports": "Intact Forest Landscapes: unbroken forest with no remotely detected signs of human activity; the box sits at the deepest interior point of one (IFL 2020)."
+    }
+  ],
+  "place": {
+    "name": "Intact forest core AFR_198_1 (Central Africa)",
+    "bbox": [
+      26.9,
+      -0.52,
+      27.1,
+      -0.32
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A control: nothing is documented to have happened here.",
+  "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest). Chosen as the first area in watchlists/generated/controls-generated.json, before looking at its numbers.",
+  "widelyReported": null,
+  "window": {
+    "from": "2025-11-01",
+    "to": "2026-10-31",
+    "stepHours": 672
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "forest_loss",
+      "version": "2.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 14,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "gfw-integrated-alerts",
+      "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+    }
+  ],
+  "apiCalls": {
+    "gfw": {
+      "network": 14,
+      "cached": 0,
+      "distinct": 14
+    }
+  },
+  "sweeps": {
+    "planned": 14,
+    "run": 14,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T18:37:45.428Z"
+}

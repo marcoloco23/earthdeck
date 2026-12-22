@@ -46,33 +46,33 @@
   "pass": true,
   "detected": true,
   "firstOpened": "2023-06-03",
-  "firstConfirmed": "2023-06-03",
+  "firstConfirmed": "2023-06-04",
   "lagDays": {
     "openedVsOnset": 2,
-    "confirmedVsOnset": 2,
+    "confirmedVsOnset": 3,
     "openedVsReported": -3,
-    "confirmedVsReported": -3
+    "confirmedVsReported": -2
   },
   "secondSignal": {
     "independence": "sensor",
     "source": "firms-viirs-noaa21",
-    "datetime": "2023-06-03T18:08:00Z",
-    "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
+    "datetime": "2023-06-04T17:50:00Z",
+    "summary": "4 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-04, inside Proposed marais du lac Parent Biodiversity Reserve, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.3 km, farthest 1.6 km; closest in time 24.1 h)."
   },
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "2.0",
+      "version": "3.0",
       "status": "confirmed",
       "firstOpened": "2023-06-03",
-      "firstConfirmed": "2023-06-03",
+      "firstConfirmed": "2023-06-04",
       "firstObservedAt": "2023-06-03",
       "title": "Fires inside Proposed marais du lac Parent Biodiversity Reserve: 8 hot detections",
       "secondSignal": {
         "independence": "sensor",
         "source": "firms-viirs-noaa21",
-        "datetime": "2023-06-03T18:08:00Z",
-        "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
+        "datetime": "2023-06-04T17:50:00Z",
+        "summary": "4 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-04, inside Proposed marais du lac Parent Biodiversity Reserve, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.3 km, farthest 1.6 km; closest in time 24.1 h)."
       },
       "baseline": {
         "metric": "hot detections per 1,000 km²",
@@ -87,7 +87,7 @@
         "expired": 0
       },
       "sweeps": {
-        "ran": 10,
+        "ran": 11,
         "gaps": 0,
         "skipped": 0
       },
@@ -102,11 +102,23 @@
     },
     {
       "source": "firms",
+      "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
       "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
       "source": "firms",
       "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
     },
     {
       "source": "noaa-oni",
@@ -119,14 +131,19 @@
   ],
   "apiCalls": {
     "firms": {
-      "network": 0,
-      "cached": 37,
-      "distinct": 28
+      "network": 19,
+      "cached": 27,
+      "distinct": 32
     },
     "wdpa": {
       "network": 0,
       "cached": 2,
       "distinct": 2
+    },
+    "gfw": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
     },
     "noaa-cpc": {
       "network": 0,
@@ -141,7 +158,7 @@
   },
   "sweeps": {
     "planned": 19,
-    "run": 10,
+    "run": 11,
     "stoppedEarly": "every expected rule confirmed"
   },
   "timeline": [
@@ -151,10 +168,10 @@
       "what": "opened"
     },
     {
-      "day": "2023-06-03",
+      "day": "2023-06-04",
       "rule": "fires_in_protected",
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T17:16:40.454Z"
+  "ranAt": "2026-12-22T18:30:30.326Z"
 }

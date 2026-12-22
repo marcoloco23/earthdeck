@@ -1,0 +1,50 @@
+{
+ "version": 1,
+ "id": "kakadu-seasonal-burning-2026",
+ "kind": "non_event",
+ "title": "Seasonal burning, Kakadu National Park (NT, Australia), dry season 2026",
+ "summary": "Kakadu's savanna is burned every year. Traditional Owners and park rangers light small, cool, patchy fires in the early dry season, from about April to July, to break up fuel before the severe fires of the late dry season; large parts of the park burn in a typical year. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "Kakadu cultural burns",
+   "publisher": "Parks Australia, Kakadu National Park",
+   "url": "https://kakadu.gov.au/news/kakadu-cultural-burns/",
+   "supports": "Burning by Bininj/Mungguy Traditional Owners and rangers in the early dry season (about April to July): 'small, cool and patchy grass fires' that act as a barrier against severe late-dry-season fires."
+  },
+  {
+   "title": "Huge fires are burning northern Australia every year: it's time to get them under control",
+   "publisher": "The Conversation",
+   "url": "https://theconversation.com/huge-fires-are-burning-northern-australia-every-year-its-time-to-get-them-under-control-49431",
+   "supports": "Planned burns cover roughly 10 % to 30 % of Kakadu and western Arnhem Land each year (31 % of Kakadu in 2015)."
+  }
+ ],
+ "place": {
+  "name": "Kakadu National Park, south-east (NT, Australia)",
+  "bbox": [
+   132.2,
+   -13.4,
+   133.0,
+   -12.5
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-07-01",
+  "to": "2026-10-15",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "fires_in_protected",
+   "params": {
+    "dayRange": 2,
+    "minFrp": 20,
+    "minDetections": 5
+   }
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 31 to 144 per year, and 47 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them."
+}

@@ -214,7 +214,7 @@ test("tool with GEE: every EE dataset failing → CLMS with the failures listed"
 
 test("forest_loss: with GEE, the case notes how much of the watch area MapBiomas calls converted", async (t) => {
   const aoi = { id: "br-sfx", name: "São Félix do Xingu", bbox: SFX, rules: [{ name: "forest_loss", params: { minAlerts: 100, minHa: 10 } }] };
-  const alerts = { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 420, areaHa: 38.2, byConfidence: { high: { alertCount: 420, areaHa: 38.2 } } };
+  const alerts = { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 420, areaHa: 138.2, byConfidence: { high: { alertCount: 420, areaHa: 138.2 } }, history: { from: "2021-06-28", to: "2026-06-27", years: 5, record: { areaHa: 10, from: "2024-07-03", to: "2024-10-01" }, sameSeason: [] } };
   const script: Record<string, (a: Record<string, unknown>) => unknown> = {
     forest_alerts: () => alerts,
     eo_compare: () => ({ dateA: "2026-05-14", dateB: "2026-09-26", validPctA: 95, validPctB: 95, delta: { meanChange: -0.2 } }),
@@ -243,7 +243,7 @@ test("forest_loss: with GEE, the case notes how much of the watch area MapBiomas
   const values = f.evidence[0]!.values!;
   assert.ok(Math.abs(values.watch_area_converted_pct! - 57.1) < 0.3);
   for (const v of Object.values(values)) assert.equal(typeof v, "number");
-  assert.equal(values.living_value_usd_yr, Math.round(38.2 * BIOMES.tropical_forest.usdPerHaYr.mid), "lost area still valued as forest");
+  assert.equal(values.living_value_usd_yr, Math.round(138.2 * BIOMES.tropical_forest.usdPerHaYr.mid), "lost area still valued as forest");
   assert.match(f.context?.notes?.join(" ") ?? "", /The watch area is 57\.\d % converted land \(MapBiomas 2024/);
 
   delete process.env.GEE_SERVICE_ACCOUNT_JSON;
