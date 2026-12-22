@@ -90,6 +90,7 @@ export function createHub(root: string): Hub {
 
   // Back / Forward / a pasted hash: the URL wins. The camera stays unless the link names one.
   const fromUrl = () => {
+    if (location.hash && decodeView(location.hash) === null) return; // a plain anchor (#challenge, #sources): not a view
     clearTimeout(timer); // a pending write belongs to the entry we just left
     const d = decodeView(location.hash) ?? {};
     pushedCase = history.state?.tk === 1 && !!d.open;
@@ -98,7 +99,6 @@ export function createHub(root: string): Hub {
   };
   addEventListener("popstate", fromUrl);
   addEventListener("hashchange", () => {
-    if (location.hash === "#challenge") return; // the About pane's anchor, handled by the panel
     if (encodeView(view) !== location.hash) fromUrl();
   });
   return hub;

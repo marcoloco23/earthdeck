@@ -1,5 +1,5 @@
 // The landing's Metrics mode: api/metrics.json, computed at export time (src/watch/metrics.ts).
-// Totals by status and topic, cases over time, top places, false-alarm rate per rule, and what's
+// Totals by outcome and topic, publications over time, top places, false-alarm rate per rule, and what's
 // at stake — only from cases that passed an independent check, each with the ids behind it.
 
 import { test } from "node:test";
@@ -29,6 +29,7 @@ const f = (id: string, rule: string, status: string, extra: Partial<Finding> = {
     observedAt: "2026-09-01T00:00:00Z",
     createdAt: "2026-09-20T10:00:00Z",
     evidence: [],
+    history: [],
     confirmed: null,
     ...extra,
   }) as unknown as Finding;
@@ -41,29 +42,36 @@ const STATS = {
   },
 };
 
+const wentPublic = (at: string) => ({ history: [{ kind: "status_changed", status: "published", at }] }) as unknown as Partial<Finding>;
+
 test("metrics: totals, timeline, places, rates", () => {
   const findings = [
-    f("a", "forest_loss", "published", { aoi: { id: "x", name: "Xingu" }, evidence: [ev({ ha: 100, living_value_usd_yr: 5e5 })] as Finding["evidence"] }),
+    f("a", "forest_loss", "published", { aoi: { id: "x", name: "Xingu" }, ...wentPublic("2026-09-20T10:00:00Z"), evidence: [ev({ ha: 100, living_value_usd_yr: 5e5 })] as Finding["evidence"] }),
     f("b", "forest_loss", "confirmed", { aoi: { id: "x", name: "Xingu" }, createdAt: "2026-09-21T10:00:00Z", evidence: [ev({ ha: 50, living_value_usd_yr: 2e5 })] as Finding["evidence"] }),
     f("c", "forest_loss", "candidate", { evidence: [ev({ ha: 999, living_value_usd_yr: 9e9 })] as Finding["evidence"] }),
     f("d", "forest_loss", "false_positive"),
-    f("e", "flaring", "published", { evidence: [ev({ bcm: 0.2, vnfTopBcm: 0.5 })] as Finding["evidence"] }),
+    f("e", "flaring", "published", { ...wentPublic("2026-09-20T10:00:00Z"), evidence: [ev({ bcm: 0.2, vnfTopBcm: 0.5 })] as Finding["evidence"] }),
+    f("r", "flaring", "retracted", wentPublic("2026-09-22T10:00:00Z")),
+    f("x", "forest_loss", "expired"),
     f("w", "indicator_trend", "candidate", { aoi: { id: "wp-lpi", name: "World: LPI" }, bbox: [-180, -90, 180, 90] }),
   ];
-  const m = computeMetrics(findings, STATS, new Date("2026-09-27T00:00:00Z"));
+  const m = computeMetrics(findings, STATS, new Date("2026-09-24T00:00:00Z"));
   assert.equal(m.v, 1);
-  assert.deepEqual(m.totals.byGroup, { published: 2, checking: 3, dropped: 1 });
-  assert.deepEqual(m.totals.byTopic, { forest: 4, flaring: 1, trend: 1 });
+  assert.deepEqual(m.totals.byGroup, { published: 2, withdrawn: 1, dropped: 1, expired: 1, checking: 3 }, "a withdrawn case does not count as published, an unconfirmed one not as a false alarm");
+  assert.deepEqual(m.totals.byTopic, { forest: 5, flaring: 2, trend: 1 });
   assert.equal(m.timeline.bucket, "day", "a young ledger is counted by day");
   assert.deepEqual(m.timeline.points, [
-    { t: "2026-09-20", published: 2, checking: 2, dropped: 1 },
-    { t: "2026-09-21", published: 0, checking: 1, dropped: 0 },
-  ]);
+    { t: "2026-09-20", published: 2, withdrawn: 0 },
+    { t: "2026-09-21", published: 0, withdrawn: 0 },
+    { t: "2026-09-22", published: 0, withdrawn: 1 },
+    { t: "2026-09-23", published: 0, withdrawn: 0 },
+    { t: "2026-09-24", published: 0, withdrawn: 0 },
+  ], "publications, with the quiet days up to now kept");
   assert.deepEqual(m.places[0], { name: "Xingu", n: 2, caseIds: ["a", "b"] });
   assert.ok(!m.places.some((p) => p.name.startsWith("World")), "world trends are not places");
-  assert.deepEqual(m.rules.map((r) => [r.rule, r.label, r.rate]), [
-    ["forest_loss", "Forest loss", 1 / 3],
-    ["flaring", "Gas flaring", null],
+  assert.deepEqual(m.rules.map((r) => [r.rule, r.label, r.rate, r.withdrawn, r.expired]), [
+    ["forest_loss", "Forest loss", 1 / 3, 0, 1],
+    ["flaring", "Gas flaring", null, 1, 0],
   ]);
   assert.equal(m.nature.lowUsd, 1.25e14);
 });

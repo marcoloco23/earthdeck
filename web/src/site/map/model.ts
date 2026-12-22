@@ -5,7 +5,7 @@
 //
 // Data shapes mirror src/watch/map-data.ts (api/map.json) and src/watch/metrics.ts (api/metrics.json).
 
-export type Group = "published" | "checking" | "dropped";
+export type Group = "published" | "withdrawn" | "dropped" | "expired" | "checking";
 export type Kind = "forest" | "fire" | "flaring" | "flaring-stopped" | "methane" | "other";
 export type Topic = "forest" | "fire" | "flaring" | "methane" | "ocean" | "ice" | "air" | "weather" | "trend" | "good" | "quake" | "other";
 export type Overlay = "alerts" | "imagery" | "weather";
@@ -46,6 +46,8 @@ export interface MapData {
   generatedAt: string;
   cases: MapCase[];
   places: MapPlace[];
+  /** Live-layer data files this edition of the site carries. */
+  files?: string[];
 }
 
 export interface StakeMetric {
@@ -60,9 +62,9 @@ export interface Metrics {
   v: 1;
   generatedAt: string;
   totals: { all: number; byGroup: Record<Group, number>; byTopic: Partial<Record<Topic, number>> };
-  timeline: { bucket: "day" | "week" | "month"; points: { t: string; published: number; checking: number; dropped: number }[] };
+  timeline: { bucket: "day" | "week" | "month"; points: { t: string; published: number; withdrawn: number }[] };
   places: { name: string; n: number; caseIds: string[] }[];
-  rules: { rule: string; label: string; falsePositives: number; decided: number; rate: number | null }[];
+  rules: { rule: string; label: string; falsePositives: number; decided: number; rate: number | null; withdrawn: number; expired: number }[];
   stake: StakeMetric[];
   nature: { lowUsd: number; highUsd: number; source: string };
 }
@@ -91,14 +93,14 @@ export interface View {
   layers: string[];
 }
 
-export const GROUPS: readonly Group[] = ["published", "checking", "dropped"];
+export const GROUPS: readonly Group[] = ["published", "withdrawn", "dropped", "expired", "checking"];
 export const KINDS: readonly Kind[] = ["forest", "fire", "flaring", "flaring-stopped", "methane", "other"];
 export const TOPICS: readonly Topic[] = ["forest", "fire", "flaring", "methane", "ocean", "ice", "air", "weather", "trend", "good", "quake", "other"];
 export const MODES: readonly Mode[] = ["cases", "planet", "live", "metrics", "about"];
 export const OVERLAYS: readonly Overlay[] = ["alerts", "imagery", "weather"];
 export const WINDOWS: readonly Win[] = [30, 90, 365, 0];
 
-export const GROUP_LABEL: Record<Group, string> = { published: "Published", checking: "Being checked", dropped: "False alarms" };
+export const GROUP_LABEL: Record<Group, string> = { published: "Published", withdrawn: "Withdrawn", dropped: "False alarms", expired: "Not confirmed", checking: "Being checked" };
 export const KIND_LABEL: Record<Kind, string> = {
   forest: "Forest loss",
   fire: "Fires",
@@ -127,7 +129,7 @@ export const DEFAULT_VIEW: View = {
   zoom: 1.35,
   pitch: 0,
   bearing: 0,
-  groups: [...GROUPS],
+  groups: ["published"], // what stands; the rest is one tap away, with its count always in sight
   topics: [...TOPICS],
   win: 0,
   end: null,
@@ -171,7 +173,7 @@ export function defaultOverlays(c: Pick<MapCase, "kind" | "topic">): Overlay[] {
 // numbers are clamped on read AND write; the whole hash is length-capped. Anything else (e.g.
 // `#challenge`) is not ours → null.
 
-const G_TOK: Record<Group, string> = { published: "p", checking: "c", dropped: "d" };
+const G_TOK: Record<Group, string> = { published: "p", withdrawn: "w", dropped: "d", expired: "e", checking: "c" };
 const T_TOK: Record<Topic, string> = { forest: "f", fire: "r", flaring: "l", methane: "m", ocean: "o", ice: "i", air: "a", weather: "w", trend: "t", good: "g", quake: "q", other: "x" };
 const O_TOK: Record<Overlay, string> = { alerts: "a", imagery: "i", weather: "w" };
 const M_TOK: Record<Mode, string> = { cases: "c", planet: "p", live: "l", metrics: "x", about: "a" };
@@ -325,41 +327,29 @@ export function inWindow(iso: string, win: Win, endMs: number): boolean {
 }
 
 /**
- * Is a place case on the map and in the list: its status and topic are switched on, it falls in
- * the window, and (when a Metrics number narrowed the view) it is one of that number's cases.
- * Planet-wide cases never are — they live in the Planet panel.
+ * Is a case in the list: its status and topic are switched on, it falls in the window, and (when a
+ * Metrics number narrowed the view) it is one of that number's cases.
  */
-export function isVisible(c: MapCase, v: Pick<View, "groups" | "topics" | "win">, endMs: number, only: ReadonlySet<string> | null = null): boolean {
-  if (isGlobal(c)) return false;
+export function isListed(c: MapCase, v: Pick<View, "groups" | "topics" | "win">, endMs: number, only: ReadonlySet<string> | null = null): boolean {
   if (only && !only.has(c.id)) return false;
   return v.groups.includes(c.group) && v.topics.includes(topicOfCase(c)) && inWindow(c.observedAt, v.win, endMs);
 }
 
-const DECIDED_TRUE = new Set(["confirmed", "published", "notified", "replied", "no_response", "resolved", "ignored", "retracted"]);
-
-/** The stats chips for a window (filters don't change it — it counts the ledger, not the view). */
-export function windowStats(cases: readonly MapCase[], win: Win, endMs: number): { published: number; falsePositives: number; decided: number; total: number } {
-  let published = 0;
-  let falsePositives = 0;
-  let decided = 0;
-  let total = 0;
-  for (const c of cases) {
-    if (!inWindow(c.observedAt, win, endMs)) continue;
-    total += 1;
-    if (c.group === "published") published += 1;
-    if (c.status === "false_positive") {
-      falsePositives += 1;
-      decided += 1;
-    } else if (DECIDED_TRUE.has(c.status)) decided += 1;
-  }
-  return { published, falsePositives, decided, total };
-}
+/** On the map: listed, and about a place (a planet-wide case has no spot to put a marker on). */
+export const isVisible = (...a: Parameters<typeof isListed>): boolean => !isGlobal(a[0]) && isListed(...a);
 
 /** Earliest observation day (YYYY-MM-DD) — where the scrubber and the replay start. */
 export function firstDay(cases: readonly MapCase[]): string | null {
   let min: string | null = null;
   for (const c of cases) if (!Number.isNaN(Date.parse(c.observedAt)) && (min === null || c.observedAt < min)) min = c.observedAt;
   return min ? min.slice(0, 10) : null;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "15 Oct 2026", the way the server-rendered pages write it (src/watch/plain.ts, plainDay). */
+export function fmtDay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m && MONTHS[Number(m[2]) - 1] ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : iso;
 }
 
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -385,9 +375,6 @@ export function boundsOf(cases: readonly Pick<MapCase, "bbox">[]): [number, numb
 export interface CaseProps {
   id: string;
   g: Group;
-  t: Topic;
-  /** 1 for public cases — drawn a little larger. */
-  pub: 0 | 1;
   title: string;
 }
 
@@ -400,23 +387,20 @@ export function caseFeatures(cases: readonly MapCase[]): { type: "FeatureCollect
         type: "Feature" as const,
         id: i + 1, // numeric ids so hover/selection can use feature-state
         geometry: { type: "Point" as const, coordinates: [c.lon, c.lat] as [number, number] },
-        properties: { id: c.id, g: c.group, t: topicOfCase(c), pub: c.group === "published" ? 1 : 0, title: c.title.length > 80 ? `${c.title.slice(0, 79)}…` : c.title },
+        properties: { id: c.id, g: c.group, title: c.title.length > 80 ? `${c.title.slice(0, 79)}…` : c.title },
       })),
   };
 }
 
-/** Per-status counts MapLibre adds up inside each cluster. */
+/** Counts MapLibre adds up inside each cluster: cases that stand, and withdrawn ones. */
 export const CLUSTER_PROPERTIES = {
   pub: ["+", ["case", ["==", ["get", "g"], "published"], 1, 0]],
-  chk: ["+", ["case", ["==", ["get", "g"], "checking"], 1, 0]],
-  drop: ["+", ["case", ["==", ["get", "g"], "dropped"], 1, 0]],
+  wd: ["+", ["case", ["==", ["get", "g"], "withdrawn"], 1, 0]],
 } as const;
 
-/** A cluster takes the colour of the most important status inside it: published, then checking. */
-export function clusterGroup(p: { pub?: number; chk?: number; drop?: number }): Group {
-  if ((p.pub ?? 0) > 0) return "published";
-  if ((p.chk ?? 0) > 0) return "checking";
-  return "dropped";
+/** A cluster takes a status colour only when every case in it has that status; anything mixed stays neutral. */
+export function clusterGroup(p: { point_count: number; pub?: number; wd?: number }): "published" | "withdrawn" | "mixed" {
+  return p.pub === p.point_count ? "published" : p.wd === p.point_count ? "withdrawn" : "mixed";
 }
 
 // ---- keyless search ------------------------------------------------------------------------------------

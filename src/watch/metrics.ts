@@ -1,6 +1,6 @@
 // `api/metrics.json` — every report on one screen (the landing's Metrics mode). Computed at export
-// time so the page stays static: totals by status and topic, cases over time, the places with the
-// most cases, the published false-alarm rate per rule, and what's at stake — each stake metric
+// time so the page stays static: totals by outcome and topic, publications over time, the places with
+// the most cases, how each kind of check fared (false alarms, withdrawn, never confirmed), and what's at stake — each stake metric
 // carries the ids of the cases behind it, so a click can filter the map to exactly those.
 //
 // Stakes count only cases that passed a second, independent check (confirmed or public, not
@@ -27,9 +27,11 @@ export interface Metrics {
   v: 1;
   generatedAt: string;
   totals: { all: number; byGroup: Record<MapGroup, number>; byTopic: Partial<Record<MapTopic, number>> };
-  timeline: { bucket: "day" | "week" | "month"; points: { t: string; published: number; checking: number; dropped: number }[] };
+  /** Publications over time, empty buckets included up to now, split by whether the case still stands. */
+  timeline: { bucket: "day" | "week" | "month"; points: { t: string; published: number; withdrawn: number }[] };
   places: { name: string; n: number; caseIds: string[] }[];
-  rules: { rule: string; label: string; falsePositives: number; decided: number; rate: number | null }[];
+  /** Per kind of check: `decided` and `rate` as in api/stats.json; `withdrawn` (published, then taken back) is part of `decided`; `expired` (never confirmed) is not. */
+  rules: { rule: string; label: string; falsePositives: number; decided: number; rate: number | null; withdrawn: number; expired: number }[];
   stake: StakeMetric[];
   nature: { lowUsd: number; highUsd: number; source: string };
 }
@@ -46,6 +48,8 @@ export const RULE_LABEL: Record<string, string> = {
   indicator_threshold: "Planet indicators",
   indicator_trend: "World trends",
   weather_extreme: "Extreme weather",
+  mpa_fishing: "Fishing in protected water",
+  improvement: "Recovery (good news)",
 };
 
 /** Largest numeric value under any of `keys` across a finding's evidence (incl. the confirming signal). */
@@ -59,6 +63,9 @@ export function maxValue(f: Finding, keys: readonly string[]): number | null {
   }
   return best;
 }
+
+/** When a case went public (its first `published` status), or null. */
+export const publishedAt = (f: Pick<Finding, "history">): string | null => f.history.find((h) => h.kind === "status_changed" && h.status === "published")?.at ?? null;
 
 const DAY_MS = 86_400_000;
 const int = (v: number) => Math.round(v).toLocaleString("en-US");
@@ -78,7 +85,7 @@ export function bucketOf(iso: string, bucket: "day" | "week" | "month"): string 
 
 /** Pure: the Metrics screen's numbers from the ledger's findings (and the export's stats for the rates). */
 export function computeMetrics(findings: readonly Finding[], stats: Pick<SiteStats, "falsePositiveRate">, now = new Date()): Metrics {
-  const byGroup: Record<MapGroup, number> = { published: 0, checking: 0, dropped: 0 };
+  const byGroup: Record<MapGroup, number> = { published: 0, withdrawn: 0, dropped: 0, expired: 0, checking: 0 };
   const byTopic: Partial<Record<MapTopic, number>> = {};
   const places = new Map<string, { name: string; ids: string[] }>();
   for (const f of findings) {
@@ -93,22 +100,28 @@ export function computeMetrics(findings: readonly Finding[], stats: Pick<SiteSta
     }
   }
 
-  // Cases over time, by when the watch opened them: days for a young ledger, then weeks, then months.
-  const times = findings.map((f) => Date.parse(f.createdAt)).filter((t) => !Number.isNaN(t));
-  const span = times.length ? (Math.max(...times) - Math.min(...times)) / DAY_MS : 0;
+  // Publications over time: days for a young record, then weeks, then months. Quiet buckets are
+  // kept, up to now, so a pause in publishing shows as a gap.
+  const pubs = findings.flatMap((f) => {
+    const at = publishedAt(f);
+    return at && !Number.isNaN(Date.parse(at)) ? [{ at: Date.parse(at), withdrawn: f.status === "retracted" }] : [];
+  });
+  const first = Math.min(...pubs.map((p) => p.at));
+  const span = pubs.length ? (now.getTime() - first) / DAY_MS : 0;
   const bucket = span <= 45 ? "day" : span <= 400 ? "week" : "month";
-  const series = new Map<string, { published: number; checking: number; dropped: number }>();
-  for (const f of findings) {
-    const b = bucketOf(f.createdAt, bucket);
-    if (!b) continue;
-    const row = series.get(b) ?? { published: 0, checking: 0, dropped: 0 };
-    row[groupOf(f.status)] += 1;
+  const series = new Map<string, { published: number; withdrawn: number }>();
+  if (pubs.length) for (let t = first - (first % DAY_MS); t <= now.getTime(); t += DAY_MS) series.set(bucketOf(new Date(t).toISOString(), bucket)!, { published: 0, withdrawn: 0 });
+  for (const p of pubs) {
+    const b = bucketOf(new Date(p.at).toISOString(), bucket)!;
+    const row = series.get(b) ?? { published: 0, withdrawn: 0 };
+    row[p.withdrawn ? "withdrawn" : "published"] += 1;
     series.set(b, row);
   }
   const points = [...series.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([t, r]) => ({ t, ...r }));
 
+  const count = (rule: string, status: Status) => findings.filter((f) => f.rule.name === rule && f.status === status).length;
   const rules = Object.entries(stats.falsePositiveRate.byRule)
-    .map(([rule, c]) => ({ rule, label: RULE_LABEL[rule] ?? rule.replace(/_/g, " "), falsePositives: c.falsePositives, decided: c.decided, rate: c.rate }))
+    .map(([rule, c]) => ({ rule, label: RULE_LABEL[rule] ?? rule.replace(/_/g, " "), falsePositives: c.falsePositives, decided: c.decided, rate: c.rate, withdrawn: count(rule, "retracted"), expired: count(rule, "expired") }))
     .sort((a, b) => b.decided - a.decided || a.label.localeCompare(b.label));
 
   // What's at stake — only where a case carries the number, only cases we stand behind.

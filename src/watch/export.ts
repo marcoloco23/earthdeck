@@ -6,6 +6,7 @@
 //   watch/case/<id>/index.html     one server-rendered page per finding (non-public: noindex)
 //   api/ledger.json, api/ledger/<id>.json, feed.json, feed.geojson   — LedgerView's own bodies
 //   ledger/{checkpoint,pub,entries.jsonl,tile/**}                     — the verification surface
+//   feeds/{published,corrections}.{xml,json}   Atom + JSON Feed for people (src/watch/feeds.ts; need --base-url)
 //   api/stats.json                 counts + published false-positive rate per rule
 //   api/map.json                   the interactive map's cases + watched places (src/watch/map-data.ts)
 //   api/metrics.json               the landing's Metrics mode: totals, timeline, stakes (src/watch/metrics.ts)
@@ -34,6 +35,7 @@ import { ledgerDir as defaultLedgerDir } from "../config.js";
 import { SITE } from "../site.config.js";
 import { readPublicReplies } from "../replies/review.js";
 import { readHeartbeat, type Heartbeat } from "./journal.js";
+import { feedFiles } from "./feeds.js";
 import { mapData } from "./map-data.js";
 import { computeMetrics } from "./metrics.js";
 import { marineSnapshots } from "./marine-export.js";
@@ -186,7 +188,8 @@ export interface ExportOptions {
   marineCacheDir?: string;
   trustFile?: string;
   /** "In the news" headlines from GDELT for decided cases: "auto" fetches (paced, capped, cached
-   *  12 h), "cache" reads the cache only, "off" (default here; the CLI passes "auto") omits. */
+   *  12 h), "cache" reads the cache only, "off" (default) omits. Off because GDELT turned away 5 of 6
+   *  well-paced requests (2026-12-22) and a section that is mostly missing tells a reader nothing. */
   news?: "auto" | "cache" | "off";
   newsCacheDir?: string;
   /** Overwrite a non-empty directory that was not written by a previous export. */
@@ -258,6 +261,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   if (baseUrl) for (const item of feed.findings) item.url = `${baseUrl}/watch/case/${item.findingId}/`;
   write("feed.json", JSON.stringify(feed));
   write("feed.geojson", body(await view.handle("/feed.geojson")));
+  if (baseUrl) for (const [path, text] of Object.entries(feedFiles(cases, baseUrl, now))) write(path, text);
 
   // ---- verification surface: plain copies (never ledger.key, never the journal) ----
   const copy = (from: string, to: string) => {
@@ -280,7 +284,6 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     now,
   );
   write("api/stats.json", JSON.stringify(stats));
-  write("api/map.json", JSON.stringify(mapData(shown, now)));
   write("api/metrics.json", JSON.stringify(computeMetrics(findings, stats, now)));
   // The daily Situation (written by the analyst into <ledger>/situation/): latest + one file per day.
   // A draft that failed the checks or the reviewer stays in the ledger dir, never on the site.
@@ -290,12 +293,14 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   for (const r of situations) write(`api/situation/${r.date}.json`, JSON.stringify(r));
 
   // ---- world pulse ----
+  const layerFiles: string[] = []; // data behind the map's Live layers, as far as this export has it
   const pulse = await pulseSnapshot(opts.pulse ?? "auto", opts.pulseCache ?? join(dirname(resolve(lDir)), "pulse.json"), opts.pulseTimeoutMs ?? 45_000, log);
   if (pulse.json) write("api/pulse.json", pulse.json);
   // Active tropical cyclones for the map's Live layers — live exports only, best-effort.
   if ((opts.pulse ?? "auto") === "auto") {
     const storms = await stormsSnapshot(now, Math.min(opts.pulseTimeoutMs ?? 45_000, 20_000), log);
     if (storms) write("api/storms.json", storms);
+    if (storms) layerFiles.push("api/storms.json");
   }
 
   // ---- marine layers (server-side keys; each file only if the runner could produce it) ----
@@ -306,8 +311,12 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     now,
     log,
   });
-  if (marine.fishing) write("api/marine/fishing.json", marine.fishing);
-  if (marine.ships) write("api/marine/ships.json", marine.ships);
+  for (const [name, json] of [["fishing", marine.fishing], ["ships", marine.ships]] as const) {
+    if (!json) continue;
+    write(`api/marine/${name}.json`, json);
+    layerFiles.push(`api/marine/${name}.json`);
+  }
+  write("api/map.json", JSON.stringify(mapData(shown, now, layerFiles)));
 
   // ---- in the news (context only; never evidence) ----
   const newsMode = opts.news ?? "off";
@@ -325,22 +334,24 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   const schemaFile = join(PKG_ROOT, "schema", "finding-event.v1.json");
   if (existsSync(schemaFile)) write("schema/finding-event.v1.json", readFileSync(schemaFile));
 
-  // ---- the built bundle: assets + public files; its index.html is the page template ----
+  // ---- the built bundle: assets + public files; its index.html + page.html are the page templates ----
   const siteDir = opts.siteDir === undefined ? join(PKG_ROOT, "dist", "site") : opts.siteDir;
   const web = siteDir !== null && existsSync(join(siteDir, "index.html"));
-  let tpl = FALLBACK_TEMPLATE;
+  let tpl = FALLBACK_TEMPLATE; // the landing: panel + map
+  let pageTpl = FALLBACK_TEMPLATE; // every other page: text, no map code
   if (web) {
-    tpl = readFileSync(join(siteDir!, "index.html"), "utf8");
-    const tplPath = resolve(siteDir!, "index.html");
-    cpSync(siteDir!, out, { recursive: true, filter: (src) => resolve(src) !== tplPath && !src.endsWith(".map") });
+    const [land, page] = ["index.html", "page.html"].map((n) => resolve(siteDir!, n)) as [string, string];
+    tpl = readFileSync(land, "utf8");
+    pageTpl = existsSync(page) ? readFileSync(page, "utf8") : tpl;
+    cpSync(siteDir!, out, { recursive: true, filter: (src) => resolve(src) !== land && resolve(src) !== page && !src.endsWith(".map") });
   } else log(`  note: built site not found${siteDir ? ` at ${siteDir}` : ""} — run \`pnpm build\`; pages are written unstyled.`);
 
   // ---- pages ----
   const ctx = (depth: number, path: string): Ctx => ({ depth, path, baseUrl, stats, verifier: web && existsSync(join(siteDir!, "verify.mjs")) });
   const published = findings.filter((f) => PUBLIC_STATUSES.includes(f.status));
   write("index.html", fillTemplate(tpl, 0, "landing", landingPage(ctx(0, ""), shown, situation)));
-  write("developers/index.html", fillTemplate(tpl, 1, "developers", developersPage(ctx(1, "developers/"))));
-  write("watch/index.html", fillTemplate(tpl, 1, "watch", watchIndexPage(ctx(1, "watch/"), shown)));
+  write("developers/index.html", fillTemplate(pageTpl, 1, "developers", developersPage(ctx(1, "developers/"))));
+  write("watch/index.html", fillTemplate(pageTpl, 1, "watch", watchIndexPage(ctx(1, "watch/"), shown)));
   let replyCount = 0;
   for (const d of cases) {
     const path = `watch/case/${d.finding.findingId}/`;
@@ -351,13 +362,13 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
       write(`api/replies/${d.finding.findingId}.json`, JSON.stringify({ caseId: d.finding.findingId, reviewedBy: "second model", replies: replies.map(({ id, text, role, receivedAt }) => ({ id, text, role, receivedAt })) }));
       replyCount += replies.length;
     }
-    write(`${path}index.html`, fillTemplate(tpl, 3, "case", casePage(ctx(3, path), d, { replies, replyEndpoint: isPublic && d.finding.status !== "retracted" ? replyEndpoint : null, news: news.get(d.finding.findingId) })));
+    write(`${path}index.html`, fillTemplate(pageTpl, 3, "case", casePage(ctx(3, path), d, { replies, replyEndpoint: isPublic && d.finding.status !== "retracted" ? replyEndpoint : null, news: news.get(d.finding.findingId) })));
   }
   if (replyCount) log(`  replies: ${replyCount} public repl${replyCount === 1 ? "y" : "ies"} shown`);
   if (trust) {
     const md = readFileSync(trustFile, "utf8");
     write("TRUST.md", md);
-    write("trust.html", fillTemplate(tpl, 0, "trust", trustPage(ctx(0, "trust.html"), md)));
+    write("trust.html", fillTemplate(pageTpl, 0, "trust", trustPage(ctx(0, "trust.html"), md)));
   }
 
   write("site.webmanifest", webManifest());
@@ -484,7 +495,7 @@ export async function runExportCli(args: string[]): Promise<void> {
     process.stdout.write(
       [
         "usage: earthdeck watch export --out <dir> [--base-url https://…] [--reply-url https://…] [--replies <dir>]",
-        "                              [--no-pulse | --pulse-cache <file>] [--no-marine] [--no-news] [--trust TRUST.md] [--force]",
+        "                              [--no-pulse | --pulse-cache <file>] [--no-marine] [--news] [--trust TRUST.md] [--force]",
         `Writes the public ${SITE.name} site (landing + case pages + ledger + feeds) as static files.`,
         `--base-url defaults to ${SITE.baseUrl} (src/site.config.ts); it drives canonical URLs, og:*, JSON-LD and sitemap.xml.`,
         "",
@@ -502,7 +513,7 @@ export async function runExportCli(args: string[]): Promise<void> {
     pulse: args.includes("--no-pulse") ? "off" : "auto",
     pulseCache: opt("--pulse-cache"),
     marine: args.includes("--no-marine") ? "off" : "auto",
-    news: args.includes("--no-news") ? "off" : "auto",
+    news: args.includes("--news") ? "auto" : "off",
     trustFile: opt("--trust"),
     force: args.includes("--force"),
     log: (s) => process.stdout.write(`${s}\n`),

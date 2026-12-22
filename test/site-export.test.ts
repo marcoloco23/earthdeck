@@ -14,7 +14,8 @@ import { seedDemo } from "../src/ledger/cli.js";
 import { tilePath as nodeTilePath } from "../src/ledger/merkle.js";
 import type { Finding } from "../src/ledger/schema.js";
 import { computeStats, exportSite, livingValueOf } from "../src/watch/export.js";
-import { esc, fillTemplate, parseNarration, plainArea, renderMarkdown, safeUrl } from "../src/watch/site-render.js";
+import { feedItems } from "../src/watch/feeds.js";
+import { esc, fillTemplate, parseNarration, pauseNotice, plainArea, renderMarkdown, safeUrl } from "../src/watch/site-render.js";
 import { SITE } from "../src/site.config.js";
 import { apiPaths } from "../web/src/api.js";
 import { leafTile, parseCheckpoint, tilePath, verifyCheckpointSignature, verifyInclusion } from "../web/src/proof.js";
@@ -178,12 +179,13 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   assert.deepEqual(jsonLdOf(landing).map((x) => x["@type"]), ["Organization", "WebSite", "Dataset"]);
   assert.ok(landing.includes(`href="watch/case/${PUB_ID}/"`));
   assert.ok(!landing.includes("<!--ssr:"));
-  // First screen: the one sentence is the h1; map markers (published + still being checked), the
-  // three plain numbers, and the latest cases in plain words.
+  // First screen: the one sentence is the h1; the standing cases as markers and in plain words, and
+  // the whole record in five numbers, so an unchecked signal never looks like a finding.
   assert.match(landing, new RegExp(`<h1 class="top-line">${SITE.oneLine.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</h1>`));
-  assert.equal(landing.match(/class="pin pin--pub/g)?.length, 1);
-  assert.equal(landing.match(/class="pin pin--open/g)?.length, 3, "two seeded candidates-in-progress + the hostile candidate");
-  for (const k of ["Cases published", "False alarms we caught", "Last check", "Latest cases", "How the planet is doing", "Being checked", "34 hectares — about 48 football fields"]) {
+  assert.equal(landing.match(/class="case-row/g)?.length, 1, "only the case that stands");
+  assert.ok((landing.match(/class="pin pin--published"/g)?.length ?? 0) <= 1 && !/pin--(checking|dropped|expired)/.test(landing));
+  assert.deepEqual([...landing.matchAll(/data-group="(\w+)"><b><span class="key key--\w+"><\/span>(\d+)<\/b>/g)].map((m) => [m[1], m[2]]), [["published", "1"], ["withdrawn", "0"], ["dropped", "0"], ["expired", "0"], ["checking", "3"]]);
+  for (const k of ["Publishing is paused", "Last check", "Latest cases", "How the planet is doing", "Being checked", "34 hectares — about 48 football fields"]) {
     assert.ok(landing.includes(k), `landing lacks ${k}`);
   }
   // The map is the product: a full-screen hero with the panel's five modes, all server-rendered
@@ -195,9 +197,11 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   assert.ok(landing.includes('id="challenge"'), "the Reply link still lands somewhere");
   assert.ok(landing.includes('<section class="wrap wrap--wide seo"'));
   assert.ok(files.includes("api/metrics.json") && !files.includes("api/storms.json"), "metrics always; storms only on live exports");
-  // …and nothing for developers: no commands, hashes, rule ids, tiers, feeds or JSON links.
+  // …and nothing for developers: no hashes, rule ids, tiers, feeds or JSON links. The one command is
+  // the check a doubting reader can run, in the About mode.
+  assert.ok(landing.includes(`curl -sfO ${BASE}/verify.mjs &amp;&amp; node verify.mjs ${BASE}</code>`));
   const landingBody = landing.slice(landing.indexOf("<body"));
-  for (const k of ['class="cmd"', 'class="hash"', "npx ", "forest_loss", "tier", ".json", "checkpoint", "@"]) {
+  for (const k of ['class="hash"', "npx ", "forest_loss", "tier", ".json", "checkpoint", "@"]) {
     assert.ok(!landingBody.includes(k), `landing mentions ${k}`);
   }
   assert.ok(!landing.includes("<script>alert"), "hostile titles are escaped on the landing too");
@@ -227,13 +231,28 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   }
   assert.ok(!page.includes("Two separate sources agreed"), "the page says what kind of second check it was, never more");
   assert.ok(page.includes(`data-index="${one.inclusion.index}"`));
-  // The map first (the case area outlined), then the words; the article names its case for the map redirect.
+  // The map first (the case area outlined), then the words; the article names its case.
   assert.ok(page.indexOf('<div class="case-map"><figure class="case-hero">') < page.indexOf("<article"));
   assert.ok(page.includes(`<article class="case" itemscope itemtype="https://schema.org/Report" data-case="${PUB_ID}">`));
   // The plain part comes first; ids, rule names and the proof only inside the closed details block.
   const tech = page.indexOf('<details class="tech"');
   assert.ok(tech > page.indexOf("What would change our mind") && !page.includes('<details class="tech" open'));
   for (const k of ["forest_loss", "gfw-integrated-alerts", 'class="hash"']) assert.ok(page.indexOf(k, page.indexOf("<body")) > tech, `${k} above the technical details`);
+
+  // The page stands on its own: breadcrumbs for search results, its own preview picture, a link into the map.
+  assert.deepEqual(jsonLdOf(page).map((x) => x["@type"]), ["Report", "BreadcrumbList"]);
+  assert.equal(report2.creativeWorkStatus, "Published");
+  assert.match(page, /<meta property="og:image" content="https:\/\/[^"]+WIDTH=1200&amp;HEIGHT=630/);
+  assert.ok(page.includes(`href="../../../#case=${PUB_ID}"`));
+
+  // Feeds: what went public, and what was taken back, in both formats.
+  for (const f of ["published", "corrections"]) {
+    const xml = readFileSync(join(out, `feeds/${f}.xml`), "utf8");
+    assert.ok(xml.startsWith("<?xml") && xml.includes(`<link rel="self" type="application/atom+xml" href="${BASE}/feeds/${f}.xml"/>`));
+    assert.equal(JSON.parse(readFileSync(join(out, `feeds/${f}.json`), "utf8")).version, "https://jsonfeed.org/version/1.1");
+    assert.ok(landing.includes(`href="feeds/${f}.xml"`), "announced in the head");
+  }
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "feeds/published.json"), "utf8")).items.map((i: { id: string }) => i.id), [`${BASE}/watch/case/${PUB_ID}/`]);
 
   // Unpublished pages exist (transparency) but are noindex and not in the sitemap.
   const cand = readFileSync(join(out, "watch/case/01994a2e-0000-7000-8000-00000000d002/index.html"), "utf8");
@@ -290,6 +309,48 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   writeFileSync(join(foreign, "keep.txt"), "mine");
   await assert.rejects(exportSite({ out: foreign, ledgerDir, siteDir: null, pulse: "off" }), /not written by/);
   assert.ok(existsSync(join(foreign, "keep.txt")));
+});
+
+test("feeds: a withdrawn case leaves the published feed and enters the corrections feed", () => {
+  const l = Ledger.open(mkdtempSync(join(tmpdir(), "earthdeck-feeds-")));
+  seedDemo(l);
+  const pub = l.get(PUB_ID)!;
+  const events = l.eventsOf(PUB_ID);
+  const now = feedItems([{ finding: pub, events, inclusion: null }], BASE);
+  assert.deepEqual([now.published.length, now.corrections.length], [1, 0]);
+  const gone = { ...pub, status: "retracted", retracted: { at: "2026-10-01T00:00:00Z", reason: "The clearing was a licensed harvest.", by: "human:x" } } as unknown as Finding;
+  const later = feedItems([{ finding: gone, events, inclusion: null }], BASE);
+  assert.equal(later.published.length, 0);
+  assert.match(later.corrections[0]!.title, /^Withdrawn: /);
+  assert.match(later.corrections[0]!.text, /^Withdrawn on 1 Oct 2026\. The clearing was a licensed harvest\./);
+  assert.notEqual(later.corrections[0]!.id, now.published[0]!.id, "a feed reader shows the withdrawal as a new entry");
+});
+
+test("landing: a withdrawn case counts among those once published, not among those that stand", async () => {
+  const dir = seeded();
+  Ledger.open(dir).append({ kind: "retracted", findingId: PUB_ID, actor: "reviewer:x", reason: "The clearing was a licensed harvest." });
+  const out = join(mkdtempSync(join(tmpdir(), "earthdeck-site-wd-")), "s");
+  await exportSite({ out, ledgerDir: dir, baseUrl: BASE, siteDir: null, pulse: "off" });
+  const landing = readFileSync(join(out, "index.html"), "utf8");
+  assert.match(landing, /data-group="published"><b><span class="key key--published"><\/span>0<\/b>/);
+  assert.match(landing, /data-group="withdrawn"><b><span class="key key--withdrawn"><\/span>1<\/b>/);
+  assert.ok(landing.includes("Of the 1 cases we did publish, 1 has been withdrawn since."));
+  assert.ok(!landing.includes(`href="watch/case/${PUB_ID}/"`), "not among the cases that stand");
+  const page = readFileSync(join(out, `watch/case/${PUB_ID}/index.html`), "utf8");
+  assert.match(page, /<title>Withdrawn: /);
+  assert.ok(!page.includes("noindex") && page.includes("CorrectionComment"));
+  assert.ok(readFileSync(join(out, "sitemap.xml"), "utf8").includes(PUB_ID), "stays indexable");
+});
+
+test("pause notice: only when nothing was published for a while, and it says since when", () => {
+  const l = Ledger.open(mkdtempSync(join(tmpdir(), "earthdeck-pause-")));
+  seedDemo(l);
+  const f = [l.get(PUB_ID)!]; // published 2 Sep 2026
+  const at = (iso: string) => ({ generatedAt: iso, lastSweep: { at: iso, sweepId: "s" } });
+  assert.equal(pauseNotice(f, at("2026-09-20T00:00:00Z")), "");
+  assert.match(pauseNotice(f, at("2026-10-07T12:00:00Z")), /Publishing is paused.*2 Sep 2026<\/time>, 5 weeks ago.*The watch still runs/s);
+  assert.ok(!pauseNotice(f, { ...at("2026-10-07T12:00:00Z"), lastSweep: null }).includes("still runs"), "never claims a watch that is not running");
+  assert.equal(pauseNotice([], at("2026-10-07T12:00:00Z")), "", "nothing published yet is not a pause");
 });
 
 test("export without a base URL: no canonical, no sitemap, still valid pages", async () => {
@@ -351,6 +412,7 @@ test("render primitives: escaping, URL allow-list, markdown, template fill", () 
   });
   assert.deepEqual(parseNarration("## Free-form\n\ntext"), { headline: null, body: "## Free-form\n\ntext", caveats: [] });
   assert.equal(renderMarkdown("## Hi **there**\n\n[x](javascript:alert(1))", 1), "<h3>Hi <strong>there</strong></h3>\n<p>[x](javascript:alert(1))</p>");
+  assert.equal(renderMarkdown("1. one\n   goes on\n2. see [`a.ts`](src/a.ts)"), "<ol>\n<li>one goes on</li>\n<li>see <code>a.ts</code></li>\n</ol>", "wrapped items stay one list; files of the source tree are named, not linked");
   const tpl = `<head><!--ssr:head--><script src="./assets/a.js"></script><link href="./assets/a.css"></head><body data-page=""><!--ssr:body--></body>`;
   assert.equal(fillTemplate(tpl, 3, "case", { head: "<title>$&</title>", body: "B" }), `<head><title>$&</title><script src="../../../assets/a.js"></script><link href="../../../assets/a.css"></head><body data-page="case">B</body>`);
 });

@@ -1,7 +1,7 @@
 // Marine map layers — same small interface as ./weather.ts (`addLayer(map, spec)` → handle).
 // Both read static JSON the runner exported (src/watch/marine-export.ts); the secrets behind
 // them (GFW token, aisstream key) never reach the browser. When a file is missing (runner has
-// no key, or the local dashboard) `addLayer` rejects and toggles show "unavailable".
+// no key, or the local dashboard) `addLayer` rejects; the public site does not list the layer at all.
 //
 //   fishing  api/marine/fishing.json — Global Fishing Watch apparent fishing hours per 0.1° cell,
 //            last 30 days, around the watched marine reserves → heatmap (circles when zoomed in)
@@ -81,6 +81,7 @@ registerWithSite({
     note: spec.note,
     attribution: spec.attribution,
     publicSafe: spec.publicSafe,
+    file: spec.url,
     add: (map: MlMap, opts?: { visible?: boolean; beforeId?: string }) => addLayer(map, spec, opts),
   })),
 });

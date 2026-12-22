@@ -11,9 +11,10 @@
 import { PUBLIC_STATUSES, type Finding, type Geometry } from "../ledger/schema.js";
 import { livingValueOf } from "./export.js";
 import { plainPlace } from "./plain.js";
-import { areaHaOf, fmtUsd, PLAIN_STATUS, plainArea, plainTitle } from "./site-render.js";
+import { areaHaOf, fmtUsd, plainArea, plainTitle, statusWord } from "./site-render.js";
 
-export type MapGroup = "published" | "checking" | "dropped";
+/** What became of a case. Withdrawn cases stay public but no longer stand, so they never count as published; a case nobody could confirm is not a false alarm. */
+export type MapGroup = "published" | "withdrawn" | "dropped" | "expired" | "checking";
 export type MapKind = "forest" | "fire" | "flaring" | "flaring-stopped" | "methane" | "other";
 /** What a case is about, in a reader's words — the Cases filter chips and the marker ring. */
 export type MapTopic = "forest" | "fire" | "flaring" | "methane" | "ocean" | "ice" | "air" | "weather" | "trend" | "good" | "quake" | "other";
@@ -57,6 +58,8 @@ export interface MapData {
   generatedAt: string;
   cases: MapCase[];
   places: MapPlace[];
+  /** Live-layer data files this export wrote (site-relative): a layer whose file is not here is not offered. */
+  files: string[];
 }
 
 const KIND_BY_RULE: Record<string, MapKind> = {
@@ -120,9 +123,10 @@ export function isGlobalCase(x: { bbox: readonly number[]; aoiId?: string | null
 }
 
 export function groupOf(status: string): MapGroup {
+  if (status === "retracted") return "withdrawn";
   if ((PUBLIC_STATUSES as readonly string[]).includes(status)) return "published";
   if (status === "candidate" || status === "confirmed") return "checking";
-  return "dropped";
+  return status === "expired" ? "expired" : "dropped";
 }
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
@@ -136,7 +140,7 @@ function stoppedSites(f: Finding): [number, number][] | undefined {
 }
 
 /** Pure: the map's data file from the ledger's findings. */
-export function mapData(findings: readonly Finding[], now = new Date()): MapData {
+export function mapData(findings: readonly Finding[], now = new Date(), files: string[] = []): MapData {
   const cases: MapCase[] = [];
   const places = new Map<string, MapPlace>();
   for (const f of findings) {
@@ -153,7 +157,7 @@ export function mapData(findings: readonly Finding[], now = new Date()): MapData
       id: f.findingId,
       title: plainTitle(f),
       status: f.status,
-      statusLabel: PLAIN_STATUS[f.status] ?? f.status.replace(/_/g, " "),
+      statusLabel: statusWord(f),
       group: groupOf(f.status),
       kind: KIND_BY_RULE[f.rule.name] ?? "other",
       topic: topicOf(f.rule.name, indicator, f.aoi?.tags ?? []),
@@ -177,5 +181,5 @@ export function mapData(findings: readonly Finding[], now = new Date()): MapData
     }
   }
   cases.sort((a, b) => b.observedAt.localeCompare(a.observedAt));
-  return { v: 1, generatedAt: now.toISOString(), cases, places: [...places.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+  return { v: 1, generatedAt: now.toISOString(), cases, places: [...places.values()].sort((a, b) => a.name.localeCompare(b.name)), files };
 }

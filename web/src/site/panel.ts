@@ -1,7 +1,7 @@
-// The landing's floating panel: five modes (Cases · Planet · Live · Metrics · About), the case list
-// and its filters, a case opened in full without leaving the map, the planet dashboard, and the
-// metrics screen. On a phone it is a bottom sheet (peek / half / full). It runs from api/map.json
-// alone — the map chunk joins when it arrives and listens to the same hub.
+// The landing's reading column: five modes (Cases, Planet, Live, Metrics, About), the case list and
+// its filters, a case opened in full without leaving the map, the planet dashboard, and the metrics
+// screen. On a phone it is a bottom sheet (peek / half / full). It runs from api/map.json alone; the
+// map chunk joins when it arrives and listens to the same hub.
 //
 // Ledger text is public input: every string from data goes in with textContent. The one exception
 // is a case's own server-rendered article (fetched from its static page on this site, already
@@ -10,15 +10,18 @@
 import { EASE_OUT, el, reducedMotion } from "../ui";
 import type { Hub } from "./hub";
 import {
+  DEFAULT_VIEW,
   GROUP_LABEL,
   GROUPS,
   MODES,
   TOPIC_LABEL,
   TOPICS,
+  WINDOWS,
   defaultOverlays,
   endMsOf,
+  fmtDay,
   isGlobal,
-  isVisible,
+  isListed,
   nearestSnap,
   topicOfCase,
   boundsOf,
@@ -30,28 +33,24 @@ import {
   type Snap,
   type Topic,
   type View,
+  type Win,
 } from "./map/model";
 import { mountReplyForms } from "./reply";
 import { verifyCase, wireCopy } from "./verify";
 
-const LIST_STEP = 120;
-const fmtDay = (iso: string) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-};
+const LIST_STEP = 100;
 const safe = (s: string) => s.replace(/[^a-z_]/g, "");
 const phone = matchMedia("(max-width: 899px)");
+const smooth = () => (reducedMotion() ? "auto" : "smooth") as ScrollBehavior;
+const WIN_LABEL: Record<Win, string> = { 0: "Any time", 30: "Last 30 days", 90: "Last 90 days", 365: "Last year" };
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const key = (g: Group) => el("span", `key key--${g}`);
 
 export function mountPanel(hub: Hub): void {
   const panel = document.getElementById("panel");
   const body = document.getElementById("panel-body");
-  if (!panel || !body) return;
-  document.documentElement.classList.add("has-panel");
-  // The hero fills what the header leaves (the header wraps to two rows on a phone).
-  const header = document.querySelector<HTMLElement>(".site-top");
-  const syncTop = () => header && document.documentElement.style.setProperty("--top-h", `${header.offsetHeight}px`);
-  syncTop();
-  addEventListener("resize", syncTop);
+  const hero = document.getElementById("hero");
+  if (!panel || !body || !hero) return;
   // A wheel over the panel scrolls the panel, never the page: the head/tabs are not a scroll
   // container, so without this their wheel chained to the document and slid the map away.
   panel.addEventListener(
@@ -113,22 +112,26 @@ export function mountPanel(hub: Hub): void {
   if (toggle) {
     toggle.hidden = false;
     toggle.addEventListener("click", () => {
+      if (phone.matches) return setSnap(snap === "full" ? "half" : "full");
       hub.touch();
       hub.set({ panel: !hub.get().panel });
     });
   }
   function renderFold(v: View): void {
-    panel!.classList.toggle("is-folded", !v.panel && !phone.matches);
-    toggle?.setAttribute("aria-expanded", String(v.panel));
-    toggle?.setAttribute("aria-label", v.panel ? "Hide the panel" : "Show the panel");
-    hub.emit("inset", {});
+    const folded = !v.panel && !phone.matches;
+    hero!.classList.toggle("is-folded", folded);
+    body!.inert = folded;
+    const open = phone.matches ? snap === "full" : !folded;
+    toggle?.setAttribute("aria-expanded", String(open));
+    toggle?.setAttribute("aria-label", phone.matches ? (open ? "Make the panel smaller" : "Make the panel bigger") : open ? "Hide the panel" : "Show the panel");
   }
 
   // Bottom sheet: 1:1 drag on the grip + tabs, momentum-projected snap, drawer curve to settle.
   let snap: Snap = "half";
+  const safeBottom = () => parseFloat(getComputedStyle(panel!).getPropertyValue("padding-bottom")) || 0;
   const offsets = (): Record<Snap, number> => {
     const h = panel!.offsetHeight;
-    return { full: 0, half: Math.round(h * 0.52), peek: Math.max(0, h - 104) };
+    return { full: 0, half: Math.round(h * 0.45), peek: Math.max(0, h - 76 - safeBottom()) }; // .45 = --sheet-h in landing.css
   };
   function setSnap(s: Snap, velocity = 0): void {
     snap = s;
@@ -136,7 +139,10 @@ export function mountPanel(hub: Hub): void {
     const y = offsets()[s];
     panel!.style.transition = reducedMotion() ? "none" : `transform ${velocity > 1500 ? 280 : 380}ms cubic-bezier(0.32, 0.72, 0, 1)`;
     panel!.style.transform = phone.matches ? `translateY(${y}px)` : "";
-    document.documentElement.style.setProperty("--sheet-y", `${phone.matches ? y : 0}px`);
+    // How much of the sheet can be seen: the map's controls sit above it, the text scrolls clear of the rest.
+    if (phone.matches) hero!.style.setProperty("--sheet-h", `${panel!.offsetHeight - y}px`);
+    else hero!.style.removeProperty("--sheet-h");
+    renderFold(hub.get());
     window.setTimeout(() => hub.emit("inset", {}), reducedMotion() ? 0 : 400); // once the sheet has settled
   }
   const grip = panel.querySelector<HTMLElement>(".panel-grip");
@@ -184,68 +190,62 @@ export function mountPanel(hub: Hub): void {
   phone.addEventListener("change", onPhone);
   addEventListener("resize", () => phone.matches && setSnap(snap));
 
-  // ---- Cases: filters + list ---------------------------------------------------------------------
+  // ---- Cases: the tally as filter, topic + time, the list ---------------------------------------------
   const pane = panes.get("cases")!;
   const filters = pane?.querySelector<HTMLElement>(".filters");
   const rowsBox = document.getElementById("case-rows");
-  const head = pane?.querySelector<HTMLElement>(".pane-h");
+  const head = document.getElementById("list-h");
   let limit = LIST_STEP;
-  const statusSeg = el("div", "seg seg--status");
-  statusSeg.setAttribute("role", "radiogroup");
-  statusSeg.setAttribute("aria-label", "Status");
-  const statusBtns: [string, HTMLButtonElement][] = [];
-  const topicBox = el("div", "chips");
-  topicBox.setAttribute("role", "group");
-  topicBox.setAttribute("aria-label", "Topics");
-  const topicBtns = new Map<Topic, HTMLButtonElement>();
-  const metricChip = el("div", "metric-chip");
+  const metricChip = el("p", "metric-chip");
   metricChip.hidden = true;
-  if (filters) {
-    filters.append(statusSeg, topicBox, metricChip);
-    filters.hidden = false;
+  filters?.after(metricChip);
+
+  // The five numbers are links to the cases page; here they switch what the list and the map show.
+  // Pressing the one that is on shows every case.
+  const tally = [...(pane?.querySelectorAll<HTMLAnchorElement>(".tally-b[data-group]") ?? [])];
+  for (const a of tally) {
+    const g = GROUPS.find((x) => x === a.dataset.group)!;
+    a.setAttribute("role", "button");
+    const pick = (e: Event) => {
+      e.preventDefault();
+      hub.touch();
+      const on = hub.get().groups;
+      hub.set({ groups: on.length === 1 && on[0] === g ? [...GROUPS] : [g] });
+    };
+    a.addEventListener("click", pick);
+    a.addEventListener("keydown", (e) => e.key === " " && pick(e));
   }
 
-  const statusOf = (v: View): string => (v.groups.length === 1 ? v.groups[0]! : "all");
+  const select = <T extends string>(label: string, options: [T, string][], onPick: (v: T) => void) => {
+    const s = el("select", "pick");
+    s.setAttribute("aria-label", label);
+    for (const [value, text] of options) s.append(new Option(text, value));
+    s.addEventListener("change", () => {
+      hub.touch();
+      onPick(s.value as T);
+    });
+    return s;
+  };
+  let topicPick: HTMLSelectElement | null = null;
+  let winPick: HTMLSelectElement | null = null;
   function buildFilters(cases: MapCase[]): void {
-    const local = cases.filter((c) => !isGlobal(c));
-    const SHORT: Record<Group, string> = { published: "Published", checking: "Checking", dropped: "False alarms" };
-    const opts: [string, string, number][] = [["all", "All", local.length], ...GROUPS.map((g): [string, string, number] => [g, SHORT[g], local.filter((c) => c.group === g).length])];
-    for (const [k, label, n] of opts) {
-      const b = el("button", `seg-b seg-b--${k}`);
-      b.type = "button";
-      b.setAttribute("role", "radio");
-      if (k !== "all") b.append(el("span", `dot dot--${k}`));
-      b.append(document.createTextNode(label), el("span", "seg-n", String(n)));
-      b.addEventListener("click", () => {
-        hub.touch();
-        hub.set({ groups: k === "all" ? [...GROUPS] : [k as Group] });
-      });
-      statusSeg.appendChild(b);
-      statusBtns.push([k, b]);
-    }
-    for (const t of TOPICS) {
-      const n = local.filter((c) => topicOfCase(c) === t).length;
-      if (!n) continue;
-      const b = el("button", `chip-t chip-t--${t}`);
-      b.type = "button";
-      b.append(el("span", `ring ring--${t}`), document.createTextNode(TOPIC_LABEL[t]), el("span", "seg-n", String(n)));
-      b.addEventListener("click", () => {
-        hub.touch();
-        const on = hub.get().topics;
-        const all = TOPICS.every((x) => on.includes(x));
-        let next: Topic[] = all ? [t] : on.includes(t) ? on.filter((x) => x !== t) : [...on, t];
-        if (!next.length) next = [...TOPICS];
-        hub.set({ topics: TOPICS.filter((x) => next.includes(x)) });
-      });
-      topicBox.appendChild(b);
-      topicBtns.set(t, b);
-    }
+    if (!filters) return;
+    const used = TOPICS.filter((t) => cases.some((c) => topicOfCase(c) === t));
+    topicPick = select<Topic | "all">("Topic", [["all", "All topics"], ...used.map((t): [Topic, string] => [t, TOPIC_LABEL[t]])], (t) => hub.set({ topics: t === "all" ? [...TOPICS] : [t] }));
+    winPick = select("When it was seen", [...WINDOWS].sort((a, b) => (a || 9999) - (b || 9999)).map((w): [string, string] => [String(w), WIN_LABEL[w]]), (w) => hub.set({ win: Number(w) as Win }));
+    filters.replaceChildren(topicPick, winPick);
+    filters.hidden = false;
   }
   function renderFilters(v: View): void {
-    const s = statusOf(v);
-    for (const [k, b] of statusBtns) b.setAttribute("aria-checked", String(k === s));
-    const all = TOPICS.every((x) => v.topics.includes(x));
-    for (const [t, b] of topicBtns) b.setAttribute("aria-pressed", String(!all && v.topics.includes(t)));
+    for (const a of tally) a.setAttribute("aria-pressed", String(v.groups.length === 1 && v.groups[0] === a.dataset.group));
+    if (topicPick) {
+      // A link can name several topics at once; the menu then says so.
+      const several = v.topics.length > 1 && !TOPICS.every((t) => v.topics.includes(t));
+      topicPick.querySelector("[value=several]")?.remove();
+      if (several) topicPick.append(new Option(`${v.topics.length} topics`, "several"));
+      topicPick.value = several ? "several" : v.topics.length === 1 ? v.topics[0]! : "all";
+    }
+    if (winPick) winPick.value = String(v.win);
   }
 
   const caseHref = (id: string) => `${root}watch/case/${encodeURIComponent(id)}/`;
@@ -257,7 +257,7 @@ export function mountPanel(hub: Hub): void {
   }
   // Server-rendered rows (no-JS, and first paint) and the planet rows open in place too.
   body.addEventListener("click", (e) => {
-    const a = (e.target as Element).closest<HTMLAnchorElement>("a.case-row[data-case]");
+    const a = (e.target as Element).closest<HTMLAnchorElement>("a[data-case]");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     openCase(a.dataset.case!);
@@ -270,47 +270,63 @@ export function mountPanel(hub: Hub): void {
     if ((e.target as Element).closest("[data-case]")) hub.emit("hot", { id: null });
   });
 
+  /** The same row the server renders (src/watch/site-render.ts, caseRow). */
   function row(c: MapCase): HTMLLIElement {
     const li = el("li");
-    const a = el("a", `case-row live-row${c.group === "published" ? "" : " is-unpublished"}`);
+    const a = el("a", "case-row");
     a.href = caseHref(c.id);
     a.dataset.case = c.id;
-    const top = el("span", "case-top");
-    const badge = el("span", `status-badge status--${safe(c.status)}`);
-    badge.append(el("span", "status-dot"), document.createTextNode(c.statusLabel));
-    const when = el("time", "case-when", fmtDay(c.observedAt));
+    const when = el("time", "", fmtDay(c.observedAt));
     when.dateTime = c.observedAt;
-    top.append(badge, el("span", `ring ring--${topicOfCase(c)}`), when);
-    a.append(top, el("span", "case-title", c.title));
-    if (c.meta) a.append(el("span", "case-meta", c.meta));
+    const meta = el("span", "case-meta");
+    meta.append(`${c.group === "published" ? "" : `${c.statusLabel} · `}Seen `, when, c.meta ? ` · ${c.meta}` : "");
+    a.append(key(c.group), el("span", "case-title", c.title), meta);
     li.appendChild(a);
     return li;
   }
+  const HEAD: Record<Group, (n: number) => string> = {
+    published: (n) => plural(n, "published case"),
+    withdrawn: (n) => plural(n, "withdrawn case"),
+    dropped: (n) => plural(n, "false alarm"),
+    expired: (n) => `${plural(n, "case")} not confirmed`,
+    checking: (n) => `${plural(n, "case")} being checked`,
+  };
   function renderList(v: View): void {
     if (!data || !rowsBox) return;
     const end = endMsOf(v, data.generatedAt);
-    const vis = data.cases.filter((c) => isVisible(c, v, end, only));
+    const vis = data.cases.filter((c) => isListed(c, v, end, only)).sort((a, b) => b.observedAt.localeCompare(a.observedAt));
     rowsBox.replaceChildren(...vis.slice(0, limit).map(row));
-    if (!vis.length) rowsBox.appendChild(el("li", "live-empty", "No cases match these filters — widen the time window or switch a filter off."));
-    if (vis.length > limit) {
-      const li = el("li", "more");
-      const b = el("button", "btn btn--ghost btn--xs", `Show ${Math.min(LIST_STEP, vis.length - limit)} more of ${vis.length - limit}`);
+    if (!vis.length) {
+      const li = el("li", "live-empty", "No case matches. ");
+      const b = el("button", "btn", "Clear the filters");
       b.type = "button";
       b.addEventListener("click", () => {
-        limit += LIST_STEP;
-        renderList(hub.get());
+        hub.touch();
+        hub.set({ groups: [...DEFAULT_VIEW.groups], topics: [...TOPICS], win: 0, end: null, metric: null });
       });
       li.appendChild(b);
       rowsBox.appendChild(li);
     }
-    if (head) head.textContent = `${vis.length} case${vis.length === 1 ? "" : "s"}${only ? "" : " on the map"}`;
+    if (vis.length > limit) {
+      const li = el("li", "more");
+      const b = el("button", "btn", `Show ${Math.min(LIST_STEP, vis.length - limit)} more of ${vis.length - limit}`);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        limit += LIST_STEP;
+        renderList(hub.get());
+        rowsBox.querySelectorAll<HTMLElement>("a.case-row")[limit - LIST_STEP]?.focus();
+      });
+      li.appendChild(b);
+      rowsBox.appendChild(li);
+    }
+    if (head) head.textContent = v.groups.length === 1 ? HEAD[v.groups[0]!](vis.length) : plural(vis.length, "case");
     markSel(v.sel);
   }
   function markSel(id: string | null): void {
     for (const a of body!.querySelectorAll<HTMLElement>("a.case-row[data-case]")) {
       const on = a.dataset.case === id;
       a.classList.toggle("is-sel", on);
-      if (on && !hub.get().open) a.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+      if (on && !hub.get().open) a.scrollIntoView({ block: "nearest", behavior: smooth() });
     }
   }
 
@@ -329,9 +345,8 @@ export function mountPanel(hub: Hub): void {
       metricChip.hidden = true;
       return;
     }
-    const x = el("button", "metric-x", "×");
+    const x = el("button", "btn", "Show all");
     x.type = "button";
-    x.setAttribute("aria-label", "Show all cases again");
     x.addEventListener("click", () => {
       hub.touch();
       hub.set({ metric: null });
@@ -353,6 +368,8 @@ export function mountPanel(hub: Hub): void {
         const doc = new DOMParser().parseFromString(html, "text/html");
         const art = doc.querySelector<HTMLElement>("article.case");
         if (!art) return null;
+        // This page has its own h1: the case's becomes a second-level heading here.
+        for (const h of art.querySelectorAll("h1, h2, h3")) h.setAttribute("aria-level", String(Number(h.tagName[1]) + 1));
         for (const x of art.querySelectorAll("script, style, iframe, object, embed, form")) x.remove();
         for (const n of art.querySelectorAll<HTMLElement>("*")) {
           for (const at of [...n.attributes]) if (/^on/i.test(at.name)) n.removeAttribute(at.name);
@@ -370,6 +387,7 @@ export function mountPanel(hub: Hub): void {
     articles.set(id, p);
     return p;
   }
+  const MODE_NAME: Record<Mode, string> = { cases: "the list", planet: "Planet", live: "Live", metrics: "Metrics", about: "About" };
   let shown: string | null = null;
   async function renderCase(v: View): Promise<void> {
     if (!v.open || !v.sel) {
@@ -382,28 +400,26 @@ export function mountPanel(hub: Hub): void {
     const c = byId.get(id);
     caseView.replaceChildren();
     const bar = el("div", "cv-bar");
-    const back = el("button", "cv-back");
+    const back = el("button", "btn", `Back to ${MODE_NAME[v.mode]}`);
     back.type = "button";
-    back.setAttribute("aria-label", "Back to the list");
-    back.append(el("span", "cv-arrow", "←"), document.createTextNode(`Back to ${hub.get().mode === "cases" ? "the list" : hub.get().mode}`));
     back.addEventListener("click", closeCase);
-    const full = el("a", "cv-full", "Case page ↗");
+    const full = el("a", "link", "Open as a page");
     full.href = caseHref(id);
     full.title = "The same case as its own page, for sharing or printing";
     bar.append(back, full);
     caseView.appendChild(bar);
     if (c) caseView.appendChild(overlayChips(c));
     const box = el("div", "cv-body");
+    box.tabIndex = -1;
     box.appendChild(el("p", "cv-loading", c ? c.title : "Loading the case…"));
     caseView.appendChild(box);
-    caseView.scrollTop = 0;
     body!.scrollTop = 0;
     const art = await fetchArticle(id);
     if (shown !== id) return;
     box.replaceChildren();
     if (!art) {
       box.appendChild(el("p", "cv-loading", "This case couldn’t be loaded here."));
-      const a = el("a", "link", "Open its page →");
+      const a = el("a", "link", "Open its page");
       a.href = caseHref(id);
       box.appendChild(a);
       return;
@@ -414,8 +430,8 @@ export function mountPanel(hub: Hub): void {
     const vb = art.querySelector<HTMLElement>(".verify");
     const tech = art.querySelector<HTMLDetailsElement>("details.tech");
     if (vb && tech) tech.addEventListener("toggle", () => tech.open && void verifyCase(vb, root), { once: true });
-    if (!reducedMotion()) box.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: EASE_OUT });
-    back.focus({ preventScroll: true });
+    if (!reducedMotion()) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: EASE_OUT });
+    box.focus({ preventScroll: true }); // a screen reader starts at the case
   }
   function closeCase(): void {
     if (hub.pushed()) history.back();
@@ -429,7 +445,7 @@ export function mountPanel(hub: Hub): void {
     if (t === "forest") opts.push(["alerts", "Forest alerts", "Global Forest Watch integrated alerts around the case dates"]);
     if (t !== "fire" && t !== "methane" && !isGlobal(c)) opts.push(["imagery", "Before / after", "Sentinel-2 / Landsat 30 m images (NASA HLS) from before and after — clouds happen"]);
     if (t === "weather") opts.push(["weather", "Rain now", "Satellite rain rate (NASA GPM IMERG), latest half hour"]);
-    if (c.kind === "fire") box.appendChild(el("p", "cv-note", "Shown as the middle of the fire cluster, on purpose: exact detections in Indigenous land are not pinned."));
+    if (c.kind === "fire") box.appendChild(el("p", "pane-note", "Shown as the middle of the fire cluster, on purpose: exact detections in Indigenous land are not pinned."));
     if (!opts.length) return box;
     const chips = el("div", "cv-chips");
     chips.setAttribute("role", "group");
@@ -449,7 +465,7 @@ export function mountPanel(hub: Hub): void {
       fade.hidden = !on.includes("imagery");
     };
     for (const [k, label, title] of opts) {
-      const b = el("button", "xp-chip", label);
+      const b = el("button", "btn", label);
       b.type = "button";
       b.title = title;
       b.dataset.ov = k;
@@ -480,34 +496,34 @@ export function mountPanel(hub: Hub): void {
       .catch(() => null);
     if (!p || !Array.isArray(p.rows)) return;
     const globalBySlug = new Map<string, MapCase>();
-    for (const c of data?.cases ?? []) if (isGlobal(c) && c.indicator) globalBySlug.set(c.indicator, c);
-    const GROUP_NAME: Record<string, string> = { planet: "Planet", life: "Life", civilization: "People" };
+    for (const c of (await hub.data)?.cases ?? []) {
+      // One case per indicator: the one that stands, else the newest.
+      const had = c.indicator ? globalBySlug.get(c.indicator) : undefined;
+      if (isGlobal(c) && c.indicator && (!had || (c.group === "published" && had.group !== "published"))) globalBySlug.set(c.indicator, c);
+    }
+    const GROUP_NAME: Record<string, string> = { planet: "Climate, ice and oceans", life: "Life", civilization: "People and energy" };
+    const TREND: Record<string, [string, string]> = { improving: ["▲", "Getting better"], worsening: ["▼", "Getting worse"], flat: ["", "Little change"] };
     const groups = new Map<string, Row[]>();
     for (const r of p.rows) if (r.status === "ok" && r.latest) groups.set(r.group ?? "other", [...(groups.get(r.group ?? "other") ?? []), r]);
     for (const [g, rows] of groups) {
       const sec = el("section", "pulse-g");
-      const up = rows.filter((r) => r.direction === "improving").length;
-      const down = rows.filter((r) => r.direction === "worsening").length;
-      const h = el("h3", "pane-sub");
-      h.append(document.createTextNode(GROUP_NAME[g] ?? g), el("span", "wp--improving pulse-tally", `▲ ${up}`), el("span", "wp--worsening pulse-tally", `▼ ${down}`));
-      sec.appendChild(h);
-      const ul = el("ul", "pulse-rows");
+      sec.appendChild(el("h3", "pane-sub", GROUP_NAME[g] ?? g));
+      const ul = el("ul", "rows");
       for (const r of rows) {
-        const li = el("li", `pulse-row wp--${safe(r.direction ?? "flat")}`);
+        const li = el("li", "pulse-row");
         li.id = `pulse-${r.slug.replace(/[^A-Za-z0-9_-]/g, "")}`;
-        const txt = el("div", "pulse-txt");
-        txt.append(el("span", "pulse-l", r.label));
-        const val = `${Number(r.latest!.v.toPrecision(3)).toLocaleString("en-US")}${r.unit ? ` ${r.unit}` : ""} · ${r.latest!.t}`;
-        txt.append(el("span", "pulse-v", val));
-        li.append(txt, sparkline(r.sparkline ?? []));
-        const pace = typeof r.pctPerDecade === "number" ? `${r.pctPerDecade > 0 ? "+" : ""}${r.pctPerDecade}%/10y` : "";
-        li.append(el("span", "pulse-d", `${r.direction === "improving" ? "▲" : r.direction === "worsening" ? "▼" : "—"} ${pace}`));
+        const [mark, words] = TREND[r.direction ?? "flat"] ?? TREND.flat!;
+        const trend = el("span", `pulse-d wp--${safe(r.direction ?? "flat")}`);
+        if (mark) trend.append(el("span", "pulse-mark", mark), " ");
+        trend.append(`${words}${typeof r.pctPerDecade === "number" ? `, ${r.pctPerDecade > 0 ? "+" : ""}${String(r.pctPerDecade).replace("-", "−")} % in ten years` : ""}`);
+        const now = el("span", "pulse-v");
+        now.append(el("b", "", `${Number(r.latest!.v.toPrecision(3)).toLocaleString("en-US")}${r.unit ? ` ${r.unit}` : ""}`), ` (${/^\d{4}-\d{2}-\d{2}/.test(r.latest!.t) ? fmtDay(r.latest!.t) : r.latest!.t})`);
+        li.append(el("span", "pulse-l", r.label), sparkline(r.sparkline ?? []), now, trend);
         const gc = globalBySlug.get(r.slug);
         if (gc) {
-          const a = el("a", "case-row pulse-case", "Case →");
+          const a = el("a", "link pulse-case", `${gc.group === "published" ? "" : `${gc.statusLabel}: `}${gc.title}`);
           a.href = caseHref(gc.id);
           a.dataset.case = gc.id;
-          a.title = gc.title;
           li.appendChild(a);
         }
         ul.appendChild(li);
@@ -547,31 +563,72 @@ export function mountPanel(hub: Hub): void {
   }
   const goCases = (patch: Partial<View>, bbox?: [number, number, number, number] | null) => {
     hub.touch();
-    hub.set({ mode: "cases", open: false, metric: null, groups: [...GROUPS], topics: [...TOPICS], ...patch });
+    hub.set({ mode: "cases", open: false, metric: null, groups: [...GROUPS], topics: [...TOPICS], win: 0, end: null, ...patch });
+    body.scrollTop = 0;
     if (bbox) hub.emit("fit", { bbox, maxZoom: 7 });
+  };
+  type Segment = [cls: string, n: number];
+  /** One horizontal bar cut into parts; the words beside it carry the numbers. */
+  const bar = (parts: Segment[], of: number) => {
+    const b = el("span", "mx-track");
+    b.setAttribute("aria-hidden", "true");
+    for (const [cls, n] of parts) {
+      if (!n) continue;
+      const s = el("span", `mx-seg mx-seg--${cls}`);
+      s.style.width = `${(n / of) * 100}%`;
+      b.appendChild(s);
+    }
+    return b;
+  };
+  const legend = (items: [string, string][]) => {
+    const p = el("p", "mx-legend");
+    for (const [cls, label] of items) {
+      const s = el("span");
+      s.append(el("span", `mx-dot mx-seg--${cls}`), ` ${label}`);
+      p.appendChild(s);
+    }
+    return p;
   };
   function metricsView(m: Metrics): Element[] {
     const out: Element[] = [];
-    // Totals by status.
-    const tot = el("div", "mx-totals");
-    for (const g of GROUPS) {
-      const b = el("button", `mx-tot mx-tot--${g}`);
-      b.type = "button";
-      b.append(el("b", "", String(m.totals.byGroup[g] ?? 0)), el("span", "", GROUP_LABEL[g]));
-      b.addEventListener("click", () => goCases({ groups: [g] }));
-      tot.appendChild(b);
+
+    // How each kind of check did.
+    const rules = m.rules.filter((r) => r.decided + r.expired > 0);
+    if (rules.length) {
+      out.push(el("h3", "pane-sub", "By kind of check"));
+      out.push(legend([["held", "Held up"], ["withdrawn", "Withdrawn"], ["dropped", "False alarm"], ["expired", "Not confirmed"]]));
+      const ul = el("ul", "mx-rules");
+      for (const r of rules) {
+        const held = r.decided - r.falsePositives - r.withdrawn;
+        const parts: [string, number, string][] = [["held", held, `${held} held up`], ["withdrawn", r.withdrawn, `${r.withdrawn} withdrawn`], ["dropped", r.falsePositives, plural(r.falsePositives, "false alarm")], ["expired", r.expired, `${r.expired} not confirmed`]];
+        const li = el("li");
+        li.append(el("b", "", r.label), bar(parts.map(([c, n]) => [c, n]), r.decided + r.expired), el("span", "mx-words", parts.filter(([, n]) => n).map(([, , w]) => w).join(", ")));
+        ul.appendChild(li);
+      }
+      out.push(ul, el("p", "pane-note", "“Held up” means it passed its check and nothing has disproved it since; it includes confirmed cases still waiting for review. Cases still being checked are not counted."));
     }
-    out.push(tot);
+
+    // Publishing over time: a pause shows as a gap.
+    const pts = m.timeline.points;
+    const all = pts.reduce((a, p) => a + p.published + p.withdrawn, 0);
+    if (all) {
+      out.push(el("h3", "pane-sub", `Cases published, by ${m.timeline.bucket}`), legend([["held", "Still stands"], ["withdrawn", "Withdrawn since"]]), timeline(m, all));
+      const table = el("details", "mx-table");
+      const t = el("table");
+      t.append(tr("th", [`${m.timeline.bucket === "day" ? "Day" : m.timeline.bucket === "week" ? "Week of" : "Month of"}`, "Still stand", "Withdrawn since"]), ...pts.map((p) => tr("td", [fmtDay(p.t), String(p.published), String(p.withdrawn)])));
+      table.append(el("summary", "", "The same as a table"), t);
+      out.push(table);
+    }
 
     // What's at stake.
     if (m.stake.length) {
       out.push(el("h3", "pane-sub", "What’s at stake"));
-      const ul = el("ul", "mx-stake");
+      const ul = el("ul", "rows");
       for (const s of m.stake) {
         const li = el("li");
         const b = el("button", "mx-metric");
         b.type = "button";
-        b.append(el("span", "mx-k", s.label), el("b", "mx-v", s.display), el("span", "mx-x", s.explain), el("span", "mx-go", `${s.caseIds.length} case${s.caseIds.length === 1 ? "" : "s"} →`));
+        b.append(el("span", "mx-k", s.label), el("b", "mx-v", s.display), el("span", "mx-x", s.explain), el("span", "mx-go", `Show ${s.caseIds.length === 1 ? "the case" : `these ${s.caseIds.length} cases`}`));
         b.addEventListener("click", () => {
           const ids = new Set(s.caseIds);
           goCases({ metric: s.key }, boundsOf((data?.cases ?? []).filter((c) => ids.has(c.id) && !isGlobal(c))));
@@ -579,110 +636,74 @@ export function mountPanel(hub: Hub): void {
         li.appendChild(b);
         ul.appendChild(li);
       }
-      out.push(ul);
-    }
-    out.push(el("p", "global-value", `For scale: nature does about $${m.nature.lowUsd / 1e12}–${m.nature.highUsd / 1e12} trillion worth of work for us every year (${m.nature.source}).`));
-
-    // Cases over time (stacked bars).
-    if (m.timeline.points.length) {
-      out.push(el("h3", "pane-sub", `Cases opened · by ${m.timeline.bucket}`));
-      out.push(timeline(m));
+      out.push(ul, el("p", "pane-note", `For scale: nature does about $${m.nature.lowUsd / 1e12}–${m.nature.highUsd / 1e12} trillion worth of work for us every year (${m.nature.source}).`));
     }
 
-    // By topic.
-    const topics = TOPICS.filter((t) => (m.totals.byTopic[t] ?? 0) > 0);
-    if (topics.length) {
-      out.push(el("h3", "pane-sub", "By topic"));
-      const max = Math.max(...topics.map((t) => m.totals.byTopic[t] ?? 0));
+    // By topic and by place: every case opened, whatever became of it.
+    const counted = (title: string, items: [label: string, n: number, go: () => void][]) => {
+      if (!items.length) return;
+      const max = Math.max(...items.map(([, n]) => n));
       const ul = el("ul", "mx-bars");
-      for (const t of topics) {
-        const n = m.totals.byTopic[t] ?? 0;
+      for (const [label, n, go] of items) {
         const b = el("button", "mx-bar");
         b.type = "button";
-        const fill = el("span", `mx-fill tp--${t}`);
-        fill.style.width = `${Math.max(2, (n / max) * 100)}%`;
-        b.append(el("span", `ring ring--${t}`), el("span", "mx-bl", TOPIC_LABEL[t]), el("span", "mx-track"), el("span", "mx-bn", String(n)));
-        b.querySelector(".mx-track")!.appendChild(fill);
-        b.addEventListener("click", () => (t === "trend" || t === "ice" ? (hub.touch(), hub.set({ mode: "planet" })) : goCases({ topics: [t] })));
+        b.append(el("span", "mx-bl", label), bar([["count", n]], max), el("span", "mx-bn", n.toLocaleString("en-US")));
+        b.addEventListener("click", go);
         const li = el("li");
         li.appendChild(b);
         ul.appendChild(li);
       }
-      out.push(ul);
-    }
-
-    // Top places.
-    if (m.places.length) {
-      out.push(el("h3", "pane-sub", "Places with the most cases"));
-      const ul = el("ul", "mx-places");
-      for (const p of m.places) {
-        const b = el("button", "mx-place");
-        b.type = "button";
-        b.append(el("span", "", p.name), el("b", "", String(p.n)));
-        b.addEventListener("click", () => {
-          const ids = new Set(p.caseIds);
-          goCases({}, boundsOf((data?.cases ?? []).filter((c) => ids.has(c.id))));
-        });
-        const li = el("li");
-        li.appendChild(b);
-        ul.appendChild(li);
-      }
-      out.push(ul);
-    }
-
-    // How often we were wrong.
-    if (m.rules.length) {
-      out.push(el("h3", "pane-sub", "How often we were wrong"));
-      out.push(el("p", "pane-note", "False alarms among the cases we could settle, per kind of check. Open cases aren’t counted until they are settled."));
-      const ul = el("ul", "mx-rules");
-      for (const r of m.rules) {
-        const li = el("li");
-        li.append(el("span", "", r.label), el("b", "", r.rate === null ? "not settled yet" : `${Math.round(r.rate * 100)} % · ${r.falsePositives} of ${r.decided}`));
-        ul.appendChild(li);
-      }
-      out.push(ul);
-    }
+      out.push(el("h3", "pane-sub", title), ul);
+    };
+    counted(
+      "All cases opened, by topic",
+      TOPICS.filter((t) => m.totals.byTopic[t])
+        .sort((a, b) => m.totals.byTopic[b]! - m.totals.byTopic[a]!)
+        .map((t) => [TOPIC_LABEL[t], m.totals.byTopic[t]!, () => goCases({ topics: [t] })]),
+    );
+    counted(
+      "All cases opened, by place",
+      m.places.map((p) => [p.name, p.n, () => goCases({}, boundsOf((data?.cases ?? []).filter((c) => p.caseIds.includes(c.id))))]),
+    );
     return out;
   }
-  function timeline(m: Metrics): SVGSVGElement {
+  const tr = (tag: "th" | "td", cells: string[]) => {
+    const r = el("tr");
+    for (const c of cells) r.append(el(tag, "", c));
+    return r;
+  };
+  function timeline(m: Metrics, all: number): SVGSVGElement {
     const NS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(NS, "svg");
+    const make = (tag: string, attrs: Record<string, string | number>, text?: string) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
     const pts = m.timeline.points;
-    const W = 320;
-    const H = 72;
-    const max = Math.max(1, ...pts.map((p) => p.published + p.checking + p.dropped));
-    const bw = W / pts.length;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H + 14}`);
-    svg.setAttribute("class", "mx-time");
-    svg.setAttribute("role", "img");
-    const total = pts.reduce((a, p) => a + p.published + p.checking + p.dropped, 0);
-    svg.setAttribute("aria-label", `${total} cases between ${pts[0]!.t} and ${pts[pts.length - 1]!.t}, by ${m.timeline.bucket}`);
+    const [W, H, TOP] = [360, 96, 16];
+    const max = Math.max(1, ...pts.map((p) => p.published + p.withdrawn));
+    const step = W / pts.length;
+    const w = Math.min(24, Math.max(1.5, step - 2));
+    const svg = make("svg", { viewBox: `0 0 ${W} ${TOP + H + 20}`, class: "mx-time", role: "img", "aria-label": `${all} cases published between ${fmtDay(pts[0]!.t)} and today, by ${m.timeline.bucket}. The numbers are in the table below.` }) as SVGSVGElement;
+    svg.append(make("line", { x1: 0, x2: W, y1: TOP + H + 0.5, y2: TOP + H + 0.5, class: "axis" }));
     pts.forEach((p, i) => {
-      let y = H;
-      for (const g of ["published", "checking", "dropped"] as const) {
-        const h = (p[g] / max) * H;
-        if (!h) continue;
+      const x = i * step + (step - w) / 2;
+      let y = TOP + H;
+      const g = make("g", {});
+      g.append(make("title", {}, `${fmtDay(p.t)}: ${p.published} still stand, ${p.withdrawn} withdrawn since`), make("rect", { x: i * step, y: TOP, width: step, height: H, class: "hit" }));
+      for (const [cls, n] of [["held", p.published], ["withdrawn", p.withdrawn]] as const) {
+        if (!n) continue;
+        const h = Math.max(1.5, (n / max) * H - 2); // a 2 px gap between the parts
         y -= h;
-        const r = document.createElementNS(NS, "rect");
-        r.setAttribute("x", (i * bw + bw * 0.12).toFixed(2));
-        r.setAttribute("width", Math.max(1, bw * 0.76).toFixed(2));
-        r.setAttribute("y", y.toFixed(2));
-        r.setAttribute("height", h.toFixed(2));
-        r.setAttribute("class", `bar bar--${g}`);
-        const tt = document.createElementNS(NS, "title");
-        tt.textContent = `${p.t}: ${p[g]} ${GROUP_LABEL[g].toLowerCase()}`;
-        r.appendChild(tt);
-        svg.appendChild(r);
+        g.append(make("rect", { x, y, width: w, height: h, class: `mx-seg--${cls}` }));
+        y -= 2;
       }
+      svg.append(g);
+      if (p.published + p.withdrawn === max) svg.append(make("text", { x: x + w / 2, y: y - 2, "text-anchor": "middle" }, String(max)));
     });
-    for (const [x, t, anchor] of [[0, pts[0]!.t, "start"], [W, pts[pts.length - 1]!.t, "end"]] as const) {
-      const tx = document.createElementNS(NS, "text");
-      tx.setAttribute("x", String(x));
-      tx.setAttribute("y", String(H + 12));
-      tx.setAttribute("text-anchor", anchor);
-      tx.textContent = fmtDay(t);
-      svg.appendChild(tx);
-    }
+    const y = TOP + H + 16;
+    svg.append(make("text", { x: 0, y }, fmtDay(pts[0]!.t)), make("text", { x: W, y, "text-anchor": "end" }, "today"));
     return svg;
   }
 
@@ -695,7 +716,7 @@ export function mountPanel(hub: Hub): void {
   addEventListener("hashchange", () => location.hash === "#challenge" && toChallenge());
 
   // ---- Situation: the strip opens Planet at the briefing; indicator items scroll to their row ----
-  const toBrief = () => document.getElementById("sit-brief")?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+  const toBrief = () => document.getElementById("sit-brief")?.scrollIntoView({ block: "start", behavior: smooth() });
   document.querySelector<HTMLAnchorElement>(".sit-strip[data-situation]")?.addEventListener("click", (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -711,7 +732,7 @@ export function mountPanel(hub: Hub): void {
     void loadPulse().then(() => {
       const row = document.getElementById(`pulse-${a.dataset.indicator}`);
       if (!row) return;
-      row.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+      row.scrollIntoView({ block: "center", behavior: smooth() });
       row.classList.add("is-flagged");
     });
   });
@@ -729,9 +750,15 @@ export function mountPanel(hub: Hub): void {
 
   // ---- wire up --------------------------------------------------------------------------------------
   let lastSel: string | null = null;
+  let listScroll = 0;
   hub.subscribe((v, prev, origin) => {
     if (origin === "camera") return;
-    if (v.mode !== prev.mode || v.open !== prev.open) renderMode(v);
+    if (v.mode !== prev.mode || v.open !== prev.open) {
+      if (v.open && !prev.open) listScroll = body.scrollTop;
+      renderMode(v);
+      // A new mode starts at its top; closing a case returns to where the list was.
+      body.scrollTop = !v.open && prev.open && v.mode === prev.mode ? listScroll : 0;
+    }
     if (v.panel !== prev.panel) renderFold(v);
     if (v.metric !== prev.metric) void renderMetricChip(v).then(() => renderList(hub.get()));
     else if (v.groups !== prev.groups || v.topics !== prev.topics || v.win !== prev.win || v.end !== prev.end) {
@@ -748,7 +775,7 @@ export function mountPanel(hub: Hub): void {
   const v0 = hub.get();
   renderMode(v0);
   renderFold(v0);
-  setSnap(phone.matches ? "half" : "half");
+  setSnap("half");
   void hub.data.then(async (d) => {
     if (!d) return;
     data = d;

@@ -21,7 +21,7 @@ test("basemap config: keyed layers are skipped without their key, filled in with
 
 test("basemap config: tile URLs, native max zooms and the EOX attribution", () => {
   const [gibs, eox] = basemaps(NOW);
-  assert.equal(gibs!.tiles[0], "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/2026-09-26/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg");
+  assert.equal(gibs!.tiles[0], "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/2026-09-26/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg");
   assert.equal(gibs!.maxzoom, 9, "Level9 tile matrix — overzoom past it, no 404s");
   assert.equal(eox!.tiles[0], "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg");
   assert.equal(eox!.maxzoom, 14, "10 m Sentinel-2 ≈ z14");
@@ -48,8 +48,8 @@ test("crossfade: opacity ramps over the fade span; the base is always opaque", (
 
 test("caption by zoom: today-ish NASA view zoomed out, the dated mosaic zoomed in", () => {
   const list = availableBasemaps(basemaps(NOW));
-  assert.equal(captionAt(2, list), "Daily satellite view, Sep 26 (NASA)");
-  assert.equal(captionAt(6.9, list), "Daily satellite view, Sep 26 (NASA)");
+  assert.equal(captionAt(2, list), "Satellite view, Sep 26 (NASA)");
+  assert.equal(captionAt(6.9, list), "Satellite view, Sep 26 (NASA)");
   assert.equal(captionAt(7, list), "Cloud-free mosaic, Sentinel-2 2025 (EOX)", "switches at the middle of the fade");
   assert.equal(captionAt(13, list), "Cloud-free mosaic, Sentinel-2 2025 (EOX)");
   const keyed = availableBasemaps(basemaps(NOW), { ARCGIS_API_KEY: "k" });
@@ -69,18 +69,20 @@ test("live days: the partial days above the complete base day, oldest first", ()
   assert.deepEqual(liveDays(new Date("2026-03-01T00:30:00Z")), ["2026-02-28", "2026-03-01"]);
 });
 
-test("live imagery: today's passes sit right above the base, same zoom span; caption says today", () => {
+test("live imagery: the last full day and today over the Blue Marble; the caption says which is on screen", () => {
   const style = basemapStyle({ now: NOW, live: true });
   const ids = style.layers.map((l) => l.id);
-  assert.deepEqual(ids.slice(0, 4), ["bm-gibs", "bm-live-2026-09-27-VIIRS_SNPP", "bm-live-2026-09-27-VIIRS_NOAA20", "bm-eox"]);
-  const overlay = style.layers[1]!;
+  assert.deepEqual(ids.slice(0, 4), ["bm-gibs", "bm-day-2026-09-26", "bm-day-2026-09-27", "bm-eox"]);
+  assert.match((style.sources["bm-gibs"] as { tiles: string[] }).tiles[0]!, /BlueMarble/, "a missing day shows the Earth, not a black hole");
+  const overlay = style.layers[2]!;
   assert.equal(overlay.maxzoom, 9, "fetched no deeper than the base");
   assert.equal(
     (style.sources[overlay.id] as { tiles: string[] }).tiles[0],
-    "gibs-live://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/2026-09-27/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
+    "gibs-live://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/2026-09-27/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
   );
-  assert.equal(captionAt(2, basemaps(NOW, true)), "Satellite view today (NASA), rest from Sep 26");
-  assert.ok(!basemapStyle({ now: NOW }).layers.some((l) => l.id.startsWith("bm-live")), "off unless the browser can do it");
+  assert.equal(captionAt(2, basemaps(NOW, true)), "Satellite view, Sep 26 to today (NASA)");
+  assert.equal(captionAt(2, basemaps(NOW, true), false), "NASA Blue Marble, not a recent image", "until a dated tile has arrived");
+  assert.ok(!basemapStyle({ now: NOW }).layers.some((l) => l.id.startsWith("bm-day")), "off unless the browser can do it");
 });
 
 test("knockOutNoData: black (with JPEG noise) goes transparent, dark ocean stays", () => {

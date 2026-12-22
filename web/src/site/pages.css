@@ -1,0 +1,261 @@
+/* Every page but the landing: the case page, the cases index, the trust policy, the developers page. */
+
+.page {
+  max-width: 50rem;
+  padding-block: 2.5rem 4rem;
+}
+.page-h {
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  letter-spacing: -0.025em;
+}
+.page-lede {
+  max-width: 62ch;
+  margin-block: 0.75rem 1.5rem;
+  color: var(--fg-2);
+}
+.page-head .notice {
+  margin-top: 1rem;
+}
+.page-note {
+  margin-top: 2rem;
+  color: var(--fg-2);
+}
+
+/* ---- a case: text beside the picture of the place, or below it on a narrow screen */
+.case-layout {
+  padding-block: 0.75rem 4rem;
+}
+.crumbs {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: var(--fs-m);
+}
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.case-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--well);
+}
+.case-hero-img,
+.case-hero-geom {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.case-hero-geom {
+  position: absolute;
+  top: 0;
+  left: 0;
+  filter: drop-shadow(0 0 1.5px rgb(5 12 16 / 0.9)); /* so the outline shows on pale ground too */
+}
+.case-hero-geom :is(polygon, circle) {
+  fill: rgb(255 159 90 / 0.12);
+  stroke: #ffb27a;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.case-hero-geom--withdrawn :is(polygon, circle) {
+  fill: rgb(171 152 242 / 0.12);
+  stroke: #c3b5f7;
+}
+.case-hero-cap {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.8rem;
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}
+.case-layout .case {
+  max-width: 44rem;
+  padding-top: 1.5rem;
+}
+@media (max-width: 999px) {
+  .case-hero-img,
+  .case-hero-geom {
+    aspect-ratio: 5 / 2;
+  }
+}
+@media (min-width: 1000px) {
+  .case-layout {
+    display: grid;
+    grid-template: "crumbs crumbs" auto "text place" 1fr / minmax(0, 1fr) 23rem;
+    column-gap: 4rem;
+  }
+  .crumbs {
+    grid-area: crumbs;
+    justify-content: flex-start;
+  }
+  .case-map {
+    grid-area: place;
+    padding-top: 1.5rem;
+  }
+  .case-hero {
+    position: sticky;
+    top: 1.5rem;
+  }
+  .case-hero-img,
+  .case-hero-geom {
+    aspect-ratio: 1;
+  }
+  .case {
+    grid-area: text;
+  }
+}
+
+/* ---- the cases index */
+.cases-map {
+  margin-top: 1.5rem;
+}
+.flat {
+  position: relative;
+}
+.flat img {
+  width: 100%;
+  height: auto;
+}
+.flat .pin {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 0.5rem;
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+}
+.legend .key + .key,
+.legend .key:not(:first-child) {
+  margin-left: 0.9rem;
+}
+.case-group {
+  margin-top: 2.5rem;
+  scroll-margin-top: 1rem;
+}
+.group-h {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+.group-lede {
+  margin-block: 0.3rem 0.75rem;
+  color: var(--fg-2);
+}
+details.case-group {
+  margin-top: 0;
+  border-top: 1px solid var(--line);
+}
+section.case-group + details.case-group {
+  margin-top: 2.5rem;
+}
+details.case-group:last-child {
+  border-bottom: 1px solid var(--line);
+}
+details.case-group summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.75rem;
+  list-style: none;
+}
+details.case-group summary::-webkit-details-marker {
+  display: none;
+}
+details.case-group summary::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border: solid var(--fg-3);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 160ms var(--ease-out);
+}
+details.case-group[open] summary::before {
+  transform: rotate(45deg);
+}
+details.case-group .group-h {
+  font-size: var(--fs-l);
+}
+.empty {
+  margin-top: 2.5rem;
+  padding: 2rem 1.25rem;
+  background: var(--well);
+}
+
+/* ---- developers */
+.steps-v {
+  display: grid;
+  gap: 1.75rem;
+  counter-reset: step;
+}
+.steps-v h3 {
+  counter-increment: step;
+}
+.steps-v h3::before {
+  content: counter(step) ". ";
+}
+.steps-v p {
+  margin-top: 0.3rem;
+  color: var(--fg-2);
+}
+.dev-links li {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 0 1.25rem;
+  align-items: center;
+  min-height: 2.75rem;
+  border-top: 1px solid var(--line);
+}
+.dev-links span {
+  color: var(--fg-2);
+}
+@media (max-width: 620px) {
+  .dev-links li {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0.6rem;
+  }
+}
+
+/* ---- prose (the trust policy) */
+.prose > * + * {
+  margin-top: 1rem;
+}
+.prose h1 {
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  letter-spacing: -0.025em;
+}
+.prose h2 {
+  margin-top: 2.5rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+.prose h3 {
+  margin-top: 1.75rem;
+  font-size: var(--fs-l);
+}
+.prose :is(ul, ol) {
+  padding-left: 1.4rem;
+  list-style: revert;
+}
+.prose li + li {
+  margin-top: 0.5rem;
+}
+.prose pre {
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  background: var(--well);
+}
+.prose blockquote {
+  padding-left: 1rem;
+  border-left: 3px solid var(--line-strong);
+}

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   CLUSTER_PROPERTIES,
   DEFAULT_VIEW,
+  GROUPS,
   EASE_IN_OUT,
   MODES,
   boundsOf,
@@ -19,6 +20,7 @@ import {
   firstDay,
   inWindow,
   isGlobal,
+  isListed,
   isVisible,
   nearestSnap,
   parseCoords,
@@ -27,7 +29,6 @@ import {
   topicOfCase,
   TOPICS,
   TOPIC_LABEL,
-  windowStats,
   type MapCase,
   type MapPlace,
   type View,
@@ -129,14 +130,18 @@ test("time window + layer filter", () => {
   assert.ok(!inWindow("not a date", 0, end));
 
   const c = mk("a", "2026-09-20T00:00:00Z", { group: "checking", kind: "fire", topic: "fire" });
-  const v = { groups: DEFAULT_VIEW.groups, topics: DEFAULT_VIEW.topics, win: 30 as const };
+  const v = { groups: [...GROUPS], topics: DEFAULT_VIEW.topics, win: 30 as const };
   assert.ok(isVisible(c, v, end));
   assert.ok(!isVisible(c, { ...v, groups: ["published"] }, end), "status filter off");
   assert.ok(!isVisible(c, { ...v, topics: ["forest"] }, end), "topic filter off");
-  assert.ok(isVisible(mk("b", "2026-09-20T00:00:00Z", { group: "dropped" }), v, end), "false alarms are shown by default — counted, not hidden");
+  assert.deepEqual(DEFAULT_VIEW.groups, ["published"], "a first visit shows what stands");
+  assert.equal(firstDay([c, mk("old", "2026-05-01T00:00:00Z")]), "2026-05-01");
+  assert.equal(firstDay([]), null);
   assert.ok(!isVisible(c, v, end, new Set(["other"])), "a Metrics number narrows to its own cases");
   assert.ok(isVisible(c, v, end, new Set(["a"])));
-  assert.ok(!isVisible(mk("w", "2026-09-20T00:00:00Z", { global: true }), v, end), "planet-wide cases are never on the map");
+  const world = mk("w", "2026-09-20T00:00:00Z", { global: true });
+  assert.ok(!isVisible(world, v, end), "planet-wide cases are never on the map");
+  assert.ok(isListed(world, v, end), "…but they are in the list");
 });
 
 test("place vs. planet: global-case classification (export side and page side agree)", () => {
@@ -202,13 +207,12 @@ test("clustered markers: one point per place case, per-status sums, cluster colo
   const fc = caseFeatures(cases);
   assert.deepEqual(fc.features.map((f) => f.properties.id), ["p", "c"], "no planet-wide or unplaceable cases");
   assert.deepEqual(fc.features.map((f) => f.id), [1, 2], "numeric ids for feature-state");
-  assert.deepEqual(fc.features[0]!.properties, { id: "p", g: "published", t: "forest", pub: 1, title: `${"x".repeat(79)}…` });
-  assert.equal(fc.features[1]!.properties.pub, 0);
+  assert.deepEqual(fc.features[0]!.properties, { id: "p", g: "published", title: `${"x".repeat(79)}…` });
   assert.deepEqual(fc.features[1]!.geometry.coordinates, [3, 4]);
-  assert.deepEqual(Object.keys(CLUSTER_PROPERTIES), ["pub", "chk", "drop"]);
-  assert.equal(clusterGroup({ pub: 1, chk: 9 }), "published", "any published case colours the cluster");
-  assert.equal(clusterGroup({ pub: 0, chk: 2, drop: 5 }), "checking");
-  assert.equal(clusterGroup({ drop: 3 }), "dropped");
+  assert.deepEqual(Object.keys(CLUSTER_PROPERTIES), ["pub", "wd"]);
+  assert.equal(clusterGroup({ point_count: 3, pub: 3, wd: 0 }), "published");
+  assert.equal(clusterGroup({ point_count: 10, pub: 1, wd: 0 }), "mixed", "one published case does not vouch for nine others");
+  assert.equal(clusterGroup({ point_count: 2, pub: 0, wd: 2 }), "withdrawn");
   assert.deepEqual(boundsOf([{ bbox: [0, 0, 1, 1] }, { bbox: [-5, 2, 0, 8] }]), [-5, 0, 1, 8]);
   assert.equal(boundsOf([]), null);
 });
@@ -219,22 +223,6 @@ test("bottom sheet: momentum-projected snap", () => {
   assert.equal(nearestSnap(420, 1500, o), "peek", "a flick down throws it to peek");
   assert.equal(nearestSnap(420, -1500, o), "full", "a flick up throws it open");
   assert.ok(Math.abs(project(1000) - 499) < 1, "Apple's projection at d = 0.998");
-});
-
-test("window stats: published, false alarms of decided, per window", () => {
-  const cases = [
-    mk("p1", "2026-09-20T00:00:00Z"),
-    mk("p2", "2026-05-01T00:00:00Z"),
-    mk("fp", "2026-09-10T00:00:00Z", { status: "false_positive", group: "dropped" }),
-    mk("cand", "2026-09-25T00:00:00Z", { status: "candidate", group: "checking" }),
-    mk("conf", "2026-09-26T00:00:00Z", { status: "confirmed", group: "checking" }),
-    mk("exp", "2026-09-26T00:00:00Z", { status: "expired", group: "dropped" }),
-  ];
-  const end = Date.parse("2026-09-27T00:00:00Z");
-  assert.deepEqual(windowStats(cases, 30, end), { published: 1, falsePositives: 1, decided: 3, total: 5 });
-  assert.deepEqual(windowStats(cases, 0, end), { published: 2, falsePositives: 1, decided: 4, total: 6 });
-  assert.equal(firstDay(cases), "2026-05-01");
-  assert.equal(firstDay([]), null);
 });
 
 test("coordinate parsing: decimal degrees, signs or hemisphere letters, strict", () => {
@@ -318,7 +306,7 @@ test("export side: api/map.json projection — groups, types, coarse fires, publ
   assert.equal(d.cases.find((c) => c.id === "s")!.firstSeen, "2026-08-01T00:00:00Z");
   assert.equal(d.cases.find((c) => c.id === "b")!.points, undefined, "fire cases carry no detection points");
   assert.deepEqual(d.places, [{ id: "a1", name: "Somewhere", lon: 10, lat: 10, bbox: [9, 9, 11, 11] }]);
-  assert.equal(groupOf("retracted"), "published", "a withdrawn case stays on the public record");
+  assert.equal(groupOf("retracted"), "withdrawn", "public, but it no longer stands");
   assert.deepEqual(d.cases.map((c) => [c.id, c.topic, c.global]), [
     ["a", "forest", false],
     ["b", "fire", false],

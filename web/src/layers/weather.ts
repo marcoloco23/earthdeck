@@ -12,14 +12,14 @@
 // public site must not enable it; the live local dashboard may.
 //
 // Sources (verified 2026-09-27):
-//   clouds  NASA GIBS VIIRS SNPP true colour, latest day ("default" time) — public domain
+//   clouds  NASA GIBS VIIRS NOAA-20 true colour, the last complete day — public domain
 //   precip  NASA GIBS GPM IMERG precipitation rate, latest 30-min step (~4 h latency) — public domain
 //   radar   RainViewer global radar composite — free for personal/educational use, credit required
 //   wind    Open-Meteo current 10 m wind on a coarse viewport grid, drawn as arrows — CC BY 4.0
 //   storms  GeoJSON from the `storms` tool (NHC/CPHC + GDACS cones, tracks, positions)
 
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
-import { gibsDay } from "./basemap";
+import { dayTiles, gibsDay } from "./basemap";
 import { windArrows, windGrid } from "./windMath";
 
 type FC = GeoJSON.FeatureCollection;
@@ -32,6 +32,8 @@ interface BaseSpec {
   publicSafe: boolean;
   /** One line shown under the toggle: what the layer is and is not. */
   note: string;
+  /** Data file the export must have written (see MapData.files) for the public site to offer this layer. */
+  file?: string;
 }
 export interface RasterSpec extends BaseSpec {
   kind: "raster";
@@ -69,7 +71,7 @@ export const WEATHER_LAYERS = {
     id: "wx-clouds",
     title: "Satellite clouds",
     // The last complete day, not GIBS's "default" (today), which stays mostly black until the day's passes are in.
-    tiles: [`${GIBS}/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/${gibsDay(new Date())}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`],
+    tiles: [dayTiles(gibsDay(new Date()))],
     maxzoom: 9,
     opacity: 0.85,
     attribution: `${GIBS_CREDIT} · VIIRS`,
