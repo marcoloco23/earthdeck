@@ -14,6 +14,7 @@
 // Every "after" scene is acquired after the alert window closed, so it is a later pass. The
 // output names the cells, windows, scenes and alert layers: step 2 can be re-run from it.
 
+import { asOfCaveat, asOfDay } from "../clock.js";
 import type { BBox } from "../types.js";
 import { addDays, assertBBox } from "../util.js";
 import { ee, expression, call, geeClient, k, pickScale, type Expression, type GeeClient, type ValueNode } from "./gee.js";
@@ -23,6 +24,7 @@ export const FOREST_CHANGE_METHOD = { name: "gee_forest_change", version: "1.0" 
 export const S2_SR = "COPERNICUS/S2_SR_HARMONIZED";
 export const CLOUD_SCORE = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED";
 const HANSEN = "UMD/hansen/global_forest_change_2024_v1_12";
+const HANSEN_LAST_YEAR = 2024; // `lossyear` runs 1…24
 const RADD = "projects/radar-wur/raddalert/v1"; // Alert 2|3 (3 = confirmed), Date YYDOY
 const GLAD_L = "projects/glad/alert/UpdResult"; // conf<YY> 2|3, alertDate<YY> = day of year
 const GLAD_S2 = "projects/glad/S2alert"; // alert 1–4 (≥2 = seen again), alertDate = days since 2018-12-31
@@ -118,9 +120,18 @@ function layerDefs(collection: ValueNode, bands: string[]): Record<string, Value
   };
 }
 
-/** Tree cover in 2000 (≥30 % canopy) with no loss mapped since — GFW applies the same mask to GLAD-L. */
-const intactForest = (): ValueNode =>
-  and(op("gte", unmask(ee.select(ee.image(HANSEN), ["treecover2000"])), img(30)), op("eq", unmask(ee.select(ee.image(HANSEN), ["lossyear"])), img(0)));
+/**
+ * Tree cover in 2000 (≥30 % canopy) with no loss mapped before the alert window — GFW applies the
+ * same mask to GLAD-L. For a window after the loss map's last year that is "no loss mapped at all".
+ * For an older window (a backtest), loss mapped in the window's year or later had not happened yet:
+ * without this the map would mask out exactly the pixels the alerts are about.
+ */
+const intactForest = (from: string): ValueNode => {
+  const loss = unmask(ee.select(ee.image(HANSEN), ["lossyear"]));
+  const year = Number(from.slice(0, 4));
+  const untouched = year > HANSEN_LAST_YEAR ? op("eq", loss, img(0)) : op("or", op("eq", loss, img(0)), op("gte", loss, img(year - 2000)));
+  return and(op("gte", unmask(ee.select(ee.image(HANSEN), ["treecover2000"])), img(30)), untouched);
+};
 
 interface AlertGraph {
   /** 1 where a system confirmed an alert dated in the window and none had alerted before it. */
@@ -150,7 +161,7 @@ function newAlerts(geometry: ValueNode, from: string, to: string): AlertGraph {
     const yy = String(y).slice(2);
     const bands = [`conf${yy}`, `alertDate${yy}`];
     const [conf, date] = bands.map((b) => ee.select(ref(`mosaic_conf${yy}`), [b])) as [ValueNode, ValueNode];
-    hit = op("or", hit, and(inWindow(conf, 3, date, y === y0 ? dayOfYear(from) : 1, y === y1 ? dayOfYear(to) : 366), intactForest()));
+    hit = op("or", hit, and(inWindow(conf, 3, date, y === y0 ? dayOfYear(from) : 1, y === y1 ? dayOfYear(to) : 366), intactForest(from)));
     if (y === y0) old = op("or", old, before(date, dayOfYear(from)));
     Object.assign(defs, layerDefs(newest(GLAD_L, geometry, bands[0]!, 4, "system:time_start"), bands));
     layers.push(ref(`layer_conf${yy}`));
@@ -236,7 +247,7 @@ export function cellStatsExpression(cells: BBox[], o: ForestChangeOpts): Express
       rename(and(both, dropped), `${prefix}_drop`),
     ];
   };
-  const bands = cat([...group("alert", alerts.mask), ...group("ref", and(intactForest(), op("eq", alerts.mask, img(0))))]);
+  const bands = cat([...group("alert", alerts.mask), ...group("ref", and(intactForest(o.dateFrom), op("eq", alerts.mask, img(0))))]);
   // Per cell, not over their union: one region spanning the watch area costs ~5× the compute.
   const perCell = call("Image.reduceRegions", { image: bands, collection: fc, reducer: ee.reducer("sum"), scale: k(STATS_SCALE_M) });
   const stats = call("Collection.toList", { collection: perCell, count: k(cells.length) });
@@ -273,6 +284,11 @@ export function surfaceStats(cells: { properties: Record<string, number | null> 
  */
 export async function forestChange(bbox: BBox, o: ForestChangeOpts, client: GeeClient = geeClient()): Promise<ForestChange> {
   assertBBox(bbox);
+  const pinned = asOfDay();
+  if (pinned) {
+    if (o.asOf > pinned) o = { ...o, asOf: pinned }; // no scene from after a backtest's simulated day
+    asOfCaveat("gee-forest-change", "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since.");
+  }
   if (o.dateFrom > o.dateTo) throw new Error(`forest_change: dateFrom (${o.dateFrom}) must not be after dateTo (${o.dateTo})`);
   if (o.asOf <= o.dateTo) throw new Error(`forest_change: asOf (${o.asOf}) must be after the alert window (${o.dateTo}) — there is no later scene yet`);
   const cells = topCells(await client.computeValue(alertCellsExpression(bbox, o.dateFrom, o.dateTo)), bbox);

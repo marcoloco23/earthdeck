@@ -51,25 +51,7 @@ export async function runWatch(args: string[]): Promise<void> {
   const journal = new Journal(join(dir, "watch"));
   const quota = new QuotaGovernor(journal.dir, capsFromEnv());
 
-  const server = buildServer();
-  const [st, ct] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: "earthdeck-watch", version: "1.0.0" });
-  await Promise.all([server.connect(st), client.connect(ct)]);
-
-  const rawCall: ToolCall = async (tool, a) => {
-    const res = await client.callTool({ name: tool, arguments: a }, undefined, { timeout: 120_000 });
-    const texts = (res.content as { type: string; text?: string }[]).filter((c) => c.type === "text" && typeof c.text === "string");
-    const text = texts[texts.length - 1]?.text ?? "";
-    if (res.isError) {
-      const d = errorDetail(text);
-      throw new ToolError(tool, d.message, d.status, d.body);
-    }
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new ToolError(tool, "non-JSON result");
-    }
-  };
+  const { call: rawCall, close } = await connectTools();
   // Every governed tool call is counted against today's per-provider cap (quota.json).
   const call = quota.wrap(rawCall);
   const usage = () => `cdse ${quota.used("cdse")}/${quota.caps.cdse} · gfw ${quota.used("gfw")}/${quota.caps.gfw} · firms ${quota.used("firms")}/${quota.caps.firms} · gee ${quota.used("gee")}/${quota.caps.gee}` + (quota.exhaustedUntil("cdse") ? ` · cdse monthly quota spent until ${quota.exhaustedUntil("cdse")}` : "");
@@ -88,8 +70,37 @@ export async function runWatch(args: string[]): Promise<void> {
     const v = ledger.verify();
     out(v.ok ? `ledger verified ✓ (${v.size} entries, root ${v.root.slice(0, 16)}…)` : `ledger verify FAILED: ${v.problems.map((p) => p.message).join("; ")}`);
   }
-  await client.close();
-  await server.close();
+  await close();
+}
+
+/** The real tools, in-process: an MCP client linked to `buildServer()` over memory. Shared with `earthdeck backtest`. */
+export async function connectTools(name = "earthdeck-watch"): Promise<{ call: ToolCall; close: () => Promise<void> }> {
+  const server = buildServer();
+  const [st, ct] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name, version: "1.0.0" });
+  await Promise.all([server.connect(st), client.connect(ct)]);
+
+  const call: ToolCall = async (tool, a) => {
+    const res = await client.callTool({ name: tool, arguments: a }, undefined, { timeout: 120_000 });
+    const texts = (res.content as { type: string; text?: string }[]).filter((c) => c.type === "text" && typeof c.text === "string");
+    const text = texts[texts.length - 1]?.text ?? "";
+    if (res.isError) {
+      const d = errorDetail(text);
+      throw new ToolError(tool, d.message, d.status, d.body);
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new ToolError(tool, "non-JSON result");
+    }
+  };
+  return {
+    call,
+    close: async () => {
+      await client.close();
+      await server.close();
+    },
+  };
 }
 
 /** The tool's error message, plus the upstream status/body when `errorResult` reported them. */

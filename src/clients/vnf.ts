@@ -6,6 +6,7 @@
 //      observations). Annual/monthly aggregates may be redistributed with credit; nightly VNF
 //      detections sit behind an account + signed licence and are NOT used here.
 
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox, FireDetection } from "../types.js";
@@ -197,10 +198,19 @@ export function clearVnfCache(): void {
   vnfCache.clear();
 }
 
+/** Pure: the day a year's summary existed — the `vYYYYMMDD` in its file name, else the end of the following year. */
+export function vnfPublished(year: number, url: string): string {
+  const m = /_v(\d{4})(\d{2})(\d{2})[_.]/.exec(url);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : `${year + 1}-12-31`;
+}
+
 /** The year's global flare summary (≈12 MB KML, fetched once per process and cached). */
 export async function vnfAnnual(year = VNF_DEFAULT_YEAR): Promise<{ year: number; sensor: string; url: string; sites: VnfSite[] }> {
   const spec = VNF_ANNUAL[year];
   if (!spec) throw new OverviewError(`no zero-key VNF annual flare summary known for ${year} (have ${Object.keys(VNF_ANNUAL).join(", ")})`);
+  const pinned = asOfDay();
+  const published = vnfPublished(year, spec.url);
+  if (pinned && pinned < published) throw new NotBacktestable("eog-vnf-annual", `the ${year} flare summary was published ${published}, after the simulated date ${pinned}`);
   let p = vnfCache.get(year);
   if (!p) {
     p = (async () => {

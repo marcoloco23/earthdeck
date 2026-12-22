@@ -12,6 +12,7 @@
 // the Saffir–Simpson category is derived from them (1-min sustained for NHC/JTWC; other RSMCs
 // use 10-min winds, which reads ~1 category low — a stated blind spot of the rule).
 
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox, EonetEvent } from "../types.js";
@@ -313,6 +314,7 @@ export interface StormsResult {
 
 /** NHC first, then GDACS for everything NHC does not already cover (deduped by name). */
 export async function activeStorms(today: string): Promise<StormsResult> {
+  if (asOfDay()) throw new NotBacktestable("nhc-gdacs-storms", "NHC's current-storms feed and GDACS's 'is current' flag describe today; past advisories and cones are not served by these endpoints");
   const sources: StormsResult["sources"] = { nhc: "ok", gdacs: "ok" };
   const [nhc, gd] = await Promise.all([
     nhcStorms().catch((e: unknown) => ((sources.nhc = e instanceof Error ? e.message : String(e)), [] as Storm[])),
