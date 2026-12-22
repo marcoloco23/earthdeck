@@ -15,7 +15,7 @@ import { Ledger } from "../ledger/store.js";
 import { capsFromEnv, QuotaGovernor } from "../watch/quota.js";
 import { RULES } from "../watch/rules/index.js";
 import { inProcessToolCall } from "../watch/toolcall.js";
-import { generatedListsDir, loadWatchlists } from "../watch/watchlist.js";
+import { generatedListsDir, loadWatchlists, type WatchAoi } from "../watch/watchlist.js";
 import { proposedCorrections, recheck, VERDICT_WORDS, type RecheckRow } from "./recheck.js";
 
 const out = (s: string) => process.stdout.write(`${s}\n`);
@@ -23,10 +23,16 @@ const out = (s: string) => process.stdout.write(`${s}\n`);
 export const RECHECK_USAGE = [
   "usage: earthdeck recheck --published [--confirmed] [--status candidate,…] [--rule <name>] [--id <prefix>]... [--max N]",
   "                         [--thorough] [--dry-run] [--json] [--emit <corrections.json>] [--watchlist <file|dir>]...",
+  "                         [--max-calls N] [--after <findingId>] [--around-km N]",
   "       Re-runs the CURRENT rule's confirmation for cases already in the ledger, at their original observation window,",
   "       and reports per case: still confirms / no longer confirms (why) / cannot be rechecked (why). Appends nothing.",
   "       --published: public cases that are not withdrawn.  --confirmed: confirmed, unpublished.  --status: any statuses.",
+  "       A rule whose first test can be asked about a past day is judged from that test on, on the case's own day; for the",
+  "       others only the second check is run again. A source that cannot answer for that day: cannot be rechecked.",
   "       --thorough: rules evaluate every check even after one failed (more data calls, fuller reasons).",
+  "       --max-calls: at most N data calls in this run; cases that need none are still judged. --after <id>: resume behind that case.",
+  "       --around-km: ask about a box N km around the case's own point (an older case may cover a whole watch area,",
+  "                    where today's rule can answer about another source).",
   "       --emit: write the proposed corrections (retract for public cases, expire for unpublished) for review; see `earthdeck corrections`.",
   "       --dry-run: same data calls, but the quota file and journal are left untouched.",
 ];
@@ -69,8 +75,13 @@ export async function runRecheckCli(args: string[]): Promise<void> {
   // Today's params per watch area: the watchlists a sweep would use (--watchlist, else ./watchlists and the generated lists in force).
   const wlPaths = args.flatMap((a, i) => (a === "--watchlist" && args[i + 1] ? [args[i + 1]!] : []));
   if (!wlPaths.length) for (const p of ["watchlists", generatedListsDir(dir)]) if (existsSync(p)) wlPaths.push(p);
-  const today = new Map<string, Record<string, unknown>>();
-  for (const wl of wlPaths.flatMap((p) => loadWatchlists(p))) for (const aoi of wl.aois) for (const r of aoi.rules) today.set(`${aoi.id}|${r.name}`, r.params ?? {});
+  const today = new Map<string, WatchAoi>();
+  for (const wl of wlPaths.flatMap((p) => loadWatchlists(p))) for (const aoi of wl.aois) today.set(aoi.id, aoi);
+  const maxCalls = opt("--max-calls") ? Number(opt("--max-calls")) : undefined;
+  if (maxCalls !== undefined && (!Number.isInteger(maxCalls) || maxCalls < 0)) throw new Error("--max-calls must be a whole number");
+  const aroundKm = opt("--around-km") ? Number(opt("--around-km")) : undefined;
+  if (aroundKm !== undefined && !(aroundKm > 0 && aroundKm <= 100)) throw new Error("--around-km must be between 0 and 100");
+  let stopped: { notReached: number; last?: string } | undefined;
   const tools = await inProcessToolCall("earthdeck-recheck");
   const now = new Date().toISOString();
   const log = json ? () => {} : out;
@@ -87,7 +98,11 @@ export async function runRecheckCli(args: string[]): Promise<void> {
       ids: args.flatMap((a, i) => (a === "--id" && args[i + 1] ? [args[i + 1]!] : [])),
       max,
       thorough: args.includes("--thorough"),
-      paramsFor: (aoiId, rule) => today.get(`${aoiId}|${rule}`),
+      aoiFor: (aoiId) => today.get(aoiId),
+      maxCalls,
+      aroundKm,
+      after: opt("--after"),
+      stopped: (info) => void (stopped = info),
       delayMs: opt("--delay-ms") ? Number(opt("--delay-ms")) : 500,
       log,
     });
@@ -96,15 +111,18 @@ export async function runRecheckCli(args: string[]): Promise<void> {
   }
   const count = (v: RecheckRow["verdict"]) => rows.filter((r) => r.verdict === v).length;
   const proposed = proposedCorrections(rows, `earthdeck recheck ${now.slice(0, 10)}${opt("--rule") ? ` --rule ${opt("--rule")}` : ""}: cases the current confirmation no longer confirms. Review before applying.`);
-  if (json) out(JSON.stringify({ at: now, rows, proposed }, null, 2));
+  if (json) out(JSON.stringify({ at: now, rows, proposed, ...(stopped ? { budgetSpent: { maxCalls, notRechecked: stopped.notReached, resumeAfter: stopped.last ?? null } } : {}) }, null, 2));
   else {
     out("");
     for (const l of recheckTable(rows)) out(l);
     out("");
-    const stored = rows.filter((r) => r.params === "case").length;
-    if (stored) out(`${stored} case(s) are on watch areas that are no longer in the watchlists: judged with the params stored in the case, over today's defaults where the case stored none.`);
+    const stored = rows.filter((r) => r.params !== "watchlist").length;
+    if (stored) out(`${stored} case(s) are on watch areas that are no longer in the watchlists: judged on the box stored in the case, with the case's own params (same rule version) or today's defaults (an earlier version).`);
+    const second = rows.filter((r) => r.ran === "confirm").length;
+    if (second) out(`${second} case(s): only the second check was run again — that rule's first test cannot be asked about a past day.`);
     out(`${rows.length} case(s): ${count("confirms")} still confirm · ${count("no_longer_confirms")} no longer confirm · ${count("cannot_recheck")} cannot be rechecked — data calls: gee ${quota.used("gee")}, cdse ${quota.used("cdse")}, gfw ${quota.used("gfw")}, firms ${quota.used("firms")}`);
   }
+  if (stopped) log(`the budget of ${maxCalls} data call(s) ran out: ${stopped.notReached} case(s) were not rechecked. Resume on a later day with the same options${stopped.last ? ` and --after ${stopped.last}` : ""}.`);
   const emit = opt("--emit");
   if (emit) {
     if (proposed) writeFileSync(emit, `${JSON.stringify(proposed, null, 2)}\n`);

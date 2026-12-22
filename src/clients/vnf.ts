@@ -10,7 +10,7 @@ import { OverviewError } from "../errors.js";
 import type { BBox, FireDetection } from "../types.js";
 import { addDays, assertBBox, isoDate } from "../util.js";
 import { FLARE_CATALOGUE, parseFlareCatalogue, registryText, VNF_2023, VNF_2024, type CatalogueSite, type RegistryFile } from "./flareRegistry.js";
-import { fires } from "./nasa.js";
+import { fires, firesOn, type FirmsPlatform } from "./nasa.js";
 
 /** Default FIRMS sensors for flaring. S-NPP science products end on/after 1 Nov 2026 — not a default. */
 export const FLARING_SOURCES = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"] as const;
@@ -52,18 +52,30 @@ export type SourcedDetection = FireDetection & { source: string };
 export async function firmsWindow(
   mapKey: string,
   bbox: BBox,
-  opts: { days: number; end: string; sources: readonly string[] },
-): Promise<{ detections: SourcedDetection[]; requests: number }> {
+  opts: { days: number; end: string; sources: readonly string[]; archive?: boolean },
+): Promise<{ detections: SourcedDetection[]; requests: number; feeds?: { source: string; date: string; dayRange: number }[] }> {
   const detections: SourcedDetection[] = [];
   let requests = 0;
+  const feeds: { source: string; date: string; dayRange: number }[] = [];
   for (const source of opts.sources) {
     for (const c of windowChunks(opts.end, opts.days)) {
+      if (opts.archive) {
+        // A window in the past: the live feed only reaches back a couple of months, older days come from the
+        // reprocessed archive. A satellite FIRMS cannot serve for every day asked is an error, never "no heat".
+        const platform = source.replace(/_(NRT|SP)$/, "") as FirmsPlatform;
+        const served = await firesOn(mapKey, platform, bbox, c.date, c.dayRange);
+        if (served.sources.reduce((n, x) => n + x.dayRange, 0) < c.dayRange) throw new OverviewError(`FIRMS serves no ${platform} data for all of ${c.date} + ${c.dayRange} d`);
+        requests += served.sources.length;
+        feeds.push(...served.sources);
+        for (const f of served.fires) detections.push({ ...f, source });
+        continue;
+      }
       const list = await fires(mapKey, bbox, { source, date: c.date, dayRange: c.dayRange });
       requests++;
       for (const f of list) detections.push({ ...f, source });
     }
   }
-  return { detections, requests };
+  return { detections, requests, ...(opts.archive ? { feeds } : {}) };
 }
 
 // ---- persistence math (pure) ---------------------------------------------------------------
@@ -316,6 +328,8 @@ export interface FlaringOptions {
   limit?: number;
   /** The registry to judge against (tests); default: the pinned files. */
   registry?: FlareRegistry;
+  /** A window in the past: serve days the live feeds no longer hold from the reprocessed archive, and fail if a satellite has no data for some day. */
+  archive?: boolean;
 }
 
 /** New / stopped flares: nothing registered within this distance, or no heat within it. */
@@ -367,7 +381,7 @@ export async function flaringReport(mapKey: string, bbox: BBox, o: FlaringOption
   const limit = o.limit ?? FLARING_DEFAULTS.limit;
   const year = o.vnfYear ?? FLARING_DEFAULTS.vnfYear;
 
-  const { detections, requests } = await firmsWindow(mapKey, bbox, { days, end, sources });
+  const { detections, requests, feeds } = await firmsWindow(mapKey, bbox, { days, end, sources, archive: o.archive });
   const c = clusterFlares(detections, { minFrp, clusterKm, hits: o.detections });
   const persistent = c.clusters.filter((x) => x.nights >= minNights);
 
@@ -437,6 +451,7 @@ export async function flaringReport(mapKey: string, bbox: BBox, o: FlaringOption
     provenance: {
       dataSource: "NASA FIRMS active fire (VIIRS 375 m), public domain",
       sensors: sources,
+      ...(feeds ? { feeds } : {}),
       firmsRequests: requests,
       href: FIRMS_HREF,
       method: {

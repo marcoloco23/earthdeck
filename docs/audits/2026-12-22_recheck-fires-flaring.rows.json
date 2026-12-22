@@ -1,0 +1,537 @@
+{
+  "at": "2026-12-22",
+  "what": "Published fires_in_protected, flaring and forest_loss cases the audit called weak or in need of a text correction, judged again by today's rules (earthdeck recheck --dry-run; nothing written). fires 2.0 and flaring 2.0: first test on the case's own days from the FIRMS archive, then the second signal; forest_loss: second check only.",
+  "counts": {
+    "cases": 22,
+    "retract": 13,
+    "renarrate": 8,
+    "nothing": 1
+  },
+  "cases": [
+    {
+      "findingId": "01a0df8a-64de-76e0-8a64-c2fb56f5c2e3",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-348",
+      "observed": "2026-09-25",
+      "publishedHeadline": "Fires burn inside Quiçãma National Park: 5 hot detections, then 28 a week later",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. 4 of the 8 strong heat detections in the watched box were inside the legal boundary of Parque Nacional da Quiçama; a case needs 5.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Quiçama National Park: 4 of the 8 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 8 strong heat detections in and next to Quiçama National Park on those days.",
+      "comparedWithAudit": "Agrees with the audit (weak): same counts as its re-fetch, 4 of 8 inside."
+    },
+    {
+      "findingId": "01a0e18e-e323-73e3-b0f4-8e5718ace8af",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-1079",
+      "observed": "2026-09-26",
+      "publishedHeadline": "Nine hot fire detections inside Upemba National Park, confirmed by a later satellite pass",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. 4 of the 26 strong heat detections in the watched box were inside the legal boundary of Upemba; a case needs 5.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Upemba National Park: 4 of the 26 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 26 strong heat detections in and next to Upemba National Park on those days.",
+      "comparedWithAudit": "Agrees with the audit (weak): 4 of 26 inside."
+    },
+    {
+      "findingId": "01a0e95d-93e1-75d5-9f26-b6d9f46991f8",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-1399-4",
+      "observed": "2026-09-28",
+      "publishedHeadline": "15 hot fire detections inside Selous Game Reserve tile 4/4, repeated on a later satellite pass",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. 4 of the 15 strong heat detections in the watched box were inside the legal boundary of Selous G.R; a case needs 5.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Selous Game Reserve: 4 of the 15 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 15 strong heat detections in and next to Selous Game Reserve on those days.",
+      "comparedWithAudit": "Agrees with the audit (weak): 4 of 15 inside."
+    },
+    {
+      "findingId": "01a0e966-fcf2-7735-a980-bce47d0e742e",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-317262",
+      "observed": "2026-09-28",
+      "publishedHeadline": "Fire cluster inside Sebangau National Park: 6 hot detections, repeated on a later pass",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. 1 of the 6 strong heat detections in the watched box was inside the legal boundary of Sebangau; a case needs 5.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Sebangau National Park: 1 of the 6 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 6 strong heat detections in and next to Sebangau National Park on those days.",
+      "comparedWithAudit": "Agrees with the audit (weak): 1 of 6 inside."
+    },
+    {
+      "findingId": "01a0e96f-1216-73fc-a204-52bde8bd44a4",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-1399-3",
+      "observed": "2026-09-28",
+      "publishedHeadline": "Five hot fire detections inside Selous Game Reserve tile 3/4, with 11 more on a later pass",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. 1 of the 5 strong heat detections in the watched box was inside the legal boundary of Selous G.R; a case needs 5.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Selous Game Reserve: 1 of the 5 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 5 strong heat detections in and next to Selous Game Reserve on those days.",
+      "comparedWithAudit": "Agrees with the audit (weak): 1 of 5 inside."
+    },
+    {
+      "findingId": "01a12eda-0d6d-756f-8174-bdc95b5c9158",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-1500-2",
+      "observed": "2026-10-12",
+      "publishedHeadline": "Seven hot fire detections inside Lorentz National Park, still burning two days later",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. 2 of the 9 strong heat detections in the watched box were inside the legal boundary of Lorentz; a case needs 5.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Lorentz National Park: 2 of the 9 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 9 strong heat detections in and next to Lorentz National Park on those days.",
+      "comparedWithAudit": "Agrees with the audit (weak): 2 of 9 inside."
+    },
+    {
+      "findingId": "01a0ee70-df94-76f1-ad58-0c3d236689c1",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-349",
+      "observed": "2026-09-29",
+      "publishedHeadline": "Six hot fire detections inside Cameia National Park, Angola, confirmed by a later satellite pass",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": false,
+        "why": "It does not meet the current, stricter standard. Real fire inside the legal boundary of Parque Nacional da Cameia (6 of the 6 strong heat detections in the watched box), but not clearly above the surrounding rate: 0.84 times as dense as around it, and a case needs 1.5 times.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days. The fire was real and inside the park: all 6 strong heat detections were inside the legal boundary of Cameia National Park. But it does not meet the current, stricter standard: fire there was 0.84 times as dense as in the 30 km around the watched area, and a case now needs 1.5 times. The later satellite pass that confirmed this case at the time saw a different fire, about 94 km away and outside the park. What still holds: 6 strong heat detections inside Cameia National Park on those days.",
+      "comparedWithAudit": "Agrees with the audit (weak) on the outcome. The claim is not contradicted (6 of 6 inside); the standard is not met. The density figure differs: 0.84 here (30 km ring around the watch box, current rule), 0.47 in the audit (its own neighbourhood measure)."
+    },
+    {
+      "findingId": "01a106f1-d32c-7f69-a71d-68cefd2cacc8",
+      "rule": "fires_in_protected",
+      "watchArea": "wdpa-1500-1",
+      "observed": "2026-10-04",
+      "publishedHeadline": "Fires burning inside Lorentz National Park (IDN): 7 hot detections, confirmed on a later satellite pass",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. 4 of the 7 strong heat detections in the watched box were inside the legal boundary of Lorentz; a case needs 5.",
+        "calls": [
+          "fires_in",
+          "points_in_protected_areas"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Lorentz National Park: 4 of the 7 strong heat detections in the watched area were inside it, the other 3 just outside. The headline said the fires were inside the park; they were in and next to it, and a case now needs at least 5 detections inside the boundary. What still holds: there was fire in and next to the park on those days, 4 detections inside it.",
+      "comparedWithAudit": "DISAGREES with the audit (holds, text needs correction: say 'in and next to'). The counts are the same (4 of 7 inside). The audit accepted a corrected text; the current rule needs 5 detections inside and this case has 4, so today's rule would not open it. A text correction is also not possible: the narration template refuses cases of rule version 1.0."
+    },
+    {
+      "findingId": "01a105dc-ebdc-73b2-8394-6a62b3c9a56b",
+      "rule": "flaring",
+      "watchArea": "ng-niger-delta",
+      "observed": "2026-10-03",
+      "publishedHeadline": "Night-time heat source burns 3 nights near Niger Delta, at a known 2024 flare site",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": false,
+        "why": "It does not meet the current, stricter standard. The satellites recorded 18 night-time heat detections of 5 MW or more here in the 30 nights 2026-09-04…2026-10-03, but no single source was lit on as many as 5 of them: a case needs 7 nights, or 5 with a peak of 20 MW or more.",
+        "calls": [
+          "flaring"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-09-04 to 2026-10-03). It does not meet the current, stricter standard: when published, this heat source had been lit on 3 of the 30 nights, with a peak of 8.81 megawatts, and in the reprocessed satellite archive no single source in the watched area was lit on as many as 5 of those nights (18 detections in the whole area). A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.033 billion cubic metres flared in 2024), and night-time heat was detected there on a few nights.",
+      "comparedWithAudit": "Agrees with the audit (weak: 3 nights, not persistent). Standard not met, not contradicted: the archive holds 18 detections in the area, but the tool only lists sources lit on 5 nights or more, so the exact night count for this source is not known."
+    },
+    {
+      "findingId": "01a0f0f0-9a2f-74e0-843c-382339fadde1",
+      "rule": "flaring",
+      "watchArea": "flare-nga-5p6n-5p1e",
+      "observed": "2026-09-29",
+      "publishedHeadline": "Night-time heat source burns 5 of 30 nights near Warri South-West, Delta, at a known flare site",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": false,
+        "why": "It does not meet the current, stricter standard. The satellites recorded 21 night-time heat detections of 5 MW or more here in the 30 nights 2026-08-31…2026-09-29, but no single source was lit on as many as 5 of them: a case needs 7 nights, or 5 with a peak of 20 MW or more.",
+        "calls": [
+          "flaring"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-31 to 2026-09-29). It does not meet the current, stricter standard: when published, this heat source had been lit on 5 of the 30 nights, with a peak of 9.94 megawatts, and in the reprocessed satellite archive no single source in the watched area was lit on as many as 5 of those nights (21 detections in the whole area). A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.008 billion cubic metres flared in 2024), and night-time heat was detected there on a few nights.",
+      "comparedWithAudit": "Agrees with the audit (weak: at the floor of every threshold). The audit re-fetched 5 nights from the live feed; the reprocessed archive now shows fewer than 5 for every source in the area."
+    },
+    {
+      "findingId": "01a10fdf-7661-70ec-a9c9-b766b962ebaa",
+      "rule": "flaring",
+      "watchArea": "flare-nga-4p9n-7p1e",
+      "observed": "2026-10-03",
+      "publishedHeadline": "Night-time heat source burns 6 of 30 nights at a known flare site near Eleme, Rivers",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": false,
+        "why": "It does not meet the current, stricter standard. The steadiest night-time heat source here was lit on 5 of the 30 nights 2026-09-04…2026-10-03, with a peak of 7.49 MW: a case needs 7 nights, or 5 with a peak of 20 MW or more.",
+        "calls": [
+          "flaring"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-09-04 to 2026-10-03). It does not meet the current, stricter standard: when published, this heat source had been lit on 6 of the 30 nights, with a peak of 9.88 megawatts, and in the reprocessed satellite archive the steadiest source in the watched area was lit on 5 of those nights, with a peak of 7.49 megawatts. A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.037 billion cubic metres flared in 2024), lit on a handful of nights.",
+      "comparedWithAudit": "Agrees with the audit (weak: marginal persistence)."
+    },
+    {
+      "findingId": "01a0e04a-cc84-7cc2-a9bf-54644e7a3ceb",
+      "rule": "flaring",
+      "watchArea": "flare-irn-26p6n-52p0e",
+      "observed": "2026-09-13",
+      "publishedHeadline": "One steady night-time heat source near a known Iranian flare field: lit 5 of 30 nights, peak 7.31 MW",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": false,
+        "why": "It does not meet the current, stricter standard. The steadiest night-time heat source here was lit on 6 of the 30 nights 2026-08-15…2026-09-13, with a peak of 7.31 MW: a case needs 7 nights, or 5 with a peak of 20 MW or more.",
+        "calls": [
+          "flaring"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-15 to 2026-09-13). It does not meet the current, stricter standard: when published, this heat source had been lit on 5 of the 30 nights, with a peak of 7.31 megawatts, and in the reprocessed satellite archive the steadiest source in the watched area was lit on 6 of those nights, with a peak of 7.31 megawatts. A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.007 billion cubic metres flared in 2024), lit on a handful of nights.",
+      "comparedWithAudit": "Agrees with the audit (weak: at the floor of every threshold)."
+    },
+    {
+      "findingId": "01a0e077-8c95-7bc8-994a-dd535cf64c29",
+      "rule": "flaring",
+      "watchArea": "flare-qat-25p9n-51p6e",
+      "observed": "2026-09-26",
+      "publishedHeadline": "Steady night-time flaring near Qatar: 7 heat clusters, top site lit 12 of 30 nights",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with QAT_DNG_2024_51.5505E_25.9057N_v0.2 in the VNF 2024 annual flare summary: gas downstream, 0.129 BCM, mean flame temperature 1648 K, 0.58 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Al Khor and Al Thakhira (Qatar): lit 11 of 30 nights",
+        "kmFromCase": 3.2,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "recheckAroundOwnPoint": {
+        "verdict": "no_longer_confirms",
+        "ran": "detect+confirm",
+        "contradicted": true,
+        "why": "The data contradicts what this case said. The steady heat here is not a gas flare by the flare registry: what the registry holds for the 3 sources is untyped or too cool for a flame.",
+        "calls": [
+          "flaring"
+        ]
+      },
+      "decision": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26). The heat is real, but the source this page is about is not a registered gas flare: what the flare registry holds for that spot is untyped and too cool for a flame. The page called it flaring at a registered site. What still holds: about 3 km away, at Ras Laffan in Al Khor and Al Thakhira, a registered gas flare was lit on 11 of the 30 nights; that is a different source, and not the one this page reported.",
+      "comparedWithAudit": "Agrees with the audit (weak: 'flare' not supported for this point). Asked about the whole watch area, today's rule confirms — but for another source 3.2 km away (a registered flare). Asked about this case's own point (--around-km 3), it says the steady heat is not a flare by the registry. The first answer is not about this case."
+    },
+    {
+      "findingId": "01a0e071-ad98-778b-90c8-0f494a095f0a",
+      "rule": "flaring",
+      "watchArea": "flare-saucrop-25p6n-49p4e",
+      "observed": "2026-09-25",
+      "publishedHeadline": "Two heat sources burn steadily near Eastern Province oil-gas field, one lit 14 of 30 nights",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with SAUCROP_UPS_2024_49.3922E_25.6402N_v0.2 in the VNF 2024 annual flare summary: oil upstream, 0.209 BCM, mean flame temperature 1594.25 K, 0.34 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Eastern Province (Saudi Arabia): lit 15 of 30 nights",
+        "kmFromCase": 0.1,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-27 to 2026-09-25): the source, a registered gas flare in Saudi Arabia's Eastern Province, was lit on 15 of them. The text said 14 and the evidence beside it 13; the place was given only as 'Eastern Province'.",
+      "comparedWithAudit": "Agrees with the audit (text). The archive now gives 15 nights (audit: headline 14, evidence 13)."
+    },
+    {
+      "findingId": "01a0e065-1ba3-7472-a00f-db23c6edf0fa",
+      "rule": "flaring",
+      "watchArea": "flare-irq-35p5n-44p3e",
+      "observed": "2026-09-26",
+      "publishedHeadline": "Five heat clusters burn nightly near Kirkuk oil field; top site lit 29 of 30 nights",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with IRQ_UPS_2024_44.1546E_35.4880N_v0.2 in the VNF 2024 annual flare summary: oil upstream, 0.167 BCM, mean flame temperature 1708.37 K, 0.14 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Kirkuk District, Kirkuk Governorate (Iraq): lit 30 of 30 nights",
+        "kmFromCase": 0,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the source is a registered gas flare in Kirkuk District, lit on all 30 nights. The first evidence row on this page says no flare site matched; that lookup had failed on the day, and the source does match a registered flare 0.14 km away.",
+      "comparedWithAudit": "Agrees with the audit (text)."
+    },
+    {
+      "findingId": "01a0e063-8444-7e1d-8c9c-aec271854176",
+      "rule": "flaring",
+      "watchArea": "flare-irn-30p7n-49p8e",
+      "observed": "2026-09-26",
+      "publishedHeadline": "Ramshir flare field, Khuzestan: 18 heat clusters burn nightly, top site lit 29 of 30 nights",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with IRN_UPS_2024_48.9539E_31.2130N_v0.2 in the VNF 2024 annual flare summary: oil upstream, 0.266 BCM, mean flame temperature 1646.32 K, 0.37 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Ahvaz County, Khuzestan Province (Iran): lit 30 of 30 nights",
+        "kmFromCase": 0,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the source the headline is about is in Ahvaz County, Khuzestan, about 100 km from Ramshir, which the headline names. It is a registered gas flare, lit on all 30 nights. The first evidence row says no flare site matched; that lookup had failed on the day.",
+      "comparedWithAudit": "Agrees with the audit (text: place name)."
+    },
+    {
+      "findingId": "01a0e03c-6eb5-78db-b630-1acaf3b4d669",
+      "rule": "flaring",
+      "watchArea": "flare-mex-18p4n-93p2w",
+      "observed": "2026-09-22",
+      "publishedHeadline": "Night-time heat at a Mexico flare field: 3 clusters, top one lit 17 of 30 nights",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with MEX_UPS_2024_93.1876W_18.4219N_v0.2 in the VNF 2024 annual flare summary: oil upstream, 0.061 BCM, mean flame temperature 1570.7 K, 0.32 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Paraíso, Tabasco (Mexico): lit 19 of 30 nights",
+        "kmFromCase": 0,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-24 to 2026-09-22): the source is at Paraíso, Tabasco, on Mexico's Gulf coast; the text said only 'Mexico'. It is a registered gas flare, lit on 19 of the 30 nights (the text said 17).",
+      "comparedWithAudit": "Agrees with the audit (text: place name). The archive gives 19 nights, the headline 17."
+    },
+    {
+      "findingId": "01a0e049-e1b0-77c2-8d6f-e2de0d66be09",
+      "rule": "flaring",
+      "watchArea": "flare-rus-61p3n-112p8e",
+      "observed": "2026-09-25",
+      "publishedHeadline": "Unregistered night-time heat source burning 16 of 30 nights near Mirninsky, Sakha Republic",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with RUS_UPS_2024_112.8072E_61.3476N_v0.2 in the VNF 2024 annual flare summary: oil upstream, 1.034 BCM, mean flame temperature 1707.68 K, 0.11 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Mirninsky Ulus, Sakha Republic (Russia): lit 19 of 30 nights",
+        "kmFromCase": 7.8,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "recheckAroundOwnPoint": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "Night-time heat with FRP ≥ 5 MW again within 1 km of the source on a later pass (2026-12-21).",
+        "todaysFinding": "Persistent gas flaring in Mirninsky Ulus, Sakha Republic (Russia): lit 18 of 30 nights",
+        "kmFromCase": 0,
+        "calls": [
+          "flaring",
+          "place_at",
+          "flaring",
+          "place_at"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-27 to 2026-09-25): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.05 km away. It was lit on 18 of the 30 nights (the headline said 16), and it was lit again on 2026-12-21.",
+      "comparedWithAudit": "Agrees with the audit (text: wrongly 'unregistered'). Asked about the whole watch area, today's rule answers about another, registered flare 7.8 km away; the result here is for this case's own point (--around-km 3)."
+    },
+    {
+      "findingId": "01a0e057-5df5-72ea-99ec-701f14064045",
+      "rule": "flaring",
+      "watchArea": "flare-rus-60p8n-97p4e",
+      "observed": "2026-09-26",
+      "publishedHeadline": "Unregistered night-time heat source burns 25 of 30 nights near Evenkiysky, Krasnoyarsk",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with RUS_UPS_2024_97.3523E_60.8450N_v0.2 in the VNF 2024 annual flare summary: oil upstream, 0.413 BCM, mean flame temperature 1718.47 K, 0.04 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Evenkiysky Rayon, Krasnoyarsk Krai (Russia): lit 24 of 30 nights",
+        "kmFromCase": 16.8,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "recheckAroundOwnPoint": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "Night-time heat with FRP ≥ 5 MW again within 1 km of the source on a later pass (2026-12-21).",
+        "todaysFinding": "Persistent gas flaring in Evenkiysky Rayon, Krasnoyarsk Krai (Russia): lit 26 of 30 nights",
+        "kmFromCase": 0,
+        "calls": [
+          "flaring",
+          "place_at",
+          "flaring",
+          "place_at"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.07 km away, seen in 3 earlier years. It was lit on 26 of the 30 nights (the headline said 25), and it was lit again on 2026-12-21.",
+      "comparedWithAudit": "Agrees with the audit (text: wrongly 'unregistered'). Whole-area answer was about another flare 16.8 km away; result here is for this case's own point."
+    },
+    {
+      "findingId": "01a0f114-f624-709a-8b39-f3ae6bd11bca",
+      "rule": "flaring",
+      "watchArea": "flare-rus-57p9n-105p9e",
+      "observed": "2026-09-28",
+      "publishedHeadline": "Unregistered night-time heat source burns 17 of 30 nights near Irkutsk flare field",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "The source coincides with RUS_UPS_2024_105.8865E_57.8759N_v0.2 in the VNF 2024 annual flare summary: oil upstream, 0.504 BCM, mean flame temperature 1756.34 K, 0.07 km away. Credit: Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines — VIIRS Nightfire global flare summary.",
+        "todaysFinding": "Persistent gas flaring in Irkutsk Oblast (Russia): lit 22 of 30 nights",
+        "kmFromCase": 24.3,
+        "calls": [
+          "flaring",
+          "place_at"
+        ]
+      },
+      "recheckAroundOwnPoint": {
+        "verdict": "confirms",
+        "ran": "detect+confirm",
+        "why": "Night-time heat with FRP ≥ 5 MW again within 1 km of the source on a later pass (2026-12-21).",
+        "todaysFinding": "Persistent gas flaring in Irkutsk Oblast (Russia): lit 19 of 30 nights",
+        "kmFromCase": 0,
+        "calls": [
+          "flaring",
+          "place_at",
+          "flaring",
+          "place_at"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-30 to 2026-09-28): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.33 km away, seen in 13 earlier years. It was lit on 19 of the 30 nights (the headline said 17), and it was lit again on 2026-12-21. 'Near Irkutsk' means the region, not the city.",
+      "comparedWithAudit": "Agrees with the audit (text: wrongly 'unregistered', place). Whole-area answer was about another flare 24.3 km away; result here is for this case's own point."
+    },
+    {
+      "findingId": "01a0e076-ca82-765c-a1e3-cb1bc20f0356",
+      "rule": "flaring",
+      "watchArea": "flare-rus-66p6n-76p7e",
+      "observed": "2026-09-26",
+      "publishedHeadline": "Persistent night-time heat near Purovsky, Yamalo-Nenets, sits outside the flare registry",
+      "audit": "text needs correction",
+      "recheck": {
+        "verdict": "cannot_recheck",
+        "ran": "detect+confirm",
+        "why": "The first test passes for 2026-09-26 (A VIIRS night-time heat source in Purovsky Rayon, Yamalo-Nenets Autonomous Okrug (Russia) (66.66, 76.8434) was lit on 14 of the 30 nights 2026-08-28…2026-09-26, peak 14.36 MW, 32 detections. It is in no EOG annual summary (2023, 2024) or site catalogue (2012–2025) within 2 km. It may be a new flare — or a furnace, or a flare too small for EOG's product; a later pass confirms the heat, not its cause.) No second signal was found now, and this rule sets no deadline for one, so this is not a verdict.",
+        "todaysFinding": "Possible new gas flare in Purovsky Rayon, Yamalo-Nenets Autonomous Okrug (Russia): lit 14 of 30 nights",
+        "kmFromCase": 45.7,
+        "calls": [
+          "flaring",
+          "place_at",
+          "flaring"
+        ]
+      },
+      "recheckAroundOwnPoint": {
+        "verdict": "cannot_recheck",
+        "ran": "detect+confirm",
+        "why": "The first test passes for 2026-09-26 (A VIIRS night-time heat source in Purovsky Rayon, Yamalo-Nenets Autonomous Okrug (Russia) (66.2472, 76.8186) was lit on 25 of the 30 nights 2026-08-28…2026-09-26, peak 46.45 MW, 212 detections. It is at a site EOG lists (catalogue s_40297, 0.07 km away, detected in 1 of the years 2012–2025) but without a flare record in its 2024 annual summary.) No second signal was found now, and this rule sets no deadline for one, so this is not a verdict.",
+        "todaysFinding": "Persistent gas flaring in Purovsky Rayon, Yamalo-Nenets Autonomous Okrug (Russia): lit 25 of 30 nights",
+        "kmFromCase": 0,
+        "calls": [
+          "flaring",
+          "place_at",
+          "flaring"
+        ]
+      },
+      "decision": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the heat source is real, lit on 25 of the 30 nights, but it does not sit outside the flare registry. The registry's site catalogue lists a site 0.07 km away. It is in no yearly flare summary for 2023 or 2024.",
+      "comparedWithAudit": "Agrees with the audit (text: 'outside the flare registry' is out of date). The first test passes under the current rule; its second signal (a later pass within the last 2 nights) was not found today, and the rule sets no deadline for one, so the recheck gives no verdict — the text correction rests on the first test and the registry. Whole-area answer was about another source 45.7 km away."
+    },
+    {
+      "findingId": "01a0f4ca-7b73-72fa-b703-66832f218eda",
+      "rule": "forest_loss",
+      "watchArea": "bra-27-117",
+      "observed": "2026-10-01",
+      "publishedHeadline": "72 hectares of forest loss flagged near Santa Rita do Tocantins, Brazil, over 90 days",
+      "audit": "weak evidence",
+      "recheck": {
+        "verdict": "confirms",
+        "ran": "confirm",
+        "why": "Later satellite passes: in the 5 cells (~2 km) with the most alerts, 66.4 ha of alerted forest went from NDVI 0.726 (2026-05-04…2026-07-02) to 0.27 (2026-10-02…2026-11-30), a change of -0.456; forest without alerts in the same cells changed -0.25. 65.9 ha lost at least 0.15 NDVI. Clear views of 100% / 100% of alerted pixels (Cloud Score+ masked medians, 36 / 36 scenes). Of 1660 alerted pixels, radar flagged 1343, optical 321, both 4. Fire was detected (MODIS, 1 km) over 98% of them. Alert layers as of 2026-12-22.",
+        "calls": [
+          "gee_query"
+        ]
+      },
+      "decision": "nothing",
+      "comparedWithAudit": "The audit called it weak (the greenness check did not test the alerted pixels). The current confirmation does test them and confirms: 66.4 ha of alerted forest lost 0.456 NDVI against 0.25 beside it. Same result as this morning's run. The page text still describes the old check."
+    }
+  ]
+}

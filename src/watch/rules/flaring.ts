@@ -68,7 +68,8 @@ const paramsOf = (ctx: RuleContext) => {
 /** Detect-time tool arguments — identical for `flaring` and `flaring_stopped`, so one pull serves both. */
 function detectArgs(ctx: RuleContext) {
   const p = paramsOf(ctx);
-  return { bbox: ctx.aoi.bbox, days: p.days, minFrp: p.minFrp, minNights: Math.min(p.minNights, p.brightNights), clusterKm: p.clusterKm, minTempK: p.minTempK, detections: true, limit: 200 };
+  // A case judged again (`ctx.claim`) is asked about its own window, ending on its own day; a sweep asks about now.
+  return { bbox: ctx.aoi.bbox, days: p.days, minFrp: p.minFrp, minNights: Math.min(p.minNights, p.brightNights), clusterKm: p.clusterKm, minTempK: p.minTempK, detections: true, limit: 200, ...(ctx.claim ? { endDate: ctx.now.slice(0, 10), archive: true } : {}) };
 }
 
 // One FIRMS pull per AOI per sweep: `sweep` builds a fresh `call` each run, so memoising on
@@ -139,6 +140,7 @@ export const flaring = defineRule({
   name: "flaring",
   version: VERSION,
   supersedes: ["1.0"],
+  detectsPastDates: true,
   tier: 2,
   description: "Persistent night-time high-FRP heat (VIIRS) at a known gas-flare site, or at a spot no flare registry lists.",
   blindSpots: [
@@ -163,10 +165,28 @@ export const flaring = defineRule({
     const args = detectArgs(ctx);
     const r = (await sharedCall(ctx.call, "flaring", args)) as FlaringResult;
     const steady = r.clusters.filter((c) => c.nights >= p.minNights || (c.nights >= p.brightNights && c.maxFrp >= p.brightFrp));
-    if (steady.length === 0) return null;
+    if (steady.length === 0) {
+      // `r.clusters` only holds sources lit on at least `brightNights` nights: below that, only the count of detections is known.
+      const best = r.clusters[0];
+      const need = `a case needs ${p.minNights} nights, or ${p.brightNights} with a peak of ${p.brightFrp} MW or more`;
+      const nights = `the ${r.window.days} nights ${r.window.from}…${r.window.to}`;
+      ctx.note?.(
+        best
+          ? `The steadiest night-time heat source here was lit on ${best.nights} of ${nights}, with a peak of ${best.maxFrp} MW: ${need}.`
+          : r.counts.hotNightDetections > 0
+            ? `The satellites recorded ${r.counts.hotNightDetections} night-time heat detections of ${p.minFrp} MW or more here in ${nights}, but no single source was lit on as many as ${Math.min(p.minNights, p.brightNights)} of them: ${need}.`
+            : `The satellites recorded no night-time heat of ${p.minFrp} MW or more here in ${nights}.`,
+        r.counts.hotNightDetections === 0,
+      );
+      return null;
+    }
     if (!r.vnf.available || !r.vnf.year) throw registryUnread(r, `${steady.length} persistent cluster(s)`);
     const year = r.vnf.year;
     const usable = steady.filter((c) => c.registry && c.registry.status !== "other_heat");
+    if (usable.length === 0) {
+      ctx.note?.(`The steady heat here is not a gas flare by the flare registry: what the registry holds for ${steady.length === 1 ? "the source is" : `the ${steady.length} sources is`} untyped or too cool for a flame.`, true);
+      return null;
+    }
 
     let top: FlareCluster | undefined;
     let place = own?.aoi?.name ?? "";
@@ -182,7 +202,10 @@ export const flaring = defineRule({
       for (const c of queue) {
         const known = c.registry!.status === "flare";
         const at = (await ctx.call("place_at", { lat: c.lat, lon: c.lon, ...(known ? {} : { industryKm: p.industryKm }) })) as PlaceAt;
-        if (at.industry?.found.length) continue; // a furnace or a volcano explains it
+        if (at.industry?.found.length) {
+          ctx.note?.(`OpenStreetMap maps hot industry within ${p.industryKm} km of the steady heat source at ${coords(c)} (${at.industry.found.map((x) => `${x.kind}, ${x.km} km`).slice(0, 3).join("; ")}): a furnace explains it, so it is not reported as a flare.`, true);
+          continue; // a furnace or a volcano explains it
+        }
         top = c;
         industry = at.industry;
         place = placeName(at, (c.registry!.record ?? c.registry!.catalogue)?.country);

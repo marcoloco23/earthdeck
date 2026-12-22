@@ -256,15 +256,16 @@ export const firesInProtected = defineRule({
   },
 });
 
+/** A FIRMS detection as the evidence stores it (`earthdeck reproduce` maps a fresh answer the same way). */
+export function storedDetection(f: { lon: number; lat: number; frp: number | null; acqDate: string; acqTime: string | null }): StoredDetection {
+  const t = (f.acqTime ?? "0").padStart(4, "0");
+  return [f.lon, f.lat, f.frp!, `${f.acqDate}T${t.slice(0, 2)}:${t.slice(2)}Z`];
+}
+
 /** Detections at or above `minFrp` from one satellite, for exact days. */
 async function hotDetections(ctx: RuleContext, q: { platform: string; bbox: BBox; date: string; dayRange: number; minFrp: number }) {
   const r = (await ctx.call("fires_in", { bbox: q.bbox, source: q.platform, date: q.date, dayRange: q.dayRange })) as FiresResult;
-  const hot = r.fires
-    .filter((f) => (f.frp ?? 0) >= q.minFrp)
-    .map((f): StoredDetection => {
-      const t = (f.acqTime ?? "0").padStart(4, "0");
-      return [f.lon, f.lat, f.frp!, `${f.acqDate}T${t.slice(0, 2)}:${t.slice(2)}Z`];
-    });
+  const hot = r.fires.filter((f) => (f.frp ?? 0) >= q.minFrp).map(storedDetection);
   return { hot, sources: r.sources ?? [{ source: q.platform, date: q.date, dayRange: q.dayRange }] };
 }
 

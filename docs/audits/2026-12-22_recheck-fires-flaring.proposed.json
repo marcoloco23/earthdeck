@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "earthdeck recheck 2026-12-22 (dry run, rules fires_in_protected 2.0 and flaring 2.0 asked about each case's own days) over the published cases the audit of 2026-12-22 called weak or in need of a text correction. Retractions only; per-case comparison with the audit in 2026-12-22_recheck-fires-flaring.rows.json. Proposed, not applied.",
+  "corrections": [
+    {
+      "findingId": "01a0df8a-64de-76e0-8a64-c2fb56f5c2e3",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Quiçama National Park: 4 of the 8 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 8 strong heat detections in and next to Quiçama National Park on those days."
+    },
+    {
+      "findingId": "01a0e18e-e323-73e3-b0f4-8e5718ace8af",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Upemba National Park: 4 of the 26 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 26 strong heat detections in and next to Upemba National Park on those days."
+    },
+    {
+      "findingId": "01a0e95d-93e1-75d5-9f26-b6d9f46991f8",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Selous Game Reserve: 4 of the 15 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 15 strong heat detections in and next to Selous Game Reserve on those days."
+    },
+    {
+      "findingId": "01a0e966-fcf2-7735-a980-bce47d0e742e",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Sebangau National Park: 1 of the 6 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 6 strong heat detections in and next to Sebangau National Park on those days."
+    },
+    {
+      "findingId": "01a0e96f-1216-73fc-a204-52bde8bd44a4",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Selous Game Reserve: 1 of the 5 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 5 strong heat detections in and next to Selous Game Reserve on those days."
+    },
+    {
+      "findingId": "01a12eda-0d6d-756f-8174-bdc95b5c9158",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Lorentz National Park: 2 of the 9 strong heat detections in the watched area were inside it, the others outside. The headline placed the fires inside, and a case now needs at least 5 detections inside the boundary. What still holds: the satellite did record 9 strong heat detections in and next to Lorentz National Park on those days."
+    },
+    {
+      "findingId": "01a0ee70-df94-76f1-ad58-0c3d236689c1",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days. The fire was real and inside the park: all 6 strong heat detections were inside the legal boundary of Cameia National Park. But it does not meet the current, stricter standard: fire there was 0.84 times as dense as in the 30 km around the watched area, and a case now needs 1.5 times. The later satellite pass that confirmed this case at the time saw a different fire, about 94 km away and outside the park. What still holds: 6 strong heat detections inside Cameia National Park on those days."
+    },
+    {
+      "findingId": "01a106f1-d32c-7f69-a71d-68cefd2cacc8",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same days, against the legal boundary of Lorentz National Park: 4 of the 7 strong heat detections in the watched area were inside it, the other 3 just outside. The headline said the fires were inside the park; they were in and next to it, and a case now needs at least 5 detections inside the boundary. What still holds: there was fire in and next to the park on those days, 4 detections inside it."
+    },
+    {
+      "findingId": "01a105dc-ebdc-73b2-8394-6a62b3c9a56b",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-09-04 to 2026-10-03). It does not meet the current, stricter standard: when published, this heat source had been lit on 3 of the 30 nights, with a peak of 8.81 megawatts, and in the reprocessed satellite archive no single source in the watched area was lit on as many as 5 of those nights (18 detections in the whole area). A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.033 billion cubic metres flared in 2024), and night-time heat was detected there on a few nights."
+    },
+    {
+      "findingId": "01a0f0f0-9a2f-74e0-843c-382339fadde1",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-31 to 2026-09-29). It does not meet the current, stricter standard: when published, this heat source had been lit on 5 of the 30 nights, with a peak of 9.94 megawatts, and in the reprocessed satellite archive no single source in the watched area was lit on as many as 5 of those nights (21 detections in the whole area). A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.008 billion cubic metres flared in 2024), and night-time heat was detected there on a few nights."
+    },
+    {
+      "findingId": "01a10fdf-7661-70ec-a9c9-b766b962ebaa",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-09-04 to 2026-10-03). It does not meet the current, stricter standard: when published, this heat source had been lit on 6 of the 30 nights, with a peak of 9.88 megawatts, and in the reprocessed satellite archive the steadiest source in the watched area was lit on 5 of those nights, with a peak of 7.49 megawatts. A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.037 billion cubic metres flared in 2024), lit on a handful of nights."
+    },
+    {
+      "findingId": "01a0e04a-cc84-7cc2-a9bf-54644e7a3ceb",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-15 to 2026-09-13). It does not meet the current, stricter standard: when published, this heat source had been lit on 5 of the 30 nights, with a peak of 7.31 megawatts, and in the reprocessed satellite archive the steadiest source in the watched area was lit on 6 of those nights, with a peak of 7.31 megawatts. A case now needs 7 nights, or 5 with a peak of 20 megawatts or more. What still holds: the place is a registered gas flare (0.007 billion cubic metres flared in 2024), lit on a handful of nights."
+    },
+    {
+      "findingId": "01a0e077-8c95-7bc8-994a-dd535cf64c29",
+      "action": "retract",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26). The heat is real, but the source this page is about is not a registered gas flare: what the flare registry holds for that spot is untyped and too cool for a flame. The page called it flaring at a registered site. What still holds: about 3 km away, at Ras Laffan in Al Khor and Al Thakhira, a registered gas flare was lit on 11 of the 30 nights; that is a different source, and not the one this page reported."
+    }
+  ]
+}

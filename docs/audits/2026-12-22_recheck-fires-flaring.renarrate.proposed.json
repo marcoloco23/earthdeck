@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "earthdeck recheck 2026-12-22: published flaring cases whose claim stands under flaring 2.0 but whose text is wrong. NOT APPLICABLE TODAY: the narration template refuses cases of rule version 1.0 ('the place must be judged again under 2.0'), so `corrections apply` refuses every entry. Kept as the record of what each text gets wrong.",
+  "corrections": [
+    {
+      "findingId": "01a0e071-ad98-778b-90c8-0f494a095f0a",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-27 to 2026-09-25): the source, a registered gas flare in Saudi Arabia's Eastern Province, was lit on 15 of them. The text said 14 and the evidence beside it 13; the place was given only as 'Eastern Province'."
+    },
+    {
+      "findingId": "01a0e065-1ba3-7472-a00f-db23c6edf0fa",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the source is a registered gas flare in Kirkuk District, lit on all 30 nights. The first evidence row on this page says no flare site matched; that lookup had failed on the day, and the source does match a registered flare 0.14 km away."
+    },
+    {
+      "findingId": "01a0e063-8444-7e1d-8c9c-aec271854176",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the source the headline is about is in Ahvaz County, Khuzestan, about 100 km from Ramshir, which the headline names. It is a registered gas flare, lit on all 30 nights. The first evidence row says no flare site matched; that lookup had failed on the day."
+    },
+    {
+      "findingId": "01a0e03c-6eb5-78db-b630-1acaf3b4d669",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-24 to 2026-09-22): the source is at Paraíso, Tabasco, on Mexico's Gulf coast; the text said only 'Mexico'. It is a registered gas flare, lit on 19 of the 30 nights (the text said 17)."
+    },
+    {
+      "findingId": "01a0e049-e1b0-77c2-8d6f-e2de0d66be09",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-27 to 2026-09-25): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.05 km away. It was lit on 18 of the 30 nights (the headline said 16), and it was lit again on 2026-12-21."
+    },
+    {
+      "findingId": "01a0e057-5df5-72ea-99ec-701f14064045",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.07 km away, seen in 3 earlier years. It was lit on 26 of the 30 nights (the headline said 25), and it was lit again on 2026-12-21."
+    },
+    {
+      "findingId": "01a0f114-f624-709a-8b39-f3ae6bd11bca",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-30 to 2026-09-28): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.33 km away, seen in 13 earlier years. It was lit on 19 of the 30 nights (the headline said 17), and it was lit again on 2026-12-21. 'Near Irkutsk' means the region, not the city."
+    },
+    {
+      "findingId": "01a0e076-ca82-765c-a1e3-cb1bc20f0356",
+      "action": "renarrate",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the heat source is real, lit on 25 of the 30 nights, but it does not sit outside the flare registry. The registry's site catalogue lists a site 0.07 km away. It is in no yearly flare summary for 2023 or 2024."
+    }
+  ]
+}

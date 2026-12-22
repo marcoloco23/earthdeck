@@ -1,0 +1,1536 @@
+{
+  "version": 1,
+  "source": "earthdeck recheck 2026-12-22 --status candidate --rule forest_loss --max-calls 28 (dry run): open forest_loss candidates the current confirmation no longer confirms. 306 of 399 decided here (293 fail the hotspot test, no data call; 13 fail the pixel test); 15 confirm and stay open; 78 not rechecked yet (call budget) — resume with --after 01a0e038-0419-776c-9234-0b1fed3ba5e0. Proposed, not applied.",
+  "corrections": [
+    {
+      "findingId": "01a0deea-5819-784b-a05a-b5af46b75edb",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0deea-7d66-74cc-a906-a8e66aa91880",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0deea-a10c-7c5a-95d8-eb3c2945162c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.214, and by -0.016 on forest without alerts beside them: a net change of -0.198. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 2.9 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0deea-e018-7efe-881c-b7586e8c46ed",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df80-06cc-71a4-bc86-45c5e3782c09",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df81-0201-7595-8f7a-f08a6f5052c4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df81-2759-7d08-a55c-b6eb170a3cf0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df81-577f-76af-804f-85911bd83848",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. The alert rate of the surrounding region was not recorded, so this place cannot be shown to stand out from it."
+    },
+    {
+      "findingId": "01a0df81-a105-728d-bdbf-c88796496999",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df81-cca5-7dad-b34c-eef4ed94d95f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df81-f9e2-79d1-a58d-9fd89fdef201",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df82-7fb9-74da-9b9d-7f6c189b2723",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.396, and by -0.273 on forest without alerts beside them: a net change of -0.123. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 2.1 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df82-ae88-73fa-95e9-d01ffdd3e3d8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.429, and by -0.324 on forest without alerts beside them: a net change of -0.105. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 3.3 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df82-e260-7078-a9c9-5a06b593bfa8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df83-c3e7-7d62-9c3a-5886594715f3",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df83-f3bf-726b-b383-56d7648cd529",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df84-3110-77b3-931d-bd44c2cd9fe0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df84-5bd2-71d6-bb7d-8b59e79c966e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df84-8d0d-77dd-9d8b-e16eea3700c8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df84-eb63-70fa-8b16-2e7bc16da212",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df85-2888-7c78-bc82-a91e67626776",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df85-659b-704f-a18e-2b54b6d0a419",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.035, and by 0.02 on forest without alerts beside them: a net change of -0.055. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 2.3 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df85-f11a-788d-8509-1492fdc329ec",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df86-30e7-76cf-8960-80847dbd6444",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df86-b1d9-7e82-a24c-609067d47371",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.287, and by -0.096 on forest without alerts beside them: a net change of -0.191. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.8 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df89-886d-7b31-95d1-b77211392a7b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df89-edb5-7887-8194-b8cd7348a847",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8a-511b-744d-a05c-80392077801c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8a-a12f-7379-a8cf-67ece28127ae",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8a-d4dc-7735-9c74-0c32761f5396",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8c-61e5-7205-936e-3c8ec9015db4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8d-025f-70b2-8d84-cb0f83c77330",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8d-72de-770a-aee1-2c1395c75dc0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8d-a739-7116-8a24-7dcca9dcb2f9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8d-de0e-7878-a145-738db9b3dd8f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8e-1cee-71a0-98aa-4df5d54a1b9d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8e-5b63-7372-abf8-e95009f95c1a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.227, and by -0.157 on forest without alerts beside them: a net change of -0.07. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 13.2 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df8e-b2d5-790b-8503-6b126eea38ee",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8e-f339-7584-9c11-8d83b3c85652",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.15, and by -0.056 on forest without alerts beside them: a net change of -0.094. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.6 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df8f-56f3-77d4-8662-7b74598c0ee8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df8f-88b8-75b7-bba8-346751799434",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.254, and by -0.188 on forest without alerts beside them: a net change of -0.066. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.7 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df8f-e36e-7ef8-84f9-d5333be3ba7f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df90-2510-7ade-afcf-7f021435bef8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df90-578d-783f-8c4e-5e4a235f2b63",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.195, and by -0.137 on forest without alerts beside them: a net change of -0.058. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.6 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df90-9f9c-706a-b805-45a871bc1c95",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df90-e670-753e-89ec-adce8b32a71e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.546, and by -0.367 on forest without alerts beside them: a net change of -0.179. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.6 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df91-3815-79b2-835c-30b944762e6f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.394, and by -0.295 on forest without alerts beside them: a net change of -0.099. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.6 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df91-bf95-79a7-ba15-b46746795fd8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df91-fdb1-7ea4-aef1-bbe87df5ab35",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df92-5196-7b8b-8d9b-a6cb40b7fdff",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df92-85b4-75a9-829e-b5c5a6413c61",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df92-f146-78e0-a0f2-ffb53ffaf533",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df93-2643-7edd-84fd-1c97137bc74b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df93-5bf6-7729-b68d-2d7e1205cbde",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.235, and by -0.225 on forest without alerts beside them: a net change of -0.01. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.6 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0df93-b4a1-7369-b9e0-c976031e512c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df93-e823-73de-aae0-1d89c3d46567",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df94-58e3-7620-8f34-6db71eb3fd65",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df94-af61-7aca-89a7-ace7d4a450dc",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df94-f32b-7a77-b584-442b8f4b9c5b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df96-6132-7610-9f90-62fd93dc49ab",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df96-a92d-7c16-ad77-069582da802c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df96-d853-7d16-8617-becb14f364b6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0df97-1580-7430-a040-c406ef074985",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e02b-631f-7c2f-8777-09f9541e80a9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e02b-ca2a-7dbe-8d6e-3cc9a95750d9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Later satellite passes show no clear loss of canopy on the alerted pixels. On the alerted pixels the greenness index changed by -0.024, and by 0.058 on forest without alerts beside them: a net change of -0.082. A net drop of at least 0.2 is required, because the forest beside them changes with the season too. What still holds: Forest alerts here were 1.8 times as dense as in the surrounding 25 km (at least 1.5 times is required)."
+    },
+    {
+      "findingId": "01a0e037-7ba2-7a05-b063-a7a42bfb59e5",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e037-d69f-7c86-be83-91c2604a79c5",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e038-0419-776c-9234-0b1fed3ba5e0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03d-166e-7b81-af59-713b0b9e5aa4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03d-6e09-73d8-94fc-1260809420fb",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 0.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03d-d1ca-7988-9d45-1aabb1b0883a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03e-06aa-7a4f-b79a-cc69d5ca5bfe",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03e-4f3d-7ae1-8fd9-d85f7071e46b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03e-84e9-7c1a-bc7d-4b6cd5a41e95",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03f-1b92-731e-a359-4d0a608e73c1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03f-53f0-7e9a-9ced-9c56660f51f2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03f-8fa2-7aa6-8837-0cae0d2a4808",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e03f-cf58-7aaa-820f-6fce8553118f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e041-312a-74b4-a684-2e6bea4bb191",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e041-8595-7fcc-b3ec-d71b63590d9b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e041-db24-7217-9bfe-bed0b379ec8e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e042-17bc-7d67-9763-68923d1b2b3b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e042-4a99-75d3-9b8d-d02a1e1f2663",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e043-3650-795e-bc62-7966c2b066a1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e043-6e0b-7e90-ab53-14a69852aa58",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e043-e542-75af-9abd-e223f8ccf244",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e044-8085-7c7d-ae0a-5d98e900f375",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e044-cebd-7441-9af6-705a6beafc66",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e045-63ba-731f-86e5-ee66edceacaa",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e045-c395-748f-8d19-f1c2ed39db4c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e046-4e6f-7c12-8740-7eee34a40326",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e046-8148-7b1c-9bd0-87d74d85f4b7",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e046-cae8-7783-b618-948f8d396242",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e047-037c-7e32-a195-2fdb2b5c59d7",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e047-5c2f-7797-9ba3-854918bd4546",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e047-bfa1-7065-80b5-361a6d01607d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e048-fc8e-705d-9620-0ff69b4138d8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e049-3f69-7679-b280-dc8fb3fe74e0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e049-7e96-7e1f-a742-f3b0970d50c9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04b-019a-7909-8be3-c34bb58cf3ec",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04b-8e71-7296-b225-480fab18c02f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04c-35f5-7abd-8f17-5e34848474ba",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. The alert rate of the surrounding region was not recorded, so this place cannot be shown to stand out from it."
+    },
+    {
+      "findingId": "01a0e04c-bfe8-7d14-b6d2-a9a27b046ca4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04c-ffce-78cc-bfb6-95edd17a7f6d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04d-573e-7fb6-bd42-37d884044c8a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04d-908c-74e1-b43d-843f3a3b25e5",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04d-c51f-79e7-a198-a11949bad04f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04e-0174-75f0-9a36-21971382f2d6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04e-46e8-74b0-b2ad-01a932f1f11e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04f-0c80-7287-b02e-4379b1272510",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04f-3c79-7c97-8a75-386d90f99292",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e04f-6e1f-711f-9667-88242d4ce993",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e050-8f23-788d-b3ca-99d08fe4237a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e051-03c0-7694-b213-df7febad8d15",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e051-3779-73ec-9190-62f23a7d9087",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e051-7960-703e-9af1-6a50993fa163",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e051-c476-7172-be43-705f084dc0c4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e051-fa8a-75ca-bbdf-960e8435b5b4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e052-2c66-721c-acde-9483eed57018",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e052-91bc-770e-ae8d-9229f9859150",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e052-d555-7bdd-a920-dcb7a15a6dbb",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e053-0b9d-79be-8ddd-71e267b2146c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e053-3f22-77dd-9544-67629676f22d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e053-b52a-75ce-81ac-3d40b676304c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e054-1abe-7b6c-907f-8f91fb1be210",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e054-b62f-7fbe-8d4a-cad3c23db6fc",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e056-3c0a-7089-9040-14cc7912907b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e056-7519-7298-a0e3-c8dd7e6c2446",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e058-8139-7bff-9d84-fbb47cc906c9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e058-b2bf-783a-ad8b-f88792aa4eb8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e058-e146-78aa-81d7-3243502c334f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e059-13e5-7b38-a0c2-6a81a39d0f6c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e059-485c-76e0-a01f-2b52dee26c07",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e059-774f-761e-b2a7-54d7231722d1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. The alert rate of the surrounding region was not recorded, so this place cannot be shown to stand out from it."
+    },
+    {
+      "findingId": "01a0e059-c2d2-7692-a0b5-648fd5131c13",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05a-909b-71e7-9cc1-63e70ca6fa98",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05b-243b-71f9-81bf-a11740c5ce33",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05b-d8f0-7820-8394-8372b8069626",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05c-0a50-7ebb-8fdd-c5ca3b277024",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05c-3be2-7de1-b5c6-d055a22dd0d3",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05c-7823-7385-9d3c-8aad6c12bc47",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05c-a9b0-7d41-bb3e-83e52f3a90eb",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05d-0d47-7a25-acec-7b18a6816094",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05d-38f1-7112-902c-dbc1ab28b2a6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05d-6b17-7842-8e3c-e3c8c53b5438",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05d-a1a4-7ced-bc2c-98ef5063177f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05d-e569-77da-b1c5-fce75bc0a086",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05e-5cf7-7d5f-8379-304a2d88a4cd",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05e-ce14-7383-bc5b-edf6ebf6ae3f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05f-2162-797e-b35b-ddf0b59999f2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e05f-57cb-70a3-a5f9-fbb89719f2af",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e060-047d-7294-bd62-647d9228a8c1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e060-9c5f-72c3-b6d3-de8d23cba4a1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e061-5f2c-7030-a64d-a1961b2f7fe0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e061-a708-72ac-a242-138e88dcb6f6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e061-e31f-770a-8e5d-cbe3b179dea3",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e062-25f8-79c0-805c-e530476166e4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e066-11c2-778f-94ad-af498c7d984a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e066-43d8-7b97-ad17-26acad460b44",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e066-a8cf-73e9-af82-1d86cbc6cf22",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e067-5d0a-758f-a772-8df598802dc6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e067-caad-7cd5-963f-090fa574bfae",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e068-004b-7b22-a96e-6cd3f03e68e2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e068-78f2-71e4-9f52-1a1f9e165dd9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e069-3d44-71bd-b6d2-413a3d8f1a24",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e069-702e-75f9-b78d-4d16dddbbbad",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06a-5a02-7e62-a51e-edf9db6ed6bb",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06a-b6ab-7007-95f4-28647e5a1daa",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06b-6879-780d-bd41-d94f1d98e4c6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06b-9c39-754e-b146-7df28224cdff",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06b-d5ef-7760-ae9e-4da6f18f10ee",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06c-21fd-7ea5-ba07-66fee1fa43e2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06c-5862-70fc-82e4-369100b8345e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06d-3130-7c5b-83fb-e93348bbe733",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06d-7b30-74c0-84ac-711b2eb3746d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06d-bac4-7983-89d9-3b44c91e73e5",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06d-f36d-77f2-9907-ac5751fa082a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e06e-6f88-7939-9cec-419c1d2d8902",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e072-c4ea-75c4-a0ff-c1a25cde1b70",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e073-1f4a-78cd-a746-d259ae995053",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e073-d4ac-7261-ade3-75f1b7b584ed",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e55a-0bfd-77aa-8b5e-2b04a78e88f4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e563-5288-7501-9538-3c438748da1a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e563-94f5-79ea-8e61-b06f79bb29ad",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e563-f98d-7c4f-bba4-96504fd1ae7f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e56c-11f5-7a3e-b94e-11b80161edbd",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e56c-5ce6-7e91-8ddc-061a6accc468",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e56c-a123-7c0b-847f-6b742c167328",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e56c-e009-7145-a5b1-b6204b8f0ea0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e575-725c-7a6b-b636-0342d730c2fd",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e575-d3e0-7630-b2c7-1d8b185c56e8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e576-2add-7470-a817-a1b0e410e6da",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e576-7def-7d51-a54f-aff0f8a001ba",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e576-c508-7960-9e66-3fff759352e4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e576-fc7d-775f-9273-1c53b7dcea88",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e577-346f-7570-9766-301f08e232b4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e577-7228-7375-81aa-e800997bbea5",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e577-d72a-7bd3-8780-15dd5d572bad",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e578-41b8-70cb-b5af-15f63251240e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e578-7816-7c2b-a945-2286a617a3dd",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e578-c6da-709c-830e-ed368abc11a1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e57e-8545-7138-9e1f-c4c746e75188",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e57e-f435-7101-a285-f843da9bbf2a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e57f-3217-7a96-91b1-eaed697caf3a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e57f-6f7c-75fe-a44c-9bc856ade30e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e57f-9dcb-7001-9594-c6c0a0a0ea78",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e580-52f8-7c74-b6e7-8cd6d23067d8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e580-e835-7d4b-b55a-07ec337c0623",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e581-4fc4-7c6f-b52d-98a18aa1f411",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e581-cbe3-7647-9a0a-2382dfa0c7af",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e582-7746-75f2-9f01-d9f6480ab773",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e582-e356-7165-9c96-09aacdef6e43",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e583-1fce-7d62-9a72-c7d524572ec4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e583-5174-7373-9a1b-86fb2369098d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e583-8370-7742-801e-e8ecf00480e8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e583-b5ad-7e4a-b9ba-d6019203d40e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e584-02fb-7fc8-993e-6f47d36f1fd7",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e584-495a-7fbe-9c50-91a173e0bda2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e584-9260-7e99-b93c-77291e9e3ed3",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e584-c4b8-7e18-a190-bd03c53e5e7e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e585-1b38-7eb4-864d-45425bdd3ca2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e585-537a-7b46-88f8-fcfc392cdc8e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e585-f117-7872-ae44-e868e1de2568",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e586-31b6-758a-bd9d-a2f0b67de81c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e586-6a9d-7977-9753-56eb983d4f56",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e586-98e1-7d6c-be55-05685fc0430c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e587-4655-7430-90b2-b0f2b658b2a7",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e587-8736-7879-8835-619b1e4b9405",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e587-bf68-7521-8fb7-d1f10bed2662",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e588-4230-77bf-b070-18d8a7ad3adc",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e588-79ea-7916-91db-3ca814167d9e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e588-cc9f-71c0-bfda-f8ace0cdb52a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e589-3136-783d-bc6c-4c1134be6bf3",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58b-2ca2-7377-8eea-c8532ff00aaa",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58b-6e80-72ab-a858-fc6fb9e65376",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58b-a958-75ce-9c24-78d09a9dc970",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58b-e102-72ac-bbef-c790fa46ce64",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58c-191b-7fb9-a889-e2473c91300b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58c-4e3e-7b52-a723-17889237a1b7",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58c-8251-7c7c-9ad4-33ce39887f0f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58c-b5c0-7951-a7bd-0d1a913c9e1e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58d-2f3c-7d93-9ea1-a38954913d06",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58e-5ded-7078-9d3d-6c58f07f5d10",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58e-a9a0-7271-afb5-7d71c41e14e1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58f-2f5c-7fa8-ba6f-dd60c571a9ab",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 6 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e58f-99fa-7b01-87a7-74f4c97ef50b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e590-0c34-7964-a89e-6d3a3605947a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e590-ae30-7935-aaef-9b55f0cc9cc6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e594-6681-78c4-a968-65cfbe5ec6a7",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e595-83c2-7b7f-9a9f-224e7142cf09",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e595-cb5c-75c4-aa49-a6322b9be07a",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e596-0621-773d-aa8f-07e8012e164d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e596-af86-75f2-9b28-f727a024742f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e597-00cf-7e00-9272-8f0ab51a06a1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e597-4213-7a8b-92bd-673c59ff528b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e597-86c4-7fd9-8192-c98f6df28471",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e597-ba6e-72d4-8f41-fb8c71bdaf4e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e597-f882-7afc-9dee-d6b201ce5ca0",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e598-55c2-75ea-ae16-8738d298936b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e598-97f8-7707-a2d4-4b271578d043",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e598-cd8c-7fc6-b3b5-38f96e5a9cf9",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e599-121e-78ef-8b9e-bb936a9dbac2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e599-52d0-7dfb-b809-7c9a711ddc94",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e599-aebc-7321-8245-79e306c9fdb4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59a-2aa2-7885-bbb8-3f0b14f7a848",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59a-96ea-7f55-8e99-b38ab475097c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59a-ce2e-7dc8-b5c7-b4bf9b79637c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59b-1d54-76e4-baae-1bd2461d33f8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59b-63e8-7241-b2df-c8c9e982c726",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59c-18b7-7cc7-b324-ef804c371c67",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.3 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59c-651c-79f5-867e-6199392c0996",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59c-a6ab-7f31-a078-339edf27a6f1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59c-e4a2-7129-981f-2457e3ee4818",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59d-34ea-79fd-856b-f01af340ee1d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e59d-a04e-7d3c-b897-3a09d13f47b2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e6ac-31af-7af6-8e46-e77f44445df6",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0e6c8-2240-7184-83cf-42fbc813f984",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. The alert rate of the surrounding region was not recorded, so this place cannot be shown to stand out from it."
+    },
+    {
+      "findingId": "01a0eab6-9b86-78ad-90dd-d34eb79a1cb4",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0efcc-80f0-7b50-840e-96fca7373646",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0efd5-eeb5-75a1-a307-b9dc4f7bd289",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0f4d7-575b-79b4-8f47-a73c2854b127",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0f4e9-bdda-79af-ae0a-e996f8a90cc2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0f4ea-82ad-7991-8857-5c352a337922",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a0f4f4-d42f-72ec-b3d1-62da25294f1b",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a10444-4610-7eae-ba2b-9f5d08abb678",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a10493-4a87-7ce4-bb95-7dfa7b2f64a7",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a1190b-5b8a-7034-8b18-4c56e3160d54",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11912-b16f-7f3d-b19d-26989f7ef35d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11e0b-d66c-7992-8276-a0032cdaae70",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11e1e-16f7-78ce-8019-6af5f880084e",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11e1f-463d-7406-8c69-a3ab4df6eb5c",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11e26-b209-76eb-999f-e7a63c3b5c9d",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.8 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11e2f-48bb-768b-a50e-a6159eba6eee",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11e30-7e04-7778-a4b8-545a79e43934",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a11e31-4092-7d9a-9692-b19483bfda96",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a12885-23c6-7751-aa58-a13bf9cc8192",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a13ce6-9651-707c-bf08-b7b0344a0038",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.9 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a13cea-2876-7b3e-988b-50f7e9fe2985",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a13cec-ff25-7bfe-8085-f21708ba5377",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a13d15-712f-7947-9200-d2b1b1fa4f8f",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a18a38-21dc-7ccf-88c9-629ad22f0b78",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.7 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a1d78f-24fd-7125-9ad8-9403bdb19a18",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 1.2 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a1d797-3375-7e2a-981b-8ff698d87dd8",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.6 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a1e1ba-f314-704c-befa-c4ca8deacdc2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 25 km: 0.1 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a206ff-7db1-7366-b443-0a23a6a059f2",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.4 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    },
+    {
+      "findingId": "01a23aa3-958c-75be-b8d9-81440caa23b1",
+      "action": "expire",
+      "reason": "Checked again on 2026-12-22 with the current, stricter method, and it no longer confirms. Forest alerts here were not clearly denser than in the surrounding 12 km: 0.5 times the regional rate, where at least 1.5 times is required. That is the regional rate of forest loss, not a hotspot."
+    }
+  ]
+}
