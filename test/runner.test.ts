@@ -395,7 +395,8 @@ test("infra: every schedule Input is a valid payload; 8 shards + hand-written + 
   assert.equal(inputs.filter((p) => p.job === "export").length, 1);
   assert.equal(inputs.filter((p) => p.job === "digest").length, 1);
   assert.equal(inputs.length, 12);
-  assert.match(yaml, /EARTHDECK_MAX_ANALYST_CASES: "10"/);
+  assert.match(yaml, /EARTHDECK_MAX_ANALYST_CASES: !Ref AnalystCasesPerDay/);
+  assert.match(yaml, /AnalystCasesPerDay:\n    Type: Number\n    Default: 10/);
 });
 
 test("analyst: reply inbox is mirrored down, moves are synced back only after the ledger upload; export writes the case index", async () => {

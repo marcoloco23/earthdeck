@@ -231,6 +231,8 @@ test("forest_loss confirm: what counts, and when the whole-box Copernicus check 
   assert.equal(await confirm(gee(forestChange(-0.235, -0.225))).result, null, "the forest beside it fell as much: a dry season");
   assert.equal(await confirm(gee(forestChange(-0.29, -0.01, { droppedHa: 9.6 }))).result, null, "a real but tiny patch (Jaú control)");
   assert.equal(await confirm(gee(forestChange(-0.5, 0, { valid: 30 }))).result, null, "too cloudy");
+  assert.equal(await confirm(gee(forestChange(-0.41, 0, { droppedHa: 31 }))).result, null, "31 ha: a generated control reached this on 2026-12-22");
+  assert.equal(await confirm(gee(forestChange(-0.2, -0.02))).result, null, "net drop under 0.2");
   const none = { ...forestChange(0, 0), cells: [], netDelta: null };
   assert.equal(await confirm(gee({ ...none, alerted: { ...none.alerted, delta: null } })).result, null, "no alerted pixels found");
 

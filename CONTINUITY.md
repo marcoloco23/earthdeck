@@ -35,6 +35,25 @@ without approval") is superseded for this program by that decision.
 - Phase 4 one name: the rename PR (3b below), CONTRIBUTING/detector docs, npm, CI e2e + nightly live smoke.
 - Phase 5 operations: daily self-check, spend caps, runbook.
 
+**Progress 2026-12-22 evening:** merged #10 (metrics, alarms, budget, Monday digest, `scripts/status.sh`,
+`docs/runbook.md`; deployed), #11 (template narration `template:<rule>@1.0`, reviewer on a provider interface
+`EARTHDECK_REVIEW_PROVIDER=anthropic|gemini|openrouter|groq`, policy `2026-12-22-template-narration`),
+#12 (forest_loss confirmed on Earth Engine: alerted pixels vs un-alerted forest in the same cells, Cloud Score+;
+Copernicus exhaustion remembered until the 1st; oldest-unchecked-first). Planner follow-up: confirmation
+needs net NDVI drop ≥ 0.2 and ≥ 40 ha (a control reached 31 ha).
+**Audit of the 105 published cases** (`docs/audits/2026-12-22_published-cases.md` + `.verdicts.json`): 46 hold,
+23 need a text correction, 26 rest on weak evidence, 10 should be retracted. Ledger sound; the rules' "second
+signal" and place claims are the weakness (fires: box not boundary, revisit anywhere in the box; flaring: any
+registry placemark, place named after the box; indicators: thresholds crossed most days; all forest cases
+confirmed by a whole-box seasonal NDVI drop). **Publishing is paused** (stack parameter `AnalystCasesPerDay=0`,
+set with `EARTHDECK_ANALYST_CASES=0 … deploy.sh`; omitted = keeps the stack value) until the rules are hardened
+and the audit's retractions/corrections are applied. No live model review has run yet: needs a funded
+Anthropic key or a free Groq/OpenRouter key from the owner.
+**Open:** owner must confirm the SNS mail (48 h); state bucket 128 GB (journal re-uploaded ~40×/day, versions
+kept 90 d) → rotate; `metrics.ts` counts every refused analyst call as provider anthropic; infra/README quota
+table, runbook Copernicus section and `doctor` are stale after #12; the verify command printed on case pages
+does not work (`--remote` is ignored); generated watchlists date from 2026-09-26.
+
 Read-only production access: `/opt/homebrew/bin/aws --profile personal --region us-east-1 …`
 (state bucket `earthdeck-state-185692190330`, logs `/aws/lambda/earthdeck`, 30-day retention).
 

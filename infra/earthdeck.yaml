@@ -28,6 +28,11 @@ Parameters:
     MinValue: 24
     MaxValue: 168 # CloudWatch looks back at most 7 days
     Description: Alarm when no case was confirmed for this many hours (see docs/runbook.md on lulls).
+  AnalystCasesPerDay:
+    Type: Number
+    Default: 10
+    MinValue: 0
+    Description: Cases the analyst may review and publish per UTC day. 0 pauses publishing; sweeps keep running.
   ArtifactKey:
     Type: String
     Default: pending
@@ -415,7 +420,7 @@ Resources:
           EARTHDECK_MAX_CDSE_CALLS_METHANE_ANOMALY: "10"
           EARTHDECK_MAX_GFW_CALLS: "400"
           EARTHDECK_MAX_FIRMS_CALLS: "6000"
-          EARTHDECK_MAX_ANALYST_CASES: "10"
+          EARTHDECK_MAX_ANALYST_CASES: !Ref AnalystCasesPerDay
           EARTHDECK_MAX_ANALYST_USD: "3"
           NODE_OPTIONS: --enable-source-maps
       Tags: [{ Key: Project, Value: earthdeck }]
