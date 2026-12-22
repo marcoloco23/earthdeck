@@ -54,6 +54,27 @@ kept 90 d) → rotate; `metrics.ts` counts every refused analyst call as provide
 table, runbook Copernicus section and `doctor` are stale after #12; the verify command printed on case pages
 does not work (`--remote` is ignored); generated watchlists date from 2026-09-26.
 
+**Progress 2026-12-22 late (all deployed unless noted):** #14/#17 forest_loss: hotspot gate (alert density ≥ 1.5× the
+ring, at detection and at confirmation), same-season-2025 negative test, radar+optical pixel overlap as supporting
+evidence; #15 template sentence for the pixel test; #16 daily journal files `ledger/watch/journal/<day>.jsonl`
+(use `readJournal(dir)`), journal versions expire after 7 d, scheduled discovery (`{"job":"discover"}`, 1st + 15th,
+lists live in `ledger/watch/watchlists/` in the state bucket; first run done: 697 AOIs), alarms for stale lists and
+killed runs; #19 flaring/flaring_stopped 2.0 (pinned registry mirrored under `ledger/registry/`, seeded by hand
+once; one case per source; place from the source's coordinates); #18 fires_in_protected 2.0 (WDPA legal boundary,
+second look within 5 km from another satellite or ≥ 6 h later, ≥ 1.5× the surroundings, volcano mask; old open
+cases re-judged on the next sweep: false_positive only when the old claim is contradicted, else expired);
+#20 corrections job (`corrections payload <file> --reviewer <handle> [--dry-run]` → `aws lambda invoke`),
+`recheck`, `reproduce`, `ledger verify --remote`, one-file verifier at `/verify.mjs`, dated case pages.
+**Applied to the production ledger 2026-12-22 by `reviewer:audit-2026-12`:** `docs/audits/2026-12-22_corrections.json`
+(9 retractions, 3 supersedes) and `docs/audits/2026-12-22_forest-recheck.proposed.json` (9 retractions, 7 expiries).
+Ledger 8,235 entries, 84 published and standing; live verify OK.
+**Still open after this:** indicator/fishing/weather/trend rule hardening (worker running); backtest harness
+(worker running); recheck must also re-run `detect` (fires 2.0 keeps its boundary test there) and then decide the
+remaining weak published cases (7 fires, 5 flaring, 3 fishing, 1 air) and re-narrate the 23 text corrections;
+~290 stale forest_loss candidates to expire in bulk (`recheck --status candidate --rule forest_loss --emit`, GEE
+cap 100/day); site design pass; rename to TerraKeep; a reviewer key (free Groq/OpenRouter or funded Anthropic)
+before publishing is un-paused (`AnalystCasesPerDay` is 0).
+
 Read-only production access: `/opt/homebrew/bin/aws --profile personal --region us-east-1 …`
 (state bucket `earthdeck-state-185692190330`, logs `/aws/lambda/earthdeck`, 30-day retention).
 
