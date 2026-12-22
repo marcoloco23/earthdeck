@@ -1,17 +1,18 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { forestChange } from "../clients/forestchange.js";
 import { biomass, landCoverMix, population, type LandCoverDataset } from "../clients/gee.js";
 import { pushCard } from "../dashboard/push.js";
 import { safe } from "../result.js";
 import type { BBox } from "../types.js";
-import { newId, nowIso } from "../util.js";
+import { addDays, isoDate, newId, nowIso } from "../util.js";
 
 /** Register gee_query (Google Earth Engine REST, service-account key). */
 export function registerGeeTools(server: McpServer): void {
   server.registerTool(
     "gee_query",
     {
-      title: "Google Earth Engine query (land cover, biomass, population)",
+      title: "Google Earth Engine query (land cover, biomass, population, forest change)",
       description:
         "Zonal statistics over a bounding box computed server-side in Google Earth Engine " +
         "(needs GEE_SERVICE_ACCOUNT_JSON + GEE_PROJECT). query='land_cover' → class shares from " +
@@ -19,18 +20,23 @@ export function registerGeeTools(server: McpServer): void {
         "last 90 d), 'mapbiomas' (Brazil 30 m annual 1985–2024 — separates PASTURE from natural " +
         "grassland, returns naturalSharePct) or 'worldcover' (ESA 10 m, 2021). query='biomass' → GEDI " +
         "L4B mean aboveground biomass density (t/ha, 1 km, 2019–2021, ±51.6° lat). query='population' → " +
-        "WorldPop 100 m people count (bbox ≤2° per side). Large boxes are computed at a coarser scale " +
+        "WorldPop 100 m people count (bbox ≤2° per side). query='forest_change' → did alerted forest really " +
+        "lose its canopy: Sentinel-2 NDVI (Cloud Score+ masked medians) before vs after the alert window " +
+        "dateFrom..dateTo (default the 90 days ending 30 days ago) on the alerted pixels of the 5 fullest " +
+        "~2 km cells, next to un-alerted forest in the same cells (netDelta = change the season does not " +
+        "explain). Large boxes are computed at a coarser scale " +
         "(scaleM is reported). Posts a card.",
       inputSchema: {
-        query: z.enum(["land_cover", "biomass", "population"]),
+        query: z.enum(["land_cover", "biomass", "population", "forest_change"]),
         bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]).describe("[west, south, east, north] degrees"),
         dataset: z.enum(["dynamic-world", "mapbiomas", "worldcover"]).optional().describe("land_cover only (default dynamic-world)"),
         year: z.number().int().min(1985).max(2030).optional().describe("mapbiomas year (default 2024) or population year (default 2020)"),
-        dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("dynamic-world window start"),
-        dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("dynamic-world window end"),
+        dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("dynamic-world / forest_change window start"),
+        dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("dynamic-world / forest_change window end"),
+        asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("forest_change: last day scenes may come from (default today)"),
       },
     },
-    async ({ query, bbox, dataset, year, dateFrom, dateTo }) =>
+    async ({ query, bbox, dataset, year, dateFrom, dateTo, asOf }) =>
       safe(async () => {
         const box = bbox as BBox;
         let out: Record<string, unknown>;
@@ -47,6 +53,15 @@ export function registerGeeTools(server: McpServer): void {
           out = { query, bbox: box, ...r };
           title = `Biomass · ${r.meanAgbTHa ?? "n/a"} t/ha`;
           metrics = [{ label: "Mean AGB", value: `${r.meanAgbTHa ?? "n/a"} t/ha`, sub: "GEDI L4B, 1 km" }];
+        } else if (query === "forest_change") {
+          const to = dateTo ?? isoDate(30);
+          const r = await forestChange(box, { dateFrom: dateFrom ?? addDays(to, -90), dateTo: to, asOf: asOf ?? isoDate(0) });
+          out = { query, bbox: box, ...r };
+          title = `Forest change · net NDVI ${r.netDelta ?? "n/a"} on ${r.alerted.ha} ha of alerts`;
+          metrics = [
+            { label: "Alerted forest", value: `${r.alerted.ndviBefore ?? "n/a"} → ${r.alerted.ndviAfter ?? "n/a"}`, sub: `${r.alerted.ha} ha` },
+            { label: "Forest beside it", value: `${r.reference.ndviBefore ?? "n/a"} → ${r.reference.ndviAfter ?? "n/a"}`, sub: `${r.reference.ha} ha` },
+          ];
         } else {
           const r = await population(box, year);
           out = { query, bbox: box, ...r };

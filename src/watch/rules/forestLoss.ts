@@ -1,13 +1,21 @@
 // forest_loss@1.0 — primary: GFW integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD)
-// over the last N days; confirmation: an NDVI drop in a cloud-free Sentinel-2 median
-// composite (different sensor physics from the radar-inclusive alert stack and a different
-// provider). Baseline: alert density in a neighbourhood ring, so a quiet AOI next to a
-// loud region — or the reverse — is visible in the finding itself.
+// over the last N days; confirmation: later Sentinel-2 passes show the alerted pixels lost
+// their canopy while un-alerted forest beside them did not (Earth Engine, `forest_change`).
+// Fallback when Earth Engine can't answer: the older whole-box NDVI comparison (Copernicus),
+// only where the alerts cover enough of the box for its mean to move. Baseline: alert density
+// in a neighbourhood ring, so a quiet AOI next to a loud region — or the reverse — is visible
+// in the finding itself.
+//
+// The version stays 1.0 on purpose: detection is unchanged, and the finding key includes the
+// version, so a bump would orphan every open case. The confirming signal names its own method.
 
 import { MAPBIOMAS_YEAR, geeStatus, insideMapBiomasBrazil, livingValueForFinding, mapbiomasConvertedPct } from "../../clients/naturalvalue.js";
+import { COMPOSITE_DAYS, PIXEL_DROP, S2_SR, type ForestChange } from "../../clients/forestchange.js";
+import { bboxAreaKm2 } from "../../clients/protected.js";
 import type { Evidence } from "../../ledger/schema.js";
 import type { BBox } from "../../types.js";
 import { addDays, isoDate } from "../../util.js";
+import { QuotaExceeded } from "../quota.js";
 import { bboxArea, bboxPolygon, dayStart, defineRule, num, ringBBox, type Candidate, type Confirmation, type RuleContext } from "./types.js";
 
 const GFW_MAX_AREA_DEG2 = 4; // forest_alerts caps the AOI at 4 deg²
@@ -34,6 +42,9 @@ function flattenConfidence(bc: AlertsResult["byConfidence"]): Record<string, num
   return out;
 }
 
+/** Days of scenes after the alert window before the first check (≥ 2 Sentinel-2 revisits). */
+const MIN_AFTER_DAYS = 10;
+
 interface CompareResult {
   dateA: string;
   dateB: string;
@@ -48,18 +59,21 @@ export const forestLoss = defineRule({
   name: "forest_loss",
   version: "1.0",
   tier: 1,
-  description: "Deforestation alerts above a size threshold, confirmed by an NDVI drop in an optical composite.",
+  description: "Deforestation alerts above a size threshold, confirmed when later optical passes show the alerted pixels lost vegetation and the forest beside them did not.",
   blindSpots: [
     "Coverage is 30°N–30°S only — zero alerts outside the tropics means 'not monitored', not 'no loss'.",
     "Cannot distinguish legal clearing, fire, storm damage and selective logging from illegal clearing; attribution needs concession/protected-area layers (M3).",
     "Alerts lag reality by ~1–2 weeks; a burst just before the sweep is undercounted.",
     "Regrowth and plantation harvest cycles look like loss; the baseline ring only partly compensates.",
+    "The optical check looks at the five ~2 km cells with the most alerts, not at every alert; scattered small clearings elsewhere in the area are not checked one by one.",
     "Persistent cloud can delay optical confirmation for months (SAR-only RADD alerts stay 'candidate').",
   ],
-  requires: ["GFW_API_KEY", "CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"],
-  confirmRequires: ["CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"],
+  requires: ["GFW_API_KEY"],
+  confirmAnyOf: [["GEE_SERVICE_ACCOUNT_JSON"], ["CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"]],
+  // Sentinel-2 passes every ~5 days; once the after-composite is full only a revised alert layer changes the answer.
+  recheckDays: (observedAt, now) => (Date.parse(now) - Date.parse(observedAt) <= COMPOSITE_DAYS * 86_400_000 ? 5 : 30),
   ringKm: 25,
-  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60 },
+  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.15, minLossHa: 25 },
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
@@ -123,28 +137,91 @@ export const forestLoss = defineRule({
 
   async confirm(ctx, candidate): Promise<Confirmation | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
-    const dateB = candidate.observedAt.slice(0, 10);
-    const dateA = addDays(dateB, -(num(p.days, 90) + 45));
-    const args = { bbox: ctx.aoi.bbox, dateA, dateB, index: "NDVI", composite: "median", width: 256 };
-    const c = (await ctx.call("eo_compare", args)) as CompareResult;
-    const minValid = Math.min(c.validPctA, c.validPctB);
-    if (minValid < num(p.minValidPct, 60)) return null; // clouds — try again next sweep
-    if (c.delta.meanChange > -num(p.ndviDrop, 0.1)) return null;
-    const scenes = [...(c.provenanceA?.scenes ?? []), ...(c.provenanceB?.scenes ?? [])];
-    return {
-      independence: "sensor",
-      signal: {
-        id: `s2-ndvi-median-${ctx.aoi.id}-${dateA}..${dateB}`,
-        kind: "scene",
-        source: "sentinel-2-l2a",
-        datetime: dayStart(dateB),
-        method: { name: "eo_compare", version: "1.0", params: args },
-        summary: `Median-composite NDVI changed ${c.delta.meanChange.toFixed(3)} (${dateA} → ${dateB}); valid pixels ${c.validPctA}% / ${c.validPctB}%.${scenes.length ? ` Scenes: ${scenes.slice(0, 6).join(", ")}` : ""}`,
-        values: { deltaNdvi: c.delta.meanChange, validPctA: c.validPctA, validPctB: c.validPctB },
-      },
-    };
+    let first: unknown;
+    try {
+      return await confirmOnAlertedPixels(ctx, p, candidate);
+    } catch (err) {
+      first = err;
+    }
+    // A box mean can fall by X only if at least X of the box lost everything (NDVI ≤ 1); on a
+    // smaller share the drop would be the season, so this check can't stand in.
+    const alertedShare = num(candidate.values.ha, 0) / (bboxAreaKm2(ctx.aoi.bbox) * 100);
+    if (alertedShare < num(p.ndviDrop, 0.1)) throw first;
+    try {
+      return await confirmOnWholeBox(ctx, p, candidate);
+    } catch (err) {
+      throw first instanceof QuotaExceeded ? err : first;
+    }
   },
 });
+
+type ConfirmInput = Parameters<typeof forestLoss.confirm>[1];
+
+/** Earth Engine: did the alerted pixels lose canopy, beyond what the forest beside them did? */
+async function confirmOnAlertedPixels(ctx: RuleContext, p: Record<string, unknown>, candidate: ConfirmInput): Promise<Confirmation | null> {
+  const dateTo = candidate.observedAt.slice(0, 10);
+  const asOf = ctx.now.slice(0, 10);
+  if (asOf < addDays(dateTo, MIN_AFTER_DAYS)) return null; // too few later passes yet
+  const args = { query: "forest_change", bbox: ctx.aoi.bbox, dateFrom: addDays(dateTo, -num(p.days, 90)), dateTo, asOf };
+  const c = (await ctx.call("gee_query", args)) as ForestChange;
+  const { alerted: a, reference: r } = c;
+  if (a.delta === null || r.delta === null || c.netDelta === null) return null; // no alerted or no clear pixels
+  if (Math.min(a.validPctBefore, a.validPctAfter) < num(p.minValidPct, 60)) return null; // clouds — try again later
+  if (c.netDelta > -num(p.minNetDrop, 0.15)) return null; // the forest beside it changed as much: season or haze
+  if (a.droppedHa < Math.min(num(p.minHa, 5), num(p.minLossHa, 25))) return null;
+  return {
+    independence: "revisit",
+    signal: {
+      id: `s2-forest-change-${ctx.aoi.id}-${args.dateFrom}..${dateTo}`,
+      kind: "scene",
+      source: "sentinel-2-l2a",
+      collection: S2_SR,
+      datetime: dayStart(c.after.to),
+      href: "https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED",
+      // Everything needed to recompute it: cells, windows, scene ids and the alert layers used.
+      method: { ...c.method, params: { ...args, before: c.before, after: c.after, cells: c.cells, scenes: c.scenes, alertLayers: c.alertLayers, source: c.source } },
+      summary:
+        `Later satellite passes: in the ${c.cells.length} cells (~2 km) with the most alerts, ${a.ha} ha of alerted forest went from NDVI ${a.ndviBefore} ` +
+        `(${c.before.from}…${c.before.to}) to ${a.ndviAfter} (${c.after.from}…${c.after.to}), a change of ${a.delta}; forest without alerts in the same cells changed ${r.delta}. ` +
+        `${a.droppedHa} ha lost at least ${PIXEL_DROP} NDVI. Clear views of ${a.validPctBefore}% / ${a.validPctAfter}% of alerted pixels (Cloud Score+ masked medians, ${c.scenes.before.length} / ${c.scenes.after.length} scenes).`,
+      values: {
+        ndviBefore: a.ndviBefore!,
+        ndviAfter: a.ndviAfter!,
+        deltaNdvi: a.delta,
+        referenceDeltaNdvi: r.delta,
+        netDeltaNdvi: c.netDelta,
+        checkedAlertHa: a.ha,
+        confirmedLossHa: a.droppedHa,
+        validPctA: a.validPctBefore,
+        validPctB: a.validPctAfter,
+      },
+    },
+  };
+}
+
+/** Copernicus: mean NDVI of the whole watch box, before vs after. */
+async function confirmOnWholeBox(ctx: RuleContext, p: Record<string, unknown>, candidate: ConfirmInput): Promise<Confirmation | null> {
+  const dateB = candidate.observedAt.slice(0, 10);
+  const dateA = addDays(dateB, -(num(p.days, 90) + 45));
+  const args = { bbox: ctx.aoi.bbox, dateA, dateB, index: "NDVI", composite: "median", width: 256 };
+  const c = (await ctx.call("eo_compare", args)) as CompareResult;
+  const minValid = Math.min(c.validPctA, c.validPctB);
+  if (minValid < num(p.minValidPct, 60)) return null; // clouds — try again next sweep
+  if (c.delta.meanChange > -num(p.ndviDrop, 0.1)) return null;
+  const scenes = [...(c.provenanceA?.scenes ?? []), ...(c.provenanceB?.scenes ?? [])];
+  return {
+    independence: "sensor",
+    signal: {
+      id: `s2-ndvi-median-${ctx.aoi.id}-${dateA}..${dateB}`,
+      kind: "scene",
+      source: "sentinel-2-l2a",
+      datetime: dayStart(dateB),
+      method: { name: "eo_compare", version: "1.0", params: args },
+      summary: `Median-composite NDVI changed ${c.delta.meanChange.toFixed(3)} (${dateA} → ${dateB}); valid pixels ${c.validPctA}% / ${c.validPctB}%.${scenes.length ? ` Scenes: ${scenes.slice(0, 6).join(", ")}` : ""}`,
+      values: { deltaNdvi: c.delta.meanChange, validPctA: c.validPctA, validPctB: c.validPctB },
+    },
+  };
+}
 
 /**
  * Context only: how much of the watch area MapBiomas already calls converted. Brazil AOIs with

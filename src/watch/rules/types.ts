@@ -68,6 +68,11 @@ export interface Rule {
   /** Subset of `requires` only the confirmation step spends (e.g. optical checks): when that
    *  provider is out of quota, detection still runs and confirmation is deferred. */
   confirmRequires?: string[];
+  /** Alternative confirmers as env-key groups, preferred first (not part of `requires`): the
+   *  confirmation is attempted while any one group has its keys and its provider has quota left. */
+  confirmAnyOf?: string[][];
+  /** Days before an open candidate's confirmation is worth retrying (default: every sweep). */
+  recheckDays?(observedAt: string, now: string): number;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;

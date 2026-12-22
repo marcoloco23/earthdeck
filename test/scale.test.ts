@@ -17,7 +17,7 @@ import { mockFetch } from "./helpers.js";
 
 const NOW = "2026-09-26T12:00:00Z";
 const DAY = "2026-09-26";
-const CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 } } };
+const CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 } } };
 
 /** n quiet fire AOIs (one fires_in call each when quiet). */
 function fireList(n: number, prefix = "a"): Watchlist {
@@ -133,14 +133,17 @@ test("kernel: time budget stops opening pairs, keeps the ones done, reports k of
 test("quota: cost model, provider mapping, env caps, quota-error detection", () => {
   assert.deepEqual(costOf("forest_alerts", {}), { provider: "gfw", units: 1 });
   assert.deepEqual(costOf("eo_compare", {}), { provider: "cdse", units: 1 });
-  assert.deepEqual(costOf("methane_plumes", {}), { provider: "cdse", units: 1 });
+  assert.deepEqual(costOf("methane_plumes", { include: "ch4" }), { provider: "cdse", units: 1 });
+  assert.equal(costOf("methane_plumes", { include: "plumes" }), null, "the EMIT search is NASA CMR, not Copernicus");
+  assert.deepEqual(costOf("gee_query", {}), { provider: "gee", units: 1 });
   assert.deepEqual(costOf("fires_in", {}), { provider: "firms", units: 1 });
   assert.deepEqual(costOf("flaring", { days: 30 }), { provider: "firms", units: 12 });
   assert.deepEqual(costOf("flaring", { days: 2 }), { provider: "firms", units: 2 });
   assert.deepEqual(costOf("flaring", { days: 30, sources: ["VIIRS_NOAA20_NRT"] }), { provider: "firms", units: 6 });
   assert.equal(costOf("events", {}), null);
   assert.equal(costOf("enso", {}), null);
-  assert.deepEqual(providersForRequires(RULES.get("forest_loss")!.requires).sort(), ["cdse", "gfw"]);
+  assert.deepEqual(providersForRequires(RULES.get("forest_loss")!.requires), ["gfw"]);
+  assert.deepEqual(RULES.get("forest_loss")!.confirmAnyOf!.map((keys) => providersForRequires(keys)), [["gee"], ["cdse"]], "Earth Engine first, Copernicus as fallback");
   assert.deepEqual(providersForRequires(RULES.get("flaring")!.requires), ["firms"]);
   assert.deepEqual(providersForRequires(RULES.get("methane_anomaly")!.requires), ["cdse"]);
 
@@ -224,7 +227,7 @@ test("quota governor: a confirm-only provider defers confirmation, never the det
     name: "t",
     aois: [{ id: "f-0", name: "Forest 0", bbox: [-52.4, -6.9, -51.9, -6.4], rules: [{ name: "forest_loss", params: { minAlerts: 10, minHa: 1 } }] }],
   });
-  const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 0 }, DAY);
+  const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 0, gee: 0 }, DAY);
   const { call: raw, calls } = recorder((tool) => {
     if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 900, areaHa: 60, byConfidence: { high: { alertCount: 900, areaHa: 60 } } };
     if (tool === "enso") return { phase: "Neutral", latest: { oni: 0 } };
@@ -235,7 +238,7 @@ test("quota governor: a confirm-only provider defers confirmation, never the det
   assert.equal(r.skipped.length, 0, "a spent confirm-only provider must not skip the pair");
   assert.equal(r.created.length, 1, "detection (GFW) still opens the candidate");
   assert.equal(r.confirmed.length, 0, "confirmation is deferred");
-  assert.ok(!calls.some((c) => c.tool === "eo_compare"), "no Copernicus call was attempted");
+  assert.ok(!calls.some((c) => c.tool === "eo_compare" || c.tool === "gee_query"), "no confirmer was called");
   assert.equal(s.ledger.get(r.created[0]!)!.status, "candidate");
 });
 
@@ -267,21 +270,22 @@ test("quota governor: methane's CDSE sub-cap leaves the rest of the budget to fo
     name: "t",
     aois: [
       ...Array.from({ length: 12 }, (_, i) => ({ id: `m-${i}`, name: `Basin ${i}`, bbox: bbox(i), rules: [{ name: "methane_anomaly", params: {} }] })),
-      ...Array.from({ length: 3 }, (_, i) => ({ id: `f-${i}`, name: `Forest ${i}`, bbox: bbox(20 + i), rules: [{ name: "forest_loss", params: { minAlerts: 10, minHa: 1 } }] })),
+      // Small, heavily cleared boxes: the only kind the whole-box Copernicus fallback may judge.
+      ...Array.from({ length: 3 }, (_, i) => ({ id: `f-${i}`, name: `Forest ${i}`, bbox: [30 + i, 0, 30.02 + i, 0.02], rules: [{ name: "forest_loss", params: { minAlerts: 10, minHa: 1 } }] })),
     ],
   });
   // Global CDSE cap 13 = methane's 10 + the 3 forest confirmations. Without the sub-cap the
   // 12 methane pairs (swept first) would spend 12 and starve two forest confirmations.
-  const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 13, perRule: { METHANE_ANOMALY: { cdse: 10 } } }, DAY);
+  const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 13, gee: 0, perRule: { METHANE_ANOMALY: { cdse: 10 } } }, DAY);
   const { call: raw, calls } = recorder((tool) => {
     if (tool === "methane_plumes") return {}; // no usable retrievals → quiet
-    if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 900, areaHa: 60, byConfidence: { high: { alertCount: 900, areaHa: 60 } } };
+    if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 9000, areaHa: 120, byConfidence: { high: { alertCount: 9000, areaHa: 120 } } };
     if (tool === "eo_compare") return { validPctA: 95, validPctB: 95, delta: { meanChange: -0.3 } };
     if (tool === "enso") return { phase: "Neutral", latest: { oni: 0 } };
     if (tool === "events") return { events: [] };
     throw new Error(`unexpected tool ${tool}`);
   });
-  const r = await sweep({ watchlists: [wl], rules: RULES, ledger: s.ledger, journal: s.journal, call: q.wrap(raw), quota: q, now: NOW, hasKey: () => true });
+  const r = await sweep({ watchlists: [wl], rules: RULES, ledger: s.ledger, journal: s.journal, call: q.wrap(raw), quota: q, now: "2026-10-20T12:00:00Z", hasKey: () => true });
   assert.equal(calls.filter((c) => c.tool === "methane_plumes").length, 10);
   assert.deepEqual(r.skipped, [
     { aoi: "m-10", rule: "methane_anomaly", reason: "quota:cdse" },
