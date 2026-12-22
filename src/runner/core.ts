@@ -12,6 +12,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join, relative, sep } from "node:path";
 import { z } from "zod";
 import { PUBLIC_STATUSES } from "../ledger/schema.js";
+import { capsFromEnv, PROVIDERS } from "../watch/quota.js";
+import { digestText, DIGEST_DAYS } from "./digest.js";
+import { baseline, countCases, metricsFor, outcomeSince, parseQuotaDays, type Metric, type Outcome } from "./metrics.js";
 
 // ── payload ──────────────────────────────────────────────────────────────────────────────
 
@@ -22,14 +25,14 @@ export const WATCHLISTS = ["amazon", "congo-borneo", "controls", "methane", "fla
  * (every file in `watchlists/generated/`), or one generated list `generated/<name>`.
  */
 export type WatchlistName = (typeof WATCHLISTS)[number] | "all-handwritten" | "all-generated" | `generated/${string}`;
-export type JobName = "sweep" | "analyst" | "export";
+export type JobName = "sweep" | "analyst" | "export" | "digest";
 
 const GENERATED = /^generated\/[a-z0-9][a-z0-9-]{0,63}$/;
 const watchlistSchema = z.union([z.enum(WATCHLISTS), z.literal("all-handwritten"), z.literal("all-generated"), z.string().regex(GENERATED, "expected a hand-written name, all-handwritten, all-generated or generated/<name>")]) as z.ZodType<WatchlistName>;
 
 const payloadSchema = z
   .object({
-    job: z.enum(["sweep", "analyst", "export", "all"]),
+    job: z.enum(["sweep", "analyst", "export", "digest", "all"]),
     watchlist: watchlistSchema.optional(),
     shard: z.string().regex(/^\d{1,3}\/\d{1,3}$/, "expected i/n").refine((s) => { const [i, n] = s.split("/").map(Number); return n! >= 1 && i! < n!; }, "expected 0 ≤ i < n").optional(),
     timeBudgetSec: z.number().int().positive().max(900).optional(),
@@ -110,6 +113,7 @@ export function cliArgs(step: Step, siteDir: string, repliesDir?: string): strin
       ...(step.timeBudgetSec !== undefined ? ["--time-budget", String(step.timeBudgetSec)] : []),
     ];
   }
+  if (step.job === "digest") return ["ledger", "verify"]; // the rest of the digest only reads
   if (step.job === "analyst") return ["analyst", "--once", ...(repliesDir ? ["--replies", repliesDir] : [])];
   // Public-site metadata comes from the function's environment (set by the stack). No
   // --contact: the site is anonymous; replies go through the reply wall (EARTHDECK_REPLY_URL).
@@ -130,7 +134,7 @@ export function cliArgs(step: Step, siteDir: string, repliesDir?: string): strin
 
 /** Which optional subcommands this build's CLI advertises in `--help`. */
 export function availableJobs(helpText: string): Record<JobName, boolean> {
-  return { sweep: true, analyst: /\banalyst\b/.test(helpText), export: /\bwatch export\b/.test(helpText) };
+  return { sweep: true, analyst: /\banalyst\b/.test(helpText), export: /\bwatch export\b/.test(helpText), digest: true };
 }
 
 /** Jobs that append to the ledger — they need the signing key and the verify→upload guard. */
@@ -299,7 +303,11 @@ export type Exec = (args: string[], opts: { env: NodeJS.ProcessEnv; timeoutMs: n
 export interface RunnerDeps {
   store: ObjectStore;
   invalidateAll(distributionId: string): Promise<void>;
-  jobSuccess(): Promise<void>;
+  putMetrics(data: Metric[]): Promise<void>;
+  /** Sum of a metric in namespace `earthdeck` since `since` (0 when it has no datapoints). */
+  sumMetric(name: string, dims: Record<string, string>, since: Date): Promise<number>;
+  /** Publish to the alert topic. */
+  notify(subject: string, message: string): Promise<void>;
   exec: Exec;
   log(line: string): void;
   now(): Date;
@@ -339,6 +347,8 @@ export interface StepResult {
   filesDeleted?: number;
   checkpointArchived?: string;
   durationMs: number;
+  /** What a ledger-writing job added (only when it was uploaded). */
+  outcome?: Outcome;
   outputTail?: string;
 }
 
@@ -493,6 +503,7 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
   const before = manifest(cfg.ledgerDir);
   const entriesBefore = countEntries(cfg.ledgerDir);
   const cpBefore = before.get("checkpoint");
+  const base0 = baseline(cfg.ledgerDir, entriesBefore);
   const env = { ...cfg.env, EARTHDECK_LEDGER_DIR: cfg.ledgerDir };
 
   if (step.job === "export") rmSync(cfg.siteDir, { recursive: true, force: true });
@@ -509,6 +520,11 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
   }
   const run = await deps.exec(cliArgs(runStepAs, cfg.siteDir, cfg.repliesDir), { env, timeoutMs });
   const outputTail = run.output.slice(-2_000);
+
+  if (step.job === "digest") {
+    await sendDigest(cfg, deps, { ok: run.code === 0, entries: entriesBefore });
+    return done({ ok: true, status: "ok", exitCode: run.code, verified: run.code === 0, reason: "digest sent" });
+  }
 
   if (step.job === "export") {
     if (run.code !== 0) return done({ ok: false, status: "failed", exitCode: run.code, reason: "export failed", outputTail });
@@ -565,8 +581,43 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
     filesUploaded: plan.put.length,
     filesDeleted: plan.remove.length,
     ...(checkpointArchived ? { checkpointArchived } : {}),
+    outcome: outcomeSince(cfg.ledgerDir, base0),
     ...common,
   });
+}
+
+/** Sum one metric per dimension value; null when CloudWatch can't be read (the digest still goes out). */
+async function sumsBy(deps: RunnerDeps, name: string, dim: string, values: readonly string[], since: Date): Promise<Record<string, number> | null> {
+  try {
+    return Object.fromEntries(await Promise.all(values.map(async (v) => [v, await deps.sumMetric(name, { [dim]: v }, since)] as const)));
+  } catch (e) {
+    deps.log(`[runner] digest: ${name}: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
+async function sendDigest(cfg: RunnerConfig, deps: RunnerDeps, ledger: { ok: boolean; entries: number }): Promise<void> {
+  const now = deps.now();
+  const since = new Date(now.getTime() - DIGEST_DAYS * 86_400_000);
+  const read = (rel: string) => (existsSync(join(cfg.ledgerDir, rel)) ? readFileSync(join(cfg.ledgerDir, rel), "utf8") : "");
+  let lastExport: string | null = null;
+  try {
+    lastExport = (JSON.parse((await deps.store.get(cfg.siteBucket, "api/stats.json")).toString("utf8")) as { generatedAt?: string }).generatedAt ?? null;
+  } catch {
+    /* never exported */
+  }
+  const { subject, message } = digestText({
+    now,
+    siteUrl: cfg.env.EARTHDECK_SITE_URL,
+    cases: countCases(read("entries.jsonl"), { since }),
+    failures: await sumsBy(deps, "JobFailure", "Job", ["sweep", "analyst", "export"], since),
+    refused: await sumsBy(deps, "ProviderRefused", "Provider", [...PROVIDERS, "anthropic"], since),
+    quota: parseQuotaDays(read("watch/quota.json")),
+    caps: capsFromEnv(cfg.env),
+    ledger,
+    lastExport,
+  });
+  await deps.notify(subject, message);
 }
 
 export interface RunResult {
@@ -575,7 +626,7 @@ export interface RunResult {
   steps: StepResult[];
 }
 
-/** Run every step of a payload; heartbeat + JobSuccess metric after each real (non-dry) success. */
+/** Run every step of a payload; metrics after each real (non-dry) step, heartbeat after each success. */
 export async function runPayload(payload: Payload, cfg: RunnerConfig, deps: RunnerDeps): Promise<RunResult> {
   const help = await deps.exec(["--help"], { env: cfg.env, timeoutMs: 30_000 });
   const avail = availableJobs(help.output);
@@ -588,10 +639,13 @@ export async function runPayload(payload: Payload, cfg: RunnerConfig, deps: Runn
       r = { job: step.job, ...(step.watchlist ? { watchlist: step.watchlist } : {}), dryRun: step.dryRun, ok: false, status: "failed", reason: e instanceof Error ? e.message : String(e), durationMs: 0 };
     }
     deps.log(`[runner] ${JSON.stringify({ ...r, outputTail: undefined })}`);
-    if (r.ok && !r.dryRun) {
+    if (r.ok && !r.dryRun && r.job !== "digest") {
       const hb = { at: deps.now().toISOString(), job: r.job, watchlist: r.watchlist ?? null, reason: r.reason ?? null, entries: r.entriesAfter ?? null, durationMs: r.durationMs };
       await deps.store.put(cfg.stateBucket, "state/heartbeat.json", Buffer.from(JSON.stringify(hb, null, 2)), { contentType: "application/json; charset=utf-8" });
-      await deps.jobSuccess();
+    }
+    if (!r.dryRun) {
+      // Losing a datapoint must not fail the job; the alarms treat silence as breaching where it matters.
+      await deps.putMetrics(metricsFor(r)).catch((e: unknown) => deps.log(`[runner] metrics not sent: ${e instanceof Error ? e.message : String(e)}`));
     }
     steps.push(r);
   }

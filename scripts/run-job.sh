@@ -7,6 +7,7 @@
 #   scripts/run-job.sh sweep generated/forest-hotspots --time-budget 300 --dry-run
 #   scripts/run-job.sh analyst
 #   scripts/run-job.sh export
+#   scripts/run-job.sh digest          (mails the weekly digest now)
 #
 # Concurrency is 1: if a scheduled job is running, this invoke is throttled — retry later.
 set -euo pipefail
@@ -15,7 +16,7 @@ PROFILE=${AWS_PROFILE:-personal}
 REGION=us-east-1
 FUNCTION=earthdeck
 
-usage() { echo "usage: $0 <sweep|analyst|export|all> [watchlist] [--shard i/n] [--time-budget SEC] [--dry-run]" >&2; exit 2; }
+usage() { echo "usage: $0 <sweep|analyst|export|digest|all> [watchlist] [--shard i/n] [--time-budget SEC] [--dry-run]" >&2; exit 2; }
 [ $# -ge 1 ] || usage
 JOB=$1
 shift
@@ -35,7 +36,7 @@ while [ $# -gt 0 ]; do
 done
 case "$SHARD" in "" | [0-9]*/[0-9]*) ;; *) usage ;; esac
 case "$BUDGET" in "" | *[!0-9]*) [ -z "$BUDGET" ] || usage ;; esac
-case "$JOB" in sweep | analyst | export | all) ;; *) usage ;; esac
+case "$JOB" in sweep | analyst | export | digest | all) ;; *) usage ;; esac
 
 PAYLOAD="{\"job\":\"$JOB\""
 [ -n "$WATCHLIST" ] && PAYLOAD="$PAYLOAD,\"watchlist\":\"$WATCHLIST\""

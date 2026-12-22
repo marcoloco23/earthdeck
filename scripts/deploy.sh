@@ -9,10 +9,13 @@
 #      (REPLY_SALT: random, for the reply wall's IP hashing),
 #      /earthdeck/ledger-key adopted from .env / data/ledger/ledger.key or freshly generated.
 #      Done before the function deploy so the first scheduled run already has them.
-#   5. full deploy (function, schedules, alarm)
-#   6. placeholder page into the site bucket if it is empty; print outputs
+#   5. full deploy (function, schedules, alarms, budget)
+#   6. alert mail: re-create the SNS subscription if SNS dropped it, say so if it is unconfirmed
+#   7. placeholder page into the site bucket if it is empty; print outputs
 #
-# Optional env: AWS_PROFILE (default personal), EARTHDECK_SCHEDULES=ENABLED|DISABLED.
+# EARTHDECK_NOTIFY_EMAIL: where alerts go. Required on the first deploy; later ones keep the stack's value.
+# Optional env: AWS_PROFILE (default personal), EARTHDECK_SCHEDULES=ENABLED|DISABLED,
+#   EARTHDECK_BUDGET_USD, EARTHDECK_NO_CONFIRMATION_HOURS (template defaults otherwise).
 set -euo pipefail
 
 PROFILE=${AWS_PROFILE:-personal}
@@ -21,7 +24,7 @@ STACK=earthdeck
 EXPECTED_ACCOUNT=185692190330
 DOMAIN=${EARTHDECK_DOMAIN:-vitalearth.io}
 HOSTED_ZONE_ID=${EARTHDECK_HOSTED_ZONE_ID:-Z07362552JHZID1QJ2DSR}
-NOTIFY_EMAIL=me@marcsperzel.com
+NOTIFY_EMAIL=${EARTHDECK_NOTIFY_EMAIL:-}
 SSM_PREFIX=/earthdeck
 SECRETS=(GFW_API_KEY CDSE_CLIENT_ID CDSE_CLIENT_SECRET FIRMS_MAP_KEY ANTHROPIC_API_KEY GFW_FISHING_TOKEN AISSTREAM_KEY GEE_PROJECT GEE_SERVICE_ACCOUNT_JSON)
 
@@ -57,7 +60,11 @@ stack_output() {
 
 cfn_deploy() { # $1 = DeployFunction, $2 = ArtifactKey
   local extra=()
+  # An omitted parameter keeps the value the stack already has.
   [ -n "${EARTHDECK_SCHEDULES:-}" ] && extra+=("SchedulesState=$EARTHDECK_SCHEDULES")
+  [ -n "$NOTIFY_EMAIL" ] && extra+=("NotifyEmail=$NOTIFY_EMAIL")
+  [ -n "${EARTHDECK_BUDGET_USD:-}" ] && extra+=("BudgetUsd=$EARTHDECK_BUDGET_USD")
+  [ -n "${EARTHDECK_NO_CONFIRMATION_HOURS:-}" ] && extra+=("NoConfirmationHours=$EARTHDECK_NO_CONFIRMATION_HOURS")
   awsx cloudformation deploy \
     --stack-name "$STACK" \
     --template-file infra/earthdeck.yaml \
@@ -67,10 +74,25 @@ cfn_deploy() { # $1 = DeployFunction, $2 = ArtifactKey
     --parameter-overrides \
       "DomainName=$DOMAIN" \
       "HostedZoneId=$HOSTED_ZONE_ID" \
-      "NotifyEmail=$NOTIFY_EMAIL" \
       "DeployFunction=$1" \
       "ArtifactKey=$2" \
       ${extra[@]+"${extra[@]}"}
+}
+
+# CloudFormation creates the email subscription once. SNS deletes it if nobody confirms within 48 h, and
+# CloudFormation never notices (no property changed), so every later deploy checks and re-creates it.
+ensure_subscription() { # $1 = topic ARN, $2 = address
+  local arn
+  arn=$(awsx sns list-subscriptions-by-topic --topic-arn "$1" \
+    --query "Subscriptions[?Protocol=='email' && Endpoint=='$2'].SubscriptionArn | [0]" --output text)
+  case "$arn" in
+    arn:*) echo "  = $2 confirmed" ;;
+    *) # missing or never confirmed: subscribing (again) sends a fresh confirmation mail
+      awsx sns subscribe --topic-arn "$1" --protocol email --notification-endpoint "$2" >/dev/null
+      echo "  !! PendingConfirmation: NO ALERT REACHES $2 YET. A confirmation mail was just sent."
+      echo "  !! Click \"Confirm subscription\" in it (from AWS Notifications, check spam) within 48 hours, or SNS"
+      echo "  !! deletes the subscription. Re-running this script sends a new mail; check with scripts/status.sh" ;;
+  esac
 }
 
 # SecureString create-if-absent. The value goes through a 0600 temp file, never argv/stdout.
@@ -109,6 +131,8 @@ case "$STATUS" in
     die "stack $STACK is $STATUS — delete it first: aws --profile $PROFILE --region $REGION cloudformation delete-stack --stack-name $STACK" ;;
   *_IN_PROGRESS) die "stack $STACK is $STATUS — wait for it to finish, then re-run" ;;
 esac
+
+[ "$STATUS" != NONE ] || [ -n "$NOTIFY_EMAIL" ] || die "first deploy: set EARTHDECK_NOTIFY_EMAIL (where alerts are mailed)"
 
 ARTIFACTS=$(stack_output ArtifactsBucketName)
 if [ "$STATUS" = NONE ] || [ -z "$ARTIFACTS" ] || [ "$ARTIFACTS" = None ]; then
@@ -158,8 +182,20 @@ fi
 # Random, created once, never printed; rotating it only resets today's counters.
 put_secret "$SSM_PREFIX/REPLY_SALT" "$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
 
-say "deploy stack (function + schedules + alarm)"
+say "deploy stack (function + schedules + alarms + budget)"
 cfn_deploy true "$ARTIFACT_KEY"
+
+say "alert mail"
+NOTIFY_EMAIL=$(awsx cloudformation describe-stacks --stack-name "$STACK" \
+  --query "Stacks[0].Parameters[?ParameterKey=='NotifyEmail'].ParameterValue | [0]" --output text)
+ensure_subscription "$(stack_output AlertTopicArn)" "$NOTIFY_EMAIL"
+SPENT=$(awsx budgets describe-budget --account-id "$ACCOUNT" --budget-name earthdeck-monthly \
+  --query Budget.CalculatedSpend.ActualSpend.Amount --output text 2>/dev/null || true)
+case "$SPENT" in *[1-9]*) echo "  = budget has counted \$$SPENT this month" ;; *)
+  echo "  !! The budget has counted \$0. New budget or first days of a month: normal, look again tomorrow. Otherwise the"
+  echo "  !! Project tag is not an active cost allocation tag and the budget alert cannot fire. Activate it once, free:"
+  echo "     aws --profile $PROFILE --region $REGION ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Active" ;;
+esac
 
 SITE=$(stack_output SiteBucketName)
 if [ -z "$(awsx s3 ls "s3://$SITE/" 2>/dev/null || true)" ]; then
@@ -171,5 +207,6 @@ fi
 say "outputs"
 awsx cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output table
 echo
-echo "Next: confirm the SNS email sent to $NOTIFY_EMAIL, then smoke-test:"
+echo "Next: smoke-test, then look at the live state:"
 echo "  scripts/run-job.sh sweep controls --dry-run"
+echo "  scripts/status.sh"
