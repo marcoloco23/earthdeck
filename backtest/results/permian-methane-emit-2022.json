@@ -29,6 +29,7 @@
   },
   "onset": null,
   "onsetNote": "NASA gives the month (August 2022), not the day, and Permian super-emitters recur; no onset day is documented.",
+  "notes": "methane_anomaly reads Sentinel-5P through Copernicus. Sentinel-5P sees basin-wide column enhancements at ~7 km; a single 3 km plume may be below what it can show, so a miss here would not be surprising.",
   "widelyReported": "2022-10-25",
   "window": {
     "from": "2022-08-10",
@@ -86,5 +87,5 @@
     "stoppedEarly": null
   },
   "timeline": [],
-  "ranAt": "2026-12-22T16:47:35.969Z"
+  "ranAt": "2026-12-22T17:16:41.698Z"
 }

@@ -35,6 +35,7 @@
   },
   "onset": "2022-06-14",
   "onsetNote": null,
+  "notes": "Same thresholds as the river points on the live watchlist. The onset is the start of the national flood season; the flood wave on the Indus main stem reached this point in late August, so the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.",
   "widelyReported": "2022-08-25",
   "window": {
     "from": "2022-08-01",
@@ -114,8 +115,8 @@
       "distinct": 3
     },
     "open-meteo": {
-      "network": 1,
-      "cached": 32,
+      "network": 0,
+      "cached": 33,
       "distinct": 33
     }
   },
@@ -136,5 +137,5 @@
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.964Z"
+  "ranAt": "2026-12-22T17:16:41.684Z"
 }

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { asOf, asOfDay } from "../src/clock.js";
+import { asOf, asOfDay, NotBacktestable } from "../src/clock.js";
 import { ledgerDir } from "../src/config.js";
 import { runBacktestCli } from "../src/backtest/cli.js";
 import { backtestEvent, eventAoi, loadEvents, parseEvent, type BacktestEvent } from "../src/backtest/event.js";
@@ -253,10 +253,13 @@ test("replay: opened but never confirmed", async () => {
 
 test("replay: a source that cannot serve the past is reported as not backtestable, not as a miss", async () => {
   const call: ToolCall = async (tool) => {
-    throw new ToolError(tool, "not backtestable: open-meteo-forecast — the forecast endpoint answers for today only");
+    // What a client does: record the reason (here with the day in it), then fail the tool.
+    throw new ToolError(tool, new NotBacktestable("open-meteo-forecast", `the forecast endpoint answers for today only, not for ${asOfDay()}`).message);
   };
   const r = await run(event(), call);
   assert.equal(r.outcome, "not_backtestable");
+  // Seven days, one reason: listed once, with the first day it was met.
+  assert.deepEqual(r.notBacktestable, [{ source: "open-meteo-forecast", reason: "the forecast endpoint answers for today only, not for 2023-08-06" }]);
   assert.equal(r.pass, null);
   assert.equal(r.rules[0]!.status, "not_backtestable");
   assert.deepEqual(r.rules[0]!.sweeps, { ran: 0, gaps: 7, skipped: 0 });
@@ -327,7 +330,8 @@ test("replay: the shipped events run through the production rule table", async (
 // ---- report -------------------------------------------------------------------------------
 
 test("report: totals, tables, lag columns and the 'could not be replayed' section", async () => {
-  const caught = await run(event(), world("2023-08-08").call);
+  const caught = await run(event({ notes: "Read the lag against the second date." }), world("2023-08-08").call);
+  assert.equal(caught.notes, "Read the lag against the second date.");
   const control = await run(event({ id: "test-control", title: "Quiet | place", kind: "control", expected: "should_not_detect", onset: null, onsetNote: "control", widelyReported: null }), world("2023-08-07").call);
   const blind: EventResult = { ...(await run(event({ id: "test-blind" }), world(null).call)), outcome: "not_backtestable", pass: null, notBacktestable: [{ source: "open-meteo-forecast", reason: "forecasts as issued are not served" }], apiCalls: { firms: { network: 4, cached: 2, distinct: 5 } } };
 
@@ -336,6 +340,7 @@ test("report: totals, tables, lag columns and the 'could not be replayed' sectio
   assert.deepEqual(s.totals.shouldDetect, { total: 2, caught: 1, openedNotConfirmed: 0, missed: 0, notJudged: 1 });
   assert.deepEqual(s.totals.shouldNotDetect, { total: 1, quiet: 0, falseCandidates: 0, falseConfirmations: 1, notJudged: 0 });
   assert.deepEqual(s.totals.apiCalls, { firms: { network: 4, cached: 2, distinct: 5 } });
+  assert.match(renderMarkdown(s), /- How to read it: Read the lag against the second date\./);
   assert.match(renderMarkdown(s), /API requests needed\*\* \(distinct requests[^)]*\): firms 5\./);
   assert.deepEqual(s.notBacktestable, [{ source: "open-meteo-forecast", reason: "forecasts as issued are not served", events: ["test-blind"] }]);
   assert.deepEqual(s.events.map((e) => e.expected), ["should_detect", "should_detect", "should_not_detect"]); // events first, controls last

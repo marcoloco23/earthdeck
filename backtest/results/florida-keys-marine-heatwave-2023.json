@@ -35,6 +35,7 @@
   },
   "onset": "2023-06-14",
   "onsetNote": null,
+  "notes": "The onset is NOAA's first bleaching warning. The rule asks a different question (1.5 °C above the last ten years for five days), so some lag against a warning based on accumulated heat stress is expected.",
   "widelyReported": "2023-07-21",
   "window": {
     "from": "2023-06-01",
@@ -136,5 +137,5 @@
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.720Z"
+  "ranAt": "2026-12-22T17:16:41.237Z"
 }

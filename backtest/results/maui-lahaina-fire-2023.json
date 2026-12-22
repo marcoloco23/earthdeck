@@ -35,43 +35,38 @@
   },
   "onset": "2023-08-08",
   "onsetNote": null,
+  "notes": "A town, not a protected area, and a fire that did its damage in about twelve hours. fires_in_protected 1.0 counted detections anywhere in the box; 2.0 counts only those inside a legal boundary, so a miss here says the rule does not watch towns, not that the satellites saw nothing. Dates in the report are UTC days; the onset is the local (HST) date.",
   "widelyReported": "2023-08-09",
   "window": {
     "from": "2023-08-04",
     "to": "2023-08-16",
     "stepHours": 24
   },
-  "outcome": "opened_not_confirmed",
+  "outcome": "missed",
   "pass": false,
-  "detected": true,
-  "firstOpened": "2023-08-09",
+  "detected": false,
+  "firstOpened": null,
   "firstConfirmed": null,
   "lagDays": {
-    "openedVsOnset": 1,
+    "openedVsOnset": null,
     "confirmedVsOnset": null,
-    "openedVsReported": 0,
+    "openedVsReported": null,
     "confirmedVsReported": null
   },
   "secondSignal": null,
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "1.0",
-      "status": "opened",
-      "firstOpened": "2023-08-09",
+      "version": "2.0",
+      "status": "quiet",
+      "firstOpened": null,
       "firstConfirmed": null,
-      "firstObservedAt": "2023-08-09",
-      "title": "Fire cluster inside Lahaina, West Maui (Hawaii, USA): 21 hot detections",
+      "firstObservedAt": null,
+      "title": null,
       "secondSignal": null,
-      "baseline": {
-        "metric": "hot detections per deg²",
-        "ringKm": 30,
-        "aoiValue": 525,
-        "regionalValue": 102.325,
-        "ratio": 5.131
-      },
+      "baseline": null,
       "cases": {
-        "opened": 1,
+        "opened": 0,
         "confirmed": 0,
         "expired": 0
       },
@@ -86,33 +81,24 @@
   "notBacktestable": [],
   "caveats": [
     {
-      "source": "eonet",
-      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-    },
-    {
       "source": "firms",
-      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
-      "source": "noaa-oni",
-      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
     }
   ],
   "apiCalls": {
     "firms": {
       "network": 0,
-      "cached": 22,
-      "distinct": 16
+      "cached": 26,
+      "distinct": 14
     },
-    "noaa-cpc": {
+    "wdpa": {
       "network": 0,
-      "cached": 1,
-      "distinct": 0
-    },
-    "eonet": {
-      "network": 0,
-      "cached": 9,
-      "distinct": 9
+      "cached": 2,
+      "distinct": 2
     }
   },
   "sweeps": {
@@ -120,12 +106,6 @@
     "run": 13,
     "stoppedEarly": null
   },
-  "timeline": [
-    {
-      "day": "2023-08-09",
-      "rule": "fires_in_protected",
-      "what": "opened"
-    }
-  ],
-  "ranAt": "2026-12-22T16:47:35.778Z"
+  "timeline": [],
+  "ranAt": "2026-12-22T17:16:41.451Z"
 }

@@ -50,6 +50,8 @@ export interface EventResult {
   place: { name: string; bbox: [number, number, number, number] };
   onset: string | null;
   onsetNote: string | null;
+  /** The event file's note for readers: what the result does and does not say. */
+  notes: string | null;
   widelyReported: string | null;
   window: { from: string; to: string; stepHours: number };
   outcome: Outcome;
@@ -172,7 +174,11 @@ export async function replayEvent(event: BacktestEvent, aoi: WatchAoi, o: Replay
         expired.add(id);
         timeline.push({ day, rule: ruleOf(id), what: "expired" });
       }
-      for (const n of drainAsOfNotes()) notes.set(`${n.kind}\n${n.source}\n${n.reason}`, n);
+      // One note per source and reason: the same reason on another simulated day is not a new one.
+      for (const n of drainAsOfNotes()) {
+        const key = `${n.kind}\n${n.source}\n${n.reason.replace(/\d{4}-\d{2}-\d{2}/g, "#")}`;
+        if (!notes.has(key)) notes.set(key, n);
+      }
 
       if (o.net?.budgetSpent) {
         stoppedEarly = `call budget for ${o.net.budgetSpent} spent`;
@@ -242,6 +248,7 @@ export async function replayEvent(event: BacktestEvent, aoi: WatchAoi, o: Replay
       place: { name: placeName, bbox: aoi.bbox },
       onset: event.onset,
       onsetNote: event.onsetNote ?? null,
+      notes: event.notes ?? null,
       widelyReported: event.widelyReported,
       window: event.window,
       outcome,

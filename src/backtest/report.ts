@@ -128,6 +128,7 @@ export function renderMarkdown(s: BacktestSummary): string {
     L.push(`\`${e.id}\` · ${e.place.name} · box ${JSON.stringify(e.place.bbox)} · replayed ${e.window.from} … ${e.window.to} every ${e.window.stepHours} h (${e.sweeps.run} of ${e.sweeps.planned} sweeps${e.sweeps.stoppedEarly ? `; stopped: ${e.sweeps.stoppedEarly}` : ""}).`, "");
     L.push(e.summary, "");
     L.push(`- Documented start: ${e.onset ?? `none (${e.onsetNote ?? "n/a"})`}; widely reported: ${e.widelyReported ?? "–"}.`);
+    if (e.notes) L.push(`- How to read it: ${e.notes}`);
     L.push(`- Expected: ${e.expected === "should_detect" ? "detect" : "stay quiet"}. Result: **${OUTCOME[e.outcome]}**.`);
     for (const r of e.rules) {
       const bits = [`status ${r.status.replace(/_/g, " ")}`, `${r.cases.opened} case(s) opened, ${r.cases.confirmed} confirmed, ${r.cases.expired} expired`, `ran in ${r.sweeps.ran} sweep(s), failed in ${r.sweeps.gaps}, skipped in ${r.sweeps.skipped}`];

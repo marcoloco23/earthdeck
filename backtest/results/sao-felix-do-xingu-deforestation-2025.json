@@ -35,21 +35,22 @@
   },
   "onset": null,
   "onsetNote": "Clearing here is chronic and seasonal; no single start date is documented. The question is whether the rule opens and confirms a case during the 2025 dry season.",
+  "notes": "Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. Since 2026-12-22 forest_loss opens a case only where alerts are at least 1.5 times as dense as in the surrounding 25 km; in a municipality where the whole region is being cleared that test can fail by design.",
   "widelyReported": "2025-10-10",
   "window": {
     "from": "2025-07-01",
     "to": "2025-09-30",
     "stepHours": 168
   },
-  "outcome": "opened_not_confirmed",
+  "outcome": "missed",
   "pass": false,
-  "detected": true,
-  "firstOpened": "2025-07-01",
+  "detected": false,
+  "firstOpened": null,
   "firstConfirmed": null,
   "lagDays": {
     "openedVsOnset": null,
     "confirmedVsOnset": null,
-    "openedVsReported": -101,
+    "openedVsReported": null,
     "confirmedVsReported": null
   },
   "secondSignal": null,
@@ -57,21 +58,15 @@
     {
       "rule": "forest_loss",
       "version": "1.0",
-      "status": "opened",
-      "firstOpened": "2025-07-01",
+      "status": "quiet",
+      "firstOpened": null,
       "firstConfirmed": null,
-      "firstObservedAt": "2025-07-01",
-      "title": "Forest loss, São Félix do Xingu (PA): 229.58 ha in 90 d",
+      "firstObservedAt": null,
+      "title": null,
       "secondSignal": null,
-      "baseline": {
-        "metric": "alert ha per deg², ring without the area itself",
-        "ringKm": 25,
-        "aoiValue": 918.32,
-        "regionalValue": 2229.008,
-        "ratio": 0.412
-      },
+      "baseline": null,
       "cases": {
-        "opened": 1,
+        "opened": 0,
         "confirmed": 0,
         "expired": 0
       },
@@ -91,33 +86,20 @@
   ],
   "caveats": [
     {
-      "source": "eonet",
-      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-    },
-    {
       "source": "gfw-integrated-alerts",
       "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
-    },
-    {
-      "source": "noaa-oni",
-      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
     }
   ],
   "apiCalls": {
-    "noaa-cpc": {
-      "network": 0,
-      "cached": 1,
-      "distinct": 0
-    },
-    "eonet": {
-      "network": 0,
-      "cached": 1,
-      "distinct": 1
-    },
     "gfw": {
       "network": 0,
-      "cached": 4,
-      "distinct": 4
+      "cached": 56,
+      "distinct": 56
+    },
+    "gee": {
+      "network": 0,
+      "cached": 5,
+      "distinct": 1
     }
   },
   "sweeps": {
@@ -125,12 +107,6 @@
     "run": 14,
     "stoppedEarly": null
   },
-  "timeline": [
-    {
-      "day": "2025-07-01",
-      "rule": "forest_loss",
-      "what": "opened"
-    }
-  ],
-  "ranAt": "2026-12-22T16:47:36.005Z"
+  "timeline": [],
+  "ranAt": "2026-12-22T17:16:42.052Z"
 }

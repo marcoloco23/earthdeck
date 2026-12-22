@@ -23,6 +23,7 @@
   },
   "onset": null,
   "onsetNote": "A control: nothing is documented to have happened here.",
+  "notes": "One sweep every 28 days, each looking back 90 days, so every day of the year is covered three times while staying inside the Global Forest Watch daily quota. A daily run could open a case a few weeks earlier but not a different one.",
   "widelyReported": null,
   "window": {
     "from": "2025-11-01",
@@ -32,7 +33,7 @@
   "outcome": "false_candidate",
   "pass": false,
   "detected": true,
-  "firstOpened": "2025-11-01",
+  "firstOpened": "2025-12-27",
   "firstConfirmed": null,
   "lagDays": {
     "openedVsOnset": null,
@@ -46,17 +47,17 @@
       "rule": "forest_loss",
       "version": "1.0",
       "status": "opened",
-      "firstOpened": "2025-11-01",
+      "firstOpened": "2025-12-27",
       "firstConfirmed": null,
-      "firstObservedAt": "2025-11-01",
-      "title": "Forest loss, Jaú National Park core (AM, Brazil): 80.7 ha in 90 d",
+      "firstObservedAt": "2025-12-27",
+      "title": "Forest loss, Jaú National Park core (AM, Brazil): 68.22 ha in 90 d",
       "secondSignal": null,
       "baseline": {
         "metric": "alert ha per deg², ring without the area itself",
         "ringKm": 25,
-        "aoiValue": 322.8,
-        "regionalValue": 242.609,
-        "ratio": 1.331
+        "aoiValue": 272.88,
+        "regionalValue": 180.415,
+        "ratio": 1.513
       },
       "cases": {
         "opened": 2,
@@ -103,13 +104,13 @@
     },
     "gfw": {
       "network": 0,
-      "cached": 18,
-      "distinct": 18
+      "cached": 22,
+      "distinct": 22
     },
     "gee": {
       "network": 0,
-      "cached": 4,
-      "distinct": 3
+      "cached": 14,
+      "distinct": 7
     }
   },
   "sweeps": {
@@ -119,12 +120,12 @@
   },
   "timeline": [
     {
-      "day": "2025-11-01",
+      "day": "2025-12-27",
       "rule": "forest_loss",
       "what": "opened"
     },
     {
-      "day": "2026-05-16",
+      "day": "2026-07-11",
       "rule": "forest_loss",
       "what": "expired"
     },
@@ -134,5 +135,5 @@
       "what": "opened"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.640Z"
+  "ranAt": "2026-12-22T17:16:40.846Z"
 }

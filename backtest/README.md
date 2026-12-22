@@ -110,6 +110,7 @@ Rules for a good event: every date comes from a cited source; the window opens b
 - `rules[]`: per rule, its status, cases, the sweeps it ran, failed or was skipped in, and why.
 - `notBacktestable[]`, `caveats[]`: sources that could not answer for these dates, and limits on those that could.
 - `apiCalls`: per provider, `distinct` requests the replay asked for (what a run with an empty cache sends), and how many this run `network`-sent or answered from `cached`.
+- `notes`: the event file's note on how to read the result.
 - `rules[].baseline`: the first case's value against the ring around the area, when the rule measured one.
 - `timeline[]`: what changed on which simulated day.
 

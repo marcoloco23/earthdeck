@@ -41,6 +41,7 @@
   },
   "onset": "2019-08-10",
   "onsetNote": null,
+  "notes": "The box is drawn by hand around the forest west of the BR-163 at Novo Progresso; it is not the legal boundary. The window opens three weeks before the Day of Fire on purpose: if the rule fires on ordinary dry-season burning first, the report shows a negative lag.",
   "widelyReported": "2019-08-21",
   "window": {
     "from": "2019-07-20",
@@ -51,40 +52,40 @@
   "pass": true,
   "detected": true,
   "firstOpened": "2019-07-23",
-  "firstConfirmed": "2019-07-26",
+  "firstConfirmed": "2019-07-23",
   "lagDays": {
     "openedVsOnset": -18,
-    "confirmedVsOnset": -15,
+    "confirmedVsOnset": -18,
     "openedVsReported": -29,
-    "confirmedVsReported": -26
+    "confirmedVsReported": -29
   },
   "secondSignal": {
-    "independence": "revisit",
-    "source": "firms-viirs_noaa20_nrt",
-    "datetime": "2019-07-26T00:00:00Z",
-    "summary": "63 hot detections again on a later pass (2019-07-26)."
+    "independence": "sensor",
+    "source": "firms-viirs-snpp",
+    "datetime": "2019-07-23T17:35:00Z",
+    "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
   },
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "1.0",
+      "version": "2.0",
       "status": "confirmed",
       "firstOpened": "2019-07-23",
-      "firstConfirmed": "2019-07-26",
+      "firstConfirmed": "2019-07-23",
       "firstObservedAt": "2019-07-23",
-      "title": "Fire cluster inside Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil): 7 hot detections",
+      "title": "Fires inside Floresta Nacional Do Jamanxim: 7 hot detections",
       "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt",
-        "datetime": "2019-07-26T00:00:00Z",
-        "summary": "63 hot detections again on a later pass (2019-07-26)."
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2019-07-23T17:35:00Z",
+        "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
       },
       "baseline": {
-        "metric": "hot detections per deg²",
+        "metric": "hot detections per 1,000 km²",
         "ringKm": 30,
-        "aoiValue": 10.938,
-        "regionalValue": 5.547,
-        "ratio": 1.972
+        "aoiValue": 1.668,
+        "regionalValue": 0,
+        "ratio": null
       },
       "cases": {
         "opened": 1,
@@ -92,7 +93,7 @@
         "expired": 0
       },
       "sweeps": {
-        "ran": 7,
+        "ran": 4,
         "gaps": 0,
         "skipped": 0
       },
@@ -107,18 +108,31 @@
     },
     {
       "source": "firms",
-      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
       "source": "noaa-oni",
       "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
     }
   ],
   "apiCalls": {
     "firms": {
       "network": 0,
-      "cached": 15,
-      "distinct": 11
+      "cached": 16,
+      "distinct": 13
+    },
+    "wdpa": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
     },
     "noaa-cpc": {
       "network": 0,
@@ -127,13 +141,13 @@
     },
     "eonet": {
       "network": 0,
-      "cached": 5,
-      "distinct": 5
+      "cached": 1,
+      "distinct": 1
     }
   },
   "sweeps": {
     "planned": 37,
-    "run": 7,
+    "run": 4,
     "stoppedEarly": "every expected rule confirmed"
   },
   "timeline": [
@@ -143,10 +157,10 @@
       "what": "opened"
     },
     {
-      "day": "2019-07-26",
+      "day": "2019-07-23",
       "rule": "fires_in_protected",
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.201Z"
+  "ranAt": "2026-12-22T17:16:40.340Z"
 }

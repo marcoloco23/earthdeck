@@ -51,5 +51,5 @@
     }
   ],
   "expected": "should_detect",
-  "notes": "Not a protected area: the rule is run on a plain box to see whether its fire logic sees a boreal outbreak. The onset is NASA's 'beginning of June'; 2 June is inferred from 'Friday evening' in the CTV report."
+  "notes": "A plain box around the town, not drawn for a protected area: fires_in_protected 2.0 can only open a case here through whichever designated area in the box holds the detections. The onset is NASA's 'beginning of June'; 2 June is inferred from 'Friday evening' in the CTV report."
 }

@@ -1,11 +1,11 @@
 {
   "schema": "terrakeep-backtest/1",
-  "generatedAt": "2026-12-22T16:48:17.192Z",
+  "generatedAt": "2026-12-22T17:16:42.087Z",
   "rules": {
     "forest_loss": "1.0",
-    "fires_in_protected": "1.0",
-    "flaring": "1.0",
-    "flaring_stopped": "1.0",
+    "fires_in_protected": "2.0",
+    "flaring": "2.0",
+    "flaring_stopped": "2.0",
     "methane_anomaly": "1.0",
     "weather_extreme": "1.0",
     "indicator_threshold": "1.0",
@@ -17,10 +17,10 @@
     "events": 14,
     "shouldDetect": {
       "total": 10,
-      "caught": 7,
-      "openedNotConfirmed": 2,
-      "missed": 0,
-      "notJudged": 1
+      "caught": 6,
+      "openedNotConfirmed": 0,
+      "missed": 2,
+      "notJudged": 2
     },
     "shouldNotDetect": {
       "total": 4,
@@ -32,18 +32,23 @@
     "apiCalls": {
       "firms": {
         "network": 0,
-        "cached": 904,
-        "distinct": 487
+        "cached": 1236,
+        "distinct": 519
+      },
+      "wdpa": {
+        "network": 0,
+        "cached": 7,
+        "distinct": 7
       },
       "noaa-cpc": {
         "network": 0,
-        "cached": 14,
+        "cached": 11,
         "distinct": 1
       },
       "eonet": {
         "network": 0,
-        "cached": 37,
-        "distinct": 37
+        "cached": 13,
+        "distinct": 13
       },
       "nsidc": {
         "network": 0,
@@ -52,13 +57,13 @@
       },
       "gfw": {
         "network": 0,
-        "cached": 30,
-        "distinct": 30
+        "cached": 86,
+        "distinct": 86
       },
       "gee": {
         "network": 0,
-        "cached": 20,
-        "distinct": 11
+        "cached": 35,
+        "distinct": 16
       },
       "noaa-oisst": {
         "network": 0,
@@ -66,16 +71,16 @@
         "distinct": 43
       },
       "open-meteo": {
-        "network": 1,
-        "cached": 32,
+        "network": 0,
+        "cached": 33,
         "distinct": 33
       }
     }
   },
   "notBacktestable": [
     {
-      "source": "eog-vnf-annual",
-      "reason": "the 2024 flare summary was published 2025-07-30, after the simulated date 2022-09-20",
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20",
       "events": [
         "rumaila-flaring-2022"
       ]
@@ -132,6 +137,7 @@
       },
       "onset": "2019-08-10",
       "onsetNote": null,
+      "notes": "The box is drawn by hand around the forest west of the BR-163 at Novo Progresso; it is not the legal boundary. The window opens three weeks before the Day of Fire on purpose: if the rule fires on ordinary dry-season burning first, the report shows a negative lag.",
       "widelyReported": "2019-08-21",
       "window": {
         "from": "2019-07-20",
@@ -142,40 +148,40 @@
       "pass": true,
       "detected": true,
       "firstOpened": "2019-07-23",
-      "firstConfirmed": "2019-07-26",
+      "firstConfirmed": "2019-07-23",
       "lagDays": {
         "openedVsOnset": -18,
-        "confirmedVsOnset": -15,
+        "confirmedVsOnset": -18,
         "openedVsReported": -29,
-        "confirmedVsReported": -26
+        "confirmedVsReported": -29
       },
       "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt",
-        "datetime": "2019-07-26T00:00:00Z",
-        "summary": "63 hot detections again on a later pass (2019-07-26)."
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2019-07-23T17:35:00Z",
+        "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
       },
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "1.0",
+          "version": "2.0",
           "status": "confirmed",
           "firstOpened": "2019-07-23",
-          "firstConfirmed": "2019-07-26",
+          "firstConfirmed": "2019-07-23",
           "firstObservedAt": "2019-07-23",
-          "title": "Fire cluster inside Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil): 7 hot detections",
+          "title": "Fires inside Floresta Nacional Do Jamanxim: 7 hot detections",
           "secondSignal": {
-            "independence": "revisit",
-            "source": "firms-viirs_noaa20_nrt",
-            "datetime": "2019-07-26T00:00:00Z",
-            "summary": "63 hot detections again on a later pass (2019-07-26)."
+            "independence": "sensor",
+            "source": "firms-viirs-snpp",
+            "datetime": "2019-07-23T17:35:00Z",
+            "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
           },
           "baseline": {
-            "metric": "hot detections per deg²",
+            "metric": "hot detections per 1,000 km²",
             "ringKm": 30,
-            "aoiValue": 10.938,
-            "regionalValue": 5.547,
-            "ratio": 1.972
+            "aoiValue": 1.668,
+            "regionalValue": 0,
+            "ratio": null
           },
           "cases": {
             "opened": 1,
@@ -183,7 +189,7 @@
             "expired": 0
           },
           "sweeps": {
-            "ran": 7,
+            "ran": 4,
             "gaps": 0,
             "skipped": 0
           },
@@ -198,18 +204,31 @@
         },
         {
           "source": "firms",
-          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
           "source": "noaa-oni",
           "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
         }
       ],
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 15,
-          "distinct": 11
+          "cached": 16,
+          "distinct": 13
+        },
+        "wdpa": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
         },
         "noaa-cpc": {
           "network": 0,
@@ -218,13 +237,13 @@
         },
         "eonet": {
           "network": 0,
-          "cached": 5,
-          "distinct": 5
+          "cached": 1,
+          "distinct": 1
         }
       },
       "sweeps": {
         "planned": 37,
-        "run": 7,
+        "run": 4,
         "stoppedEarly": "every expected rule confirmed"
       },
       "timeline": [
@@ -234,12 +253,12 @@
           "what": "opened"
         },
         {
-          "day": "2019-07-26",
+          "day": "2019-07-23",
           "rule": "fires_in_protected",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.201Z"
+      "ranAt": "2026-12-22T17:16:40.340Z"
     },
     {
       "id": "black-summer-2019-gospers-mountain",
@@ -284,6 +303,7 @@
       },
       "onset": "2019-10-26",
       "onsetNote": null,
+      "notes": "'Widely reported' is the state-wide emergency declaration, not a story about this one fire; the fire itself made international headlines on 6 December.",
       "widelyReported": "2019-11-11",
       "window": {
         "from": "2019-10-20",
@@ -294,40 +314,40 @@
       "pass": true,
       "detected": true,
       "firstOpened": "2019-10-27",
-      "firstConfirmed": "2019-10-28",
+      "firstConfirmed": "2019-10-27",
       "lagDays": {
         "openedVsOnset": 1,
-        "confirmedVsOnset": 2,
+        "confirmedVsOnset": 1,
         "openedVsReported": -15,
-        "confirmedVsReported": -14
+        "confirmedVsReported": -15
       },
       "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt",
-        "datetime": "2019-10-28T00:00:00Z",
-        "summary": "5 hot detections again on a later pass (2019-10-28)."
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2019-10-27T03:55:00Z",
+        "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
       },
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "1.0",
+          "version": "2.0",
           "status": "confirmed",
           "firstOpened": "2019-10-27",
-          "firstConfirmed": "2019-10-28",
+          "firstConfirmed": "2019-10-27",
           "firstObservedAt": "2019-10-27",
-          "title": "Fire cluster inside Gospers Mountain, Wollemi National Park (NSW, Australia): 14 hot detections",
+          "title": "Fires inside Wollemi: 14 hot detections",
           "secondSignal": {
-            "independence": "revisit",
-            "source": "firms-viirs_noaa20_nrt",
-            "datetime": "2019-10-28T00:00:00Z",
-            "summary": "5 hot detections again on a later pass (2019-10-28)."
+            "independence": "sensor",
+            "source": "firms-viirs-snpp",
+            "datetime": "2019-10-27T03:55:00Z",
+            "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
           },
           "baseline": {
-            "metric": "hot detections per deg²",
+            "metric": "hot detections per 1,000 km²",
             "ringKm": 30,
-            "aoiValue": 29.167,
-            "regionalValue": 8.493,
-            "ratio": 3.434
+            "aoiValue": 5.586,
+            "regionalValue": 0,
+            "ratio": null
           },
           "cases": {
             "opened": 1,
@@ -335,7 +355,7 @@
             "expired": 0
           },
           "sweeps": {
-            "ran": 9,
+            "ran": 8,
             "gaps": 0,
             "skipped": 0
           },
@@ -350,18 +370,31 @@
         },
         {
           "source": "firms",
-          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
           "source": "noaa-oni",
           "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
         }
       ],
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 20,
-          "distinct": 12
+          "cached": 23,
+          "distinct": 16
+        },
+        "wdpa": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
         },
         "noaa-cpc": {
           "network": 0,
@@ -370,13 +403,13 @@
         },
         "eonet": {
           "network": 0,
-          "cached": 3,
-          "distinct": 3
+          "cached": 1,
+          "distinct": 1
         }
       },
       "sweeps": {
         "planned": 32,
-        "run": 9,
+        "run": 8,
         "stoppedEarly": "every expected rule confirmed"
       },
       "timeline": [
@@ -386,12 +419,12 @@
           "what": "opened"
         },
         {
-          "day": "2019-10-28",
+          "day": "2019-10-27",
           "rule": "fires_in_protected",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.242Z"
+      "ranAt": "2026-12-22T17:16:40.405Z"
     },
     {
       "id": "pakistan-indus-flood-2022",
@@ -430,6 +463,7 @@
       },
       "onset": "2022-06-14",
       "onsetNote": null,
+      "notes": "Same thresholds as the river points on the live watchlist. The onset is the start of the national flood season; the flood wave on the Indus main stem reached this point in late August, so the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.",
       "widelyReported": "2022-08-25",
       "window": {
         "from": "2022-08-01",
@@ -509,8 +543,8 @@
           "distinct": 3
         },
         "open-meteo": {
-          "network": 1,
-          "cached": 32,
+          "network": 0,
+          "cached": 33,
           "distinct": 33
         }
       },
@@ -531,7 +565,7 @@
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.964Z"
+      "ranAt": "2026-12-22T17:16:41.684Z"
     },
     {
       "id": "permian-methane-emit-2022",
@@ -564,6 +598,7 @@
       },
       "onset": null,
       "onsetNote": "NASA gives the month (August 2022), not the day, and Permian super-emitters recur; no onset day is documented.",
+      "notes": "methane_anomaly reads Sentinel-5P through Copernicus. Sentinel-5P sees basin-wide column enhancements at ~7 km; a single 3 km plume may be below what it can show, so a miss here would not be surprising.",
       "widelyReported": "2022-10-25",
       "window": {
         "from": "2022-08-10",
@@ -621,7 +656,7 @@
         "stoppedEarly": null
       },
       "timeline": [],
-      "ranAt": "2026-12-22T16:47:35.969Z"
+      "ranAt": "2026-12-22T17:16:41.698Z"
     },
     {
       "id": "rumaila-flaring-2022",
@@ -660,69 +695,112 @@
       },
       "onset": null,
       "onsetNote": "Flaring at Rumaila is chronic: there is no start date. The question is whether the rule sees it at all in the days before the investigation was published.",
+      "notes": "With no onset, the lag against 'widely reported' only reflects where the window starts; read it as 'visible on any day'. flaring 2.0 needs the whole flare registry (annual summaries 2023 and 2024, site catalogue 2012–2025, published 2026-10-01) to call a source known or new, so no date before that can be replayed without reading the future.",
       "widelyReported": "2022-09-30",
       "window": {
         "from": "2022-09-20",
         "to": "2022-09-30",
         "stepHours": 24
       },
-      "outcome": "caught",
-      "pass": true,
-      "detected": true,
-      "firstOpened": "2022-09-20",
-      "firstConfirmed": "2022-09-21",
+      "outcome": "not_backtestable",
+      "pass": null,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
       "lagDays": {
         "openedVsOnset": null,
         "confirmedVsOnset": null,
-        "openedVsReported": -10,
-        "confirmedVsReported": -9
+        "openedVsReported": null,
+        "confirmedVsReported": null
       },
-      "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt+viirs_noaa21_nrt",
-        "datetime": "2022-09-21T00:00:00Z",
-        "summary": "Night-time heat with FRP ≥ 5 MW again at the flagged cluster on a later pass (2022-09-21)."
-      },
+      "secondSignal": null,
       "rules": [
         {
           "rule": "flaring",
-          "version": "1.0",
-          "status": "confirmed",
-          "firstOpened": "2022-09-20",
-          "firstConfirmed": "2022-09-21",
-          "firstObservedAt": "2022-09-20",
-          "title": "Persistent flaring near Rumaila field (Basra, Iraq): 17 cluster(s), up to 30 nights",
-          "secondSignal": {
-            "independence": "revisit",
-            "source": "firms-viirs_noaa20_nrt+viirs_noaa21_nrt",
-            "datetime": "2022-09-21T00:00:00Z",
-            "summary": "Night-time heat with FRP ≥ 5 MW again at the flagged cluster on a later pass (2022-09-21)."
-          },
+          "version": "2.0",
+          "status": "not_backtestable",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
           "baseline": null,
           "cases": {
-            "opened": 1,
-            "confirmed": 1,
+            "opened": 0,
+            "confirmed": 0,
             "expired": 0
           },
           "sweeps": {
-            "ran": 2,
-            "gaps": 0,
+            "ran": 0,
+            "gaps": 11,
             "skipped": 0
           },
-          "problems": []
+          "problems": [
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-21): 17 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-22): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-23): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-24): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-25): 17 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-26): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-27): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-28): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-29): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            },
+            {
+              "kind": "gap",
+              "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-30): 16 persistent cluster(s) not judged",
+              "sweeps": 1
+            }
+          ]
         }
       ],
       "notBacktestable": [
         {
-          "source": "eog-vnf-annual",
-          "reason": "the 2024 flare summary was published 2025-07-30, after the simulated date 2022-09-20"
+          "source": "eog-flare-registry",
+          "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20"
         }
       ],
       "caveats": [
-        {
-          "source": "eonet",
-          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-        },
         {
           "source": "firms",
           "reason": "no VIIRS_NOAA21 data is served for 2022-08 (sensor not flying yet, or outside the archive); the query returned nothing for it."
@@ -733,48 +811,23 @@
         },
         {
           "source": "firms",
-          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
-        },
-        {
-          "source": "noaa-oni",
-          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         }
       ],
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 34,
-          "distinct": 31
-        },
-        "noaa-cpc": {
-          "network": 0,
-          "cached": 1,
-          "distinct": 0
-        },
-        "eonet": {
-          "network": 0,
-          "cached": 1,
-          "distinct": 1
+          "cached": 330,
+          "distinct": 40
         }
       },
       "sweeps": {
         "planned": 11,
-        "run": 2,
-        "stoppedEarly": "every expected rule confirmed"
+        "run": 11,
+        "stoppedEarly": null
       },
-      "timeline": [
-        {
-          "day": "2022-09-20",
-          "rule": "flaring",
-          "what": "opened"
-        },
-        {
-          "day": "2022-09-21",
-          "rule": "flaring",
-          "what": "confirmed"
-        }
-      ],
-      "ranAt": "2026-12-22T16:47:35.997Z"
+      "timeline": [],
+      "ranAt": "2026-12-22T17:16:41.992Z"
     },
     {
       "id": "antarctic-sea-ice-record-2023",
@@ -807,6 +860,7 @@
       },
       "onset": "2023-02-13",
       "onsetNote": null,
+      "notes": "The rule's test is 'below the lowest tenth of 1981–2010 for this day', not 'a new record'. Extent had been below that line for months, so the rule is expected to fire at the start of the window: a negative lag here means the rule flags a weaker, longer-lasting condition than the record itself.",
       "widelyReported": "2023-02-14",
       "window": {
         "from": "2023-01-15",
@@ -908,7 +962,7 @@
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.230Z"
+      "ranAt": "2026-12-22T17:16:40.379Z"
     },
     {
       "id": "canada-wildfires-2023-quebec",
@@ -947,6 +1001,7 @@
       },
       "onset": "2023-06-01",
       "onsetNote": null,
+      "notes": "A plain box around the town, not drawn for a protected area: fires_in_protected 2.0 can only open a case here through whichever designated area in the box holds the detections. The onset is NASA's 'beginning of June'; 2 June is inferred from 'Friday evening' in the CTV report.",
       "widelyReported": "2023-06-06",
       "window": {
         "from": "2023-05-25",
@@ -956,41 +1011,41 @@
       "outcome": "caught",
       "pass": true,
       "detected": true,
-      "firstOpened": "2023-06-02",
+      "firstOpened": "2023-06-03",
       "firstConfirmed": "2023-06-03",
       "lagDays": {
-        "openedVsOnset": 1,
+        "openedVsOnset": 2,
         "confirmedVsOnset": 2,
-        "openedVsReported": -4,
+        "openedVsReported": -3,
         "confirmedVsReported": -3
       },
       "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt",
-        "datetime": "2023-06-03T00:00:00Z",
-        "summary": "95 hot detections again on a later pass (2023-06-03)."
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2023-06-03T18:08:00Z",
+        "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
       },
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "1.0",
+          "version": "2.0",
           "status": "confirmed",
-          "firstOpened": "2023-06-02",
+          "firstOpened": "2023-06-03",
           "firstConfirmed": "2023-06-03",
-          "firstObservedAt": "2023-06-02",
-          "title": "Fire cluster inside Forest around Lebel-sur-Quévillon (Quebec, Canada): 139 hot detections",
+          "firstObservedAt": "2023-06-03",
+          "title": "Fires inside Proposed marais du lac Parent Biodiversity Reserve: 8 hot detections",
           "secondSignal": {
-            "independence": "revisit",
-            "source": "firms-viirs_noaa20_nrt",
-            "datetime": "2023-06-03T00:00:00Z",
-            "summary": "95 hot detections again on a later pass (2023-06-03)."
+            "independence": "sensor",
+            "source": "firms-viirs-noaa21",
+            "datetime": "2023-06-03T18:08:00Z",
+            "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
           },
           "baseline": {
-            "metric": "hot detections per deg²",
+            "metric": "hot detections per 1,000 km²",
             "ringKm": 30,
-            "aoiValue": 124.107,
-            "regionalValue": 97.464,
-            "ratio": 1.273
+            "aoiValue": 128.205,
+            "regionalValue": 21.333,
+            "ratio": 6.01
           },
           "cases": {
             "opened": 1,
@@ -1013,18 +1068,31 @@
         },
         {
           "source": "firms",
-          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
           "source": "noaa-oni",
           "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
         }
       ],
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 22,
-          "distinct": 13
+          "cached": 37,
+          "distinct": 28
+        },
+        "wdpa": {
+          "network": 0,
+          "cached": 2,
+          "distinct": 2
         },
         "noaa-cpc": {
           "network": 0,
@@ -1033,8 +1101,8 @@
         },
         "eonet": {
           "network": 0,
-          "cached": 3,
-          "distinct": 3
+          "cached": 1,
+          "distinct": 1
         }
       },
       "sweeps": {
@@ -1044,7 +1112,7 @@
       },
       "timeline": [
         {
-          "day": "2023-06-02",
+          "day": "2023-06-03",
           "rule": "fires_in_protected",
           "what": "opened"
         },
@@ -1054,7 +1122,7 @@
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.262Z"
+      "ranAt": "2026-12-22T17:16:40.454Z"
     },
     {
       "id": "florida-keys-marine-heatwave-2023",
@@ -1093,6 +1161,7 @@
       },
       "onset": "2023-06-14",
       "onsetNote": null,
+      "notes": "The onset is NOAA's first bleaching warning. The rule asks a different question (1.5 °C above the last ten years for five days), so some lag against a warning based on accumulated heat stress is expected.",
       "widelyReported": "2023-07-21",
       "window": {
         "from": "2023-06-01",
@@ -1194,7 +1263,7 @@
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.720Z"
+      "ranAt": "2026-12-22T17:16:41.237Z"
     },
     {
       "id": "maui-lahaina-fire-2023",
@@ -1233,43 +1302,38 @@
       },
       "onset": "2023-08-08",
       "onsetNote": null,
+      "notes": "A town, not a protected area, and a fire that did its damage in about twelve hours. fires_in_protected 1.0 counted detections anywhere in the box; 2.0 counts only those inside a legal boundary, so a miss here says the rule does not watch towns, not that the satellites saw nothing. Dates in the report are UTC days; the onset is the local (HST) date.",
       "widelyReported": "2023-08-09",
       "window": {
         "from": "2023-08-04",
         "to": "2023-08-16",
         "stepHours": 24
       },
-      "outcome": "opened_not_confirmed",
+      "outcome": "missed",
       "pass": false,
-      "detected": true,
-      "firstOpened": "2023-08-09",
+      "detected": false,
+      "firstOpened": null,
       "firstConfirmed": null,
       "lagDays": {
-        "openedVsOnset": 1,
+        "openedVsOnset": null,
         "confirmedVsOnset": null,
-        "openedVsReported": 0,
+        "openedVsReported": null,
         "confirmedVsReported": null
       },
       "secondSignal": null,
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "1.0",
-          "status": "opened",
-          "firstOpened": "2023-08-09",
+          "version": "2.0",
+          "status": "quiet",
+          "firstOpened": null,
           "firstConfirmed": null,
-          "firstObservedAt": "2023-08-09",
-          "title": "Fire cluster inside Lahaina, West Maui (Hawaii, USA): 21 hot detections",
+          "firstObservedAt": null,
+          "title": null,
           "secondSignal": null,
-          "baseline": {
-            "metric": "hot detections per deg²",
-            "ringKm": 30,
-            "aoiValue": 525,
-            "regionalValue": 102.325,
-            "ratio": 5.131
-          },
+          "baseline": null,
           "cases": {
-            "opened": 1,
+            "opened": 0,
             "confirmed": 0,
             "expired": 0
           },
@@ -1284,33 +1348,24 @@
       "notBacktestable": [],
       "caveats": [
         {
-          "source": "eonet",
-          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-        },
-        {
           "source": "firms",
-          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
-          "source": "noaa-oni",
-          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
         }
       ],
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 22,
-          "distinct": 16
+          "cached": 26,
+          "distinct": 14
         },
-        "noaa-cpc": {
+        "wdpa": {
           "network": 0,
-          "cached": 1,
-          "distinct": 0
-        },
-        "eonet": {
-          "network": 0,
-          "cached": 9,
-          "distinct": 9
+          "cached": 2,
+          "distinct": 2
         }
       },
       "sweeps": {
@@ -1318,14 +1373,8 @@
         "run": 13,
         "stoppedEarly": null
       },
-      "timeline": [
-        {
-          "day": "2023-08-09",
-          "rule": "fires_in_protected",
-          "what": "opened"
-        }
-      ],
-      "ranAt": "2026-12-22T16:47:35.778Z"
+      "timeline": [],
+      "ranAt": "2026-12-22T17:16:41.451Z"
     },
     {
       "id": "sao-felix-do-xingu-deforestation-2025",
@@ -1364,21 +1413,22 @@
       },
       "onset": null,
       "onsetNote": "Clearing here is chronic and seasonal; no single start date is documented. The question is whether the rule opens and confirms a case during the 2025 dry season.",
+      "notes": "Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. Since 2026-12-22 forest_loss opens a case only where alerts are at least 1.5 times as dense as in the surrounding 25 km; in a municipality where the whole region is being cleared that test can fail by design.",
       "widelyReported": "2025-10-10",
       "window": {
         "from": "2025-07-01",
         "to": "2025-09-30",
         "stepHours": 168
       },
-      "outcome": "opened_not_confirmed",
+      "outcome": "missed",
       "pass": false,
-      "detected": true,
-      "firstOpened": "2025-07-01",
+      "detected": false,
+      "firstOpened": null,
       "firstConfirmed": null,
       "lagDays": {
         "openedVsOnset": null,
         "confirmedVsOnset": null,
-        "openedVsReported": -101,
+        "openedVsReported": null,
         "confirmedVsReported": null
       },
       "secondSignal": null,
@@ -1386,21 +1436,15 @@
         {
           "rule": "forest_loss",
           "version": "1.0",
-          "status": "opened",
-          "firstOpened": "2025-07-01",
+          "status": "quiet",
+          "firstOpened": null,
           "firstConfirmed": null,
-          "firstObservedAt": "2025-07-01",
-          "title": "Forest loss, São Félix do Xingu (PA): 229.58 ha in 90 d",
+          "firstObservedAt": null,
+          "title": null,
           "secondSignal": null,
-          "baseline": {
-            "metric": "alert ha per deg², ring without the area itself",
-            "ringKm": 25,
-            "aoiValue": 918.32,
-            "regionalValue": 2229.008,
-            "ratio": 0.412
-          },
+          "baseline": null,
           "cases": {
-            "opened": 1,
+            "opened": 0,
             "confirmed": 0,
             "expired": 0
           },
@@ -1420,33 +1464,20 @@
       ],
       "caveats": [
         {
-          "source": "eonet",
-          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-        },
-        {
           "source": "gfw-integrated-alerts",
           "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
-        },
-        {
-          "source": "noaa-oni",
-          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
         }
       ],
       "apiCalls": {
-        "noaa-cpc": {
-          "network": 0,
-          "cached": 1,
-          "distinct": 0
-        },
-        "eonet": {
-          "network": 0,
-          "cached": 1,
-          "distinct": 1
-        },
         "gfw": {
           "network": 0,
-          "cached": 4,
-          "distinct": 4
+          "cached": 56,
+          "distinct": 56
+        },
+        "gee": {
+          "network": 0,
+          "cached": 5,
+          "distinct": 1
         }
       },
       "sweeps": {
@@ -1454,14 +1485,8 @@
         "run": 14,
         "stoppedEarly": null
       },
-      "timeline": [
-        {
-          "day": "2025-07-01",
-          "rule": "forest_loss",
-          "what": "opened"
-        }
-      ],
-      "ranAt": "2026-12-22T16:47:36.005Z"
+      "timeline": [],
+      "ranAt": "2026-12-22T17:16:42.052Z"
     },
     {
       "id": "control-jau-fires",
@@ -1488,6 +1513,7 @@
       },
       "onset": null,
       "onsetNote": "A control: nothing is documented to have happened here.",
+      "notes": null,
       "widelyReported": null,
       "window": {
         "from": "2025-11-01",
@@ -1509,7 +1535,7 @@
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "1.0",
+          "version": "2.0",
           "status": "quiet",
           "firstOpened": null,
           "firstConfirmed": null,
@@ -1534,7 +1560,7 @@
       "caveats": [
         {
           "source": "firms",
-          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         }
       ],
       "apiCalls": {
@@ -1550,7 +1576,7 @@
         "stoppedEarly": null
       },
       "timeline": [],
-      "ranAt": "2026-12-22T16:47:35.486Z"
+      "ranAt": "2026-12-22T17:16:40.803Z"
     },
     {
       "id": "control-jau-forest",
@@ -1577,6 +1603,7 @@
       },
       "onset": null,
       "onsetNote": "A control: nothing is documented to have happened here.",
+      "notes": "One sweep every 28 days, each looking back 90 days, so every day of the year is covered three times while staying inside the Global Forest Watch daily quota. A daily run could open a case a few weeks earlier but not a different one.",
       "widelyReported": null,
       "window": {
         "from": "2025-11-01",
@@ -1586,7 +1613,7 @@
       "outcome": "false_candidate",
       "pass": false,
       "detected": true,
-      "firstOpened": "2025-11-01",
+      "firstOpened": "2025-12-27",
       "firstConfirmed": null,
       "lagDays": {
         "openedVsOnset": null,
@@ -1600,17 +1627,17 @@
           "rule": "forest_loss",
           "version": "1.0",
           "status": "opened",
-          "firstOpened": "2025-11-01",
+          "firstOpened": "2025-12-27",
           "firstConfirmed": null,
-          "firstObservedAt": "2025-11-01",
-          "title": "Forest loss, Jaú National Park core (AM, Brazil): 80.7 ha in 90 d",
+          "firstObservedAt": "2025-12-27",
+          "title": "Forest loss, Jaú National Park core (AM, Brazil): 68.22 ha in 90 d",
           "secondSignal": null,
           "baseline": {
             "metric": "alert ha per deg², ring without the area itself",
             "ringKm": 25,
-            "aoiValue": 322.8,
-            "regionalValue": 242.609,
-            "ratio": 1.331
+            "aoiValue": 272.88,
+            "regionalValue": 180.415,
+            "ratio": 1.513
           },
           "cases": {
             "opened": 2,
@@ -1657,13 +1684,13 @@
         },
         "gfw": {
           "network": 0,
-          "cached": 18,
-          "distinct": 18
+          "cached": 22,
+          "distinct": 22
         },
         "gee": {
           "network": 0,
-          "cached": 4,
-          "distinct": 3
+          "cached": 14,
+          "distinct": 7
         }
       },
       "sweeps": {
@@ -1673,12 +1700,12 @@
       },
       "timeline": [
         {
-          "day": "2025-11-01",
+          "day": "2025-12-27",
           "rule": "forest_loss",
           "what": "opened"
         },
         {
-          "day": "2026-05-16",
+          "day": "2026-07-11",
           "rule": "forest_loss",
           "what": "expired"
         },
@@ -1688,7 +1715,7 @@
           "what": "opened"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.640Z"
+      "ranAt": "2026-12-22T17:16:40.846Z"
     },
     {
       "id": "control-salonga-forest",
@@ -1715,6 +1742,7 @@
       },
       "onset": null,
       "onsetNote": "A control: nothing is documented to have happened here.",
+      "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest).",
       "widelyReported": null,
       "window": {
         "from": "2025-11-01",
@@ -1826,7 +1854,7 @@
           "what": "expired"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.660Z"
+      "ranAt": "2026-12-22T17:16:40.896Z"
     },
     {
       "id": "kilombero-seasonal-burning-2026",
@@ -1859,6 +1887,7 @@
       },
       "onset": null,
       "onsetNote": "A non-event: seasonal burning outside the park, every dry season. The window is the weeks around the live system's false case of 28 September 2026.",
+      "notes": "The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counts only detections inside the legal boundary, so the audited case (detections of 19–28 September, all outside the reserve) should no longer appear. The window runs a week past it; a case opened there on detections inside the boundary is a different question — whether late dry-season fire inside the reserve is unusual — which the sources cited here do not settle. It is still counted against the rule, because nothing documented happened.",
       "widelyReported": null,
       "window": {
         "from": "2026-09-15",
@@ -1868,8 +1897,8 @@
       "outcome": "false_confirmation",
       "pass": false,
       "detected": true,
-      "firstOpened": "2026-09-15",
-      "firstConfirmed": "2026-09-19",
+      "firstOpened": "2026-10-03",
+      "firstConfirmed": "2026-10-03",
       "lagDays": {
         "openedVsOnset": null,
         "confirmedVsOnset": null,
@@ -1877,32 +1906,32 @@
         "confirmedVsReported": null
       },
       "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt",
-        "datetime": "2026-09-19T00:00:00Z",
-        "summary": "10 hot detections again on a later pass (2026-09-19)."
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2026-10-03T10:32:00Z",
+        "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
       },
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "1.0",
+          "version": "2.0",
           "status": "confirmed",
-          "firstOpened": "2026-09-15",
-          "firstConfirmed": "2026-09-19",
-          "firstObservedAt": "2026-09-15",
-          "title": "Fire cluster inside Selous G.R (TZA) — tile 1/4: 7 hot detections",
+          "firstOpened": "2026-10-03",
+          "firstConfirmed": "2026-10-03",
+          "firstObservedAt": "2026-10-03",
+          "title": "Fires inside Selous G.R: 18 hot detections",
           "secondSignal": {
-            "independence": "revisit",
-            "source": "firms-viirs_noaa20_nrt",
-            "datetime": "2026-09-19T00:00:00Z",
-            "summary": "10 hot detections again on a later pass (2026-09-19)."
+            "independence": "sensor",
+            "source": "firms-viirs-noaa21",
+            "datetime": "2026-10-03T10:32:00Z",
+            "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
           },
           "baseline": {
-            "metric": "hot detections per deg²",
+            "metric": "hot detections per 1,000 km²",
             "ringKm": 30,
-            "aoiValue": 3.354,
-            "regionalValue": 2.526,
-            "ratio": 1.328
+            "aoiValue": 3.265,
+            "regionalValue": 0.777,
+            "ratio": 4.2
           },
           "cases": {
             "opened": 1,
@@ -1925,18 +1954,22 @@
         },
         {
           "source": "firms",
-          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
           "source": "noaa-oni",
           "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
         }
       ],
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 61,
-          "distinct": 38
+          "cached": 74,
+          "distinct": 42
         },
         "noaa-cpc": {
           "network": 0,
@@ -1945,8 +1978,8 @@
         },
         "eonet": {
           "network": 0,
-          "cached": 6,
-          "distinct": 6
+          "cached": 1,
+          "distinct": 1
         }
       },
       "sweeps": {
@@ -1956,17 +1989,17 @@
       },
       "timeline": [
         {
-          "day": "2026-09-15",
+          "day": "2026-10-03",
           "rule": "fires_in_protected",
           "what": "opened"
         },
         {
-          "day": "2026-09-19",
+          "day": "2026-10-03",
           "rule": "fires_in_protected",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T16:47:35.764Z"
+      "ranAt": "2026-12-22T17:16:41.425Z"
     }
   ]
 }

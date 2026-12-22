@@ -51,5 +51,5 @@
     }
   ],
   "expected": "should_detect",
-  "notes": "A town, not a protected area, and a fire that did its damage in about twelve hours: this event asks how fast two satellite passes a day can be. Dates in the report are UTC days; the onset is the local (HST) date."
+  "notes": "A town, not a protected area, and a fire that did its damage in about twelve hours. fires_in_protected 1.0 counted detections anywhere in the box; 2.0 counts only those inside a legal boundary, so a miss here says the rule does not watch towns, not that the satellites saw nothing. Dates in the report are UTC days; the onset is the local (HST) date."
 }

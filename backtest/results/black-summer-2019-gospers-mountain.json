@@ -41,6 +41,7 @@
   },
   "onset": "2019-10-26",
   "onsetNote": null,
+  "notes": "'Widely reported' is the state-wide emergency declaration, not a story about this one fire; the fire itself made international headlines on 6 December.",
   "widelyReported": "2019-11-11",
   "window": {
     "from": "2019-10-20",
@@ -51,40 +52,40 @@
   "pass": true,
   "detected": true,
   "firstOpened": "2019-10-27",
-  "firstConfirmed": "2019-10-28",
+  "firstConfirmed": "2019-10-27",
   "lagDays": {
     "openedVsOnset": 1,
-    "confirmedVsOnset": 2,
+    "confirmedVsOnset": 1,
     "openedVsReported": -15,
-    "confirmedVsReported": -14
+    "confirmedVsReported": -15
   },
   "secondSignal": {
-    "independence": "revisit",
-    "source": "firms-viirs_noaa20_nrt",
-    "datetime": "2019-10-28T00:00:00Z",
-    "summary": "5 hot detections again on a later pass (2019-10-28)."
+    "independence": "sensor",
+    "source": "firms-viirs-snpp",
+    "datetime": "2019-10-27T03:55:00Z",
+    "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
   },
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "1.0",
+      "version": "2.0",
       "status": "confirmed",
       "firstOpened": "2019-10-27",
-      "firstConfirmed": "2019-10-28",
+      "firstConfirmed": "2019-10-27",
       "firstObservedAt": "2019-10-27",
-      "title": "Fire cluster inside Gospers Mountain, Wollemi National Park (NSW, Australia): 14 hot detections",
+      "title": "Fires inside Wollemi: 14 hot detections",
       "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt",
-        "datetime": "2019-10-28T00:00:00Z",
-        "summary": "5 hot detections again on a later pass (2019-10-28)."
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2019-10-27T03:55:00Z",
+        "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
       },
       "baseline": {
-        "metric": "hot detections per deg²",
+        "metric": "hot detections per 1,000 km²",
         "ringKm": 30,
-        "aoiValue": 29.167,
-        "regionalValue": 8.493,
-        "ratio": 3.434
+        "aoiValue": 5.586,
+        "regionalValue": 0,
+        "ratio": null
       },
       "cases": {
         "opened": 1,
@@ -92,7 +93,7 @@
         "expired": 0
       },
       "sweeps": {
-        "ran": 9,
+        "ran": 8,
         "gaps": 0,
         "skipped": 0
       },
@@ -107,18 +108,31 @@
     },
     {
       "source": "firms",
-      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
       "source": "noaa-oni",
       "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
     }
   ],
   "apiCalls": {
     "firms": {
       "network": 0,
-      "cached": 20,
-      "distinct": 12
+      "cached": 23,
+      "distinct": 16
+    },
+    "wdpa": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
     },
     "noaa-cpc": {
       "network": 0,
@@ -127,13 +141,13 @@
     },
     "eonet": {
       "network": 0,
-      "cached": 3,
-      "distinct": 3
+      "cached": 1,
+      "distinct": 1
     }
   },
   "sweeps": {
     "planned": 32,
-    "run": 9,
+    "run": 8,
     "stoppedEarly": "every expected rule confirmed"
   },
   "timeline": [
@@ -143,10 +157,10 @@
       "what": "opened"
     },
     {
-      "day": "2019-10-28",
+      "day": "2019-10-27",
       "rule": "fires_in_protected",
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.242Z"
+  "ranAt": "2026-12-22T17:16:40.405Z"
 }

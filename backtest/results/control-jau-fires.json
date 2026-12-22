@@ -23,6 +23,7 @@
   },
   "onset": null,
   "onsetNote": "A control: nothing is documented to have happened here.",
+  "notes": null,
   "widelyReported": null,
   "window": {
     "from": "2025-11-01",
@@ -44,7 +45,7 @@
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "1.0",
+      "version": "2.0",
       "status": "quiet",
       "firstOpened": null,
       "firstConfirmed": null,
@@ -69,7 +70,7 @@
   "caveats": [
     {
       "source": "firms",
-      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     }
   ],
   "apiCalls": {
@@ -85,5 +86,5 @@
     "stoppedEarly": null
   },
   "timeline": [],
-  "ranAt": "2026-12-22T16:47:35.486Z"
+  "ranAt": "2026-12-22T17:16:40.803Z"
 }

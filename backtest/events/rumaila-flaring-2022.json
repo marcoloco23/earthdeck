@@ -43,5 +43,5 @@
     }
   ],
   "expected": "should_detect",
-  "notes": "With no onset, the lag against 'widely reported' only reflects where the window starts; read it as 'visible on any day'."
+  "notes": "With no onset, the lag against 'widely reported' only reflects where the window starts; read it as 'visible on any day'. flaring 2.0 needs the whole flare registry (annual summaries 2023 and 2024, site catalogue 2012–2025, published 2026-10-01) to call a source known or new, so no date before that can be replayed without reading the future."
 }

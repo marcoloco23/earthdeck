@@ -29,6 +29,7 @@
   },
   "onset": "2023-02-13",
   "onsetNote": null,
+  "notes": "The rule's test is 'below the lowest tenth of 1981–2010 for this day', not 'a new record'. Extent had been below that line for months, so the rule is expected to fire at the start of the window: a negative lag here means the rule flags a weaker, longer-lasting condition than the record itself.",
   "widelyReported": "2023-02-14",
   "window": {
     "from": "2023-01-15",
@@ -130,5 +131,5 @@
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.230Z"
+  "ranAt": "2026-12-22T17:16:40.379Z"
 }

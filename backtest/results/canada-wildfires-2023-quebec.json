@@ -35,6 +35,7 @@
   },
   "onset": "2023-06-01",
   "onsetNote": null,
+  "notes": "A plain box around the town, not drawn for a protected area: fires_in_protected 2.0 can only open a case here through whichever designated area in the box holds the detections. The onset is NASA's 'beginning of June'; 2 June is inferred from 'Friday evening' in the CTV report.",
   "widelyReported": "2023-06-06",
   "window": {
     "from": "2023-05-25",
@@ -44,41 +45,41 @@
   "outcome": "caught",
   "pass": true,
   "detected": true,
-  "firstOpened": "2023-06-02",
+  "firstOpened": "2023-06-03",
   "firstConfirmed": "2023-06-03",
   "lagDays": {
-    "openedVsOnset": 1,
+    "openedVsOnset": 2,
     "confirmedVsOnset": 2,
-    "openedVsReported": -4,
+    "openedVsReported": -3,
     "confirmedVsReported": -3
   },
   "secondSignal": {
-    "independence": "revisit",
-    "source": "firms-viirs_noaa20_nrt",
-    "datetime": "2023-06-03T00:00:00Z",
-    "summary": "95 hot detections again on a later pass (2023-06-03)."
+    "independence": "sensor",
+    "source": "firms-viirs-noaa21",
+    "datetime": "2023-06-03T18:08:00Z",
+    "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
   },
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "1.0",
+      "version": "2.0",
       "status": "confirmed",
-      "firstOpened": "2023-06-02",
+      "firstOpened": "2023-06-03",
       "firstConfirmed": "2023-06-03",
-      "firstObservedAt": "2023-06-02",
-      "title": "Fire cluster inside Forest around Lebel-sur-Quévillon (Quebec, Canada): 139 hot detections",
+      "firstObservedAt": "2023-06-03",
+      "title": "Fires inside Proposed marais du lac Parent Biodiversity Reserve: 8 hot detections",
       "secondSignal": {
-        "independence": "revisit",
-        "source": "firms-viirs_noaa20_nrt",
-        "datetime": "2023-06-03T00:00:00Z",
-        "summary": "95 hot detections again on a later pass (2023-06-03)."
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2023-06-03T18:08:00Z",
+        "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
       },
       "baseline": {
-        "metric": "hot detections per deg²",
+        "metric": "hot detections per 1,000 km²",
         "ringKm": 30,
-        "aoiValue": 124.107,
-        "regionalValue": 97.464,
-        "ratio": 1.273
+        "aoiValue": 128.205,
+        "regionalValue": 21.333,
+        "ratio": 6.01
       },
       "cases": {
         "opened": 1,
@@ -101,18 +102,31 @@
     },
     {
       "source": "firms",
-      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
       "source": "noaa-oni",
       "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
     }
   ],
   "apiCalls": {
     "firms": {
       "network": 0,
-      "cached": 22,
-      "distinct": 13
+      "cached": 37,
+      "distinct": 28
+    },
+    "wdpa": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
     },
     "noaa-cpc": {
       "network": 0,
@@ -121,8 +135,8 @@
     },
     "eonet": {
       "network": 0,
-      "cached": 3,
-      "distinct": 3
+      "cached": 1,
+      "distinct": 1
     }
   },
   "sweeps": {
@@ -132,7 +146,7 @@
   },
   "timeline": [
     {
-      "day": "2023-06-02",
+      "day": "2023-06-03",
       "rule": "fires_in_protected",
       "what": "opened"
     },
@@ -142,5 +156,5 @@
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.262Z"
+  "ranAt": "2026-12-22T17:16:40.454Z"
 }

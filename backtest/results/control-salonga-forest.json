@@ -23,6 +23,7 @@
   },
   "onset": null,
   "onsetNote": "A control: nothing is documented to have happened here.",
+  "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest).",
   "widelyReported": null,
   "window": {
     "from": "2025-11-01",
@@ -134,5 +135,5 @@
       "what": "expired"
     }
   ],
-  "ranAt": "2026-12-22T16:47:35.660Z"
+  "ranAt": "2026-12-22T17:16:40.896Z"
 }
