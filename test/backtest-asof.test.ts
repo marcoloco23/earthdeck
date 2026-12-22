@@ -198,29 +198,21 @@ test("flare registry: refused before it existed, and nothing is read or fetched"
 
 // ---- reference layers: protected-area boundaries, the map, place names ---------------------
 
-const square = (x: number, y: number) => ({ type: "Polygon" as const, coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] });
-const WDPA = {
-  features: [
-    { properties: { site_id: 1, name: "Old Forest", desig_eng: "National Forest", status_yr: 2006 }, geometry: square(0, 0) },
-    { properties: { site_id: 2, name: "New Park", desig_eng: "National Park", status_yr: 2021 }, geometry: square(0, 0) },
-    { properties: { site_id: 3, name: "Undated", desig_eng: "Reserve", status_yr: 0 }, geometry: square(0, 0) },
-  ],
-};
-
-test("protected areas as of a past day: an area designated later is left out; unpinned, the request and answer are unchanged", async (t) => {
-  const mock = mockFetch((url) => (url.endsWith("/query") ? jsonResponse(WDPA) : jsonResponse({ copyrightText: "[October 2026]" })));
+test("protected areas as of a past day: today's boundaries, said so; the request is the production one", async (t) => {
+  const square = { type: "Polygon" as const, coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] };
+  const mock = mockFetch((url) => (url.endsWith("/query") ? jsonResponse({ features: [{ properties: { site_id: 1, name: "Old Forest", desig_eng: "National Forest" }, geometry: square }] }) : jsonResponse({ copyrightText: "[October 2026]" })));
   t.after(mock.restore);
   t.after(resetWdpaMemory);
   const q = { points: [[0.5, 0.5]] as [number, number][], boxes: [[0, 0, 1, 1]] as [number, number, number, number][] };
   const live = await pointsInAreas(q);
-  assert.deepEqual(live.areas.map((a) => a.name), ["Old Forest", "New Park", "Undated"]);
-  assert.doesNotMatch(new URLSearchParams(mock.calls[0]!.body!).get("outFields")!, /status_yr/);
+  assert.equal(drainAsOfNotes().length, 0);
 
   pin(t, "2019-08-10T23:59:59Z");
   const then = await pointsInAreas(q);
-  assert.deepEqual(then.areas.map((a) => a.name), ["Old Forest", "Undated"]);
-  assert.match(new URLSearchParams(mock.calls.filter((c) => c.url.endsWith("/query"))[1]!.body!).get("outFields")!, /status_yr/);
-  assert.ok(drainAsOfNotes().some((n) => n.source === "wdpa" && n.kind === "caveat"));
+  assert.deepEqual(then.areas, live.areas);
+  const [a, b] = mock.calls.filter((c) => c.url.endsWith("/query"));
+  assert.equal(b!.body, a!.body);
+  assert.ok(drainAsOfNotes().some((n) => n.source === "wdpa" && n.kind === "caveat" && /today's/.test(n.reason)));
 });
 
 test("mapped industry as of a past day: Overpass is asked for the map of that instant; place names carry a caveat", async (t) => {

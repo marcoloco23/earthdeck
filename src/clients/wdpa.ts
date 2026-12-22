@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { asOfCaveat, asOfDay } from "../clock.js";
+import { asOf, asOfCaveat } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox } from "../types.js";
@@ -113,7 +113,7 @@ async function ask(params: Record<string, string>): Promise<WdpaFeature[]> {
   const res = await fetch(`${WDPA_SERVICE}/query`, {
     method: "POST",
     headers: { "user-agent": USER_AGENT, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ outFields: asOfDay() ? `${FIELDS},status_yr` : FIELDS, outSR: "4326", maxAllowableOffset: String(WDPA_OFFSET_DEG), f: "geojson", ...params }).toString(),
+    body: new URLSearchParams({ outFields: FIELDS, outSR: "4326", maxAllowableOffset: String(WDPA_OFFSET_DEG), f: "geojson", ...params }).toString(),
   });
   const text = await res.text();
   let json: { features?: WdpaFeature[]; error?: { message?: string } } = {};
@@ -176,7 +176,7 @@ export function resetWdpaMemory(): void {
  * Without: every nationally designated area that holds at least one point, most points first.
  */
 export async function pointsInAreas(q: { points: [number, number][]; boxes: BBox[]; wdpaId?: string }): Promise<PointsInAreas> {
-  const all = q.wdpaId
+  const features = q.wdpaId
     ? await siteById(q.wdpaId)
     : q.points.length === 0
       ? []
@@ -187,10 +187,9 @@ export async function pointsInAreas(q: { points: [number, number][]; boxes: BBox
           inSR: "4326",
           spatialRel: "esriSpatialRelIntersects",
         });
-  // Replaying a past date: an area designated later was not yet protected. The lines themselves are today's.
-  const pinned = asOfDay();
-  if (pinned) asOfCaveat("wdpa", "boundaries are those of today's World Database on Protected Areas; areas whose status year is after the simulated date are left out, older boundary changes are not undone.");
-  const features = pinned ? all.filter((f) => !(Number(f.properties.status_yr) > Number(pinned.slice(0, 4)))) : all;
+  // Replaying a past date: the lines are today's. The database's status year is no first-designation
+  // date (Wollemi National Park, gazetted 1979, carries 2022), so nothing can be filtered on it.
+  if (asOf()) asOfCaveat("wdpa", "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.");
   const bySite = new Map<string, WdpaFeature[]>();
   for (const f of features) {
     const id = String(f.properties.site_id ?? "");

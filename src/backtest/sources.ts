@@ -102,7 +102,7 @@ export function judgeRequest(req: OutboundRequest, instant: string, dashboardUrl
     return published <= today ? { ok: true, provider: "eog-vnf", cache: "file" } : refuse("eog-vnf", `this flare summary was published ${published}, after the simulated day ${today}`);
   }
 
-  // Reference layers, not observations. Boundaries: today's lines, the client drops areas designated later.
+  // Reference layers, not observations. Boundaries: today's lines (the client records the caveat).
   if (host === "data-gis.unep-wcmc.org") return { ok: true, provider: "wdpa", cache: "file", maxAgeMs: 30 * 86_400_000 };
   // Place names only (no dates in them); the map itself must be asked as of a date.
   if (host === "nominatim.openstreetmap.org") return { ok: true, provider: "osm", cache: "file" };
