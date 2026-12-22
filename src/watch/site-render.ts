@@ -724,6 +724,8 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   const s = c.stats;
   const isPublic = PUBLIC_STATUSES.includes(f.status);
   const pubEv = d.events.find((e) => e.kind === "status_changed" && e.to === "published");
+  /** Why a published case was closed: for a forecast, what actually happened. */
+  const closed = f.status === "resolved" ? d.events.find((e) => e.kind === "status_changed" && e.to === "resolved") : undefined;
   const published = pubEv?.at;
   const where = f.aoi?.name ?? f.aoi?.id;
   const [w, so, e, n] = f.bbox;
@@ -780,6 +782,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
         ${nar ? `<div class="case-summary narrative" itemprop="articleBody">${renderMarkdown(nar.body, 1)}<p class="disclosure">${esc(writtenBy(f))}</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(f.summary)}</p>`}
         ${isPublic ? "" : `<p class="banner banner--muted">${esc(NOT_PUBLIC[f.status] ?? `Not published: ${PLAIN_STATUS[f.status] ?? words(f.status)}.`)}</p>`}
         ${f.retracted ? `<p class="banner banner--danger">Withdrawn ${time(f.retracted.at, plainDate(f.retracted.at))} — ${esc(f.retracted.reason)}</p>` : ""}
+        ${closed?.kind === "status_changed" && closed.reason ? `<p class="banner banner--muted">Closed ${time(closed.at, plainDate(closed.at))} — ${esc(closed.reason)}</p>` : ""}
         ${section("What we saw", `<ul class="plain-list">${seen.join("")}</ul>`)}
         ${newsHtml(wall.news)}
         ${section("What it might not be", doubts.length ? `<ul class="plain-list">${doubts.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : `<p class="section-lede">${esc(NOT_SURE_DEFAULT)}</p>`)}

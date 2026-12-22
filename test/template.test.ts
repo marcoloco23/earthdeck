@@ -27,6 +27,8 @@ interface Signal {
 interface Spec {
   rule: string;
   params?: Record<string, unknown>;
+  /** The opening evidence's method params, where the template reads them. */
+  method?: Record<string, unknown>;
   place?: string;
   title?: string;
   /** The opening evidence's summary, where a rule writes one the template leans on. */
@@ -47,7 +49,7 @@ const LATER = "2026-10-03T00:00:00Z";
 function finding(s: Spec): Finding {
   const findingId = uuidv7();
   const actor = `system:${s.rule}@1.0`;
-  const ev = (id: string, source: string, datetime: string, values: Values) => ({ id, kind: "series" as const, source, datetime, method: { name: s.rule, version: "1.0" }, summary: id === "ev-open" && s.summary ? s.summary : "Synthetic reading.", values });
+  const ev = (id: string, source: string, datetime: string, values: Values) => ({ id, kind: "series" as const, source, datetime, method: { name: s.rule, version: "1.0", ...(id === "ev-open" && s.method ? { params: s.method } : {}) }, summary: id === "ev-open" && s.summary ? s.summary : "Synthetic reading.", values });
   const fold = (cur: Finding | null, input: Record<string, unknown>) => applyEvent(cur, { v: 1, eventId: uuidv7(), prev: cur?.lastEventHash ?? null, findingId, actor, ...input } as unknown as FindingEvent);
   let f = fold(null, {
     kind: "created",
@@ -144,33 +146,27 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   ],
   [
     "weather_extreme / heat, ERA5",
-    { rule: "weather_extreme", values: { hazardCode: HAZARD_CODE.heat, tmaxC: 41.3, anomalyC: 8.2, normalC: 33.1, absC: 40, anomalyThresholdC: 7, runDays: 3 }, confirm: { independence: "provider", source: "era5", values: { era5HotDays: 3, era5PeakTmaxC: 40.8 } } },
-    /day's high in Test Valley at 41\.3 °C on 26 September 2026, 8\.2 °C above the long-term normal of 33\.1 °C for the date\. The heat threshold for this place \(40 °C, or 7 °C above normal\) had been passed on 3 days in a row\. These are model values/,
-    /ERA5 climate record also puts 3 of the flagged days over the threshold, with a peak of 40\.8 °C\./,
+    { rule: "weather_extreme", values: { hazardCode: HAZARD_CODE.heat, tmaxC: 41.3, anomalyC: 8.2, normalC: 33.1, seasonHighC: 39.8, seasonHighYear: 2019, runDays: 3, yearsCompared: 10, hotC: 37 }, confirm: { independence: "provider", source: "ecmwf-era5", values: { era5HotDays: 3, era5PeakTmaxC: 40.8, era5LineC: 38.1 } } },
+    /Weather stations around Test Valley recorded a high of 41\.3 °C on 26 September 2026\. The usual high at this time of year is 33\.1 °C, and in the 10 years before, no day in the same two weeks passed 39\.8 °C\. It was day 3 in a row hotter/,
+    /climate record ERA5 also has 3 days among the hottest one in twenty for the season, with a peak of 40\.8 °C\./,
   ],
   [
-    "weather_extreme / heat, a hot day weeks later",
-    { rule: "weather_extreme", values: { hazardCode: HAZARD_CODE.heat, tmaxC: 41.3, runDays: 1 }, confirm: { independence: "revisit", source: "open-meteo", datetime: "2026-11-14T00:00:00Z", values: { tmaxC: 40.2 } } },
-    /day's high in Test Valley at 41\.3 °C on 26 September 2026\. The heat threshold for this place had been passed on 1 day in a row\./,
-    /on 14 November 2026 the day's high was 40\.2 °C, again over the threshold\. That is more than two weeks after the first reading, so it may be a separate spell rather than the same one\./,
+    "weather_extreme / cyclone, NHC",
+    { rule: "weather_extreme", method: { validUntil: "2026-10-01T00:00:00Z" }, title: "Hurricane Nine (category 2): forecast cone over Test Valley", source: "noaa-nhc", values: { hazardCode: HAZARD_CODE.cyclone, maxWindKt: 90, category: 2, peakCategory: 3 }, confirm: { independence: "provider", source: "ecmwf-ifs", values: { lowPressureHpa: 984.6, modelWindKt: 40 } } },
+    /^On 26 September 2026, the US hurricane centre forecast a path for Hurricane Nine that crosses Test Valley\. Its winds were 90 knots \(category 2\), and it was forecast to reach category 3\..*it runs out on 1 October 2026/s,
+    /does not come from that forecast centre: the European weather model \(ECMWF\) has a storm in the same place, with a pressure of 985 hectopascals and winds of up to 40 knots\./,
   ],
   [
-    "weather_extreme / cyclone",
-    { rule: "weather_extreme", title: "Hurricane Nine (category 2): forecast cone over Test Valley", source: "noaa-nhc", values: { hazardCode: HAZARD_CODE.cyclone, maxWindKt: 90, category: 2, peakCategory: 3 }, confirm: { independence: "provider", source: "nasa-eonet", values: { events: 1 } } },
-    /^Hurricane Nine has a forecast path that crosses Test Valley, according to an advisory from the US hurricane centre dated 26 September 2026\. Its winds were 90 knots \(category 2\), and it was forecast to reach category 3\./,
-    /NASA's natural-event tracker \(EONET\) also lists an open severe-storm event.*a separate pipeline, not a separate observation\./,
+    "weather_extreme / cyclone, GDACS",
+    { rule: "weather_extreme", method: { validUntil: "2026-10-01T00:00:00Z" }, title: "Tropical storm Nine (category 4 at its strongest): forecast cone over Test Valley", source: "gdacs", values: { hazardCode: HAZARD_CODE.cyclone, strongestWindKt: 130, peakCategory: 4 }, confirm: { independence: "provider", source: "ecmwf-ifs", values: { lowPressureHpa: 993.7, modelWindKt: 37.3 } } },
+    /At its strongest, already reached or still forecast, its winds are put at 130 knots \(category 4\)\./,
+    /winds of up to 37 knots\./,
   ],
   [
-    "weather_extreme / rain, river model",
-    { rule: "weather_extreme", values: { hazardCode: HAZARD_CODE.rain, precipMm: 182.4, thresholdMm: 100 }, confirm: { independence: "provider", source: "glofas", values: { dischargeM3s: 5230, dischargeVsMean: 3.4 } } },
-    /rainfall in Test Valley at 182\.4 millimetres on 26 September 2026, over this place's threshold of 100 millimetres in a day\. It is a model value/,
-    /GloFAS river model shows the nearest river at 5,230 cubic metres a second, 3\.4 times its usual flow\./,
-  ],
-  [
-    "weather_extreme / rain, later day",
-    { rule: "weather_extreme", values: { hazardCode: HAZARD_CODE.rain, precipMm: 182.4, thresholdMm: 100 }, confirm: { independence: "revisit", source: "open-meteo", values: { precipMm: 120.5 } } },
-    /182\.4 millimetres/,
-    /same weather model on a later day: on 3 October 2026 it again showed 120\.5 millimetres in a day\.$/,
+    "weather_extreme / rain, ERA5",
+    { rule: "weather_extreme", values: { hazardCode: HAZARD_CODE.rain, precipMm: 182.4, thresholdMm: 100, seasonHighMm: 121.3, seasonHighYear: 2019, yearsCompared: 10 }, confirm: { independence: "provider", source: "ecmwf-era5", values: { era5PrecipMm: 95.2, era5LineMm: 60 } } },
+    /Rain gauges around Test Valley recorded an average of 182\.4 millimetres on 26 September 2026\. In the 10 years before, the wettest day at the same time of year had 121\.3 millimetres, in 2019\./,
+    /climate record ERA5 shows 95\.2 millimetres on 3 October 2026, one of the wettest days/,
   ],
   [
     "mpa_fishing / later period",

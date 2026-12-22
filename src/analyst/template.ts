@@ -91,10 +91,6 @@ function genericSecond(k: Case): string {
   return `The second signal is ${INDEPENDENCE[k.ind] ?? "another check"} (${k.sig.source}), dated ${day(k.sig.datetime)}. It is listed with the evidence.`;
 }
 
-/** A revisit long after the first reading is a new spell, not the same one seen twice — say so. */
-const muchLater = (first: Evidence, second: Evidence) =>
-  Date.parse(second.datetime) - Date.parse(first.datetime) > 14 * 86_400_000 ? " That is more than two weeks after the first reading, so it may be a separate spell rather than the same one." : "";
-
 /** Baselines that are a density (per deg²), so "per unit area" is the right reading of their ratio. */
 const PER_AREA = /per deg/;
 
@@ -284,27 +280,24 @@ function weatherExtreme(k: Case): Draft {
   const { f, v, c, e, place } = k;
   if (v.hazardCode === HAZARD_CODE.heat) {
     return {
-      headline: [`Heatwave in ${place}: ${n(v.tmaxC, 1)} °C${v.anomalyC !== undefined ? `, ${n(v.anomalyC, 1)} °C above normal` : ""}`, `Heatwave in ${place}`],
+      headline: [`Heatwave in ${place}: ${n(v.tmaxC, 1)} °C, ${n(v.anomalyC, 1)} °C above normal`, `Heatwave in ${place}`],
       seen:
-        `Weather-model data put the day's high in ${place} at ${n(v.tmaxC, 1)} °C on ${day(e.datetime)}` +
-        `${v.anomalyC !== undefined && v.normalC !== undefined ? `, ${n(v.anomalyC, 1)} °C above the long-term normal of ${n(v.normalC, 1)} °C for the date` : ""}. ` +
-        `The heat threshold for this place${v.absC !== undefined && v.anomalyThresholdC !== undefined ? ` (${n(v.absC, 1)} °C, or ${n(v.anomalyThresholdC, 1)} °C above normal)` : ""} had been passed on ${n(v.runDays, 0)} day${s(v.runDays)} in a row. ` +
-        "These are model values for the centre of the area, not thermometer readings.",
+        `Weather stations around ${place} recorded a high of ${n(v.tmaxC, 1)} °C on ${day(e.datetime)}. The usual high at this time of year is ${n(v.normalC, 1)} °C, and in the ${n(v.yearsCompared, 0)} years before, no day in the same two weeks passed ${n(v.seasonHighC, 1)} °C. ` +
+        `It was day ${n(v.runDays, 0)} in a row hotter than anything in those same weeks.`,
+      extra: ["The figure is an average of the stations in a grid cell about fifty kilometres wide, not one thermometer in the city."],
       second:
         c.era5HotDays !== undefined
-          ? `The second signal is a different dataset: the ERA5 climate record also puts ${n(c.era5HotDays, 0)} of the flagged days over the threshold${c.era5PeakTmaxC !== undefined ? `, with a peak of ${n(c.era5PeakTmaxC, 1)} °C` : ""}.`
-          : k.ind === "revisit" && c.tmaxC !== undefined
-            ? `The second signal is the same weather model on a later day: on ${day(k.sig!.datetime)} the day's high was ${n(c.tmaxC, 1)} °C, again over the threshold.${muchLater(e, k.sig!)}`
-            : null,
+          ? `The second signal is a different dataset for the same days: the European climate record ERA5 also has ${n(c.era5HotDays, 0)} day${s(c.era5HotDays)} among the hottest one in twenty for the season, with a peak of ${n(c.era5PeakTmaxC, 1)} °C.`
+          : null,
       limits:
-        "This shows unusual heat in weather-model data. It does not measure harm: humidity, night-time temperatures and who is exposed decide that. " +
-        "Streets and neighbourhoods can be hotter or cooler than the model's grid cell.",
+        "This shows unusual heat. It does not measure harm: humidity, night-time temperatures and who is exposed decide that. " +
+        "Streets and neighbourhoods can be hotter or cooler than the average. It is a record for the season within those years, not an all-time record.",
       numbers: [
         ["Day's high (°C)", v.tmaxC, e],
         ["Above normal (°C)", v.anomalyC, e],
-        ["Normal for the date (°C)", v.normalC, e],
-        ["Days in a row over the threshold", v.runDays, e],
-        ...(k.sig ? ([["Flagged days over the threshold in ERA5 (count)", c.era5HotDays, k.sig], ["Peak in ERA5 (°C)", c.era5PeakTmaxC, k.sig], ["Day's high on the later day (°C)", c.tmaxC, k.sig]] as KeyNumber[]) : []),
+        ["Highest same-season day before (°C)", v.seasonHighC, e],
+        ["Days in a row above it", v.runDays, e],
+        ...(k.sig ? ([["Exceptionally hot days in ERA5 (count)", c.era5HotDays, k.sig], ["Peak in ERA5 (°C)", c.era5PeakTmaxC, k.sig]] as KeyNumber[]) : []),
       ],
     };
   }
@@ -313,42 +306,51 @@ function weatherExtreme(k: Case): Draft {
     const storm = /^(.+?) \(/.exec(f.title)?.[1] ?? "A tropical storm";
     const agency = e.source === "noaa-nhc" ? "the US hurricane centre" : "the GDACS disaster alert service";
     const cat = v.category ?? 0;
+    const until = (e.method.params as { validUntil?: string } | undefined)?.validUntil;
+    if (!until) throw new TemplateError("weather_extreme: a storm forecast needs the date it runs out");
     return {
-      headline: [`${storm}: forecast path crosses ${place}`, `Tropical storm forecast to cross ${place}`],
+      headline: [`${storm}: forecast of ${day(e.datetime)} has its path crossing ${place}`, `${storm}: forecast path crosses ${place}`, `Tropical storm forecast to cross ${place}`],
       seen:
-        `${storm} has a forecast path that crosses ${place}, according to an advisory from ${agency} dated ${day(e.datetime)}.` +
-        `${v.maxWindKt !== undefined ? ` Its winds were ${n(v.maxWindKt, 0)} knots` : " Its strength was given"}${cat >= 1 ? ` (category ${n(cat, 0)})` : ""}` +
-        `${v.peakCategory !== undefined && v.peakCategory > cat ? `, and it was forecast to reach category ${n(v.peakCategory, 0)}` : ""}.`,
+        `On ${day(e.datetime)}, ${agency} forecast a path for ${storm} that crosses ${place}.` +
+        (v.strongestWindKt !== undefined
+          ? ` At its strongest, already reached or still forecast, its winds are put at ${n(v.strongestWindKt, 0)} knots${v.peakCategory ? ` (category ${n(v.peakCategory, 0)})` : ""}.`
+          : `${v.maxWindKt !== undefined ? ` Its winds were ${n(v.maxWindKt, 0)} knots${cat >= 1 ? ` (category ${n(cat, 0)})` : ""}` : " Its wind speed was not given"}` +
+            `${v.peakCategory !== undefined && v.peakCategory > cat ? `, and it was forecast to reach category ${n(v.peakCategory, 0)}` : ""}.`),
+      extra: [`This is a forecast, and it runs out on ${day(until)} unless a newer advisory extends it. After that the case is closed with what the storm did.`],
       second:
-        k.sig?.source === "nasa-eonet"
-          ? "The second signal is a different feed: NASA's natural-event tracker (EONET) also lists an open severe-storm event in the region. It republishes the same forecast centres, so it is a separate pipeline, not a separate observation."
+        c.lowPressureHpa !== undefined
+          ? `The second signal does not come from that forecast centre: the European weather model (ECMWF) has a storm in the same place, with a pressure of ${n(c.lowPressureHpa, 0)} hectopascals and winds of up to ${n(c.modelWindKt, 0)} knots. Its coarse grid shows weaker winds than the storm has.`
           : null,
       limits:
         "The forecast path is where the centre of the storm is likely to go. It is not a landfall forecast, and wind, rain and storm surge reach well beyond it. " +
-        "A path over a region does not mean the region will be hit.",
-      numbers: [["Wind speed (knots)", v.maxWindKt, e], ["Category now", v.category, e], ["Forecast peak category", v.peakCategory, e]],
+        "A path over a region does not mean the region will be hit. Follow the national weather service for warnings.",
+      numbers: [
+        ["Wind speed (knots)", v.maxWindKt, e],
+        ["Strongest wind, reached or forecast (knots)", v.strongestWindKt, e],
+        ["Category now", v.category, e],
+        ["Highest category, reached or forecast", v.peakCategory, e],
+        ...(k.sig ? ([["Lowest pressure in the ECMWF model (hectopascals)", c.lowPressureHpa, k.sig]] as KeyNumber[]) : []),
+      ],
     };
   }
   if (v.hazardCode === HAZARD_CODE.rain) {
     return {
       headline: [`Extreme rain in ${place}: ${n(v.precipMm, 1)} mm in one day`, `Extreme rain in ${place}`],
       seen:
-        `Weather-model data put the rainfall in ${place} at ${n(v.precipMm, 1)} millimetres on ${day(e.datetime)}` +
-        `${v.thresholdMm !== undefined ? `, over this place's threshold of ${n(v.thresholdMm, 1)} millimetres in a day` : ""}. ` +
-        "It is a model value for the centre of the area, not a rain-gauge reading.",
+        `Rain gauges around ${place} recorded an average of ${n(v.precipMm, 1)} millimetres on ${day(e.datetime)}. ` +
+        `In the ${n(v.yearsCompared, 0)} years before, the wettest day at the same time of year had ${n(v.seasonHighMm, 1)} millimetres, in ${v.seasonHighYear}. ` +
+        "The figure is an average over a grid cell about fifty kilometres wide, not one gauge.",
       second:
-        c.dischargeM3s !== undefined
-          ? `The second signal is a different dataset: the GloFAS river model shows the nearest river at ${n(c.dischargeM3s, 0)} cubic metres a second${c.dischargeVsMean !== undefined ? `, ${n(c.dischargeVsMean)} times its usual flow` : ""}.`
-          : k.ind === "revisit" && c.precipMm !== undefined
-            ? `The second signal is the same weather model on a later day: on ${day(k.sig!.datetime)} it again showed ${n(c.precipMm, 1)} millimetres in a day.${muchLater(e, k.sig!)}`
-            : null,
+        c.era5PrecipMm !== undefined
+          ? `The second signal is a different dataset: the European climate record ERA5 shows ${n(c.era5PrecipMm, 1)} millimetres on ${day(k.sig!.datetime)}, one of the wettest days in its own record for the season.`
+          : null,
       limits:
-        "This shows extreme rain in weather-model data for one grid point. Downpours can differ sharply over a few kilometres. " +
-        "It says nothing about flooding or damage on the ground.",
+        "Downpours can differ sharply over a few kilometres, so some places had far more and others far less. " +
+        "This says nothing about flooding or damage on the ground.",
       numbers: [
         ["Rain in one day (millimetres)", v.precipMm, e],
-        ["Threshold (millimetres a day)", v.thresholdMm, e],
-        ...(k.sig ? ([["River flow (cubic metres a second)", c.dischargeM3s, k.sig], ["River flow against its usual level (times)", c.dischargeVsMean, k.sig], ["Rain on the later day (millimetres)", c.precipMm, k.sig]] as KeyNumber[]) : []),
+        ["Wettest same-season day before (millimetres)", v.seasonHighMm, e],
+        ...(k.sig ? ([["Rain in ERA5 (millimetres)", c.era5PrecipMm, k.sig]] as KeyNumber[]) : []),
       ],
     };
   }

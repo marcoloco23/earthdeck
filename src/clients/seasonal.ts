@@ -11,6 +11,10 @@
 //   crw-sst-anomaly   the same product's own anomaly: one cheap call to see if a closer look is worth it
 //   oisst-sst         NOAA OISST v2.1 (0.25°, satellites + ships + buoys): preliminary for recent
 //                     days, final for past years. A separate analysis from CoralTemp.
+//   cpc-tmax          NOAA CPC daily high, thermometer readings on a 0.5° land grid (1979 →, a day behind)
+//   cpc-precip        NOAA CPC daily rain, rain-gauge readings on a 0.5° land grid (1979 →, a day behind)
+//   era5-tmax         ECMWF ERA5 reanalysis daily high via Open-Meteo (1940 →, about 6 days behind)
+//   era5-precip       the same reanalysis, daily rain
 
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
@@ -20,7 +24,7 @@ import { parseErddapSeries } from "./erddap.js";
 import { parseSeaIce, type Pole } from "./indicators.js";
 import { omSeries, type OmDaily } from "./openmeteo.js";
 
-export const SEASONAL_DATASETS = ["nsidc-sea-ice", "osisaf-sea-ice", "glofas-discharge", "usgs-discharge", "cams-pm25", "crw-sst", "crw-sst-anomaly", "oisst-sst"] as const;
+export const SEASONAL_DATASETS = ["nsidc-sea-ice", "osisaf-sea-ice", "glofas-discharge", "usgs-discharge", "cams-pm25", "crw-sst", "crw-sst-anomaly", "oisst-sst", "cpc-tmax", "cpc-precip", "era5-tmax", "era5-precip"] as const;
 export type SeasonalDataset = (typeof SEASONAL_DATASETS)[number];
 
 export interface SeasonalQuery {
@@ -64,6 +68,10 @@ export const SEASONAL_SOURCE: Record<SeasonalDataset, string> = {
   "oisst-sst": "NOAA OISST v2.1 (0.25°) via CoastWatch ERDDAP",
   "crw-sst": "NOAA Coral Reef Watch CoralTemp v3.1 (5 km) via PacIOOS ERDDAP",
   "crw-sst-anomaly": "NOAA Coral Reef Watch SST anomaly v3.1 (5 km) via PacIOOS ERDDAP",
+  "cpc-tmax": "NOAA CPC Global Unified Temperature (0.5°, weather stations) via NOAA PSL",
+  "cpc-precip": "NOAA CPC Global Unified Gauge-Based Precipitation (0.5°, rain gauges) via NOAA PSL",
+  "era5-tmax": "ECMWF ERA5 daily maximum temperature (0.25°) via Open-Meteo.com (CC-BY 4.0)",
+  "era5-precip": "ECMWF ERA5 daily precipitation (0.25°) via Open-Meteo.com (CC-BY 4.0)",
 };
 
 const NSIDC = (p: Pole) => `https://noaadata.apps.nsidc.org/NOAA/G02135/${p}/daily/data/${p === "north" ? "N" : "S"}_seaice_extent_daily_v4.0.csv`;
@@ -77,6 +85,11 @@ const SST_GRID = {
   "oisst-sst": { variable: "sst", depth: "%5B(0.0)%5D", recent: `${COASTWATCH}/ncdcOisst21NrtAgg_LonPM180`, past: `${COASTWATCH}/ncdcOisst21Agg_LonPM180` },
 };
 const FT3_TO_M3 = 0.028316846592;
+
+/** NOAA PSL subset service: one point, one file per calendar year. */
+const cpcUrl = (what: "tmax" | "precip", lat: number, lon: number, from: string, to: string) =>
+  `https://psl.noaa.gov/thredds/ncss/grid/Datasets/cpc_global_${what === "tmax" ? "temp" : "precip"}/${what}.${from.slice(0, 4)}.nc` +
+  `?var=${what}&latitude=${lat}&longitude=${lon}&time_start=${from}T00:00:00Z&time_end=${to}T00:00:00Z&accept=csv`;
 
 /** The same calendar day `y` years earlier (29 February → 28 February). */
 export function yearsBefore(date: string, y: number): string {
@@ -101,6 +114,16 @@ export function parseOsisaf(text: string): SeriesPoint[] {
   }
   if (out.length === 0) throw new OverviewError("OSI SAF sea-ice parse produced no rows — format changed?");
   return out;
+}
+
+/** Parse the subset service's point CSV (`time,station,latitude,longitude,value`) and the grid cell it read. */
+export function parseCpcCsv(text: string): { points: SeriesPoint[]; cell: { lat: number; lon: number } | null } {
+  const [head, ...lines] = text.trim().split(/\r?\n/);
+  if (!head?.startsWith("time,station,latitude")) throw new OverviewError("unexpected CPC point response shape", undefined, text.slice(0, 200));
+  const rows = lines.map((l) => l.split(","));
+  // Sea and never-reported cells are NaN; the fill value is a large negative number.
+  const points = rows.map((c) => ({ t: c[0]!.slice(0, 10), v: Number.isFinite(Number(c[4])) && Number(c[4]) > -90 ? round(Number(c[4]), 1) : null }));
+  return { points, cell: rows[0] ? { lat: Number(rows[0][2]), lon: Number(rows[0][3]) } : null };
 }
 
 /** Parse USGS OGC-API `daily` features (ft³/s, any order) → m³/s by date. */
@@ -173,6 +196,45 @@ export async function seasonalHistory(q: SeasonalQuery): Promise<SeasonalResult>
     const historyUrls = windows.map((w) => url(w.from, w.to));
     for (const u of historyUrls) history.push(...(await pull(u)));
     return { ...base, unit: river ? "m³/s" : "µg/m³", recent, history, recentUrl, historyUrls };
+  }
+
+  if (q.dataset === "cpc-tmax" || q.dataset === "cpc-precip") {
+    const what = q.dataset === "cpc-tmax" ? "tmax" : "precip";
+    // One file per year, so a window over New Year takes two requests.
+    const urls = (from: string, to: string) =>
+      from.slice(0, 4) === to.slice(0, 4) ? [cpcUrl(what, lat, lon, from, to)] : [cpcUrl(what, lat, lon, from, `${from.slice(0, 4)}-12-31`), cpcUrl(what, lat, lon, `${to.slice(0, 4)}-01-01`, to)];
+    const recentUrls = urls(recentStart, q.end);
+    const historyUrls = windows.flatMap((w) => urls(w.from, w.to));
+    const recent: SeriesPoint[] = [];
+    const history: SeriesPoint[] = [];
+    let cell: { lat: number; lon: number } | null = null;
+    for (const [i, u] of recentUrls.entries()) {
+      let text: string;
+      try {
+        text = await (await get(u, base.source)).text();
+      } catch (e) {
+        // In the first days of January the new year's file does not exist yet: December's days still stand.
+        if (i > 0 && [400, 404].includes((e as { status?: number }).status ?? 0)) break;
+        throw e;
+      }
+      const r = parseCpcCsv(text);
+      recent.push(...r.points);
+      cell = r.cell ?? cell;
+    }
+    for (const u of historyUrls) history.push(...parseCpcCsv(await (await get(u, base.source)).text()).points);
+    return { ...base, unit: what === "tmax" ? "°C" : "mm", recent, history, ...(cell ? { gridCell: cell } : {}), recentUrl: recentUrls.at(-1)!, historyUrls };
+  }
+
+  if (q.dataset === "era5-tmax" || q.dataset === "era5-precip") {
+    const variable = q.dataset === "era5-tmax" ? "temperature_2m_max" : "precipitation_sum";
+    const url = (from: string, to: string) => `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${from}&end_date=${to}&daily=${variable}&models=era5&timezone=auto`;
+    const pull = async (u: string) => omSeries((await (await get(u, base.source)).json()) as OmDaily, "daily", variable);
+    const recentUrl = url(recentStart, q.end);
+    const recent = await pull(recentUrl);
+    const history: SeriesPoint[] = [];
+    const historyUrls = windows.map((w) => url(w.from, w.to));
+    for (const u of historyUrls) history.push(...(await pull(u)));
+    return { ...base, unit: variable === "temperature_2m_max" ? "°C" : "mm", recent, history, recentUrl, historyUrls };
   }
 
   // Sea-surface temperature. ERDDAP is slow per time step, so past years are read every 3rd day.

@@ -17,7 +17,8 @@ export function registerSeasonalTools(server: McpServer): void {
         "Is this unusual for this place at this time of year? Returns the latest daily values of one dataset plus the " +
         "same calendar weeks of earlier years, and the exact URLs both came from. No key. Datasets: nsidc-sea-ice and " +
         "osisaf-sea-ice (pole), glofas-discharge and cams-pm25 (lat/lon, modelled), crw-sst, crw-sst-anomaly and oisst-sst (lat/lon, sea " +
-        "surface), usgs-discharge (station, measured flow of a US river).",
+        "surface), usgs-discharge (station, measured flow of a US river), cpc-tmax and cpc-precip (lat/lon on land, daily high and " +
+        "rain from weather stations), era5-tmax and era5-precip (lat/lon, reanalysis).",
       inputSchema: {
         dataset: z.enum(SEASONAL_DATASETS),
         lat: z.number().min(-90).max(90).optional(),

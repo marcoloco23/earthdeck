@@ -148,17 +148,17 @@ const ageDays = (ctx: RuleContext, at: string) => (Date.parse(ctx.now) - Date.pa
 const seasonal = (ctx: RuleContext, q: SeasonalQuery) => shared(ctx, "seasonal_history", { ...q }) as Promise<SeasonalResult>;
 
 /** The exact queries behind a comparison, for the evidence: the past-year query is one per year, the latest is kept. */
-const queries = (r: SeasonalResult, q: SeasonalQuery) => ({ dataset: r.dataset, recentUrl: r.recentUrl, historyUrl: r.historyUrls[r.historyUrls.length - 1], years: q.years, halfDays: q.halfDays });
+export const queries = (r: SeasonalResult, q: SeasonalQuery) => ({ dataset: r.dataset, recentUrl: r.recentUrl, historyUrl: r.historyUrls[r.historyUrls.length - 1], years: q.years, halfDays: q.halfDays });
 
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 /** Nearest-rank percentile of an unsorted list. */
-function quantile(v: number[], q: number): number {
+export function quantile(v: number[], q: number): number {
   const s = [...v].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))]!;
 }
-const present = (pts: SeriesPoint[]) => pts.filter((p): p is { t: string; v: number } => p.v !== null);
+export const present = (pts: SeriesPoint[]) => pts.filter((p): p is { t: string; v: number } => p.v !== null);
 /** How many of the last days in a row pass `over` (a missing day ends the run). */
-function trailingRun<T extends { t: string }>(days: T[], over: (d: T) => boolean): T[] {
+export function trailingRun<T extends { t: string }>(days: T[], over: (d: T) => boolean): T[] {
   const run: T[] = [];
   for (let i = days.length - 1; i >= 0 && over(days[i]!); i--) {
     if (run[0] && addDays(days[i]!.t, 1) !== run[0].t) break;
