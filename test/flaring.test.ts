@@ -577,3 +577,31 @@ test("flaring_stopped@2.0: dark registered sites → a separate good-news case, 
   assert.deepEqual(faithfulness(f, templateNarration(f)), []);
   assert.equal(s.ledger.verify().ok, true);
 });
+
+// ---- a window in the past: the archive, never a silent gap -----------------------------------
+
+test("flaringReport archive: a past window comes from the archive and the live feed by date; a day no feed holds is an error, not 'dark'", async (t) => {
+  const { resetFirmsAvailability } = await import("../src/clients/nasa.js");
+  resetFirmsAvailability();
+  const table = (noaa21 = "VIIRS_NOAA21_SP,2023-03-01,2026-09-30\nVIIRS_NOAA21_NRT,2024-01-17,2026-12-22") => `data_id,min_date,max_date\nVIIRS_NOAA20_NRT,2026-10-01,2026-12-22\nVIIRS_NOAA20_SP,2018-04-01,2026-09-30\n${noaa21}`;
+  let served = table();
+  const fm = mockFetch((url) => textResponse(url.includes("data_availability") ? served : `${HEADER}\n`));
+  t.after(() => (fm.restore(), resetFirmsAvailability()));
+  const asked = () => fm.calls.map((c) => c.url).filter((u) => !u.includes("data_availability")).map((u) => u.split("/").slice(-4).filter((_, i) => i !== 1).join(" "));
+
+  // 6 nights ending 2 Oct: the archive ends on 30 Sep, the live feed starts on 1 Oct.
+  const r = await flaringReport("KEY", RUMAILA, { days: 6, end: "2026-10-02", vnf: false, archive: true });
+  assert.deepEqual(asked(), ["VIIRS_NOAA20_SP 4 2026-09-27", "VIIRS_NOAA20_NRT 1 2026-10-01", "VIIRS_NOAA20_NRT 1 2026-10-02", "VIIRS_NOAA21_SP 4 2026-09-27", "VIIRS_NOAA21_NRT 1 2026-10-01", "VIIRS_NOAA21_NRT 1 2026-10-02"]);
+  assert.equal(r.provenance.firmsRequests, 6);
+  assert.deepEqual((r.provenance as { feeds?: unknown[] }).feeds?.[1], { source: "VIIRS_NOAA20_NRT", date: "2026-10-01", dayRange: 1 });
+
+  // Without `archive` a sweep asks exactly what it always did.
+  fm.calls.length = 0;
+  await flaringReport("KEY", RUMAILA, { days: 6, end: "2026-10-02", vnf: false });
+  assert.deepEqual(asked(), ["VIIRS_NOAA20_NRT 5 2026-09-27", "VIIRS_NOAA20_NRT 1 2026-10-02", "VIIRS_NOAA21_NRT 5 2026-09-27", "VIIRS_NOAA21_NRT 1 2026-10-02"]);
+
+  // One satellite has nothing for part of the window: the report fails instead of counting fewer nights.
+  resetFirmsAvailability();
+  served = table("VIIRS_NOAA21_NRT,2026-10-01,2026-12-22");
+  await assert.rejects(flaringReport("KEY", RUMAILA, { days: 6, end: "2026-10-02", vnf: false, archive: true }), /FIRMS serves no VIIRS_NOAA21 data for all of 2026-09-2\d/);
+});

@@ -47,6 +47,8 @@ const MARKER = ".earthdeck-site";
 
 /** Statuses that mean a finding passed independent confirmation and was not ruled out. */
 const DECIDED_TRUE: readonly Status[] = ["confirmed", "published", "notified", "replied", "no_response", "resolved", "ignored", "retracted"];
+/** Published and not withdrawn: what the site counts as "published". */
+const standing = (f: Finding) => PUBLIC_STATUSES.includes(f.status) && f.status !== "retracted";
 /** "Open" cases for the living-value tile: confirmed or public, and not resolved/retracted. */
 const LIVING_OPEN: readonly Status[] = ["confirmed", "published", "notified", "replied", "no_response", "ignored"];
 
@@ -75,7 +77,8 @@ export interface SiteStats {
   site: { name: string; baseUrl: string | null; contact: null; trust: boolean };
   ledger: { size: number; root: string | null; checkpoint: string | null };
   lastSweep: Heartbeat | null;
-  cases: { total: number; public: number; confirmed: number; candidates: number; falsePositives: number };
+  /** `public` = published and standing; a withdrawn case keeps its page but is counted under `withdrawn`. */
+  cases: { total: number; public: number; withdrawn: number; confirmed: number; candidates: number; falsePositives: number };
   byStatus: Record<Status, number>;
   byRule: Record<string, { total: number; public: number; versions: string[] }>;
   byTier: Record<string, number>;
@@ -116,7 +119,7 @@ export function computeStats(
     byStatus[f.status] += 1;
     const r = (byRule[f.rule.name] ??= { total: 0, public: 0, versions: [] });
     r.total += 1;
-    if (PUBLIC_STATUSES.includes(f.status)) r.public += 1;
+    if (standing(f)) r.public += 1;
     if (!r.versions.includes(f.rule.version)) r.versions.push(f.rule.version);
     byTier[String(f.tier)] = (byTier[String(f.tier)] ?? 0) + 1;
     const c = (fp[f.rule.name] ??= { fp: 0, decided: 0 });
@@ -143,7 +146,8 @@ export function computeStats(
     lastSweep,
     cases: {
       total: findings.length,
-      public: findings.filter((f) => PUBLIC_STATUSES.includes(f.status)).length,
+      public: findings.filter(standing).length,
+      withdrawn: byStatus.retracted,
       confirmed: findings.filter((f) => f.confirmed !== null).length,
       candidates: byStatus.candidate,
       falsePositives: byStatus.false_positive,
@@ -504,7 +508,7 @@ export async function runExportCli(args: string[]): Promise<void> {
     log: (s) => process.stdout.write(`${s}\n`),
   });
   process.stdout.write(
-    `exported ${report.findings} findings (${report.publicFindings} public) → ${report.out}\n` +
+    `exported ${report.findings} findings (${report.publicFindings} published and standing) → ${report.out}\n` +
       `  ${report.files.length} files · world pulse: ${report.pulse} · marine: fishing ${report.marine.fishing ? "yes" : "no"}, ships ${report.marine.ships ? "yes" : "no"} · news: ${report.news} cases · web bundle: ${report.web ? "yes" : "MISSING"} · TRUST.md: ${report.trust ? "rendered" : "not found"} · sitemap: ${report.sitemap ? "yes" : "no"}\n` +
       `  preview: npx -y serve ${report.out}\n`,
   );

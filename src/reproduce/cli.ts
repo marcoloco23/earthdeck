@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { ledgerDir } from "../config.js";
 import { Ledger } from "../ledger/store.js";
 import { inProcessToolCall } from "../watch/toolcall.js";
-import { OUTCOME_WORDS, parseCase, reproduceCase } from "./reproduce.js";
+import { OUTCOME_WORDS, parseCase, reproduceCase, storedQuestion } from "./reproduce.js";
 
 const out = (s: string) => process.stdout.write(`${s}\n`);
 
@@ -36,7 +36,7 @@ export async function runReproduceCli(args: string[]): Promise<void> {
   }
   const raw = await load(target);
   // Only start the tool server when some evidence stores a tool query.
-  const needsTools = parseCase(raw).items.some((i) => i.evidence.query && "tool" in i.evidence.query);
+  const needsTools = parseCase(raw).items.some((i) => (i.evidence.query ? "tool" in i.evidence.query : storedQuestion(i.evidence) !== null));
   const tools = needsTools ? await inProcessToolCall("earthdeck-reproduce") : null;
   try {
     const r = await reproduceCase(raw, tools ? { call: tools.call } : {});

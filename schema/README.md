@@ -56,6 +56,18 @@ It follows this schema only and knows no rule, so a rule becomes reproducible by
 (and `records` or `valuePaths`) on the evidence it writes. Cases written before these fields
 existed report "not reproducible (no query stored)".
 
+Two rules keep their request under `method.params` instead, beside every detection they used;
+`reproduce` reads both shapes, asks the same tool again and reports **match** when every stored
+detection is still in the answer (a source may have added detections since), **drift** otherwise:
+
+- `flaring` 2.0 — `method.params.query = { tool, args }`, `method.params.detections` = the rows the
+  tool returned (`detectionColumns` names them);
+- `fires_in_protected` 2.0 — `method.params.query = { sources: [{ source, date, dayRange }], bbox,
+  minFrp }` (the exact FIRMS feeds and days), `method.params.detections` = `[lon, lat, MW, time]`.
+
+Version 1.0 of both rules stored the settings (box, window length, thresholds) but not the day
+asked about; those cases report "not reproducible" and are never guessed at.
+
 ## Withdrawing and replacing
 
 A `retracted` event may carry `supersededBy`: the id of the finding that replaces this one (a
