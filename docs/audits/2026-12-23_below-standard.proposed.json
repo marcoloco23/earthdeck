@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "Owner decision: published cases that are true but below today's standard are withdrawn, page kept. earthdeck recheck --published --dry-run, 2026-12-22, fires_in_protected 3.0 and forest_loss 2.0; rows in 2026-12-23_below-standard.rows.json. PROPOSED, not applied. Tsavo West (01a136ae) is held back: one day after the case's own day the same fire passes today's rule.",
+  "corrections": [
+    {
+      "findingId": "01a0e074-e18a-79e7-9e0b-d039b88d9636",
+      "action": "retract",
+      "reason": "The fire was real and inside the reserve: 16 of the 17 strong heat detections recorded in this part of Selous Game Reserve on 25 and 26 September 2026 lie inside its legal boundary (the page said 6; the satellite record now holds more for those days). But it was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more: from 27 detections in 2014 to 98 in 2013. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 93 detections in two days. Checked again on 2026-12-22."
+    },
+    {
+      "findingId": "01a0e078-d57b-7c4c-921b-650c570b66b8",
+      "action": "retract",
+      "reason": "The fire was real and inside the park: 28 of the 34 strong heat detections recorded in this part of Mavinga National Park on 25 and 26 September 2026 lie inside its legal boundary (the page said 16; the satellite record now holds more for those days). But it was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had far more: from 101 detections in 2017 to 198 in 2024. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 195 detections in two days. Checked again on 2026-12-22."
+    },
+    {
+      "findingId": "01a0e1aa-8fcb-754e-9d8e-b618bb804eb8",
+      "action": "retract",
+      "reason": "The fire was real and large, and most of it was inside the park: 63 of the 79 strong heat detections recorded in this part of Mavinga National Park on 25 and 26 September 2026 lie inside its legal boundary. The page said 70 were inside; that count took in land outside the park. But the fire was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more: from 85 detections in 2024 to 324 in 2019. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 283 detections in two days. Checked again on 2026-12-22."
+    },
+    {
+      "findingId": "01a0e6c9-e566-7104-b6dd-f8d2317f06af",
+      "action": "retract",
+      "reason": "The fire was real and inside the park: all 16 strong heat detections recorded in Araguaia National Park on 26 and 27 September 2026 lie inside its legal boundary, and it grew to 71 over the next day. But it was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more than 16: from 46 detections in 2018 to 401 in 2024. Even the 71 were reached or passed in 12 of those 14 years. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 287 detections in two days. Checked again on 2026-12-22."
+    },
+    {
+      "findingId": "01a0e938-9a2c-7243-a2bd-4fbc2e2ea719",
+      "action": "retract",
+      "reason": "There was fire in the reserve, but less than the page said: 4 of the 5 strong heat detections of 27 and 28 September 2026 lie inside the legal boundary of Moyowosi Game Reserve, not all 5. A case needs at least 5 inside. The later fire the page mentions was real too: 9 detections on 1 and 2 October, all inside. But that was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more than that, and in 2015 they had 238. Checked again on 2026-12-22."
+    },
+    {
+      "findingId": "01a0ee70-df94-76f1-ad58-0c3d236689c1",
+      "action": "retract",
+      "reason": "The fire was real and inside the park: all 6 strong heat detections recorded in the watched area on 28 and 29 September 2026 lie inside the legal boundary of Cameia National Park. But it was usual for this place, even small. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had far more: from 162 detections in 2024 to 466 in 2012. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 328 detections in two days. The later satellite pass given as confirmation was also not the same fire: its 4 detections were 29 to 36 km outside the park. Checked again on 2026-12-22."
+    },
+    {
+      "findingId": "01a101ff-910d-7041-b5f2-8e39c965cd1c",
+      "action": "retract",
+      "reason": "The heat was real: the satellite recorded 8 detections on the edge of the Sebangau peatland on 2 and 3 October 2026. But none of them lies inside the legal boundary of Sebangau National Park, or of any other national protected area in the world database we check against. The page did say 'fringe', yet it was published as a case of fire inside a protected area, and that needs at least 5 detections inside the boundary. One day later, 3 of 9 detections were inside the park, still too few. Checked again on 2026-12-22."
+    },
+    {
+      "findingId": "01a0f4ca-7b73-72fa-b703-66832f218eda",
+      "action": "retract",
+      "reason": "The satellite alerts were real: they marked 72 hectares of forest loss in this area in the 90 days to 1 October 2026. But that is little for this place. In the five years before, the worst 90 days (7 September to 6 December 2023) had 1,155 hectares. A case is now opened only when the loss is well above the place's own record, here at least 1,443 hectares. The check given as confirmation was also weak: it measured how much greenness fell over the whole watched area, of which the alerts cover about 0.013 %, and another satellite saw a similar fall in 2024 and 2025. Checked again on 2026-12-22."
+    }
+  ]
+}

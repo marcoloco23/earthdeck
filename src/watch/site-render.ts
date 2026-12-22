@@ -792,7 +792,7 @@ export interface CaseData {
   events: FindingEvent[];
   inclusion: null | { index: number; leafHash: string; proof: string[]; size: number; root: string };
   /** Other cases this one points at or is pointed at by (filled by the export from `retracted.supersededBy`). */
-  links?: { replacedBy?: { id: string; title: string }; replaces?: { id: string; title: string }[] };
+  links?: { replacedBy?: { id: string; title: string; /** The replacement was itself withdrawn later. */ withdrawn?: boolean }; replaces?: { id: string; title: string }[] };
 }
 
 const MAIN_PATH = ["candidate", "confirmed", "published", "notified", "resolved"];
@@ -929,10 +929,10 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   if (f.retracted) {
     const by = d.links?.replacedBy;
     banners.push(
-      `<p class="banner banner--withdrawn"><b>${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${time(f.retracted.at, plainDay(f.retracted.at))}.</b> ${esc(plainText(f.retracted.reason))}${by ? ` Read instead: ${link(by)}.` : ""} What was published is kept below as a record. It no longer stands.</p>`,
+      `<p class="banner banner--withdrawn"><b>${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${time(f.retracted.at, plainDay(f.retracted.at))}.</b> ${esc(plainText(f.retracted.reason))}${by ? (by.withdrawn ? ` The case that replaced it has since been withdrawn too: ${link(by)}.` : ` Read instead: ${link(by)}.`) : ""} What was published is kept below as a record. It no longer stands.</p>`,
     );
   }
-  for (const old of d.links?.replaces ?? []) banners.push(`<p class="banner banner--muted">This case replaces an earlier one, which was withdrawn: ${link(old)}.</p>`);
+  for (const old of d.links?.replaces ?? []) banners.push(`<p class="banner banner--muted">This case ${f.retracted ? "had replaced" : "replaces"} an earlier one, which was withdrawn: ${link(old)}.</p>`);
   if (acct.pending && !f.retracted) {
     banners.push(
       `<p class="banner banner--muted"><b>Correction pending since ${time(acct.pending.at, plainDay(acct.pending.at))}.</b> ${esc(plainText(acct.pending.reason))} The text below is the last version that passed review. ${acct.pending.rewritten ? "A rewritten text is waiting for an independent review and will replace it once approved." : "A rewritten text will follow."}</p>`,

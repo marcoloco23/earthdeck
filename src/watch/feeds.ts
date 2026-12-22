@@ -29,6 +29,7 @@ export interface FeedItem {
 export function feedItems(cases: readonly CaseData[], baseUrl: string): Record<(typeof FEEDS)[number]["name"], FeedItem[]> {
   const published: FeedItem[] = [];
   const corrections: FeedItem[] = [];
+  const withdrawn = new Set(cases.filter((c) => c.finding.retracted).map((c) => c.finding.findingId));
   for (const { finding: f, events } of cases) {
     const at = publishedAt(f);
     if (!at) continue; // never public: nothing to announce, nothing to take back
@@ -43,7 +44,7 @@ export function feedItems(cases: readonly CaseData[], baseUrl: string): Record<(
       if (fixed) corrections.push({ id: `${url}#corrected-${fixed.at}`, url, title: `Corrected: ${title}`, text: plainText(fixed.reason), published: fixed.at, updated: fixed.at });
     } else if (f.retracted) {
       const word = f.retracted.supersededBy ? "Replaced" : "Withdrawn";
-      const text = `${word} on ${plainDay(f.retracted.at)}. ${plainText(f.retracted.reason)}${f.retracted.supersededBy ? ` Read instead: ${baseUrl}/watch/case/${f.retracted.supersededBy}/` : ""}`;
+      const text = `${word} on ${plainDay(f.retracted.at)}. ${plainText(f.retracted.reason)}${f.retracted.supersededBy ? ` ${withdrawn.has(f.retracted.supersededBy) ? "The case that replaced it has since been withdrawn too:" : "Read instead:"} ${baseUrl}/watch/case/${f.retracted.supersededBy}/` : ""}`;
       corrections.push({ id: `${url}#withdrawn`, url, title: `${word}: ${title}`, text, published: f.retracted.at, updated: f.retracted.at });
     }
   }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "source": "Replaces the line for 01a11a78-5a6f in 2026-12-22_indicators.proposed.json (remove it there: a second withdrawal with another reason is refused, and with it that whole file). PROPOSED, not applied. Apply after the site shows a withdrawn replacement honestly (same pull request).",
+  "corrections": [
+    {
+      "findingId": "01a11a78-5a6f-750b-af82-cf1418be00e2",
+      "action": "retract",
+      "reason": "The number is the source's own, but the unit on this page is wrong. The Living Planet Index for 2022 is 0.2677 on a scale where 1970 is 1. The page gives the scale as 1970 = 100, and on that scale the value is 26.8. So the monitored wildlife populations were on average 73 % smaller in 2022 than in 1970. The text also links 2022 to an El Niño reading (2.16) that belongs to October 2026. This page had replaced our earlier case for 2020, whose value the source has since revised to 0.2783 (1970 = 1). Until we publish a corrected case, the current series is at ourworldindata.org/grapher/global-living-planet-index."
+    }
+  ]
+}
