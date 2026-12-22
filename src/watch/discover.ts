@@ -1,6 +1,6 @@
-// `earthdeck discover` — generate the sweep's watchlists from data instead of by hand.
+// `terrakeep discover` — generate the sweep's watchlists from data instead of by hand.
 //
-//   earthdeck discover --out watchlists/generated [--max-per-list N] [--only a,b] [--budget 200]
+//   terrakeep discover --out watchlists/generated [--max-per-list N] [--only a,b] [--budget 200]
 //
 // Five lists, each from open data (see src/watch/discover/*.ts for sources + quirks):
 //   forest-hotspots.json     GFW integrated alerts, top GADM level-2 areas, last 30 days
@@ -83,7 +83,7 @@ export interface DiscoverSummary {
   elapsedMs: number;
 }
 
-/** Validate (the same parser `earthdeck watch` uses) and write one list. */
+/** Validate (the same parser `terrakeep watch` uses) and write one list. */
 function writeList(out: string, name: string, wl: Watchlist): string {
   const file = `${name}.json`;
   parseWatchlist(JSON.parse(JSON.stringify(wl)), file);
@@ -190,7 +190,7 @@ export async function discover(o: DiscoverOptions): Promise<DiscoverSummary> {
   const ok = Object.values(lists).filter((l) => !l.error);
   const summary: DiscoverSummary = {
     generatedAt: new Date().toISOString(),
-    tool: "earthdeck discover",
+    tool: "terrakeep discover",
     lists,
     totals: { aois: ok.reduce((s, l) => s + l.aois, 0), controls: lists["controls-generated"]?.error ? 0 : (lists["controls-generated"]?.aois ?? 0) },
     requests: { total: http.count, bySource: http.bySource(), budget },
@@ -252,8 +252,8 @@ export async function runDiscoverCli(argv: string[]): Promise<void> {
     return i >= 0 ? argv[i + 1] : undefined;
   };
   if (argv.includes("--help") || argv.includes("-h")) {
-    out("usage: earthdeck discover [--out watchlists/generated] [--max-per-list N] [--only forest-hotspots,flaring-fields,…] [--budget 200]");
-    out("       earthdeck discover --previous DIR [--out DIR] [--max-change 0.5] [--dry-run]   update the lists in DIR: open cases keep their AOI, the diff is journaled");
+    out("usage: terrakeep discover [--out watchlists/generated] [--max-per-list N] [--only forest-hotspots,flaring-fields,…] [--budget 200]");
+    out("       terrakeep discover --previous DIR [--out DIR] [--max-change 0.5] [--dry-run]   update the lists in DIR: open cases keep their AOI, the diff is journaled");
     return;
   }
   const maxArg = opt("--max-per-list");
@@ -273,7 +273,7 @@ export async function runDiscoverCli(argv: string[]): Promise<void> {
   const maxChange = opt("--max-change") === undefined ? undefined : Number(opt("--max-change"));
   if (maxChange !== undefined && !(maxChange > 0 && maxChange <= 1)) throw new Error("--max-change must be a share between 0 and 1");
 
-  out(`earthdeck discover → ${dir}${maxPerList ? ` (max ${maxPerList} per list)` : ""}${previous ? ` (update of ${previous})` : ""}${dryRun ? " — DRY RUN" : ""}`);
+  out(`terrakeep discover → ${dir}${maxPerList ? ` (max ${maxPerList} per list)` : ""}${previous ? ` (update of ${previous})` : ""}${dryRun ? " — DRY RUN" : ""}`);
   const options = { out: dir, maxPerList, only, budget: opt("--budget") ? Number(opt("--budget")) : undefined, log: out, record };
   const s = previous ? (await updateWatchlists({ ...options, previous, ledgerDir: ledgerDir(), maxChange, dryRun })).summary : await discover(options);
   out("");

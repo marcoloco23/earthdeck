@@ -9,7 +9,7 @@
 // `append` validates the event against the finding's projection (the trust contract in
 // schema.ts), signs it, appends the line, rewrites the affected tiles, proves the new
 // tree is consistent with the last signed checkpoint, and only then signs a new one.
-// `verify` re-derives everything from `entries.jsonl` and is what `earthdeck ledger verify`
+// `verify` re-derives everything from `entries.jsonl` and is what `terrakeep ledger verify`
 // (and anyone else) runs.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";

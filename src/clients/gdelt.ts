@@ -10,7 +10,7 @@
 import { OverviewError } from "../errors.js";
 
 export const GDELT_DOC = "https://api.gdeltproject.org/api/v2/doc/doc";
-export const GDELT_USER_AGENT = "earthdeck-news/0.3 (+https://vitalearth.io; open-data environmental watch)";
+export const GDELT_USER_AGENT = "terrakeep-news/0.4 (+https://vitalearth.io; open-data environmental watch)";
 /** GDELT asks for one request every 5 seconds. */
 export const GDELT_MIN_INTERVAL_MS = 5_500;
 

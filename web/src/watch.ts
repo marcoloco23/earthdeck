@@ -393,7 +393,7 @@ function verifyBox(f: Finding): HTMLElement {
   box.appendChild(body);
 
   const cmd = el("div", "cmdline");
-  cmd.append(el("code", "cmd", "earthdeck ledger verify"), copyButton("earthdeck ledger verify"));
+  cmd.append(el("code", "cmd", "terrakeep ledger verify"), copyButton("terrakeep ledger verify"));
   const links = el("div", "verify-links");
   links.append(link(`/api/ledger/${encodeURIComponent(f.findingId)}`, "Events + inclusion proof (JSON)"), link("/ledger/checkpoint", "Signed checkpoint"), link("/ledger/pub", "Public key"));
   box.append(cmd, links);
@@ -507,12 +507,12 @@ function emptyState(): HTMLElement {
     el(
       "p",
       "empty-text",
-      "A case is a finding the Watch sweep opened: a rule saw a signal in a watched area and wrote the evidence to a signed, append-only ledger. It stays a candidate until an independent second signal confirms it, and is published only after human review.",
+      "A case is a finding the Watch sweep opened: a rule saw a signal in a watched area and wrote the evidence to a signed, append-only ledger. It stays a candidate until an independent second signal confirms it, and is published only after an independent review.",
     ),
     el("div", "empty-label", "Run a sweep over the watchlists"),
-    cmdRow("earthdeck watch --once"),
+    cmdRow("terrakeep watch --once"),
     el("div", "empty-label", "Or load clearly-labelled demo cases"),
-    cmdRow("earthdeck ledger seed"),
+    cmdRow("terrakeep ledger seed"),
   );
   return box;
 }

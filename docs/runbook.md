@@ -93,7 +93,7 @@ aws $P logs tail $LOG --since 1d --filter-pattern '"monthly quota used up"' --fo
 ```
 
 The account's own count is in the Copernicus dashboard: <https://shapps.dataspace.copernicus.eu/dashboard/>.
-If units are left there, the 403 has another cause. Test the credentials with `earthdeck doctor`.
+If units are left there, the 403 has another cause. Test the credentials with `terrakeep doctor`.
 
 **Fix.** Usually none: wait for the 1st. If methane matters, lower the daily cap so that a month fits: `EARTHDECK_MAX_CDSE_CALLS` in
 `infra/earthdeck.yaml`, then `scripts/deploy.sh`. At a cap of 40 the units lasted about 17 days (roughly 600
@@ -117,7 +117,7 @@ aws $P logs tail $LOG --since 1d --filter-pattern '?gee_query ?"quota:gee" ?"con
 
 **Fix.** `quota:gee` alone is our cap: nothing is lost, the longest-waiting candidates go first the next day. If
 Google refuses, wait for the next month or lower the cap in `infra/earthdeck.yaml`. Meanwhile Copernicus is asked as
-the fallback, within its own small allowance. If every call fails, test the key with `earthdeck doctor`.
+the fallback, within its own small allowance. If every call fails, test the key with `terrakeep doctor`.
 
 ## GDELT 429
 
@@ -147,7 +147,7 @@ node --env-file=.env dist/cli.js doctor | grep FIRMS
 **Fix.** FIRMS allows 5,000 transactions per 10 minutes per key, so it clears by itself. If it comes back,
 something else is using the same key, or `EARTHDECK_MAX_FIRMS_CALLS` is too high.
 
-`quota:firms` in the log is our own daily cap (6,000), which is spent on most days.
+`quota:firms` in the log is our own daily cap (6,400, of which `extreme_fire` may use 400). Reaching it late in the day is normal.
 
 ## SNS subscription unconfirmed
 

@@ -1,12 +1,12 @@
-# ROADMAP — earthdeck
+# ROADMAP — TerraKeep
 
 > **The 5-year strategy lives in [VISION.md](VISION.md)** — north-star (the *AI Environmental
 > Watchdog*), the moat (cumulative monitoring history + trust), wedges (EUDR, methane), the
 > capability pillars, the data/AI stack, and the Horizon 0→5 plan. This file is the near-term
 > tactical tracker. v0.1 (Horizon 0) is shipped; **Horizon 1 is next (see bottom).**
 
-**Status**: ✅ SHIPPED v0.1.0 (Horizon 0) — public at https://github.com/marcoloco23/earthdeck
-(2026-06-05). All 5 phases done, 8 tools, all live-verified; fresh `npx` install confirmed.
+**Status**: ✅ SHIPPED v0.1.0 (Horizon 0) — public at https://github.com/marcoloco23/terrakeep,
+then named earthdeck (2026-06-05). All 5 phases done, 8 tools, all live-verified; fresh `npx` install confirmed.
 **Goal**: ship a free, open-data Earth-observation MCP + live mission-control dashboard,
 public and `npx`-installable, mirroring the knuspr-mcp pattern.
 
@@ -191,7 +191,7 @@ charts, `quakes` magnitude-scaled map layer, `pulse` vital-signs grid).
 Horizons 3–5 (the Watchdog monitoring platform, verticalization, marketplace/system-of-record):
 see [VISION.md](VISION.md) §7.
 
-## Earth Watch — the public accountability loop 🚧 (M1 ✅ 2026-09-26)
+## TerraKeep (planned as Earth Watch) — the public accountability loop 🚧 (M1 ✅ 2026-09-26)
 
 Horizon 3 pulled forward as a public good. Plan: [`.plans/2026-09-26_earth-watch.md`](.plans/2026-09-26_earth-watch.md);
 strategy: [VISION.md](VISION.md) §14. Loop = detect → verify → attribute → route → track.

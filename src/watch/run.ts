@@ -1,5 +1,5 @@
-// `earthdeck watch --once` — run the kernel over the watchlists against the real tools,
-// in-process (the same InMemoryTransport trick `earthdeck demo` uses), writing findings to
+// `terrakeep watch --once` — run the kernel over the watchlists against the real tools,
+// in-process (the same InMemoryTransport trick `terrakeep demo` uses), writing findings to
 // the ledger and cards to the dashboard if one is up. `--every` (a persistent loop) is
 // deliberately absent in v1: schedule `--once` (cron / GitHub Actions) and let watermarks
 // do the catch-up — see the plan's scheduling section for why.
@@ -25,7 +25,7 @@ export async function runWatch(args: string[]): Promise<void> {
     return i >= 0 ? args[i + 1] : undefined;
   };
   if (!flag("--once")) {
-    out("usage: earthdeck watch --once [--watchlist <file|dir>]... [--dry-run] [--max N] [--rules a,b] [--delay-ms N]");
+    out("usage: terrakeep watch --once [--watchlist <file|dir>]... [--dry-run] [--max N] [--rules a,b] [--delay-ms N]");
     out("                            [--shard i/n] [--time-budget <seconds>]");
     out("       Runs one sweep. Schedule it (cron / GitHub Actions); watermarks handle late or missed runs.");
     process.exitCode = 2;
@@ -49,12 +49,12 @@ export async function runWatch(args: string[]): Promise<void> {
   const journal = new Journal(join(dir, "watch"));
   const quota = new QuotaGovernor(journal.dir, capsFromEnv());
 
-  const tools = await inProcessToolCall("earthdeck-watch");
+  const tools = await inProcessToolCall("terrakeep-watch");
   // Every governed tool call is counted against today's per-provider cap (quota.json).
   const call = quota.wrap(tools.call);
   const usage = () => `cdse ${quota.used("cdse")}/${quota.caps.cdse} · gfw ${quota.used("gfw")}/${quota.caps.gfw} · firms ${quota.used("firms")}/${quota.caps.firms} · gee ${quota.used("gee")}/${quota.caps.gee}` + (quota.exhaustedUntil("cdse") ? ` · cdse monthly quota spent until ${quota.exhaustedUntil("cdse")}` : "");
 
-  out(`earthdeck watch — ${watchlists.length} watchlist(s), ${watchlists.reduce((n, w) => n + w.aois.length, 0)} AOIs, rules: ${[...RULES.keys()].join(", ")}${dryRun ? " — DRY RUN" : ""}`);
+  out(`terrakeep watch — ${watchlists.length} watchlist(s), ${watchlists.reduce((n, w) => n + w.aois.length, 0)} AOIs, rules: ${[...RULES.keys()].join(", ")}${dryRun ? " — DRY RUN" : ""}`);
   out(`ledger: ${dir}${shard ? ` · shard ${shard.index}/${shard.count}` : ""}${budgetSec !== undefined ? ` · time budget ${budgetSec}s` : ""}`);
   out(`quota ${quota.day} before: ${usage()}`);
   const report = await sweep({ watchlists, rules: RULES, ledger, journal, call, dryRun, maxPairs, onlyRules, delayMs, shard, deadline, quota, log: out });

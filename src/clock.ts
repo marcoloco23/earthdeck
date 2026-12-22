@@ -1,5 +1,5 @@
 // The clock every date default reads. Production never pins it, so `nowMs()` is `Date.now()`.
-// `earthdeck backtest` pins it to a past instant: tools then ask for "the last N days" as of
+// `terrakeep backtest` pins it to a past instant: tools then ask for "the last N days" as of
 // that instant, and each client with its own idea of "latest" (near-real-time feeds, whole-
 // history files) reads `asOf()` to stay behind it — or says it cannot (`notBacktestable`).
 

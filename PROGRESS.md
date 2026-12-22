@@ -1,7 +1,19 @@
-# PROGRESS — earthdeck
+# PROGRESS — TerraKeep
 
 Session-by-session history, newest first. Each entry: focus, what got done, build/smoke
 status, next priorities. The live task pointer is in [CONTINUITY.md](CONTINUITY.md).
+
+---
+
+## Session: 2026-12-23 — one name: TerraKeep (package, command, server, docs)
+
+- [x] npm package, MCP server and command are `terrakeep` 0.4.0; `earthdeck` stays as a command alias.
+- [x] README rewritten; new `docs/rules.md` (every rule, threshold and measurement), `docs/watch.md` (running the watch,
+      moved out of the README), `CONTRIBUTING.md`. A test keeps rule versions and the tool count in the docs true.
+- [x] Site texts: published yearly statistics are named as the exception to the second signal; the review is no longer
+      called human; "1 cluster(s)" reads as words.
+- Kept on purpose: ledger ids, policy ids, `EARTHDECK_*`, `~/.cache/earthdeck`, AWS resource names, S3 layout.
+- Open: publish to npm, rename the GitHub repo, deprecate the old npm package.
 
 ---
 

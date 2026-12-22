@@ -1,4 +1,4 @@
-// `earthdeck reproduce`: re-ask the source what the evidence cites and compare. Generic over
+// `terrakeep reproduce`: re-ask the source what the evidence cites and compare. Generic over
 // the evidence schema — no rule is involved. Offline: stub fetch, stub tool caller.
 
 import { test } from "node:test";

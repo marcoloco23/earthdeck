@@ -1,4 +1,4 @@
-// `earthdeck backtest --event <file.json> | --all` — would we have caught it? Replays the
+// `terrakeep backtest --event <file.json> | --all` — would we have caught it? Replays the
 // production rules over documented past events with the clock set to the past, and writes a
 // report per event plus a summary (JSON + Markdown). See backtest/README.md.
 
@@ -17,7 +17,7 @@ import type { Provider } from "./sources.js";
 const out = (s: string) => process.stdout.write(`${s}\n`);
 
 const USAGE = [
-  "usage: earthdeck backtest --event <file.json> [--event <file.json>]... | --all",
+  "usage: terrakeep backtest --event <file.json> [--event <file.json>]... | --all",
   "         [--events-dir backtest/events] [--out backtest/results] [--cache <dir>] [--offline]",
   "         [--max-calls firms=600,gfw=150,gee=40] [--deny cdse,gee] [--full-window] [--verbose]",
   "  Replays the real rules with the clock set to past dates over documented events, against a",
@@ -63,7 +63,7 @@ export async function runBacktestCli(args: string[]): Promise<void> {
   const verbose = flag("--verbose");
 
   const net = new GuardedFetch({ cacheDir: opt("--cache") ?? defaultCacheDir(), offline, maxCalls: parseMaxCalls(opt("--max-calls")), dashboardUrl: dashboardUrl() });
-  const tools = await inProcessToolCall("earthdeck-backtest");
+  const tools = await inProcessToolCall("terrakeep-backtest");
   net.install();
   const versions = Object.fromEntries([...RULES.values()].map((r) => [r.name, r.version]));
   const results: EventResult[] = [];

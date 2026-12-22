@@ -10,7 +10,7 @@ import { accountOf } from "../ledger/account.js";
 import { SITE } from "../site.config.js";
 import { groupOf } from "./map-data.js";
 import { publishedAt } from "./metrics.js";
-import { plainDay, plainText } from "./plain.js";
+import { plainDay, plainSummary, plainText } from "./plain.js";
 import { esc, FEEDS, parseNarration, plainTitle, type CaseData } from "./site-render.js";
 
 const MAX_ITEMS = 200;
@@ -40,7 +40,7 @@ export function feedItems(cases: readonly CaseData[], baseUrl: string): Record<(
     const fixed = acct.corrected;
     if (groupOf(f.status) === "published") {
       const body = shown.narration ? parseNarration(shown.narration.text).body.split("\n\n")[0]! : "";
-      published.push({ id: url, url, title, text: plainText(body || f.summary), published: at, updated: fixed && fixed.at > at ? fixed.at : at });
+      published.push({ id: url, url, title, text: body ? plainText(body) : plainSummary(f.summary), published: at, updated: fixed && fixed.at > at ? fixed.at : at });
       if (fixed) corrections.push({ id: `${url}#corrected-${fixed.at}`, url, title: `Corrected: ${title}`, text: plainText(fixed.reason), published: fixed.at, updated: fixed.at });
     } else if (f.retracted) {
       const word = f.retracted.supersededBy ? "Replaced" : "Withdrawn";

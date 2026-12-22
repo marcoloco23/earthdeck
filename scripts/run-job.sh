@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Invoke the earthdeck Lambda synchronously, print its result, then tail its log group.
+# Invoke the `earthdeck` Lambda synchronously, print its result, then tail its log group.
 #
 #   scripts/run-job.sh sweep controls --dry-run
 #   scripts/run-job.sh sweep amazon

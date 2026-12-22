@@ -1,7 +1,7 @@
 // Branding for the public site — the ONE place the product name, tagline, descriptions and
-// public URL live. `earthdeck watch export` renders every page title, meta description,
+// public URL live. `terrakeep watch export` renders every page title, meta description,
 // canonical URL, Open Graph / Twitter card, JSON-LD block and the sitemap from this object.
-// Rename here, re-export, done. ("earthdeck" stays only where it names the CLI/npm package.)
+// Rename here, re-export, done. ("earthdeck", the old name, stays only where changing it would break something: README, "The old name".)
 //
 // The public site is anonymous: no person's name, email, handle or personal hostname goes in
 // here or anywhere else the export renders (test/site-export.test.ts greps the output).

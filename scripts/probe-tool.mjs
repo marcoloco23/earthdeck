@@ -11,7 +11,7 @@ if (!tool) {
 }
 const server = buildServer();
 const [st, ct] = InMemoryTransport.createLinkedPair();
-const client = new Client({ name: "earthdeck-probe", version: "1.0.0" });
+const client = new Client({ name: "terrakeep-probe", version: "1.0.0" });
 await Promise.all([server.connect(st), client.connect(ct)]);
 const res = await client.callTool({ name: tool, arguments: JSON.parse(argsJson) }, undefined, { timeout: 180_000 });
 const text = res.content

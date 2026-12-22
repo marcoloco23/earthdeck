@@ -109,7 +109,7 @@ export const method = z.object({
 const envName = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
 /**
  * The exact request behind a piece of evidence, so a stranger can ask the source again
- * (`earthdeck reproduce`). Either an HTTP request or an earthdeck tool call. A secret is never
+ * (`terrakeep reproduce`). Either an HTTP request or a TerraKeep tool call. A secret is never
  * stored: write `{KEY}` where the key goes in the URL and name its env var in `keyEnv`.
  * `recordsPath` / `valuePaths` say where the stored `records` / `values` are in the answer
  * (dot paths, e.g. `features` or `data.0.area__ha`). Documented in schema/README.md.

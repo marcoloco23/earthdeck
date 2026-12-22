@@ -1,4 +1,4 @@
-// Shared domain types for earthdeck.
+// Shared domain types for TerraKeep.
 
 /** Bounding box as [west, south, east, north] in EPSG:4326 lon/lat degrees. */
 export type BBox = [number, number, number, number];

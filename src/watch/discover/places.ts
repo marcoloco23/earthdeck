@@ -38,7 +38,7 @@ export class PlaceNamer {
 
   save(dir: string): void {
     const places = Object.fromEntries(Object.entries(this.cache).sort(([a], [b]) => a.localeCompare(b)));
-    const note = `Nominatim reverse (zoom ${PLACE_ZOOM}) admin levels per rounded centroid — © OpenStreetMap contributors, ODbL. Cache for \`earthdeck discover\`; delete an entry to re-ask.`;
+    const note = `Nominatim reverse (zoom ${PLACE_ZOOM}) admin levels per rounded centroid — © OpenStreetMap contributors, ODbL. Cache for \`terrakeep discover\`; delete an entry to re-ask.`;
     writeFileSync(join(dir, PLACES_FILE), JSON.stringify({ note, places }, null, 2) + "\n");
   }
 

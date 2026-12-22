@@ -1,4 +1,4 @@
-# VISION — earthdeck → the open AI Earth-observation analyst
+# VISION — TerraKeep → the open AI Earth-observation analyst
 
 > **Status:** north-star + multi-year roadmap (drafted 2026-06-05). This is the strategic
 > plan we iterate against over the next 1–2 years and steer by over ~5. The near-term,
@@ -14,7 +14,7 @@
 at this place, and is it real?" into a cited, defensible answer — and let the accumulated
 record of those answers become the moat.**
 
-Today `earthdeck` is a capable demo: 8 tools that fetch imagery, indices, fires, events,
+Today (2026-06, still named `earthdeck`) it is a capable demo: 8 tools that fetch imagery, indices, fires, events,
 and a 2-date change comparison, streamed to a live dashboard. That's the *doorway*. The
 product is the **analyst and the monitoring system of record** behind it.
 
@@ -370,7 +370,7 @@ update ledgers.
 
 ---
 
-## 14. Earth Watch — the accountability loop (added 2026-09-26)
+## 14. TerraKeep — the accountability loop (added 2026-09-26)
 
 > Full plan: [`.plans/2026-09-26_earth-watch.md`](.plans/2026-09-26_earth-watch.md).
 > This section reframes Horizon 3 as a **public good first**, not a paid tier first.
@@ -412,7 +412,7 @@ chemistry, fish stocks, land use — the life layer sits beside the pressure lay
 A biodiversity *metric* only earns its place if it says how it was computed and what it
 cannot see.
 
-**Around the clock, for free:** `earthdeck watch --once` on a GitHub Actions schedule, the
+**Around the clock, for free:** `terrakeep watch --once` on a GitHub Actions schedule, the
 ledger committed to a data branch, a static Watch site on Pages. The AI analyst step
 cross-checks and explains; the deterministic layer decides what counts as a finding.
 
@@ -435,7 +435,7 @@ SEEA ecosystem accounts, Natural Asset Companies (IEG / Douglas Eger; the NYSE l
 withdrawn in 2024), biodiversity credits, debt-for-nature swaps, the TFFF — has stalled
 on the same gap: **nobody trusted the numbers**, because nobody could check them.
 
-**Where earthdeck fits.** Not a market, not custody, not a financial product — the
+**Where TerraKeep fits.** Not a market, not custody, not a financial product — the
 *audited ecological-performance layer* those instruments lacked. Per area and per
 country: extent → condition → services → value (SEEA-EA structure), each figure with
 its evidence, method, uncertainty band and blind spots, versioned in the same Merkle

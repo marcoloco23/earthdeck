@@ -1,4 +1,4 @@
-// `earthdeck watch export`: the static public site. Pages are server-rendered from the ledger
+// `terrakeep watch export`: the static public site. Pages are server-rendered from the ledger
 // (SEO, no content behind JS), every link is relative, stats math is stated and tested, the
 // signing key never leaves the ledger dir, and ledger content can't inject markup. Also the
 // browser-side pieces that are pure: the static fetch-path mapping and the WebCrypto proof
@@ -214,7 +214,7 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   for (const k of [`curl -sfO ${BASE}/verify.mjs &amp;&amp; node verify.mjs ${BASE}`, `node verify.mjs ${BASE} --trusted saved-checkpoint`, `${BASE}/ledger/checkpoint`, 'href="../feed.json"', 'href="../schema/finding-event.v1.json"', "Source code: coming."]) {
     assert.ok(dev.includes(k), `developers page lacks ${k}`);
   }
-  assert.ok(!dev.includes("npx -y earthdeck"), "no command that needs a package which does not carry `ledger verify`");
+  assert.ok(!/npx -y (terrakeep|earthdeck)/.test(dev), "no command that needs a package which does not carry `ledger verify`");
   assert.ok(files.includes("verify.mjs"), "the verifier is served from the site root");
 
   // Case page: full content in HTML, Report JSON-LD with the publish date, assets rebased.

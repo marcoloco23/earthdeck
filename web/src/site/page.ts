@@ -1,4 +1,4 @@
-// Every page but the landing. They arrive complete from `earthdeck watch export` and can be read
+// Every page but the landing. They arrive complete from `terrakeep watch export` and can be read
 // without this script; it adds copy buttons and relative times (common.ts) and, on a case page, the
 // reply form and the in-browser proof check. No map code here.
 

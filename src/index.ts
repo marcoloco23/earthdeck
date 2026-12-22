@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { SERVER_NAME, SERVER_VERSION } from "./config.js";
+import { SERVER_NAME, SERVER_TITLE, SERVER_VERSION } from "./config.js";
 import { registerImageryTools } from "./tools/imagery.js";
 import { registerEventsTools } from "./tools/events.js";
 import { registerFireTools } from "./tools/fires.js";
@@ -31,7 +31,7 @@ import { registerMarineTools } from "./tools/marine.js";
 
 export function buildServer(): McpServer {
   const server = new McpServer(
-    { name: SERVER_NAME, version: SERVER_VERSION },
+    { name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION },
     {
       instructions:
         "The data layer for the Earth system, over free open data. Three families: " +
@@ -60,10 +60,10 @@ export function buildServer(): McpServer {
         "floods). Bounding boxes are [west, south, east, north] degrees. Results also stream to " +
         "a local dashboard if one is running (best-effort) — and `narrate` lets you stream YOUR " +
         "interpretation there too: post a note alongside data calls explaining what the results " +
-        "mean, and update it (same noteId, full text) as the picture develops. The Earth Watch ledger " +
+        "mean, and update it (same noteId, full text) as the picture develops. The TerraKeep ledger " +
         "is reachable via ledger_list/ledger_get/ledger_verify (read) and ledger_advance/" +
-        "ledger_narrate/ledger_review/ledger_propose_attribution (append) — these never publish; " +
-        "publication is a human act.",
+        "ledger_narrate/ledger_review/ledger_propose_attribution (append). Every append goes through the ledger's own rules: " +
+        "a finding is published only with a second signal and an independent review, and tier 3 only by a named person.",
     },
   );
 

@@ -124,7 +124,7 @@ test("overpassProtectedAreas POSTs form-encoded QL with the User-Agent; 504 → 
   assert.equal(rows.length, 1);
   const call = m.calls[0]!;
   assert.equal(call.method, "POST");
-  assert.match(call.headers["user-agent"]!, /^earthdeck\//);
+  assert.match(call.headers["user-agent"]!, /^terrakeep\//);
   assert.equal(call.headers["content-type"], "application/x-www-form-urlencoded");
   assert.equal(new URLSearchParams(call.body!).get("data"), overpassQuery(SFX));
   m.restore();

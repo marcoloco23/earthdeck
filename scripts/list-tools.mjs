@@ -6,7 +6,7 @@ import { buildServer } from "../dist/index.js";
 
 const server = buildServer();
 const [st, ct] = InMemoryTransport.createLinkedPair();
-const client = new Client({ name: "earthdeck-list", version: "1.0.0" });
+const client = new Client({ name: "terrakeep-list", version: "1.0.0" });
 await Promise.all([server.connect(st), client.connect(ct)]);
 const { tools } = await client.listTools();
 console.log(`${tools.length} tools: ${tools.map((t) => t.name).sort().join(", ")}`);

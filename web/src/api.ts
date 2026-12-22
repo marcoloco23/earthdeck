@@ -1,5 +1,5 @@
 // Where the web code reads the ledger from. The live dashboard asks the local server
-// (`/api/ledger`, …); the public static site (`earthdeck watch export`) serves the same
+// (`/api/ledger`, …); the public static site (`terrakeep watch export`) serves the same
 // bodies as plain files relative to each page (`../../../api/ledger/<id>.json`, …). One pure
 // mapping, unit-tested without a browser (test/site-export.test.ts).
 

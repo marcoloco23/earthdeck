@@ -4,7 +4,7 @@
 generated from the zod schemas in `src/ledger/schema.ts` by `pnpm schema`; a test fails when the
 two drift. The schema describes the shape of an event. The state rules (which step may follow
 which, who may review, what may be published) are enforced by the ledger itself and checked by
-`earthdeck ledger verify`.
+`terrakeep ledger verify`.
 
 Everything below was added without changing the meaning of older entries: new fields are
 optional, and an entry written before they existed still verifies byte for byte.
@@ -32,7 +32,7 @@ optional fields make it re-fetchable by a stranger and honest about its date:
   "recordsPath": "features",        // where `records` are in the answer
   "valuePaths": { "detections": "meta.count" } }   // where each of `values` is in the answer
 
-// an earthdeck tool call
+// a TerraKeep tool call
 { "tool": "forest_alerts", "args": { "bbox": [-55.6, -7.4, -55.1, -6.9], "days": 90 },
   "valuePaths": { "ha": "areaHa", "alerts": "alertCount" } }
 ```
@@ -41,9 +41,9 @@ A path is dot-separated (`data.0.area`); `[key=value]` picks the first element o
 `key` equals `value` (`rows.[Year=2022].value`). A CSV answer is read as a list of rows.
 Never put a secret in `url`: write `{KEY}` and name the variable in `keyEnv`.
 
-## `earthdeck reproduce`
+## `terrakeep reproduce`
 
-`earthdeck reproduce <case.json | https://<site>/api/ledger/<id>.json | findingId>` takes a case's
+`terrakeep reproduce <case.json | https://<site>/api/ledger/<id>.json | findingId>` takes a case's
 public JSON and asks each source again. Per piece of evidence it reports:
 
 - **match** — the source returns today what the case recorded (`records`, the `values` named in

@@ -97,7 +97,7 @@ test("world_pulse row: latest, sparkline and trend fields from a fetched series"
   assert.equal(row.direction, "improving");
   assert.ok(row.sparkline!.length <= 60);
   await assert.rejects(fetchIndicator(indicator("forest-area-km")!), /request failed \(500\)/);
-  assert.ok(fm.calls.every((c) => c.headers["user-agent"]?.startsWith("earthdeck/")));
+  assert.ok(fm.calls.every((c) => c.headers["user-agent"]?.startsWith("terrakeep/")));
 });
 
 // Live shapes (2026-09-26): seawater-ph has no `code` column and daily `day` rows at

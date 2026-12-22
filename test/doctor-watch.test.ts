@@ -1,4 +1,4 @@
-// `earthdeck doctor` Watch section — offline: temp ledger, temp watchlists, injected env.
+// `terrakeep doctor` Watch section — offline: temp ledger, temp watchlists, injected env.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

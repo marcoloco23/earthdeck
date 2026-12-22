@@ -75,7 +75,7 @@ test("adminsInBBox asks /v7/admins with bbox=w,s,e,n and level 2", async (t) => 
   assert.equal(u.origin + u.pathname, "https://api.climatetrace.org/v7/admins");
   assert.equal(u.searchParams.get("bbox"), "-52.4,-6.9,-51.9,-6.4");
   assert.equal(u.searchParams.get("level"), "2");
-  assert.match(m.calls[0]!.headers["user-agent"]!, /^earthdeck\//);
+  assert.match(m.calls[0]!.headers["user-agent"]!, /^terrakeep\//);
 });
 
 test("sourcesForAdmin: CO2e + CH4 calls, merged by id; sector/year passed; base overridable", async (t) => {

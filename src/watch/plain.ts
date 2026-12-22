@@ -133,6 +133,20 @@ export function plainText(text: string): string {
 }
 
 /**
+ * "1 night-time cluster(s)" in words: "1 night-time cluster", "3 night-time clusters". For the titles and
+ * summaries rules write, not for a reviewed narration, whose words are its own.
+ */
+export function plainCounts(text: string): string {
+  return text.replace(/([A-Za-z]{2,})\((e?s)\)/g, (_, word: string, s: string, at: number) => {
+    const count = text.slice(0, at).split(/\s+/).slice(-6).reverse().find((w) => /^\d[\d.,]*$/.test(w));
+    return count === "1" ? word : word + s;
+  });
+}
+
+/** `plainText` for a reading's technical summary. */
+export const plainSummary = (text: string): string => plainText(plainCounts(text));
+
+/**
  * A headline for a reader: `plainText`, and no tile numbers or bare coordinates at all —
  * "inside Virunga (COD) tile 2/2" → "inside Virunga (DR Congo)"; "near 28.5N, 49.71E" → "in Iran".
  * `place` is the watch area's name, used to name the country when the headline has only coordinates.

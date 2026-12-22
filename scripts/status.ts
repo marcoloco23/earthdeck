@@ -33,7 +33,7 @@ const STATE = `earthdeck-state-${account}`;
 const functionEnv = () => awsJson<Record<string, string>>("lambda", "get-function-configuration", "--function-name", "earthdeck", "--query", "Environment.Variables");
 const object = (key: string) => aws("s3", "cp", `s3://${STATE}/${key}`, "-");
 
-console.log(`earthdeck production, ${new Date(now).toISOString().slice(0, 16).replace("T", " ")} UTC (account ${account})\n`);
+console.log(`TerraKeep production, ${new Date(now).toISOString().slice(0, 16).replace("T", " ")} UTC (account ${account})\n`);
 
 await show("Heartbeat", async () => {
   const hb = JSON.parse(await object("state/heartbeat.json")) as { at: string; job: string; reason: string | null };

@@ -1,4 +1,4 @@
-# CLAUDE.md — earthdeck
+# CLAUDE.md — TerraKeep
 
 > Agent reference for this repo. **If you are picking up work, read
 > [CONTINUITY.md](CONTINUITY.md) FIRST** — it holds the current task and the
@@ -6,8 +6,15 @@
 
 ## What this is
 
-`earthdeck` is **the data layer for the Earth system**: an MCP server plus a **live
-mission-control dashboard**, over free, open data. Two tool families:
+**TerraKeep** (npm and command: `terrakeep`; site: https://vitalearth.io) is a public, evidence-first watch on the planet and
+the open-data layer behind it: an MCP server plus a **live mission-control dashboard**, over free, open data.
+
+**The old name `earthdeck` stays** where changing it would break something: the `earthdeck` command alias, `EARTHDECK_*`
+variables, `~/.cache/earthdeck`, every id in the signed ledger (signer, origin, predicate, schema ids), and the AWS stack
+with all its resources and its S3 layout. Do not rename those. Rules are documented in [docs/rules.md](docs/rules.md), running the watch in
+[docs/watch.md](docs/watch.md), contributing in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The MCP server has two main tool families:
 
 - **Earth observation** — pull satellite imagery for any place/date; compute vegetation/
   water/burn indices (NDVI/NDWI/NBR); all-weather Sentinel-1 SAR (render, water, flood);
@@ -26,7 +33,7 @@ so you watch the map light up as Claude works.
 ## Architecture
 
 ```
-  Claude Code  ──stdio──►  earthdeck (MCP server, src/index.ts)
+  Claude Code  ──stdio──►  terrakeep (MCP server, src/index.ts)
                                 │  tool: call open API → return to Claude
                                 │  AND best-effort POST a card (src/dashboard/push.ts) ↓
                                 ▼
@@ -39,8 +46,8 @@ so you watch the map light up as Claude works.
 ```
 
 One package, two commands (dispatched in `src/cli.ts`):
-- `earthdeck` → stdio MCP server (what Claude Code launches).
-- `earthdeck dashboard` → dashboard server + serves the built UI (default `:5005`).
+- `terrakeep` → stdio MCP server (what Claude Code launches).
+- `terrakeep dashboard` → dashboard server + serves the built UI (default `:5005`).
 
 ## Commands
 

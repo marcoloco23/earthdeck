@@ -1,4 +1,4 @@
-// `earthdeck watch export --out <dir>` — the public site as static files (S3 + CloudFront,
+// `terrakeep watch export --out <dir>` — the public site as static files (S3 + CloudFront,
 // GitHub Pages, `npx serve` — no server), regenerated after every sweep.
 //
 //   index.html                     landing (server-rendered; branding from src/site.config.ts)
@@ -407,7 +407,7 @@ function prepareOut(out: string, force: boolean): void {
     if (!statSync(out).isDirectory()) throw new Error(`${out} exists and is not a directory`);
     const entries = readdirSync(out);
     if (entries.length && !entries.includes(MARKER) && !force) {
-      throw new Error(`${out} is not empty and was not written by \`earthdeck watch export\` — pass --force to overwrite it`);
+      throw new Error(`${out} is not empty and was not written by \`terrakeep watch export\` — pass --force to overwrite it`);
     }
     for (const e of entries) rmSync(join(out, e), { recursive: true, force: true });
   }
@@ -494,7 +494,7 @@ export async function runExportCli(args: string[]): Promise<void> {
   if (!out) {
     process.stdout.write(
       [
-        "usage: earthdeck watch export --out <dir> [--base-url https://…] [--reply-url https://…] [--replies <dir>]",
+        "usage: terrakeep watch export --out <dir> [--base-url https://…] [--reply-url https://…] [--replies <dir>]",
         "                              [--no-pulse | --pulse-cache <file>] [--no-marine] [--news] [--trust TRUST.md] [--force]",
         `Writes the public ${SITE.name} site (landing + case pages + ledger + feeds) as static files.`,
         `--base-url defaults to ${SITE.baseUrl} (src/site.config.ts); it drives canonical URLs, og:*, JSON-LD and sitemap.xml.`,

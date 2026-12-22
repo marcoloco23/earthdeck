@@ -84,7 +84,7 @@ test("gbif: occurrenceSummary — one facet call, Fungi in the kingdom breakdown
   assert.equal(url.searchParams.get("limit"), "0");
   assert.deepEqual(url.searchParams.getAll("facet"), ["kingdomKey", "license", "iucnRedListCategory", "speciesKey"]);
   assert.equal(url.searchParams.get("speciesKey.facetLimit"), "10000");
-  assert.ok(fm.calls[0]!.headers["user-agent"]?.startsWith("earthdeck/"));
+  assert.ok(fm.calls[0]!.headers["user-agent"]?.startsWith("terrakeep/"));
   assert.equal(s.occurrences, 343587);
   assert.deepEqual(s.byKingdom.find((k) => k.kingdom === "Fungi"), { kingdom: "Fungi", count: 2287 });
   assert.equal(s.licences[0]!.licence, "CC BY 4.0");

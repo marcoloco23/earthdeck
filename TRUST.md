@@ -1,10 +1,10 @@
 # Trust — what is published without a person, and how to challenge it
 
-Earth Watch findings are published automatically, and checked afterwards. This page
+TerraKeep findings are published automatically, and checked afterwards. This page
 says what that means in practice. The rules are code, not promises: they live in
 [`src/ledger/schema.ts`](src/ledger/schema.ts) (`checkAppend`, `publishGates`), and the
 ledger refuses any entry that breaks them. Anyone can re-check the whole history with
-`earthdeck ledger verify`.
+`terrakeep ledger verify`.
 
 Current policy: **`2026-12-22-published-statistics`**. Earlier versions, and what changed,
 are listed under "Changing these rules" below.
@@ -160,7 +160,7 @@ cases.
 Each publish entry names the policy it was made under. Changing the rules means a new
 policy version, so every past decision can still be read against the rules that applied
 at the time. Entries are never rewritten: a finding published under an earlier version
-stays as it was signed, and `earthdeck ledger verify` still checks it against that version.
+stays as it was signed, and `terrakeep ledger verify` still checks it against that version.
 
 - **`2026-09-26-autonomous`** — the first policy for publishing without a person. The
   account was written by an AI model and approved by a different AI model or a person.

@@ -1,6 +1,6 @@
-// The one way the deterministic layer reaches data: an earthdeck tool, called by name on the
-// MCP server running in this process (the InMemoryTransport trick `earthdeck demo` uses).
-// The sweep, `earthdeck recheck` and `earthdeck reproduce` all get their ToolCall here, so a
+// The one way the deterministic layer reaches data: a TerraKeep tool, called by name on the
+// MCP server running in this process (the InMemoryTransport trick `terrakeep demo` uses).
+// The sweep, `terrakeep recheck` and `terrakeep reproduce` all get their ToolCall here, so a
 // recheck or a reproduction asks the sources through exactly the code a sweep does.
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

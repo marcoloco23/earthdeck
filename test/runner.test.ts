@@ -75,8 +75,8 @@ test("stepsFor + cliArgs map payloads to CLI invocations", () => {
 });
 
 test("availableJobs probes --help for optional subcommands", () => {
-  assert.deepEqual(availableJobs("earthdeck watch --once    sweep"), { sweep: true, analyst: false, export: false, digest: true, discover: true, corrections: false });
-  assert.deepEqual(availableJobs("earthdeck analyst --once\nearthdeck watch export --out DIR\nearthdeck corrections apply <file>"), { sweep: true, analyst: true, export: true, digest: true, discover: true, corrections: true });
+  assert.deepEqual(availableJobs("terrakeep watch --once    sweep"), { sweep: true, analyst: false, export: false, digest: true, discover: true, corrections: false });
+  assert.deepEqual(availableJobs("terrakeep analyst --once\nterrakeep watch export --out DIR\nterrakeep corrections apply <file>"), { sweep: true, analyst: true, export: true, digest: true, discover: true, corrections: true });
 });
 
 // ── corrections: the one job that applies a reviewed corrections file with the signing key ──
@@ -95,7 +95,7 @@ test("corrections payload: needs the file and a neutral reviewer handle; dryRun 
 });
 
 test("corrections job: writes the file for the CLI, verifies, uploads the ledger; a dry run uploads nothing and returns the whole plan", async () => {
-  const help = "earthdeck watch --once\nearthdeck corrections apply <file.json> --reviewer <handle> [--dry-run]";
+  const help = "terrakeep watch --once\nterrakeep corrections apply <file.json> --reviewer <handle> [--dry-run]";
   let seen: unknown;
   const h = harness({
     help,
@@ -126,13 +126,13 @@ test("corrections job: writes the file for the CLI, verifies, uploads the ledger
 
 test("corrections job: refused without the signing key, unavailable on an older build, and nothing uploaded when verify fails", async () => {
   const payload = parsePayload({ job: "corrections", reviewer: "audit-2026-12-22", corrections: CORRECTIONS });
-  const noKey = harness({ help: "earthdeck corrections apply" }, {});
+  const noKey = harness({ help: "terrakeep corrections apply" }, {});
   assert.match((await runPayload(payload, noKey.cfg, noKey.deps)).steps[0]!.reason ?? "", /EARTHDECK_LEDGER_KEY missing/);
   noKey.cleanup();
-  const old = harness({ help: "earthdeck watch --once" });
+  const old = harness({ help: "terrakeep watch --once" });
   assert.equal((await runPayload(payload, old.cfg, old.deps)).steps[0]!.status, "unavailable");
   old.cleanup();
-  const bad = harness({ help: "earthdeck corrections apply", job: (_a, dir) => (appendEntry(dir, "x"), 0), verifyExit: 1 });
+  const bad = harness({ help: "terrakeep corrections apply", job: (_a, dir) => (appendEntry(dir, "x"), 0), verifyExit: 1 });
   await bad.store.put("state", "ledger/entries.jsonl", Buffer.from("e1\n"));
   const r = await runPayload(payload, bad.cfg, bad.deps);
   assert.equal(r.ok, false);
@@ -254,7 +254,7 @@ function harness(cli: FakeCli, env: NodeJS.ProcessEnv = { EARTHDECK_LEDGER_KEY: 
   const exec: Exec = async (args, opts) => {
     calls.push(args);
     assert.ok(args[0] === "--help" || opts.env.EARTHDECK_LEDGER_DIR === cfg.ledgerDir);
-    if (args[0] === "--help") return { code: 0, output: cli.help ?? "earthdeck watch --once" };
+    if (args[0] === "--help") return { code: 0, output: cli.help ?? "terrakeep watch --once" };
     if (args[0] === "ledger") return { code: cli.verifyExit ?? 0, output: "verify" };
     return { code: cli.job ? cli.job(args, cfg.ledgerDir, cfg.siteDir) : 0, output: "ran" };
   };
@@ -363,7 +363,7 @@ test("analyst/export missing from the build → 'unavailable', not a failure", a
 
 test("export: uploads the site with headers, then invalidates", async () => {
   const h = harness({
-    help: "earthdeck watch export --out DIR",
+    help: "terrakeep watch export --out DIR",
     job: (_a, _dir, site) => {
       mkdirSync(join(site, "watch/assets"), { recursive: true });
       writeFileSync(join(site, "index.html"), "<h1>hi</h1>");
@@ -476,7 +476,7 @@ test("analyst: reply inbox is mirrored down, moves are synced back only after th
   const B = "01K66Z2ZQ0000000000000000B";
   const C = "01K66Z2ZQ0000000000000000C";
   const h = harness({
-    help: "earthdeck analyst --once\nearthdeck watch export",
+    help: "terrakeep analyst --once\nterrakeep watch export",
     job: (args, dir) => {
       if (args[0] !== "analyst") return 0;
       const rd = args[args.indexOf("--replies") + 1]!;
@@ -503,7 +503,7 @@ test("analyst: reply inbox is mirrored down, moves are synced back only after th
   assert.deepEqual(keys, [`replies/inbox/case-1/${C}.json`, `replies/public/case-0/01K66Z2ZQ0000000000000000Z.json`, `replies/public/case-1/${A}.json`, `replies/rejected/case-1/${B}.json`]);
 
   // A refused ledger upload leaves the inbox untouched.
-  const h2 = harness({ help: "earthdeck analyst --once", verifyExit: 1, job: (args) => (args[0] === "analyst" ? (rmSync(join(args[args.indexOf("--replies") + 1]!, "inbox"), { recursive: true }), 0) : 0) });
+  const h2 = harness({ help: "terrakeep analyst --once", verifyExit: 1, job: (args) => (args[0] === "analyst" ? (rmSync(join(args[args.indexOf("--replies") + 1]!, "inbox"), { recursive: true }), 0) : 0) });
   h2.cfg.repliesDir = join(h2.cfg.siteDir, "..", "replies");
   await h2.store.put("state", `replies/inbox/case-1/${A}.json`, Buffer.from("{}"));
   await runPayload({ job: "analyst" }, h2.cfg, h2.deps);
@@ -511,7 +511,7 @@ test("analyst: reply inbox is mirrored down, moves are synced back only after th
 
   // Export: public replies mirrored down; the intake's case index written from api/map.json.
   const h3 = harness({
-    help: "earthdeck analyst --once\nearthdeck watch export",
+    help: "terrakeep analyst --once\nterrakeep watch export",
     job: (args, _dir, site) => {
       const rd = args[args.indexOf("--replies") + 1]!;
       assert.ok(existsSync(join(rd, "public", "case-0", "01K66Z2ZQ0000000000000000Z.json")));
@@ -541,7 +541,7 @@ test("infra: reply wall — Function URL (auth NONE, CORS site origin only), lea
 
 test("export: deletes stale api/ and watch/ objects, never ledger/, other prefixes or assets", async () => {
   const h = harness({
-    help: "earthdeck watch export --out DIR",
+    help: "terrakeep watch export --out DIR",
     job: (_a, _dir, site) => {
       mkdirSync(join(site, "api/replies"), { recursive: true });
       writeFileSync(join(site, "index.html"), "<h1>hi</h1>");
@@ -564,7 +564,7 @@ test("export: deletes stale api/ and watch/ objects, never ledger/, other prefix
 // ── metrics + weekly digest through the runner ──────────────────────────────────────────
 
 test("a failed job sends JobFailure 1; a dry run sends nothing; a metrics outage does not fail the job", async () => {
-  const failing = harness({ help: "earthdeck analyst --once", job: () => 1 });
+  const failing = harness({ help: "terrakeep analyst --once", job: () => 1 });
   await runPayload({ job: "analyst" }, failing.cfg, failing.deps);
   assert.deepEqual(failing.sent.filter((m) => m.name.startsWith("Job")), [
     { name: "JobSuccess", value: 0, unit: "Count", dims: { Job: "analyst" } },
@@ -668,7 +668,7 @@ test("discover: updates the lists in force inside the ledger dir; the next sweep
 
 test("export prunes asset bundles only after they missed two exports in a row", async () => {
   let bundle = "a";
-  const h = harness({ help: "earthdeck watch export --out DIR", job: (_a, _d, site) => (mkdirSync(join(site, "assets"), { recursive: true }), writeFileSync(join(site, "assets", `index-${bundle.repeat(8)}.js`), "x"), 0) });
+  const h = harness({ help: "terrakeep watch export --out DIR", job: (_a, _d, site) => (mkdirSync(join(site, "assets"), { recursive: true }), writeFileSync(join(site, "assets", `index-${bundle.repeat(8)}.js`), "x"), 0) });
   await h.store.put("site", "assets/index-old00000.js", Buffer.from("x"));
   await h.store.put("site", "assets/logo.svg", Buffer.from("x"));
   const run = async () => (await runPayload({ job: "export" }, h.cfg, h.deps), (await h.store.list("site", "assets/")).sort());

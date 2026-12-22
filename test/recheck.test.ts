@@ -1,4 +1,4 @@
-// `earthdeck recheck`: today's rule asked about yesterday's cases. It only reports — and where
+// `terrakeep recheck`: today's rule asked about yesterday's cases. It only reports — and where
 // a rule explains itself, it proposes a correction a person reviews. Offline: stub rules, a
 // scripted tool caller, and the real forest rule on scripted Earth Engine answers.
 

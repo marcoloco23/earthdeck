@@ -1,7 +1,7 @@
 // NASA Common Metadata Repository (CMR) client — the catalog behind Earthdata Search,
 // ~50,000 Earth-science collections across every NASA DAAC. Free, no key. This is the
 // discovery layer: find which datasets exist for a topic/place/time; analysis stays in
-// earthdeck's other tools. (NASA also runs a full MCP server over CMR — see README.)
+// TerraKeep's other tools. (NASA also runs a full MCP server over CMR — see README.)
 
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";

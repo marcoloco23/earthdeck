@@ -1,6 +1,6 @@
-// `earthdeck corrections apply <file.json> --reviewer <handle> [--dry-run]` — apply a reviewed
+// `terrakeep corrections apply <file.json> --reviewer <handle> [--dry-run]` — apply a reviewed
 // corrections file to the ledger (src/ledger/corrections.ts; TRUST.md "Correcting a case").
-// `earthdeck corrections payload <file.json> --reviewer <handle> [--dry-run]` prints the runner
+// `terrakeep corrections payload <file.json> --reviewer <handle> [--dry-run]` prints the runner
 // payload that applies the same file in production, where only the runner holds the signing key.
 //
 // The ledger is verified before anything is planned and again after the last append. A dry run
@@ -17,8 +17,8 @@ import { emptyProblems } from "../ledger/verify.js";
 const out = (s: string) => process.stdout.write(`${s}\n`);
 
 export const CORRECTIONS_USAGE = [
-  "usage: earthdeck corrections apply <file.json> --reviewer <handle> [--dry-run]",
-  "       earthdeck corrections payload <file.json> --reviewer <handle> [--dry-run]",
+  "usage: terrakeep corrections apply <file.json> --reviewer <handle> [--dry-run]",
+  "       terrakeep corrections payload <file.json> --reviewer <handle> [--dry-run]",
   "       <file.json>: { \"version\": 1, \"corrections\": [ { \"findingId\", \"action\", \"reason\" } ] }",
   "       action: retract | supersede (+ supersededBy) | expire | renarrate. Nothing is deleted; every event is signed.",
   "       --reviewer: a neutral handle for who decided (e.g. audit-2026-12-22), recorded as the actor reviewer:<handle>.",
@@ -68,7 +68,7 @@ export async function runCorrectionsCli(args: string[]): Promise<void> {
 
   const dir = ledgerDir();
   const ledger = Ledger.open(dir, { createKey: false });
-  out(`earthdeck corrections — ledger ${dir} — ${corrections.corrections.length} correction(s) decided by ${actor}${dryRun ? " — DRY RUN (nothing appended)" : ""}`);
+  out(`terrakeep corrections — ledger ${dir} — ${corrections.corrections.length} correction(s) decided by ${actor}${dryRun ? " — DRY RUN (nothing appended)" : ""}`);
   if (!verified(ledger, "before")) {
     process.exitCode = 1;
     return;
@@ -86,7 +86,7 @@ export async function runCorrectionsCli(args: string[]): Promise<void> {
     if (!verified(ledger, "after")) process.exitCode = 1;
     return;
   }
-  if (events > 0 && ledger.publicKeyBase64 === null) throw new Error("this ledger has no signing key here (EARTHDECK_LEDGER_KEY or <ledger>/ledger.key): corrections are applied by the runner — see `earthdeck corrections payload`");
+  if (events > 0 && ledger.publicKeyBase64 === null) throw new Error("this ledger has no signing key here (EARTHDECK_LEDGER_KEY or <ledger>/ledger.key): corrections are applied by the runner — see `terrakeep corrections payload`");
   const appended = applyCorrections(ledger, plan);
   out(`appended ${appended.length} event(s)${appended.length ? ` (log entries ${appended[0]!.index}–${appended[appended.length - 1]!.index})` : " — the file was already applied"}.`);
   if (!verified(Ledger.open(dir, { createKey: false }), "after")) process.exitCode = 1;

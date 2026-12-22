@@ -1,4 +1,4 @@
-// `earthdeck recheck` — ask TODAY's rule whether an old case would still be confirmed.
+// `terrakeep recheck` — ask TODAY's rule whether an old case would still be confirmed.
 //
 // Two paths, chosen by what the rule declares, never by its name:
 //   - a rule whose first test can be asked about a past day (`rechecksSuperseded` / `detectsPastDates`)
@@ -19,7 +19,7 @@
 // A rule may say how each of its checks came out (`ctx.explain`, rules/types.ts), or just why it
 // returned nothing (`ctx.note`). Only a case with an explicit failed check — or a note that the
 // evidence contradicts it — gets a proposed correction — retract for a public case, expire
-// for an unpublished one — for a person to review and apply with `earthdeck corrections`.
+// for an unpublished one — for a person to review and apply with `terrakeep corrections`.
 // A caveat no code can lift: a confirmer that asks its source about "the last N days" answers
 // about today, not about the original window; the calls each case made are listed so that shows.
 
@@ -311,7 +311,7 @@ export const VERDICT_WORDS: Record<RecheckVerdict, string> = {
   cannot_recheck: "cannot be rechecked",
 };
 
-/** The proposals as a corrections file a person reviews, then applies with `earthdeck corrections`. */
+/** The proposals as a corrections file a person reviews, then applies with `terrakeep corrections`. */
 export function proposedCorrections(rows: readonly RecheckRow[], source: string): { version: 1; source: string; corrections: Correction[] } | null {
   const corrections = rows.flatMap((r) => (r.proposal ? [r.proposal] : []));
   return corrections.length ? { version: 1, source, corrections } : null;

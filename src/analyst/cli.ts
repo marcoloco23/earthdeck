@@ -1,4 +1,4 @@
-// `earthdeck analyst --once` — narrate, review and (when the gates pass) publish confirmed
+// `terrakeep analyst --once` — narrate, review and (when the gates pass) publish confirmed
 // findings. Like `watch`, there is no loop: schedule `--once` after each sweep.
 // Exit codes: 0 done · 1 one or more cases failed on their own · 2 usage ·
 // 3 the model provider failed (bad key, no credit, quota spent, outage) and the run stopped.
@@ -22,7 +22,7 @@ export async function runAnalystCli(args: string[]): Promise<void> {
     return i >= 0 ? args[i + 1] : undefined;
   };
   if (!args.includes("--once")) {
-    out("usage: earthdeck analyst --once [--max N] [--dry-run] [--model-reviewer id] [--model-narrator id] [--replies dir]");
+    out("usage: terrakeep analyst --once [--max N] [--dry-run] [--model-reviewer id] [--model-narrator id] [--replies dir]");
     out("                                [--no-situation | --situation-only] [--situation-model]");
     out(`       Narrates confirmed findings with the fixed templates (v${TEMPLATE_VERSION}: no model, no cost), has a model review each one,`);
     out("       and publishes those that pass the gates.");
@@ -49,7 +49,7 @@ export async function runAnalystCli(args: string[]): Promise<void> {
   const journal = new Journal(join(dir, "watch"));
   const quota = new QuotaGovernor(journal.dir, caps);
   const repliesDir = opt("--replies") ?? process.env.EARTHDECK_REPLIES_DIR ?? join(dirname(resolve(dir)), "replies");
-  out(`earthdeck analyst — ledger ${dir}${dryRun ? " — DRY RUN (nothing appended)" : ""}`);
+  out(`terrakeep analyst — ledger ${dir}${dryRun ? " — DRY RUN (nothing appended)" : ""}`);
   let r: Awaited<ReturnType<typeof runAnalyst>>;
   try {
     const situationModel = args.includes("--situation-model") || /^(1|true)$/i.test(process.env.EARTHDECK_SITUATION_MODEL ?? "");
@@ -76,7 +76,7 @@ export async function runAnalystCli(args: string[]): Promise<void> {
     });
   } catch (err) {
     if (!(err instanceof OverviewError)) throw err;
-    process.stderr.write(`earthdeck analyst: ${err.message}\n`);
+    process.stderr.write(`terrakeep analyst: ${err.message}\n`);
     process.exitCode = 1;
     return;
   }
