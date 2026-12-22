@@ -1,0 +1,111 @@
+{
+  "id": "smokehouse-creek-fire-2024",
+  "title": "Texas 2024: the Smokehouse Creek Fire",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "The Smokehouse Creek Fire broke out on 26 February 2024 one mile north of Stinnett in the Texas Panhandle and burned 1,058,482 acres of grassland, the largest wildfire on record in Texas. The Panhandle outbreak killed two people and destroyed about 500 structures.",
+  "citations": [
+    {
+      "title": "Governor Abbott Issues Disaster Declaration For Texas Wildfires",
+      "url": "https://gov.texas.gov/news/post/governor-abbott-issues-disaster-declaration-for-texas-wildfires",
+      "publisher": "Office of the Texas Governor",
+      "supports": "Disaster declaration issued on 27 February 2024 (date widely reported)."
+    },
+    {
+      "title": "Broken power pole and downed wires caused Smokehouse Creek Fire, the largest in Texas history",
+      "url": "https://www.nbcnews.com/news/us-news/broken-power-pole-downed-wires-caused-smokehouse-creek-fire-rcna142579",
+      "publisher": "NBC News",
+      "supports": "Broke out on 26 February 2024 near Stinnett; 1,058,482 acres (onset)."
+    },
+    {
+      "title": "Texas firefighters completely contain Panhandle inferno that burned more than 1 million acres",
+      "url": "https://www.tpr.org/news/2024-03-17/texas-firefighters-completely-contain-panhandle-inferno-that-burned-more-than-1-million-acres",
+      "publisher": "Texas Public Radio",
+      "supports": "Started on 26 February one mile north of Stinnett; Roberts and Hemphill counties worst damaged."
+    }
+  ],
+  "place": {
+    "name": "Stinnett to Canadian (Texas Panhandle, USA)",
+    "bbox": [
+      -101.6,
+      35.6,
+      -100.2,
+      36.1
+    ]
+  },
+  "onset": "2024-02-26",
+  "onsetNote": null,
+  "notes": "A known blind spot, kept in the record: a grass fire that burned a million acres by day. On 27 February NOAA-20 recorded 801 detections of 20 MW or more here by day and one or two at the night overpass.",
+  "widelyReported": "2024-02-27",
+  "window": {
+    "from": "2024-02-22",
+    "to": "2024-03-04",
+    "stepHours": 24
+  },
+  "outcome": "missed",
+  "pass": false,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 12,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-02-22"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 24,
+      "distinct": 13
+    }
+  },
+  "sweeps": {
+    "planned": 12,
+    "run": 12,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:31:22.225Z"
+}

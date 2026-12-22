@@ -1,0 +1,111 @@
+{
+  "id": "uiseong-andong-fires-2025",
+  "title": "South Korea 2025: the Uiseong and Andong fires",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "A fire that started in Uiseong County at about 11:24 KST on 22 March 2025 spread east over the following days through Andong towards the coast, in the worst wildfire outbreak South Korea has recorded. Across all the fires of that outbreak 30 people died, about 48,000 hectares burned and more than 6,000 structures were damaged or destroyed.",
+  "citations": [
+    {
+      "title": "Negligence responsible for weekend's devastating wildfires, authorities say",
+      "url": "https://www.koreajoongangdaily.com/news/2025-03-24/national/socialAffairs/Negligence-responsible-for-weekends-devastating-wildfires-authorities-say/2268755",
+      "publisher": "Korea JoongAng Daily",
+      "supports": "The Uiseong fire began at about 11:24 a.m. on Saturday 22 March 2025 (onset)."
+    },
+    {
+      "title": "Gov't declares state of disaster for wildfires in southeast; 4 found dead",
+      "url": "https://www.koreatimes.co.kr/amp/southkorea/environment-animals/20250322/govt-declares-state-of-disaster-for-wildfires-in-southeast-4-found-dead",
+      "publisher": "The Korea Times",
+      "supports": "State of disaster declared on 22 March 2025 (date widely reported)."
+    },
+    {
+      "title": "Deadly South Korean wildfires may have been set in family grave rite",
+      "url": "https://www.nbcnews.com/news/world/deadly-south-korean-wildfires-may-set-family-grave-rite-rcna198813",
+      "publisher": "NBC News / Associated Press",
+      "supports": "30 dead, about 48,000 hectares, more than 6,000 structures damaged or destroyed."
+    }
+  ],
+  "place": {
+    "name": "Uiseong and Andong (North Gyeongsang, South Korea)",
+    "bbox": [
+      128.4,
+      36.25,
+      129,
+      36.6
+    ]
+  },
+  "onset": "2025-03-22",
+  "onsetNote": null,
+  "notes": "Temperate pine forest and villages. The fire ran for days before its strongest nights (25 and 26 March). Missed, and kept in the record: on those nights NOAA-20 recorded a fire of 15 strong detections, none within 2 km of the built-up area of a place of 1,000 people or more. The fire burned villages; the rule looks only at fires at such places.",
+  "widelyReported": "2025-03-22",
+  "window": {
+    "from": "2025-03-18",
+    "to": "2025-03-30",
+    "stepHours": 24
+  },
+  "outcome": "missed",
+  "pass": false,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 13,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-03-18"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 26,
+      "distinct": 14
+    }
+  },
+  "sweeps": {
+    "planned": 13,
+    "run": 13,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:32:55.281Z"
+}

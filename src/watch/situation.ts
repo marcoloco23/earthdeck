@@ -57,7 +57,7 @@ const valueOf = (f: Finding, key: string): number | null => {
   return null;
 };
 /** Rules about something happening now (not chronic sources like flaring, not good news). */
-const ACUTE_RULES = new Set(["forest_loss", "fires_in_protected", "weather_extreme", "methane_anomaly", "mpa_fishing"]);
+const ACUTE_RULES = new Set(["forest_loss", "fires_in_protected", "extreme_fire", "weather_extreme", "methane_anomaly", "mpa_fishing"]);
 const ACUTE_INDICATORS = new Set(["quake", "marine_heatwave", "river_discharge", "air_quality"]);
 /** Pure: may this case count toward the regional-cluster criterion? */
 export function isAcute(f: Finding): boolean {

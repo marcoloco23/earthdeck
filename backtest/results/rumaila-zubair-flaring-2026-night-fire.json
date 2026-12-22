@@ -1,0 +1,105 @@
+{
+  "id": "rumaila-zubair-flaring-2026-night-fire",
+  "title": "Gas flaring, Rumaila and Zubair (Basra, Iraq), August 2026",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "The Rumaila and Zubair oil fields flare gas every night, beside the cities of Basra and Az Zubayr; flares near Zubair are among the 100 brightest in the world. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "My encounter with gas flares in Iraq",
+      "url": "https://blogs.worldbank.org/en/climatechange/my-encounter-gas-flares-iraq",
+      "publisher": "World Bank Blogs",
+      "supports": "Large flares at Rumaila; routine flaring across Iraq."
+    },
+    {
+      "title": "Gas Flaring in Iraq",
+      "url": "https://science.nasa.gov/earth/earth-observatory/gas-flaring-in-iraq-83178",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Flares near Zubair are among the 100 brightest in the world; routine at oil sites."
+    }
+  ],
+  "place": {
+    "name": "Rumaila and Zubair fields (Basra, Iraq)",
+    "bbox": [
+      47,
+      30,
+      47.8,
+      30.8
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: routine gas flaring, every night.",
+  "notes": "Before 2026-10-01 the flare registry cannot be read in a replay (it did not exist), so here the span test and the place's own record have to keep the rule quiet on their own.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-08-01",
+    "to": "2026-08-21",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 21,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-08-01"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 42,
+      "distinct": 22
+    }
+  },
+  "sweeps": {
+    "planned": 21,
+    "run": 21,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:31:24.512Z"
+}

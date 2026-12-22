@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "id": "arnhem-land-early-dry-season-2026",
+ "kind": "non_event",
+ "title": "Early dry season burning, Arnhem Land (NT, Australia), 2026",
+ "summary": "Across the Top End and Arnhem Land, savanna is burned deliberately in the early dry season of most years, in May and June, to reduce fuel before the late dry season. A correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "Fighting Fire with Fire",
+   "publisher": "NASA Earth Observatory",
+   "url": "https://science.nasa.gov/earth/earth-observatory/fighting-fire-with-fire/",
+   "supports": "Burning in the Top End and Arnhem Land in 'May and June of most years', lit deliberately to reduce fuel."
+  },
+  {
+   "title": "Fire in a warming world: what other countries can learn from northern Australia",
+   "publisher": "Charles Darwin University",
+   "url": "https://www.cdu.edu.au/news/fire-warming-world-what-other-countries-can-learn-northern-australia",
+   "supports": "Planned early-dry-season burning almost tripled; nearly three quarters of the land is Indigenous owned or managed."
+  }
+ ],
+ "place": {
+  "name": "Central Arnhem Land (NT, Australia)",
+  "bbox": [
+   133.5,
+   -13.0,
+   134.7,
+   -12.0
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: managed savanna burning, every early dry season.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-05-15",
+  "to": "2026-06-15",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "Savanna where fire is the yearly norm and settlements are few."
+}

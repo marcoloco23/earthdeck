@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "id": "mati-attica-fire-2018",
+ "kind": "event",
+ "title": "Greece 2018: the Mati fire",
+ "summary": "A fire that broke out on Mount Penteli at 16:41 EEST on 23 July 2018 was driven by gale-force wind to the coast at Mati within about two hours. 102 people had died by the first anniversary; more than 1,650 homes burned on 1,431 hectares.",
+ "citations": [
+  {
+   "title": "Fire Globe: Attica Region, Greece, July 2018",
+   "publisher": "International Association of Wildland Fire",
+   "url": "https://www.iawfonline.org/article/fire-globe-attica-region-greece-july-2018/",
+   "supports": "Erupted on Mount Penteli at 16:41 on 23 July 2018; 1,431 hectares; more than 1,650 homes burned (onset)."
+  },
+  {
+   "title": "Greece wildfires: Scores killed near Athens, officials say",
+   "publisher": "Al Jazeera",
+   "url": "https://www.aljazeera.com/news/2018/7/24/greece-wildfires-scores-killed-near-athens-officials-say",
+   "supports": "Reported on 24 July 2018 with at least 74 dead, Mati hardest hit (date widely reported)."
+  },
+  {
+   "title": "'Swimming with dead bodies': A year on, Greeks haunted by inferno",
+   "publisher": "Al Jazeera",
+   "url": "https://www.aljazeera.com/gallery/2019/7/23/swimming-with-dead-bodies-a-year-on-greeks-haunted-by-inferno",
+   "supports": "The fire engulfed Mati on 23 July 2018; 102 deaths."
+  }
+ ],
+ "place": {
+  "name": "Mati, Neos Voutzas and Rafina (East Attica, Greece)",
+  "bbox": [
+   23.85,
+   37.95,
+   24.1,
+   38.15
+  ]
+ },
+ "onset": "2018-07-23",
+ "widelyReported": "2018-07-24",
+ "window": {
+  "from": "2018-07-19",
+  "to": "2018-07-29",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "A known blind spot, kept in the record: the fire did its damage in two hours of daylight and evening. At the night overpasses of 23 and 24 July NOAA-20 recorded 46 and 24 detections here, none of 20 MW or more."
+}

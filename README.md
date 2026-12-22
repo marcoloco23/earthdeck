@@ -49,7 +49,8 @@ Then just ask: *"What's the state of the planet right now?"* · *"Is El Niño co
 | `points_in_protected_areas` | Which of up to 5,000 points lie inside a protected area's legal boundary (WDPA via UNEP-WCMC, simplified to ~330 m), and how much of a box it covers. Returns indices and areas, never the geometry (WDPA licence) | — |
 | `emitters` | Emitting assets in a bbox (or point + radius) from Climate TRACE v7 (CC BY 4.0): name, sector, country, lat/lon, latest annual t CO2e + CH4, source id; plus area-wide aggregates for the municipalities touched. Optional sector filter | — |
 | `fires_in` | Active fire / thermal-anomaly detections (NASA FIRMS), near-real-time | `FIRMS_MAP_KEY` |
-| `fire_history` | A protected area's own fire record: per year since 2012, the most strong detections inside its legal boundary within N days (VIIRS on Suomi NPP via Global Forest Watch) | `GFW_API_KEY` |
+| `fire_history` | A place's own fire record: per year since 2012, the most strong detections within N days, inside a protected area's legal boundary (`wdpaId`) or in the whole box, optionally at the night overpass only (VIIRS on Suomi NPP via Global Forest Watch) | `GFW_API_KEY` |
+| `night_fires` | Fires still burning strongly at the night overpass (about 01:30 local solar time): detections of ≥ 20 MW grouped within 5 km, each group with its extent and, on request, the settlement it is at (GeoNames places ≥ 1,000 people) and its share at registered flare sites. One request, a box or the whole world | `FIRMS_MAP_KEY` |
 | `flaring` | Gas flaring: night-time VIIRS heat clusters (~1 km) persisting across nights (NOAA-20/21 via FIRMS), judged against the EOG flare registry (annual surveys + 2012–2025 site catalogue; files pinned by SHA-256, zero-key) | `FIRMS_MAP_KEY` |
 | `forest_alerts` | Integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD via Global Forest Watch) — daily, 10 m, tropics; with `historyYears`, the area's own record before the window | `GFW_API_KEY` |
 | `eo_render` | High-res (10 m) Sentinel-2 imagery — trueColor / falseColor / NDVI ramp; `composite: median` for a cloud-free temporal-median composite | CDSE |
@@ -198,6 +199,10 @@ alerted pixels in later Sentinel-2 passes, against un-alerted forest beside them
 `fires_in_protected`: VIIRS detections inside the legal boundary, more than in all but one of the earlier years on
 record → a second look at least 6 hours apart, by another satellite or another pass, within 5 km (recompute any such
 case from its JSON: `node scripts/check-fire-case.mjs <case.json>`);
+`extreme_fire` (`watchlists/extreme-fire.json`, anywhere on land): a fire of ≥ 5 VIIRS detections of ≥ 20 MW at the night
+overpass, with one within 2 km of the built-up area of a place of ≥ 1,000 people, more than its surroundings had at night in
+all but one earlier year, not volcanic, not a flare or furnace → the same second look. One fire, one case: whichever of the
+two fire rules opened first keeps it (why these tests: [backtest/README.md](backtest/README.md));
 `flaring`: night-time heat on ≥ 7 of 30 nights, or ≥ 5 when it peaks at ≥ 20 MW → a typed, flame-hot record of the EOG annual flare survey, or a later pass).
 `methane_anomaly` (tier 2): Sentinel-5P CH₄ anomaly vs 90 days → EMIT plume in the AOI;
 `weather_extreme` (tier 0, `watchlists/weather.json`): ≥ 2 days hotter, or a day wetter, than every same-season day of
@@ -378,7 +383,7 @@ behave identically without it).
 | --- | --- | --- |
 | `FIRMS_MAP_KEY` | `fires_in` (live wildfire detections), `flaring` | Enter your email at [firms.modaps.eosdis.nasa.gov/api/map_key](https://firms.modaps.eosdis.nasa.gov/api/map_key/) — emailed instantly |
 | `CDSE_CLIENT_ID` + `CDSE_CLIENT_SECRET` | `eo_render`, `eo_index`, `eo_search`, `eo_compare`, `sar_render`, `sar_water`, `sar_flood`, `methane_plumes`, `natural_value` land-cover mix (optional) (10 m Sentinel imagery + radar, Sentinel-5P CH₄) | Free account at [dataspace.copernicus.eu](https://dataspace.copernicus.eu/) → User Settings → **OAuth clients** → Create (copy the secret immediately — it's shown once) |
-| `GFW_API_KEY` | `forest_alerts` (integrated deforestation alerts), `fire_history` (earlier years for `fires_in_protected`) | Free [GFW account](https://www.globalforestwatch.org/), then mint a key per the [API-key guide](https://www.globalforestwatch.org/help/developers/guides/create-and-use-an-api-key/) |
+| `GFW_API_KEY` | `forest_alerts` (integrated deforestation alerts), `fire_history` (earlier years for `fires_in_protected` and `extreme_fire`) | Free [GFW account](https://www.globalforestwatch.org/), then mint a key per the [API-key guide](https://www.globalforestwatch.org/help/developers/guides/create-and-use-an-api-key/) |
 
 Pass them where your MCP client expects env vars, e.g.:
 
@@ -466,6 +471,8 @@ Tests mock the network, so the whole suite runs with zero credentials — CI
   Copernicus CAMS air quality and ERA5 / GloFAS via [Open-Meteo](https://open-meteo.com/) (CC-BY 4.0).
 - NOAA: CPC Oceanic Niño Index, GML Mauna Loa CO₂, OISST via CoastWatch ERDDAP.
 - NSIDC Sea Ice Index (G02135) · USGS Earthquake Hazards Program.
+- [GeoNames](https://www.geonames.org/) populated places of 1,000 people or more (`cities1000`, CC BY 4.0), shipped as
+  `watchlists/reference/geonames-places-1000.tsv.gz` for `night_fires` and `extreme_fire`.
 - [GBIF.org](https://www.gbif.org/) occurrence data (per-dataset CC0 1.0 / CC BY 4.0 / CC BY-NC 4.0 —
   the `biodiversity` result reports the licence mix) · IUCN Red List categories as mirrored by GBIF ·
   [Open Tree of Life](https://tree.opentreeoflife.org/) taxonomy (CC0).

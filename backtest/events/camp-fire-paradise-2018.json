@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "id": "camp-fire-paradise-2018",
+ "kind": "event",
+ "title": "California 2018: the Camp Fire",
+ "summary": "The Camp Fire started at about 06:20 PST on 8 November 2018 near Pulga, Butte County, and burned through Concow, Paradise and Magalia that day. 85 people died and 18,804 structures were destroyed; 153,336 acres burned.",
+ "citations": [
+  {
+   "title": "A Case Study of the Camp Fire – Fire Progression Timeline (Technical Note 2135)",
+   "publisher": "National Institute of Standards and Technology",
+   "url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2135.pdf",
+   "supports": "Started at approximately 06:20 on the morning of 8 November 2018; 153,336 acres, 18,804 structures destroyed, 85 civilian deaths; evacuation orders that morning (onset, date widely reported)."
+  },
+  {
+   "title": "Camp Fire",
+   "publisher": "CAL FIRE",
+   "url": "https://www.fire.ca.gov/incidents/2018/11/8/camp-fire",
+   "supports": "Start 8 November 2018, 6:33 AM; 153,336 acres; 85 deaths; 18,804 structures destroyed."
+  },
+  {
+   "title": "New Timeline of Deadliest California Wildfire Could Guide Lifesaving Research and Action",
+   "publisher": "National Institute of Standards and Technology",
+   "url": "https://www.nist.gov/news-events/news/2021/02/new-timeline-deadliest-california-wildfire-could-guide-lifesaving-research",
+   "supports": "85 deaths and more than 18,000 buildings destroyed."
+  }
+ ],
+ "place": {
+  "name": "Paradise, Magalia and Concow (Butte County, California, USA)",
+  "bbox": [
+   -121.75,
+   39.65,
+   -121.4,
+   39.9
+  ]
+ },
+ "onset": "2018-11-08",
+ "widelyReported": "2018-11-08",
+ "window": {
+  "from": "2018-11-04",
+  "to": "2018-11-14",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "A town in conifer foothills, mostly outside protected land. The fire began after the night overpass of 8 November (NOAA-20 passes at about 01:30 local time), so the first night pass to see it is that of 9 November, about 10:00 UTC."
+}

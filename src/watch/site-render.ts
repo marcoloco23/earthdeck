@@ -1083,7 +1083,7 @@ function caseImage(f: Finding, width: number, height: number): { url: string; bo
   const cx = (w + e) / 2;
   const cy = (s + n) / 2;
   const stretch = Math.cos((Math.min(80, Math.abs(cy)) * Math.PI) / 180); // a degree of longitude is shorter away from the equator
-  const least = f.rule.name === "fires_in_protected" ? 2.4 : 0.3;
+  const least = f.rule.name === "fires_in_protected" || f.rule.name === "extreme_fire" ? 2.4 : 0.3;
   const spanLat = Math.min(180, 360 / k, Math.max(least, (n - s) * 1.8, ((e - w) * 1.8 * stretch) / k));
   const spanLon = Math.min(360, (spanLat * k) / stretch);
   const S = Math.min(90 - spanLat, Math.max(-90, cy - spanLat / 2));

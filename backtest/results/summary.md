@@ -1,10 +1,10 @@
 # Would we have caught it? Backtest results
 
-Generated 2026-12-22 18:46 UTC by `earthdeck backtest`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).
+Generated 2026-12-22 23:32 UTC by `earthdeck backtest`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).
 
-- **Documented events (16):** 10 caught (opened and confirmed by a second signal), 1 opened but never confirmed, 3 missed, 2 could not be judged.
-- **Controls and known non-events (9):** 8 stayed quiet, 1 opened a false candidate, 0 confirmed a false case, 0 could not be judged.
-- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): firms 926, wdpa 242, gfw 94, noaa-cpc 5, eonet 13, nsidc 1, osisaf 1, gee 9, noaa-crw 179, noaa-oisst 11, open-meteo 935, noaa-psl 118.
+- **Documented events (29):** 18 caught (opened and confirmed by a second signal), 1 opened but never confirmed, 8 missed, 2 could not be judged.
+- **Controls and known non-events (15):** 14 stayed quiet, 1 opened a false candidate, 0 confirmed a false case, 0 could not be judged.
+- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): firms 1270, wdpa 249, gfw 104, noaa-cpc 7, eonet 21, nsidc 1, osisaf 1, osm 16, gee 9, noaa-crw 179, noaa-oisst 11, open-meteo 935, noaa-psl 118.
 
 Lag is in days, counted from the documented start of the event and from the day it was widely reported, to the simulated day our sweep acted (negative = before). “Opened” is a candidate; “confirmed” is what could have been published.
 
@@ -12,9 +12,14 @@ Lag is in days, counted from the documented start of the event and from the day 
 
 | Event | Rule(s) | Result | Opened | Confirmed | Opened: lag vs start / vs reported | Confirmed: lag vs start / vs reported | Second signal | API requests |
 |---|---|---|---|---|---|---|---|---|
+| Portugal 2017: the Pedrógão Grande fire (2017-06-13 … 2017-06-24) | extreme_fire@1.0 | caught | 2017-06-18 | 2017-06-18 | +1 / 0 | +1 / 0 | sensor: firms-modis | firms 12, gfw 1, osm 2, eonet 1 |
+| Greece 2018: the Mati fire (2018-07-19 … 2018-07-29) | extreme_fire@1.0 | MISSED | – | – | – / – | – / – | – | firms 12 |
+| California 2018: the Camp Fire (2018-11-04 … 2018-11-14) | extreme_fire@1.0 | caught | 2018-11-09 | 2018-11-09 | +1 / +1 | +1 / +1 | sensor: firms-viirs-snpp | firms 12, gfw 1, osm 2, eonet 1 |
 | Amazon fires 2019: the "Day of Fire" at Novo Progresso and Jamanxim National Forest (2019-07-20 … 2019-08-25) | fires_in_protected@3.0 | caught | 2019-08-08 | 2019-08-08 | -2 / -13 | -2 / -13 | sensor: firms-viirs-snpp | firms 26, wdpa 15, gfw 1, noaa-cpc 1, eonet 1 |
 | Australian Black Summer: the Gospers Mountain fire, Wollemi National Park (2019-10-20 … 2019-11-20) | fires_in_protected@3.0 | caught | 2019-11-07 | 2019-11-07 | +12 / -4 | +12 / -4 | sensor: firms-modis | firms 30, wdpa 8, gfw 1, eonet 1 |
 | Pantanal fires 2020: Encontro das Águas State Park, the jaguar reserve at Porto Jofre (2020-08-10 … 2020-09-20) | fires_in_protected@3.0 | caught | 2020-08-29 | 2020-08-29 | – / -11 | – / -11 | sensor: firms-viirs-snpp | firms 27, wdpa 20, gfw 1, noaa-cpc 1, eonet 1 |
+| Greece 2021: the fire in northern Evia (2021-07-30 … 2021-08-12) | extreme_fire@1.0 | caught | 2021-08-07 | 2021-08-07 | +4 / +3 | +4 / +3 | sensor: firms-viirs-snpp | firms 15, gfw 1, osm 2, eonet 1 |
+| Colorado 2021: the Marshall Fire (2021-12-26 … 2022-01-04) | extreme_fire@1.0 | MISSED | – | – | – / – | – / – | – | firms 11 |
 | Pakistan floods 2022: the rain over upper Sindh (2022-07-01 … 2022-09-12) | weather_extreme@2.0 | caught | 2022-07-06 | 2022-08-25 | +22 / -50 | +72 / 0 | provider: ecmwf-era5 | noaa-psl 118, noaa-cpc 1, eonet 2, open-meteo 32 |
 | Pakistan floods 2022: the Indus at Sukkur Barrage (2022-08-01 … 2022-09-12) | indicator_threshold@2.0 | MISSED | – | – | – / – | – / – | – | open-meteo 903 |
 | Permian Basin methane super-emitter seen by NASA EMIT, August 2022 (2022-08-10 … 2022-09-10) | methane_anomaly@1.0 | not run | – | – | – / – | – / – | – | – |
@@ -22,28 +27,104 @@ Lag is in days, counted from the documented start of the event and from the day 
 | Antarctic sea ice record low, February 2023 (2023-01-15 … 2023-02-28) | indicator_threshold@2.0 | caught | 2023-01-15 | 2023-01-15 | -29 / -30 | -29 / -30 | provider: osisaf-sea-ice-index-v3 | nsidc 1, noaa-cpc 1, eonet 1, osisaf 1 |
 | Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon (2023-05-25 … 2023-06-12) | fires_in_protected@3.0 | caught | 2023-06-03 | 2023-06-04 | +2 / -3 | +3 / -2 | sensor: firms-viirs-noaa21 | firms 32, wdpa 2, gfw 1, eonet 1 |
 | Florida Keys marine heatwave and coral bleaching, summer 2023 (2023-06-01 … 2023-07-31) | indicator_threshold@2.0 | caught | 2023-07-17 | 2023-07-17 | +33 / -4 | +33 / -4 | sensor: noaa-oisst-v2.1 | eonet 1, noaa-crw 179, noaa-oisst 11 |
+| Maui 2023: the Lahaina fire, under extreme_fire (2023-08-04 … 2023-08-16) | extreme_fire@1.0 | caught | 2023-08-09 | 2023-08-09 | +1 / 0 | +1 / 0 | revisit: firms-viirs-noaa20 | firms 28, gfw 1, osm 2, noaa-cpc 1, eonet 1 |
 | Maui 2023: the Lahaina fire (2023-08-04 … 2023-08-16) | fires_in_protected@3.0 | MISSED | – | – | – / – | – / – | – | firms 15, wdpa 3 |
 | Evros fire, Greece, August 2023: Dadia–Lefkimi–Soufli Forest National Park (2023-08-10 … 2023-09-05) | fires_in_protected@3.0 | caught | 2023-08-19 | 2023-08-19 | 0 / -3 | 0 / -3 | sensor: firms-modis | firms 26, wdpa 2, gfw 1, eonet 1 |
+| British Columbia 2023: the McDougall Creek fire at West Kelowna (2023-08-11 … 2023-08-24) | extreme_fire@1.0 | caught | 2023-08-18 | 2023-08-18 | +3 / +1 | +3 / +1 | sensor: firms-viirs-noaa21 | firms 14, gfw 1, osm 2, eonet 1 |
+| Chile 2024: the Valparaíso and Viña del Mar fires (2024-01-29 … 2024-02-09) | extreme_fire@1.0 | caught | 2024-02-03 | 2024-02-03 | +1 / 0 | +1 / 0 | sensor: firms-viirs-noaa21 | firms 12, gfw 1, osm 2, eonet 1 |
+| Texas 2024: the Smokehouse Creek Fire (2024-02-22 … 2024-03-04) | extreme_fire@1.0 | MISSED | – | – | – / – | – / – | – | firms 13 |
 | Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada) (2024-07-15 … 2024-08-05) | fires_in_protected@3.0 | caught | 2024-07-23 | 2024-07-23 | +1 / 0 | +1 / 0 | sensor: firms-viirs-noaa21 | firms 15, wdpa 1, gfw 1, eonet 1 |
 | São Félix do Xingu (PA, Brazil), 2024: the municipality with the most fire in Brazil (2024-08-03 … 2024-11-09) | forest_loss@2.0 | opened, never confirmed | 2024-09-14 | – | – / +12 | – / – | – | gfw 6, noaa-cpc 1, eonet 1, gee 5 |
 | Bolivia's record fire year 2024: Velasco province, Santa Cruz (2024-08-03 … 2024-11-09) | forest_loss@2.0 | caught | 2024-09-28 | 2024-10-12 | – / -2 | – / +12 | revisit: sentinel-2-l2a | gfw 7, eonet 1, gee 2 |
+| Los Angeles 2025: the Eaton Fire (2025-01-03 … 2025-01-14) | extreme_fire@1.0 | MISSED | – | – | – / – | – / – | – | firms 14, gfw 1 |
+| Los Angeles 2025: the Palisades Fire (2025-01-03 … 2025-01-14) | extreme_fire@1.0 | caught | 2025-01-08 | 2025-01-08 | +1 / +1 | +1 / +1 | sensor: firms-viirs-noaa21 | firms 12, gfw 1, osm 2, eonet 1 |
+| Los Angeles 2025, the Palisades Fire, both fire rules: one fire, one case (2025-01-03 … 2025-01-14) | fires_in_protected@3.0, extreme_fire@1.0 | caught | 2025-01-08 | 2025-01-08 | +1 / +1 | +1 / +1 | sensor: firms-viirs-noaa21 | firms 19, wdpa 7, gfw 2, osm 2, noaa-cpc 1, eonet 1 |
+| South Korea 2025: the Uiseong and Andong fires (2025-03-18 … 2025-03-30) | extreme_fire@1.0 | MISSED | – | – | – / – | – / – | – | firms 14 |
 | Deforestation at São Félix do Xingu, dry season 2025 (2025-07-01 … 2025-09-30) | forest_loss@2.0 | MISSED | – | – | – / – | – / – | – | gfw 14 |
 
 ## Controls and known non-events (nothing should be confirmed)
 
 | Place and period | Rule(s) | Result | First false case | Confirmed | Second signal | API requests |
 |---|---|---|---|---|---|---|
+| Lava, Kīlauea lower East Rift Zone (Hawaii, USA), May and June 2018 (2018-05-20 … 2018-06-10) | extreme_fire@1.0 | quiet (correct) | – | – | – | firms 23 |
 | Control: intact forest core AFR_198_1 (Central Africa), forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | quiet (correct) | – | – | – | gfw 14 |
 | Control: intact forest core SEA_37 (New Guinea), forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | false candidate | 2026-10-03 | – | – | gfw 15, eonet 1, gee 2 |
 | Control: Jaú National Park core, fires, one year (2025-11-01 … 2026-10-31) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 366 |
 | Control: Jaú National Park core, forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | quiet (correct) | – | – | – | gfw 14 |
 | Control: Salonga National Park core, forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | quiet (correct) | – | – | – | gfw 14 |
+| Steelworks, Gwangyang (South Korea), January 2026 (2026-01-10 … 2026-01-31) | extreme_fire@1.0 | quiet (correct) | – | – | – | firms 23 |
+| Early dry season burning, Arnhem Land (NT, Australia), 2026 (2026-05-15 … 2026-06-15) | extreme_fire@1.0 | quiet (correct) | – | – | – | firms 33 |
 | Seasonal burning, Kafue National Park (Zambia), dry season 2026 (2026-06-01 … 2026-09-15) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 108, wdpa 81, gfw 1 |
+| Dry season burning, north-east Angola, 2026 (2026-06-20 … 2026-07-20) | extreme_fire@1.0 | quiet (correct) | – | – | – | firms 32 |
 | Seasonal burning, Kakadu National Park (NT, Australia), dry season 2026 (2026-07-01 … 2026-10-15) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 108, wdpa 40, gfw 1 |
 | Seasonal burning, Niassa Special Reserve (Mozambique), dry season 2026 (2026-07-15 … 2026-10-31) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 110, wdpa 69, gfw 1 |
+| Gas flaring, Rumaila and Zubair (Basra, Iraq), August 2026 (2026-08-01 … 2026-08-21) | extreme_fire@1.0 | quiet (correct) | – | – | – | firms 22 |
 | Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous (2026-09-15 … 2026-10-05) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 23, wdpa 1, gfw 1 |
+| Rice stubble burning, Punjab (India), autumn 2026 (2026-10-28 … 2026-11-18) | extreme_fire@1.0 | quiet (correct) | – | – | – | firms 23 |
 
 ## Per event
+
+### Portugal 2017: the Pedrógão Grande fire
+
+`pedrogao-grande-fire-2017` · Pedrógão Grande, Castanheira de Pera and Figueiró dos Vinhos (Leiria, Portugal) · box [-8.45,39.8,-8,40.1] · replayed 2017-06-13 … 2017-06-24 every 24 h (6 of 12 sweeps; stopped: every expected rule confirmed).
+
+A fire broke out at Escalos Fundeiros, Pedrógão Grande, in the early afternoon of 17 June 2017 and spread through eucalyptus and pine plantations and villages. 66 people died, 47 of them on one road; 261 permanent homes were hit.
+
+- Documented start: 2017-06-17; widely reported: 2017-06-18.
+- How to read it: Before NOAA-20 (launched November 2017): the rule runs on VIIRS on Suomi NPP here, with MODIS as the other satellite. The record of earlier years is then counted by the same satellite as the trigger, and holds five years (2012 to 2016), the fewest the rule accepts.
+- Expected: detect. Result: **caught**.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 6 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Figueiró dos Vinhos, Leiria (Portugal): 153 strong detections” — opened 2017-06-18, data dated 2017-06-18, confirmed 2017-06-18.
+  - Second signal (sensor, firms-modis): 40 detections of any strength by MODIS on Terra and Aqua, 2017-06-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.5 km, farthest 4.9 km; closest in time 9.1 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2017-06-13
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Sources: [As primeiras 56 horas do incêndio em Pedrógão Grande, minuto a minuto](https://observador.pt/especiais/as-primeiras-56-horas-do-incendio-em-pedrogao-grande-minuto-a-minuto/) (Observador) — Outbreak at about 14:00 on 17 June 2017, firefighters called at 14:43; at 23:45 the government confirmed the first 19 deaths (onset).; [Incêndio em Pedrógão Grande há um ano matou 66 pessoas, feriu 253 e atingiu 261 habitações](https://observador.pt/2018/06/14/incendio-em-pedrogao-grande-ha-um-ano-matou-66-pessoas-feriu-253-e-atingiu-261-habitacoes/) (Observador) — 66 dead, 253 injured, 261 permanent homes hit.; [Forest fires kill 61 people in Portugal](https://www.pbs.org/newshour/world/forest-fires-kill-61-people-portugal) (PBS NewsHour / Associated Press) — Reported worldwide on 18 June 2017 with at least 61 dead (date widely reported)..
+- API requests: firms 12, gfw 1, osm 2, eonet 1.
+
+### Greece 2018: the Mati fire
+
+`mati-attica-fire-2018` · Mati, Neos Voutzas and Rafina (East Attica, Greece) · box [23.85,37.95,24.1,38.15] · replayed 2018-07-19 … 2018-07-29 every 24 h (11 of 11 sweeps).
+
+A fire that broke out on Mount Penteli at 16:41 EEST on 23 July 2018 was driven by gale-force wind to the coast at Mati within about two hours. 102 people had died by the first anniversary; more than 1,650 homes burned on 1,431 hectares.
+
+- Documented start: 2018-07-23; widely reported: 2018-07-24.
+- How to read it: A known blind spot, kept in the record: the fire did its damage in two hours of daylight and evening. At the night overpasses of 23 and 24 July NOAA-20 recorded 46 and 24 detections here, none of 20 MW or more.
+- Expected: detect. Result: **MISSED**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 11 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-07-19
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Fire Globe: Attica Region, Greece, July 2018](https://www.iawfonline.org/article/fire-globe-attica-region-greece-july-2018/) (International Association of Wildland Fire) — Erupted on Mount Penteli at 16:41 on 23 July 2018; 1,431 hectares; more than 1,650 homes burned (onset).; [Greece wildfires: Scores killed near Athens, officials say](https://www.aljazeera.com/news/2018/7/24/greece-wildfires-scores-killed-near-athens-officials-say) (Al Jazeera) — Reported on 24 July 2018 with at least 74 dead, Mati hardest hit (date widely reported).; ['Swimming with dead bodies': A year on, Greeks haunted by inferno](https://www.aljazeera.com/gallery/2019/7/23/swimming-with-dead-bodies-a-year-on-greeks-haunted-by-inferno) (Al Jazeera) — The fire engulfed Mati on 23 July 2018; 102 deaths..
+- API requests: firms 12.
+
+### California 2018: the Camp Fire
+
+`camp-fire-paradise-2018` · Paradise, Magalia and Concow (Butte County, California, USA) · box [-121.75,39.65,-121.4,39.9] · replayed 2018-11-04 … 2018-11-14 every 24 h (6 of 11 sweeps; stopped: every expected rule confirmed).
+
+The Camp Fire started at about 06:20 PST on 8 November 2018 near Pulga, Butte County, and burned through Concow, Paradise and Magalia that day. 85 people died and 18,804 structures were destroyed; 153,336 acres burned.
+
+- Documented start: 2018-11-08; widely reported: 2018-11-08.
+- How to read it: A town in conifer foothills, mostly outside protected land. The fire began after the night overpass of 8 November (NOAA-20 passes at about 01:30 local time), so the first night pass to see it is that of 9 November, about 10:00 UTC.
+- Expected: detect. Result: **caught**.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 6 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Magalia, Butte County, California (United States): 252 strong detections” — opened 2018-11-09, data dated 2018-11-09, confirmed 2018-11-09.
+  - Second signal (sensor, firms-viirs-snpp): 863 detections of any strength by VIIRS on Suomi NPP, 2018-11-08 to 2018-11-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.9 km, farthest 5 km; closest in time 10.6 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-11-04
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Sources: [A Case Study of the Camp Fire – Fire Progression Timeline (Technical Note 2135)](https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2135.pdf) (National Institute of Standards and Technology) — Started at approximately 06:20 on the morning of 8 November 2018; 153,336 acres, 18,804 structures destroyed, 85 civilian deaths; evacuation orders that morning (onset, date widely reported).; [Camp Fire](https://www.fire.ca.gov/incidents/2018/11/8/camp-fire) (CAL FIRE) — Start 8 November 2018, 6:33 AM; 153,336 acres; 85 deaths; 18,804 structures destroyed.; [New Timeline of Deadliest California Wildfire Could Guide Lifesaving Research and Action](https://www.nist.gov/news-events/news/2021/02/new-timeline-deadliest-california-wildfire-could-guide-lifesaving-research) (National Institute of Standards and Technology) — 85 deaths and more than 18,000 buildings destroyed..
+- API requests: firms 12, gfw 1, osm 2, eonet 1.
 
 ### Amazon fires 2019: the "Day of Fire" at Novo Progresso and Jamanxim National Forest
 
@@ -111,6 +192,45 @@ In the 2020 drought the Pantanal had its worst fire season on record. Fire that 
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: [Wildfires sweep into Brazil park harboring jaguars](https://phys.org/news/2020-09-brazil-wetland-threaten-jaguar-reserve.html) (Associated Press, via Phys.org) — Published 9 September 2020: the park (more than 1,000 km²) had been surrounded by fire, then 'the flames advanced and have been wreaking destruction for over a week'.; [Jaguar haven in Brazil's Pantanal burns amid 'new normal' of wildfires](https://news.mongabay.com/2023/10/jaguar-haven-in-brazils-pantanal-burns-amid-new-normal-of-wildfires/) (Mongabay) — 'More than 85% of Encontro das Águas State Park was burned that year' (2020), citing the New York Times of 13 October 2020..
 - API requests: firms 27, wdpa 20, gfw 1, noaa-cpc 1, eonet 1.
+
+### Greece 2021: the fire in northern Evia
+
+`evia-fire-2021` · Northern Evia: Limni, Rovies, Istiaia and Pefki (Greece) · box [23,38.72,23.55,39.08] · replayed 2021-07-30 … 2021-08-12 every 24 h (9 of 14 sweeps; stopped: every expected rule confirmed).
+
+From the afternoon of 3 August 2021 a wildfire burned across the north of the island of Evia for more than a week. About 50,000 hectares burned, hundreds of homes were reported destroyed, and ferries took about 2,000 people off the island's beaches.
+
+- Documented start: 2021-08-03; widely reported: 2021-08-04.
+- How to read it: Mediterranean pine forest with villages and small towns along the coast. The box is drawn around the north of the island by hand. Whether parts of the burned forest lie inside Natura 2000 sites was not checked.
+- Expected: detect. Result: **caught**.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 9 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Límni, Euboea Regional Unit, Central Greece (Greece): 138 strong detections” — opened 2021-08-07, data dated 2021-08-07, confirmed 2021-08-07.
+  - Second signal (sensor, firms-viirs-snpp): 360 detections of any strength by VIIRS on Suomi NPP, 2021-08-05 to 2021-08-07, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.7 km, farthest 5 km; closest in time 10.5 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-07-30
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Sources: [EMSR527 – Wildfires in Greece](https://mapping.emergency.copernicus.eu/activations/EMSR527/) (Copernicus Emergency Management Service) — Activated 4 August 2021, 08:22: "From Tuesday afternoon wildfires are raging the island of Evia and the north sector of Attica region"; Evia and Rovies among the mapped areas (onset 3 August, date widely reported).; [Fire Consumes Large Swaths of Greece](https://science.nasa.gov/earth/earth-observatory/fire-consumes-large-swaths-of-greece-148682) (NASA Earth Observatory) — Published 12 August 2021: an estimated 50,000 hectares burned on Evia; hundreds of homes reported destroyed.; [2021 Greece wildfires](https://en.wikipedia.org/wiki/2021_Greece_wildfires) (Wikipedia) — Over 50,000 hectares burnt in northern Euboea alone; ferries evacuated about 2,000 people..
+- API requests: firms 15, gfw 1, osm 2, eonet 1.
+
+### Colorado 2021: the Marshall Fire
+
+`marshall-fire-2021` · Superior and Louisville (Boulder County, Colorado, USA) · box [-105.3,39.88,-105.05,40.03] · replayed 2021-12-26 … 2022-01-04 every 24 h (10 of 10 sweeps).
+
+A wind-driven grass fire started shortly after 11:00 MST on 30 December 2021 in Boulder County and burned into Superior and Louisville that afternoon. Two people died and 1,084 homes were destroyed; 6,080 acres burned.
+
+- Documented start: 2021-12-30; widely reported: 2021-12-30.
+- How to read it: A known blind spot, kept in the record: a grass fire that ran through two towns in an afternoon and was nearly out by night, with snow the next day. At the night overpass of 31 December NOAA-20 recorded 28 detections here, none of 20 MW or more.
+- Expected: detect. Result: **MISSED**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 10 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-12-26
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Marshall Fire, December 30, 2021](https://www.weather.gov/bou/MarshallFire20211230) (US National Weather Service, Boulder) — Started shortly after 11 am on 30 December 2021; 1,084 homes and seven commercial structures destroyed (onset).; [Marshall Fire burns hundreds of homes, forces thousands to evacuate in Boulder County](https://www.kunc.org/news/2021-12-30/marshall-fire-burns-hundreds-of-homes-forces-thousands-to-evacuate-in-boulder-county) (KUNC) — State of emergency at about 3:30 p.m. on 30 December 2021; Superior and Louisville evacuated (date widely reported).; [Marshall Fire was two fires, investigation finds](https://www.cbsnews.com/colorado/news/boulder-county-marshall-fire-two-fires-xcel-energy) (CBS Colorado) — Two deaths, 6,080 acres, more than 1,000 homes..
+- API requests: firms 11.
 
 ### Pakistan floods 2022: the rain over upper Sindh
 
@@ -242,6 +362,31 @@ Sea-surface temperature in the Florida Keys crossed the bleaching threshold in m
 - Sources: [Too hot to handle? The impact of the 2023 marine heatwave on Florida Keys coral](https://www.frontiersin.org/articles/10.3389/fmars.2024.1489273/full) (Frontiers in Marine Science (Neely et al., 2024)) — Bleaching warning 14 June 2023, Alert Level 1 on 6 July, Alert Level 2 on 16 July (onset = the warning).; [Florida Keys coral reefs are already bleaching as water temperatures hit record highs, scientists say](https://www.nbcnews.com/science/environment/florida-keys-coral-reefs-are-already-bleaching-water-temperatures-hit-rcna95619) (Associated Press via NBC News) — Published 21 July 2023: bleaching weeks earlier than normal, surface water about 91 °F (date widely reported).; [Extreme ocean temperatures are affecting Florida's coral reef](https://nesdis.noaa.gov/news/extreme-ocean-temperatures-are-affecting-floridas-coral-reef) (NOAA NESDIS) — All of the Florida Keys at Alert Level 2 in August 2023; record satellite sea-surface temperatures..
 - API requests: eonet 1, noaa-crw 179, noaa-oisst 11.
 
+### Maui 2023: the Lahaina fire, under extreme_fire
+
+`lahaina-fire-2023-extreme-fire` · Lahaina, West Maui (Hawaii, USA) · box [-156.75,20.8,-156.55,21] · replayed 2023-08-04 … 2023-08-16 every 24 h (6 of 13 sweeps; stopped: every expected rule confirmed).
+
+A brush fire near Lahainaluna Road was reported at about 06:35 HST on 8 August 2023 and declared contained that morning. At 14:55 HST a fire broke out again in the same area and, driven by strong winds, burned through the town of Lahaina that afternoon and night. 101 people died. In UTC the afternoon fire began at 00:55 on 9 August.
+
+- Documented start: 2023-08-08; widely reported: 2023-08-09.
+- How to read it: The same event and box as maui-lahaina-fire-2023, which fires_in_protected misses by design (a town, not a protected area). extreme_fire was written for it: NOAA-20 passed at 12:15 UTC on 9 August (02:15 HST), about eleven hours after the afternoon fire broke out, and recorded 21 detections of 20 MW or more in the town. Sweeps run at the end of each UTC day; in production the list is swept every six hours and FIRMS data arrive about three hours after the overpass.
+- Expected: detect. Result: **caught**.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 6 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Lahaina, Maui County, Hawaii (United States): 21 strong detections” — opened 2023-08-09, data dated 2023-08-09, confirmed 2023-08-09.
+  - Second signal (revisit, firms-viirs-noaa20): 4 detections of any strength by VIIRS on NOAA-20, 2023-08-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.3 km, farthest 0.4 km; closest in time 11.2 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-04
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Sources: [Lahaina, Hawaii fire timeline report](https://www.usfa.fema.gov/blog/lahaina-hawaii-fire-timeline-report/) (U.S. Fire Administration) — The fire began at 14:55 HST on 8 August 2023 and the timeline runs to 08:30 on 9 August; 101 deaths (onset).; [Lahaina Fire Comprehensive Timeline Report released by the Attorney General of Hawaii](https://fsri.org/research-update/lahaina-fire-comprehensive-timeline-report-released-attorney-general-hawaii) (UL Fire Safety Research Institute) — The official timeline (released 17 April 2024): morning fire 06:34–14:17, afternoon fire from 14:55 HST on 8 August to 9 August.; [Maui wildfires timeline: how the fires created chaos](https://www.nbcnews.com/news/us-news/maui-wildfires-timeline-fires-created-chaos-rcna99967) (NBC News) — How the fire was reported as it happened, 8 and 9 August 2023 (date widely reported)..
+- API requests: firms 28, gfw 1, osm 2, noaa-cpc 1, eonet 1.
+
 ### Maui 2023: the Lahaina fire
 
 `maui-lahaina-fire-2023` · Lahaina, West Maui (Hawaii, USA) · box [-156.75,20.8,-156.55,21] · replayed 2023-08-04 … 2023-08-16 every 24 h (13 of 13 sweeps).
@@ -280,6 +425,68 @@ A fire that broke out near Alexandroupolis on 19 August 2023 joined another on t
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: [Desolation in Greece's Dadia park after Europe's biggest fire](https://phys.org/news/2023-11-desolation-greece-dadia-europe-biggest.html) (AFP, via Phys.org) — 'A first fire broke out on August 19 before linking up with another on the heights of Dadia'; more than 90,000 hectares; classed by the European Commission as the largest ever recorded in the EU; part of the national park destroyed.; [Greek authorities find 18 bodies as they continue to combat raging wildfires](https://www.npr.org/2023/08/22/1195252627/greece-wildfires-18-bodies-found) (NPR (Associated Press)) — 22 August 2023: 18 bodies found in the area of the fire in north-eastern Greece, near the Dadia forest (widely reported).; [Wildfires in Greece: Parnitha, Evros, Boeotia flare-ups](https://www.in.gr/2023/08/25/english-edition/wildfires-greece-parnitha-evros-boeotia-flare-ups/) (in.gr) — 25 August 2023, the seventh day: 72,344 hectares burned in Evros according to Copernicus; most flare-ups in Dadia..
 - API requests: firms 26, wdpa 2, gfw 1, eonet 1.
+
+### British Columbia 2023: the McDougall Creek fire at West Kelowna
+
+`mcdougall-creek-fire-west-kelowna-2023` · West Kelowna and Kelowna (Okanagan, British Columbia, Canada) · box [-119.8,49.78,-119.3,50.08] · replayed 2023-08-11 … 2023-08-24 every 24 h (8 of 14 sweeps; stopped: every expected rule confirmed).
+
+The McDougall Creek fire was discovered on 15 August 2023 about 10 km north-west of West Kelowna. On the evening of 17 August wind drove it into West Kelowna and across Okanagan Lake to Kelowna. It burned 13,970 hectares; at least 35,000 people were under evacuation orders on 19 August.
+
+- Documented start: 2023-08-15; widely reported: 2023-08-17.
+- How to read it: Dry interior conifer forest above a city on a lake. Both citations are Wikipedia articles; the BC Wildfire Service page for the fire could not be loaded on 2026-12-23. The fire reached the houses in the evening of 17 August local time, which is 18 August in UTC; the first night overpass after that is about 10:00 UTC on 18 August.
+- Expected: detect. Result: **caught**.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 8 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Kelowna, Regional District of Central Okanagan, British Columbia (Canada): 194 strong detections” — opened 2023-08-18, data dated 2023-08-18, confirmed 2023-08-18.
+  - Second signal (sensor, firms-viirs-noaa21): 329 detections of any strength by VIIRS on NOAA-21, 2023-08-16 to 2023-08-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.6 km, farthest 4.8 km; closest in time 8.5 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-11
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Sources: [McDougall Creek fire](https://en.wikipedia.org/wiki/McDougall_Creek_fire) (Wikipedia) — Discovered at 5:59 pm on 15 August 2023 about 10 km northwest of West Kelowna; evacuation orders in West Kelowna on 17 August; jumped Okanagan Lake at about 9:55 pm on 17 August; 13,970.4 hectares; provincial state of emergency on 18 August; at least 35,000 people under evacuation orders on 19 August (onset, date widely reported).; [2023 Canadian wildfires](https://en.wikipedia.org/wiki/2023_Canadian_wildfires) (Wikipedia) — West Kelowna evacuated as the McDougall Creek fire grew; provincial emergency imposed on 18 August; at least 35,000 people under evacuation order on 19 August..
+- API requests: firms 14, gfw 1, osm 2, eonet 1.
+
+### Chile 2024: the Valparaíso and Viña del Mar fires
+
+`valparaiso-vina-del-mar-fires-2024` · Viña del Mar, Quilpué and Villa Alemana (Valparaíso, Chile) · box [-71.65,-33.25,-71.25,-32.9] · replayed 2024-01-29 … 2024-02-09 every 24 h (6 of 12 sweeps; stopped: every expected rule confirmed).
+
+Fires detected at about midday on 2 February 2024 near the Lago Peñuelas reserve ran into the outskirts of Viña del Mar, Quilpué and Villa Alemana that evening and night. 131 deaths were counted by 12 February and 138 in later reporting; thousands of homes were destroyed.
+
+- Documented start: 2024-02-02; widely reported: 2024-02-03.
+- How to read it: City outskirts in Mediterranean scrub and plantations. Part of the burned area is inside the Lago Peñuelas National Reserve; the built-up area is outside it.
+- Expected: detect. Result: **caught**.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 6 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Viña del Mar, Provincia de Valparaíso, Valparaiso Region (Chile): 21 strong detections” — opened 2024-02-03, data dated 2024-02-03, confirmed 2024-02-03.
+  - Second signal (sensor, firms-viirs-noaa21): 107 detections of any strength by VIIRS on NOAA-21, 2024-02-02 to 2024-02-03, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.7 km, farthest 5 km; closest in time 10.9 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-01-29
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Sources: [Megaincendio de Valparaíso: PDI concluye que funcionario de Conaf ordenó anotar alertas de evacuación falsas en la bitácora](https://www.ciperchile.cl/2026/07/25/megaincendio-de-valparaiso-pdi-concluye-que-funcionario-de-conaf-ordeno-anotar-alertas-de-evacuacion-falsas-en-la-bitacora/) (CIPER Chile) — A CONAF tower detected the fire at about 12:06 on 2 February 2024 at Las Tablas; 138 deaths (onset).; [Emergency: Wildfires in Chile, Humanitarian Flash Note No. 1](https://www.unicef.org/media/153111/file/Chile-Humanitarian-Flash-Report-(Wildfire)-No.1-12-February-2024.pdf) (UNICEF) — State of catastrophe declared for two provinces in the early hours of 3 February 2024; 131 deaths by 12 February (date widely reported).; [Inferno Scars Valparaíso](https://science.nasa.gov/earth/earth-observatory/inferno-scars-valparaiso-152417) (NASA Earth Observatory) — Satellites first saw the fires on 2 February 2024; 131 deaths; more than 14,000 buildings damaged or destroyed..
+- API requests: firms 12, gfw 1, osm 2, eonet 1.
+
+### Texas 2024: the Smokehouse Creek Fire
+
+`smokehouse-creek-fire-2024` · Stinnett to Canadian (Texas Panhandle, USA) · box [-101.6,35.6,-100.2,36.1] · replayed 2024-02-22 … 2024-03-04 every 24 h (12 of 12 sweeps).
+
+The Smokehouse Creek Fire broke out on 26 February 2024 one mile north of Stinnett in the Texas Panhandle and burned 1,058,482 acres of grassland, the largest wildfire on record in Texas. The Panhandle outbreak killed two people and destroyed about 500 structures.
+
+- Documented start: 2024-02-26; widely reported: 2024-02-27.
+- How to read it: A known blind spot, kept in the record: a grass fire that burned a million acres by day. On 27 February NOAA-20 recorded 801 detections of 20 MW or more here by day and one or two at the night overpass.
+- Expected: detect. Result: **MISSED**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 12 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-02-22
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Governor Abbott Issues Disaster Declaration For Texas Wildfires](https://gov.texas.gov/news/post/governor-abbott-issues-disaster-declaration-for-texas-wildfires) (Office of the Texas Governor) — Disaster declaration issued on 27 February 2024 (date widely reported).; [Broken power pole and downed wires caused Smokehouse Creek Fire, the largest in Texas history](https://www.nbcnews.com/news/us-news/broken-power-pole-downed-wires-caused-smokehouse-creek-fire-rcna142579) (NBC News) — Broke out on 26 February 2024 near Stinnett; 1,058,482 acres (onset).; [Texas firefighters completely contain Panhandle inferno that burned more than 1 million acres](https://www.tpr.org/news/2024-03-17/texas-firefighters-completely-contain-panhandle-inferno-that-burned-more-than-1-million-acres) (Texas Public Radio) — Started on 26 February one mile north of Stinnett; Roberts and Hemphill counties worst damaged..
+- API requests: firms 13.
 
 ### Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada)
 
@@ -344,6 +551,87 @@ Bolivia's 2024 fire season was the worst on record: more than 10 million hectare
 - Sources: [Bolivia wildfires burn record area, scorching homes and farms](https://www.thestar.com.my/news/world/2024/10/08/bolivia-wildfires-burn-record-area-scorching-homes-and-farms) (Reuters, via The Star) — 7 October 2024: more than 10 million hectares burned in 2024, mostly in the tropical east, 'smashing records for its worst-ever fire season' (Fundación Tierra).; [Natural Hazards Monitoring, 1 August 2024](https://www.paho.org/en/natural-hazards-monitoring/natural-hazards-monitoring-1-august-2024) (Pan American Health Organization) — 30 July 2024: active fires in Santa Cruz in the municipalities of San Matías, Concepción, San Rafael and San Ignacio de Velasco (Bolivian Ministry of Defence).; [Bolivia declara "desastre nacional" ante magnitud de incendios forestales](https://primicias.ec/internacional/incendios-bolivia-gobierno-desastre-nacional-80112) (Primicias) — National disaster declared on 30 September 2024. Taken from the headline and search summary; the page itself was not opened..
 - API requests: gfw 7, eonet 1, gee 2.
 
+### Los Angeles 2025: the Eaton Fire
+
+`eaton-fire-altadena-2025` · Altadena and Pasadena (Los Angeles County, California, USA) · box [-118.25,34.1,-117.95,34.3] · replayed 2025-01-03 … 2025-01-14 every 24 h (12 of 12 sweeps).
+
+The Eaton Fire started at 18:18 PST on 7 January 2025 in Eaton Canyon above Altadena and burned through Altadena overnight. 19 people died and 9,419 structures were destroyed; 14,021 acres burned.
+
+- Documented start: 2025-01-07; widely reported: 2025-01-08.
+- How to read it: In UTC the fire began at 02:18 on 8 January. The foothills behind Altadena are in the Angeles National Forest and burned in the Bobcat Fire of September 2020: the place's own record is the test to watch here. Missed, and kept in the record: 50 strong night detections at Pasadena on 8 January, but the same surroundings (25 km) had 146 within two days in 2016 and 104 in 2020, and a case needs more than all but one earlier year. Allowing two higher years would catch it and open about six more cases a year worldwide.
+- Expected: detect. Result: **MISSED**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 12 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Sources: [Eaton Fire](https://www.fire.ca.gov/incidents/2025/1/7/eaton-fire) (CAL FIRE) — Started 7 January 2025, 6:18 PM; 14,021 acres; 9,419 structures destroyed; 19 deaths (onset).; [Los Angeles wildfires timeline: Palisades, Eaton and more](https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473) (ABC News / Good Morning America) — The Eaton Fire began at 6:18 p.m. on 7 January and prompted evacuation orders (date widely reported)..
+- API requests: firms 14, gfw 1.
+
+### Los Angeles 2025: the Palisades Fire
+
+`palisades-fire-2025` · Pacific Palisades and Malibu (Los Angeles County, California, USA) · box [-118.75,33.98,-118.45,34.15] · replayed 2025-01-03 … 2025-01-14 every 24 h (6 of 12 sweeps; stopped: every expected rule confirmed).
+
+The Palisades Fire broke out on 7 January 2025 in the Santa Monica Mountains above Pacific Palisades during a severe Santa Ana wind event and burned through Pacific Palisades and into Malibu. California's governor proclaimed a state of emergency the same day.
+
+- Documented start: 2025-01-07; widely reported: 2025-01-07.
+- How to read it: Chaparral at the edge of a city. Much of the fire is inside the Santa Monica Mountains National Recreation Area, which fires_in_protected does not watch.
+- Expected: detect. Result: **caught**.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 6 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Santa Monica, Los Angeles County, California (United States): 148 strong detections” — opened 2025-01-08, data dated 2025-01-08, confirmed 2025-01-08.
+  - Second signal (sensor, firms-viirs-noaa21): 211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Sources: [Governor Newsom proclaims state of emergency, meets with first responders in Pacific Palisades amid dangerous fire weather](https://www.gov.ca.gov/2025/01/07/governor-newsom-proclaims-state-of-emergency-meets-with-first-responders-in-pacific-palisades-amid-dangerous-fire-weather/) (Office of the Governor of California) — State of emergency proclaimed on 7 January 2025 for the Palisades Fire (onset, date widely reported).; [Los Angeles wildfires timeline: Palisades, Eaton and more](https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473) (ABC News / Good Morning America) — The sequence of the Los Angeles fires from 7 January 2025..
+- API requests: firms 12, gfw 1, osm 2, eonet 1.
+
+### Los Angeles 2025, the Palisades Fire, both fire rules: one fire, one case
+
+`palisades-fire-2025-one-case` · Pacific Palisades and Malibu (Los Angeles County, California, USA) · box [-118.75,33.98,-118.45,34.15] · replayed 2025-01-03 … 2025-01-14 every 24 h (12 of 12 sweeps).
+
+The Palisades Fire broke out on 7 January 2025 in the Santa Monica Mountains above Pacific Palisades during a severe Santa Ana wind event and burned through Pacific Palisades and into Malibu. California's governor proclaimed a state of emergency the same day.
+
+- Documented start: 2025-01-07; widely reported: 2025-01-07.
+- How to read it: The same event and box as palisades-fire-2025, with fires_in_protected switched on beside extreme_fire. The fire burned from the Santa Monica Mountains into Pacific Palisades and Malibu, and part of it lies inside small designated areas, so both rules have a claim. A test of the hand-over, not of detection: the outcome to look for is one case. extreme_fire opens it on 8 January; on 11 January fires_in_protected finds a real fire inside a legal boundary, sees that case in the ledger and opens none of its own.
+- Expected: detect. Result: **caught**.
+- `fires_in_protected@3.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 12 sweep(s), failed in 0, skipped in 0.
+- `extreme_fire@1.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 12 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fire burning through the night at Santa Monica, Los Angeles County, California (United States): 148 strong detections” — opened 2025-01-08, data dated 2025-01-08, confirmed 2025-01-08.
+  - Second signal (sensor, firms-viirs-noaa21): 211 detections of any strength by VIIRS on NOAA-21, 2025-01-07 to 2025-01-08, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.5 km, farthest 2.3 km; closest in time 10.5 h).
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — nominatim: place names are today's OpenStreetMap names, not those of the simulated date.
+- Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
+- Sources: [Governor Newsom proclaims state of emergency, meets with first responders in Pacific Palisades amid dangerous fire weather](https://www.gov.ca.gov/2025/01/07/governor-newsom-proclaims-state-of-emergency-meets-with-first-responders-in-pacific-palisades-amid-dangerous-fire-weather/) (Office of the Governor of California) — State of emergency proclaimed on 7 January 2025 for the Palisades Fire (onset, date widely reported).; [Los Angeles wildfires timeline: Palisades, Eaton and more](https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473) (ABC News / Good Morning America) — The sequence of the Los Angeles fires from 7 January 2025..
+- API requests: firms 19, wdpa 7, gfw 2, osm 2, noaa-cpc 1, eonet 1.
+
+### South Korea 2025: the Uiseong and Andong fires
+
+`uiseong-andong-fires-2025` · Uiseong and Andong (North Gyeongsang, South Korea) · box [128.4,36.25,129,36.6] · replayed 2025-03-18 … 2025-03-30 every 24 h (13 of 13 sweeps).
+
+A fire that started in Uiseong County at about 11:24 KST on 22 March 2025 spread east over the following days through Andong towards the coast, in the worst wildfire outbreak South Korea has recorded. Across all the fires of that outbreak 30 people died, about 48,000 hectares burned and more than 6,000 structures were damaged or destroyed.
+
+- Documented start: 2025-03-22; widely reported: 2025-03-22.
+- How to read it: Temperate pine forest and villages. The fire ran for days before its strongest nights (25 and 26 March). Missed, and kept in the record: on those nights NOAA-20 recorded a fire of 15 strong detections, none within 2 km of the built-up area of a place of 1,000 people or more. The fire burned villages; the rule looks only at fires at such places.
+- Expected: detect. Result: **MISSED**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 13 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-03-18
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Negligence responsible for weekend's devastating wildfires, authorities say](https://www.koreajoongangdaily.com/news/2025-03-24/national/socialAffairs/Negligence-responsible-for-weekends-devastating-wildfires-authorities-say/2268755) (Korea JoongAng Daily) — The Uiseong fire began at about 11:24 a.m. on Saturday 22 March 2025 (onset).; [Gov't declares state of disaster for wildfires in southeast; 4 found dead](https://www.koreatimes.co.kr/amp/southkorea/environment-animals/20250322/govt-declares-state-of-disaster-for-wildfires-in-southeast-4-found-dead) (The Korea Times) — State of disaster declared on 22 March 2025 (date widely reported).; [Deadly South Korean wildfires may have been set in family grave rite](https://www.nbcnews.com/news/world/deadly-south-korean-wildfires-may-set-family-grave-rite-rcna198813) (NBC News / Associated Press) — 30 dead, about 48,000 hectares, more than 6,000 structures damaged or destroyed..
+- API requests: firms 14.
+
 ### Deforestation at São Félix do Xingu, dry season 2025
 
 `sao-felix-do-xingu-deforestation-2025` · São Félix do Xingu (PA) · box [-52.4,-6.9,-51.9,-6.4] · replayed 2025-07-01 … 2025-09-30 every 168 h (14 of 14 sweeps).
@@ -357,6 +645,22 @@ São Félix do Xingu (Pará) is one of the most cleared municipalities of the Br
 - Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
 - Sources: [Terra Indígena Munduruku volta a ser pressionada pelo desmatamento](https://agenciabrasil.ebc.com.br/meio-ambiente/noticia/2025-10/terra-indigena-munduruku-volta-ser-pressionada-pelo-desmatamento) (Agência Brasil) — Published 10 October 2025: Imazon's 'Ameaça e Pressão' report for April–June 2025; APA Triunfo do Xingu the most pressured protected area, 15 cells (date widely reported).; [Menos de três meses após retirada de garimpeiros, desmatamento volta a ameaçar TI Munduruku](https://www.brasildefato.com.br/2025/10/09/menos-de-tres-meses-apos-retirada-de-garimpeiros-desmatamento-volta-a-ameacar-ti-munduruku/) (Brasil de Fato) — APA Triunfo do Xingu, between Altamira and São Félix do Xingu, most pressured protected area in April–June 2025.; [The Amazon ends 2024 with a 7% drop in deforestation, but a 497% increase in degradation](https://imazon.org.br/en/imprensa/the-amazon-ends-2024-with-a-7-drop-in-deforestation-but-a-497-increase-in-degradation/) (Imazon) — São Félix do Xingu led Imazon's 2024 ranking of municipalities by forest degradation..
 - API requests: gfw 14.
+
+### Lava, Kīlauea lower East Rift Zone (Hawaii, USA), May and June 2018
+
+`kilauea-lower-east-rift-2018` · Leilani Estates and Kapoho (Puna, Hawaii, USA) · box [-155.05,19.35,-154.75,19.65] · replayed 2018-05-20 … 2018-06-10 every 24 h (22 of 22 sweeps).
+
+From 3 May 2018 lava broke out in Leilani Estates, 40 km from Kīlauea's summit, and flowed to the sea until early September, covering more than 700 structures. Lava is not a fire: a correct rule stays quiet.
+
+- Documented start: none (A non-event for a fire rule: an eruption.); widely reported: –.
+- How to read it: The hardest volcano case: the lava is far outside the 10 km circle around the volcano's summit, hundreds of megawatts strong every night, and among houses.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 22 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-05-20
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [2018 lower East Rift Zone Eruption and Summit Collapse](https://www.usgs.gov/volcanoes/kilauea/science/2018-lower-east-rift-zone-eruption-and-summit-collapse-kilauea) (US Geological Survey) — Lava broke out in Leilani Estates on 3 May 2018; more than 700 structures covered.; [Thermal Hotspots Seen in Hawaii's Kilauea Eruption](https://nesdis.noaa.gov/news/thermal-hotspots-seen-hawaiis-kilauea-eruption) (NOAA NESDIS) — VIIRS thermal image of 4 May 2018 showing the eruption's hotspots..
+- API requests: firms 23.
 
 ### Control: intact forest core AFR_198_1 (Central Africa), forest loss, one year
 
@@ -432,6 +736,38 @@ Africa's largest tropical rainforest reserve, reachable mainly by river. No clea
 - Sources: [Salonga National Park](https://whc.unesco.org/en/list/280) (UNESCO World Heritage Centre) — Africa's largest tropical rainforest reserve, very isolated: a place where nothing should fire..
 - API requests: gfw 14.
 
+### Steelworks, Gwangyang (South Korea), January 2026
+
+`gwangyang-steelworks-2026` · Gwangyang (South Jeolla, South Korea) · box [127.5,34.7,128,35.1] · replayed 2026-01-10 … 2026-01-31 every 24 h (22 of 22 sweeps).
+
+POSCO's Gwangyang works is a blast-furnace steel plant with five furnaces, in a city; its hot spots show in satellite infrared. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.
+
+- Documented start: none (A non-event: a steel plant in normal operation.); widely reported: –.
+- How to read it: Winter, well away from the fire season, so that anything seen is the plant.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 22 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-01-10
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Views from Above: POSCO Gwangyang Steel Plant](https://www.climatetrace.org/news/views-from-above-posco-gwangyang-steel-plant) (Climate TRACE) — A blast-furnace plant with five blast furnaces; satellite infrared sensors pick up its hot spots.; [POSCO Gwangyang steel plant](https://inzonex.co.uk/industryatlas/de/plant/posco-gwangyang-steel-plant.html) (Inzonex Industry Atlas) — Approximate location of the plant (34.92 N, 127.73 E)..
+- API requests: firms 23.
+
+### Early dry season burning, Arnhem Land (NT, Australia), 2026
+
+`arnhem-land-early-dry-season-2026` · Central Arnhem Land (NT, Australia) · box [133.5,-13,134.7,-12] · replayed 2026-05-15 … 2026-06-15 every 24 h (32 of 32 sweeps).
+
+Across the Top End and Arnhem Land, savanna is burned deliberately in the early dry season of most years, in May and June, to reduce fuel before the late dry season. A correct rule stays quiet.
+
+- Documented start: none (A non-event: managed savanna burning, every early dry season.); widely reported: –.
+- How to read it: Savanna where fire is the yearly norm and settlements are few.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 32 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-05-15
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Fighting Fire with Fire](https://science.nasa.gov/earth/earth-observatory/fighting-fire-with-fire/) (NASA Earth Observatory) — Burning in the Top End and Arnhem Land in 'May and June of most years', lit deliberately to reduce fuel.; [Fire in a warming world: what other countries can learn from northern Australia](https://www.cdu.edu.au/news/fire-warming-world-what-other-countries-can-learn-northern-australia) (Charles Darwin University) — Planned early-dry-season burning almost tripled; nearly three quarters of the land is Indigenous owned or managed..
+- API requests: firms 33.
+
 ### Seasonal burning, Kafue National Park (Zambia), dry season 2026
 
 `kafue-seasonal-burning-2026` · Kafue National Park, centre (Zambia) · box [25.6,-15.5,26.4,-14.6] · replayed 2026-06-01 … 2026-09-15 every 24 h (107 of 107 sweeps).
@@ -447,6 +783,22 @@ Kafue is one of the largest and most frequently burned national parks in Africa.
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: [A bottom–up savanna fire fuel consumption inventory and its application to savanna burning in Kafue National Park, Zambia](https://connectsci.au/wf/article/34/2/WF24121/237985/A-bottom-up-savanna-fire-fuel-consumption) (Eames et al., International Journal of Wildland Fire 34 (2025), WF24121) — Kafue as 'one of the largest … and most frequently burned … national parks in Africa'; in 2019 the fire season began in March/April and peaked in June, when 'approximately one-quarter of the park area is burned'..
 - API requests: firms 108, wdpa 81, gfw 1.
+
+### Dry season burning, north-east Angola, 2026
+
+`angola-savanna-burning-2026` · Lunda Norte and Malanje (north-east Angola) · box [18,-9,19.2,-8] · replayed 2026-06-20 … 2026-07-20 every 24 h (31 of 31 sweeps).
+
+The savannas of Angola, DR Congo and Zambia burn every dry season: 'vast areas of the continent burn every year', and by mid-June the season is under way. A correct rule stays quiet.
+
+- Documented start: none (A non-event: seasonal savanna burning, every dry season.); widely reported: –.
+- How to read it: African savanna at the height of its burning season, among the densest fire activity on Earth by day.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 31 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-06-20
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Fires in Central and Southern Africa](https://science.nasa.gov/earth/earth-observatory/fires-in-central-and-southern-africa) (NASA Earth Observatory) — 'Vast areas of the continent burn every year'; Angola, DR Congo and Zambia in July.; [Fires in Central Africa](https://science.nasa.gov/earth/earth-observatory/fires-in-central-africa-18501/) (NASA Earth Observatory) — 'The annual fire season was underway in mid-June' in Angola, DR Congo, Zambia and Tanzania..
+- API requests: firms 32.
 
 ### Seasonal burning, Kakadu National Park (NT, Australia), dry season 2026
 
@@ -481,6 +833,22 @@ Niassa's miombo woodland burns year after year: satellite records for 2000 to 20
 - Sources: [Fire regime in the Niassa Reserve, northern Mozambique (Ribeiro et al., International Journal of Wildland Fire, 2017)](https://doi.org/10.1071/WF17085) (CSIRO Publishing) — MODIS 2000 to 2012: about 45 % of the reserve burned annually or every two years; mean fire return interval 3.29 years; fire activity from April, peaking August to October. Read from the abstract as quoted by search results and by later papers; the full text was not opened..
 - API requests: firms 110, wdpa 69, gfw 1.
 
+### Gas flaring, Rumaila and Zubair (Basra, Iraq), August 2026
+
+`rumaila-zubair-flaring-2026-night-fire` · Rumaila and Zubair fields (Basra, Iraq) · box [47,30,47.8,30.8] · replayed 2026-08-01 … 2026-08-21 every 24 h (21 of 21 sweeps).
+
+The Rumaila and Zubair oil fields flare gas every night, beside the cities of Basra and Az Zubayr; flares near Zubair are among the 100 brightest in the world. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.
+
+- Documented start: none (A non-event: routine gas flaring, every night.); widely reported: –.
+- How to read it: Before 2026-10-01 the flare registry cannot be read in a replay (it did not exist), so here the span test and the place's own record have to keep the rule quiet on their own.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 21 sweep(s), failed in 0, skipped in 0.
+- Not backtestable — eog-flare-registry: the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-08-01
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [My encounter with gas flares in Iraq](https://blogs.worldbank.org/en/climatechange/my-encounter-gas-flares-iraq) (World Bank Blogs) — Large flares at Rumaila; routine flaring across Iraq.; [Gas Flaring in Iraq](https://science.nasa.gov/earth/earth-observatory/gas-flaring-in-iraq-83178) (NASA Earth Observatory) — Flares near Zubair are among the 100 brightest in the world; routine at oil sites..
+- API requests: firms 22.
+
 ### Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous
 
 `kilombero-seasonal-burning-2026` · Selous G.R (TZA) — tile 1/4 · box [36.09,-8.865,37.415,-7.29] · replayed 2026-09-15 … 2026-10-05 every 24 h (21 of 21 sweeps).
@@ -497,9 +865,39 @@ The Kilombero floodplain in Tanzania dries out every year and its grass and bush
 - Sources: [Information Sheet on Ramsar Wetlands: Kilombero Valley Floodplain (site 1173)](https://rsisd10.unepgrid.ch/RISapp/files/RISrep/TZ1173RIS.pdf) (Ramsar Convention) — The floodplain dries in the dry season, 'accompanied by extensive annual burnings of grass and bush land'.; [Kilombero Valley Important Bird Area factsheet](https://datazone.birdlife.org/site/factsheet/kilombero-valley-iba-tanzania) (BirdLife International) — The valley as a separate site outside the game reserve..
 - API requests: firms 23, wdpa 1, gfw 1.
 
+### Rice stubble burning, Punjab (India), autumn 2026
+
+`punjab-stubble-burning-2026` · Sangrur and Bathinda districts (Punjab, India) · box [74.8,29.8,76,30.6] · replayed 2026-10-28 … 2026-11-18 every 24 h (22 of 22 sweeps).
+
+After the rice harvest, farmers in Punjab burn the stubble to clear fields for wheat, as they do every autumn: thousands of fires within about three weeks from mid-October, in a plain full of villages and towns. Punjab recorded 7,159 cases by 25 November 2026. A correct rule stays quiet.
+
+- Documented start: none (A non-event: seasonal stubble burning, every autumn.); widely reported: –.
+- How to read it: Cropland burning beside settlements, every year: the hardest of the controls for a rule that looks for fire at towns. Field fires are lit by day and are small; the question is whether any group of them is still strong at 01:30.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `extreme_fire@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 22 sweep(s), failed in 0, skipped in 0.
+- Caveat — geonames-places: settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day.
+- Sources: [Stubble Burning in Punjab, India](https://science.nasa.gov/earth/earth-observatory/stubble-burning-in-punjab-india-86982) (NASA Earth Observatory) — Farmers burn the fields 'as they do every fall'; many fires from mid-October for about three weeks.; [Punjab reports 7,159 stubble burning cases; Patiala records 445 incidents; FIRs filed in 265 cases](https://www.thehansindia.com/news/national/punjab-reports-7159-stubble-burning-cases-patiala-records-445-incidents-firs-filed-in-265-cases-1145945) (The Hans India) — 7,159 cases to 25 November 2026; Sangrur 810 and Bathinda 650 among the districts with the most..
+- API requests: firms 23.
+
 ## What could not be replayed
 
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-06-20 (angola-savanna-burning-2026)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-05-15 (arnhem-land-early-dry-season-2026)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-11-04 (camp-fire-paradise-2018)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03 (eaton-fire-altadena-2025, palisades-fire-2025-one-case, palisades-fire-2025)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-07-30 (evia-fire-2021)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-01-10 (gwangyang-steelworks-2026)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-05-20 (kilauea-lower-east-rift-2018)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-04 (lahaina-fire-2023-extreme-fire)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2021-12-26 (marshall-fire-2021)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-07-19 (mati-attica-fire-2018)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2023-08-11 (mcdougall-creek-fire-west-kelowna-2023)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2017-06-13 (pedrogao-grande-fire-2017)
 - **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20 (rumaila-flaring-2022)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-08-01 (rumaila-zubair-flaring-2026-night-fire)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-02-22 (smokehouse-creek-fire-2024)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-03-18 (uiseong-andong-fires-2025)
+- **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2024-01-29 (valparaiso-vina-del-mar-fires-2024)
 - **gee-mapbiomas** — this map was not published before 2025-09-01; the simulated date is 2024-09-14 (sao-felix-do-xingu-fire-season-2024)
 - **gee-mapbiomas** — this map was not published before 2025-09-01; the simulated date is 2024-09-28 (velasco-santa-cruz-fires-2024)
 

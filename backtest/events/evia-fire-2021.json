@@ -1,0 +1,52 @@
+{
+ "version": 1,
+ "id": "evia-fire-2021",
+ "kind": "event",
+ "title": "Greece 2021: the fire in northern Evia",
+ "summary": "From the afternoon of 3 August 2021 a wildfire burned across the north of the island of Evia for more than a week. About 50,000 hectares burned, hundreds of homes were reported destroyed, and ferries took about 2,000 people off the island's beaches.",
+ "citations": [
+  {
+   "title": "EMSR527 – Wildfires in Greece",
+   "publisher": "Copernicus Emergency Management Service",
+   "url": "https://mapping.emergency.copernicus.eu/activations/EMSR527/",
+   "supports": "Activated 4 August 2021, 08:22: \"From Tuesday afternoon wildfires are raging the island of Evia and the north sector of Attica region\"; Evia and Rovies among the mapped areas (onset 3 August, date widely reported)."
+  },
+  {
+   "title": "Fire Consumes Large Swaths of Greece",
+   "publisher": "NASA Earth Observatory",
+   "url": "https://science.nasa.gov/earth/earth-observatory/fire-consumes-large-swaths-of-greece-148682",
+   "supports": "Published 12 August 2021: an estimated 50,000 hectares burned on Evia; hundreds of homes reported destroyed."
+  },
+  {
+   "title": "2021 Greece wildfires",
+   "publisher": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/2021_Greece_wildfires",
+   "supports": "Over 50,000 hectares burnt in northern Euboea alone; ferries evacuated about 2,000 people."
+  }
+ ],
+ "place": {
+  "name": "Northern Evia: Limni, Rovies, Istiaia and Pefki (Greece)",
+  "bbox": [
+   23.0,
+   38.72,
+   23.55,
+   39.08
+  ]
+ },
+ "onset": "2021-08-03",
+ "onsetNote": "The Copernicus activation gives \"Tuesday afternoon\"; Tuesday was 3 August 2021.",
+ "widelyReported": "2021-08-04",
+ "window": {
+  "from": "2021-07-30",
+  "to": "2021-08-12",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "Mediterranean pine forest with villages and small towns along the coast. The box is drawn around the north of the island by hand. Whether parts of the burned forest lie inside Natura 2000 sites was not checked."
+}

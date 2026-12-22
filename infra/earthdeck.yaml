@@ -426,7 +426,12 @@ Resources:
           # methane_anomaly may spend at most 10 of those; forest confirmations keep the rest.
           EARTHDECK_MAX_CDSE_CALLS_METHANE_ANOMALY: "10"
           EARTHDECK_MAX_GFW_CALLS: "400"
-          EARTHDECK_MAX_FIRMS_CALLS: "6000"
+          # 6000 for the other rules as before, plus extreme_fire's own 400 (below), so it takes nothing from them.
+          EARTHDECK_MAX_FIRMS_CALLS: "6400"
+          # extreme_fire: four world screens a day at 72 units each (36 FIRMS transactions per day of data, two days),
+          # the rest for second looks; and one Global Forest Watch call per fire at a settlement.
+          EARTHDECK_MAX_FIRMS_CALLS_EXTREME_FIRE: "400"
+          EARTHDECK_MAX_GFW_CALLS_EXTREME_FIRE: "20"
           EARTHDECK_MAX_ANALYST_CASES: !Ref AnalystCasesPerDay
           EARTHDECK_MAX_ANALYST_USD: "3"
           NODE_OPTIONS: --enable-source-maps
@@ -765,6 +770,24 @@ Resources:
         Arn: !GetAtt RunnerFunction.Arn
         RoleArn: !GetAtt SchedulerRole.Arn
         Input: '{"job":"sweep","watchlist":"all-handwritten"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+  # extreme_fire: 101 tiles sharing one world-wide FIRMS request, in a run of their own after the hand-written
+  # lists (which take 8 to 12 minutes). About 3 minutes; its cases are published in the next window.
+  SweepExtremeFire:
+    Type: AWS::Scheduler::Schedule
+    Condition: WithFunction
+    Properties:
+      Name: earthdeck-sweep-extreme-fire
+      GroupName: !Ref ScheduleGroup
+      State: !Ref SchedulesState
+      ScheduleExpression: cron(55 1/6 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt RunnerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"sweep","watchlist":"extreme-fire"}'
         RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
 
   # Mondays 05:00 UTC: between two windows, so it never waits behind a sweep.

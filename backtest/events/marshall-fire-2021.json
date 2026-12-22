@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "id": "marshall-fire-2021",
+ "kind": "event",
+ "title": "Colorado 2021: the Marshall Fire",
+ "summary": "A wind-driven grass fire started shortly after 11:00 MST on 30 December 2021 in Boulder County and burned into Superior and Louisville that afternoon. Two people died and 1,084 homes were destroyed; 6,080 acres burned.",
+ "citations": [
+  {
+   "title": "Marshall Fire, December 30, 2021",
+   "publisher": "US National Weather Service, Boulder",
+   "url": "https://www.weather.gov/bou/MarshallFire20211230",
+   "supports": "Started shortly after 11 am on 30 December 2021; 1,084 homes and seven commercial structures destroyed (onset)."
+  },
+  {
+   "title": "Marshall Fire burns hundreds of homes, forces thousands to evacuate in Boulder County",
+   "publisher": "KUNC",
+   "url": "https://www.kunc.org/news/2021-12-30/marshall-fire-burns-hundreds-of-homes-forces-thousands-to-evacuate-in-boulder-county",
+   "supports": "State of emergency at about 3:30 p.m. on 30 December 2021; Superior and Louisville evacuated (date widely reported)."
+  },
+  {
+   "title": "Marshall Fire was two fires, investigation finds",
+   "publisher": "CBS Colorado",
+   "url": "https://www.cbsnews.com/colorado/news/boulder-county-marshall-fire-two-fires-xcel-energy",
+   "supports": "Two deaths, 6,080 acres, more than 1,000 homes."
+  }
+ ],
+ "place": {
+  "name": "Superior and Louisville (Boulder County, Colorado, USA)",
+  "bbox": [
+   -105.3,
+   39.88,
+   -105.05,
+   40.03
+  ]
+ },
+ "onset": "2021-12-30",
+ "widelyReported": "2021-12-30",
+ "window": {
+  "from": "2021-12-26",
+  "to": "2022-01-04",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "A known blind spot, kept in the record: a grass fire that ran through two towns in an afternoon and was nearly out by night, with snow the next day. At the night overpass of 31 December NOAA-20 recorded 28 detections here, none of 20 MW or more."
+}

@@ -1,0 +1,105 @@
+{
+  "id": "gwangyang-steelworks-2026",
+  "title": "Steelworks, Gwangyang (South Korea), January 2026",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "POSCO's Gwangyang works is a blast-furnace steel plant with five furnaces, in a city; its hot spots show in satellite infrared. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "Views from Above: POSCO Gwangyang Steel Plant",
+      "url": "https://www.climatetrace.org/news/views-from-above-posco-gwangyang-steel-plant",
+      "publisher": "Climate TRACE",
+      "supports": "A blast-furnace plant with five blast furnaces; satellite infrared sensors pick up its hot spots."
+    },
+    {
+      "title": "POSCO Gwangyang steel plant",
+      "url": "https://inzonex.co.uk/industryatlas/de/plant/posco-gwangyang-steel-plant.html",
+      "publisher": "Inzonex Industry Atlas",
+      "supports": "Approximate location of the plant (34.92 N, 127.73 E)."
+    }
+  ],
+  "place": {
+    "name": "Gwangyang (South Jeolla, South Korea)",
+    "bbox": [
+      127.5,
+      34.7,
+      128,
+      35.1
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: a steel plant in normal operation.",
+  "notes": "Winter, well away from the fire season, so that anything seen is the plant.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-01-10",
+    "to": "2026-01-31",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 22,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-01-10"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 44,
+      "distinct": 23
+    }
+  },
+  "sweeps": {
+    "planned": 22,
+    "run": 22,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:31:24.572Z"
+}

@@ -42,6 +42,7 @@ const AT_STAKE: readonly Status[] = ["confirmed", "published", "notified", "repl
 export const RULE_LABEL: Record<string, string> = {
   forest_loss: "Forest loss",
   fires_in_protected: "Fires in protected land",
+  extreme_fire: "Fires at settlements",
   flaring: "Gas flaring",
   flaring_stopped: "Flaring stopped",
   methane_anomaly: "Methane",

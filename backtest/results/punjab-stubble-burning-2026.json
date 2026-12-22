@@ -1,0 +1,96 @@
+{
+  "id": "punjab-stubble-burning-2026",
+  "title": "Rice stubble burning, Punjab (India), autumn 2026",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "After the rice harvest, farmers in Punjab burn the stubble to clear fields for wheat, as they do every autumn: thousands of fires within about three weeks from mid-October, in a plain full of villages and towns. Punjab recorded 7,159 cases by 25 November 2026. A correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "Stubble Burning in Punjab, India",
+      "url": "https://science.nasa.gov/earth/earth-observatory/stubble-burning-in-punjab-india-86982",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Farmers burn the fields 'as they do every fall'; many fires from mid-October for about three weeks."
+    },
+    {
+      "title": "Punjab reports 7,159 stubble burning cases; Patiala records 445 incidents; FIRs filed in 265 cases",
+      "url": "https://www.thehansindia.com/news/national/punjab-reports-7159-stubble-burning-cases-patiala-records-445-incidents-firs-filed-in-265-cases-1145945",
+      "publisher": "The Hans India",
+      "supports": "7,159 cases to 25 November 2026; Sangrur 810 and Bathinda 650 among the districts with the most."
+    }
+  ],
+  "place": {
+    "name": "Sangrur and Bathinda districts (Punjab, India)",
+    "bbox": [
+      74.8,
+      29.8,
+      76,
+      30.6
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: seasonal stubble burning, every autumn.",
+  "notes": "Cropland burning beside settlements, every year: the hardest of the controls for a rule that looks for fire at towns. Field fires are lit by day and are small; the question is whether any group of them is still strong at 01:30.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-10-28",
+    "to": "2026-11-18",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 22,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 44,
+      "distinct": 23
+    }
+  },
+  "sweeps": {
+    "planned": 22,
+    "run": 22,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:31:24.402Z"
+}

@@ -1,0 +1,114 @@
+{
+  "id": "eaton-fire-altadena-2025",
+  "title": "Los Angeles 2025: the Eaton Fire",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "The Eaton Fire started at 18:18 PST on 7 January 2025 in Eaton Canyon above Altadena and burned through Altadena overnight. 19 people died and 9,419 structures were destroyed; 14,021 acres burned.",
+  "citations": [
+    {
+      "title": "Eaton Fire",
+      "url": "https://www.fire.ca.gov/incidents/2025/1/7/eaton-fire",
+      "publisher": "CAL FIRE",
+      "supports": "Started 7 January 2025, 6:18 PM; 14,021 acres; 9,419 structures destroyed; 19 deaths (onset)."
+    },
+    {
+      "title": "Los Angeles wildfires timeline: Palisades, Eaton and more",
+      "url": "https://www.goodmorningamerica.com/news/story/los-angeles-wildfires-timeline-palisades-eaton-117643473",
+      "publisher": "ABC News / Good Morning America",
+      "supports": "The Eaton Fire began at 6:18 p.m. on 7 January and prompted evacuation orders (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Altadena and Pasadena (Los Angeles County, California, USA)",
+    "bbox": [
+      -118.25,
+      34.1,
+      -117.95,
+      34.3
+    ]
+  },
+  "onset": "2025-01-07",
+  "onsetNote": null,
+  "notes": "In UTC the fire began at 02:18 on 8 January. The foothills behind Altadena are in the Angeles National Forest and burned in the Bobcat Fire of September 2020: the place's own record is the test to watch here. Missed, and kept in the record: 50 strong night detections at Pasadena on 8 January, but the same surroundings (25 km) had 146 within two days in 2016 and 104 in 2020, and a case needs more than all but one earlier year. Allowing two higher years would catch it and open about six more cases a year worldwide.",
+  "widelyReported": "2025-01-08",
+  "window": {
+    "from": "2025-01-03",
+    "to": "2025-01-14",
+    "stepHours": 24
+  },
+  "outcome": "missed",
+  "pass": false,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 12,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2025-01-03"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 25,
+      "distinct": 14
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 12,
+    "run": 12,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:32:55.265Z"
+}

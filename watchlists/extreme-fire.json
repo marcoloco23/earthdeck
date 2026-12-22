@@ -1,0 +1,1825 @@
+{
+ "version": 1,
+ "name": "Extreme fire — every tile with a settlement",
+ "description": "The whole world in 20° tiles, for extreme_fire: every tile that holds at least one populated place of 1,000 people or more (GeoNames, 2026-12-22). The tiles only say where a case is filed: every tile reads the same single world-wide request per sweep (`screen: \"world\"`), so this list is swept in one run of its own and never split into shards. cooldownDays 1: a second fire in a tile can get its own case a day after the first; the rule itself keeps one fire from being opened twice.",
+ "aois": [
+  {
+   "id": "xf-w180-n60",
+   "name": "Tile 60°N to 80°N, 180°W to 160°W",
+   "bbox": [-180, 60, -160, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w160-n60",
+   "name": "Tile 60°N to 80°N, 160°W to 140°W",
+   "bbox": [-160, 60, -140, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w140-n60",
+   "name": "Tile 60°N to 80°N, 140°W to 120°W",
+   "bbox": [-140, 60, -120, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w120-n60",
+   "name": "Tile 60°N to 80°N, 120°W to 100°W",
+   "bbox": [-120, 60, -100, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w100-n60",
+   "name": "Tile 60°N to 80°N, 100°W to 80°W",
+   "bbox": [-100, 60, -80, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w080-n60",
+   "name": "Tile 60°N to 80°N, 80°W to 60°W",
+   "bbox": [-80, 60, -60, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w060-n60",
+   "name": "Tile 60°N to 80°N, 60°W to 40°W",
+   "bbox": [-60, 60, -40, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w040-n60",
+   "name": "Tile 60°N to 80°N, 40°W to 20°W",
+   "bbox": [-40, 60, -20, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w020-n60",
+   "name": "Tile 60°N to 80°N, 20°W to 0°",
+   "bbox": [-20, 60, 0, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e000-n60",
+   "name": "Tile 60°N to 80°N, 0° to 20°E",
+   "bbox": [0, 60, 20, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e020-n60",
+   "name": "Tile 60°N to 80°N, 20°E to 40°E",
+   "bbox": [20, 60, 40, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e040-n60",
+   "name": "Tile 60°N to 80°N, 40°E to 60°E",
+   "bbox": [40, 60, 60, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e060-n60",
+   "name": "Tile 60°N to 80°N, 60°E to 80°E",
+   "bbox": [60, 60, 80, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e080-n60",
+   "name": "Tile 60°N to 80°N, 80°E to 100°E",
+   "bbox": [80, 60, 100, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e100-n60",
+   "name": "Tile 60°N to 80°N, 100°E to 120°E",
+   "bbox": [100, 60, 120, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e120-n60",
+   "name": "Tile 60°N to 80°N, 120°E to 140°E",
+   "bbox": [120, 60, 140, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e140-n60",
+   "name": "Tile 60°N to 80°N, 140°E to 160°E",
+   "bbox": [140, 60, 160, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e160-n60",
+   "name": "Tile 60°N to 80°N, 160°E to 180°E",
+   "bbox": [160, 60, 180, 80],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w180-n40",
+   "name": "Tile 40°N to 60°N, 180°W to 160°W",
+   "bbox": [-180, 40, -160, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w160-n40",
+   "name": "Tile 40°N to 60°N, 160°W to 140°W",
+   "bbox": [-160, 40, -140, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w140-n40",
+   "name": "Tile 40°N to 60°N, 140°W to 120°W",
+   "bbox": [-140, 40, -120, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w120-n40",
+   "name": "Tile 40°N to 60°N, 120°W to 100°W",
+   "bbox": [-120, 40, -100, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w100-n40",
+   "name": "Tile 40°N to 60°N, 100°W to 80°W",
+   "bbox": [-100, 40, -80, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w080-n40",
+   "name": "Tile 40°N to 60°N, 80°W to 60°W",
+   "bbox": [-80, 40, -60, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w060-n40",
+   "name": "Tile 40°N to 60°N, 60°W to 40°W",
+   "bbox": [-60, 40, -40, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w020-n40",
+   "name": "Tile 40°N to 60°N, 20°W to 0°",
+   "bbox": [-20, 40, 0, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e000-n40",
+   "name": "Tile 40°N to 60°N, 0° to 20°E",
+   "bbox": [0, 40, 20, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e020-n40",
+   "name": "Tile 40°N to 60°N, 20°E to 40°E",
+   "bbox": [20, 40, 40, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e040-n40",
+   "name": "Tile 40°N to 60°N, 40°E to 60°E",
+   "bbox": [40, 40, 60, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e060-n40",
+   "name": "Tile 40°N to 60°N, 60°E to 80°E",
+   "bbox": [60, 40, 80, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e080-n40",
+   "name": "Tile 40°N to 60°N, 80°E to 100°E",
+   "bbox": [80, 40, 100, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e100-n40",
+   "name": "Tile 40°N to 60°N, 100°E to 120°E",
+   "bbox": [100, 40, 120, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e120-n40",
+   "name": "Tile 40°N to 60°N, 120°E to 140°E",
+   "bbox": [120, 40, 140, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e140-n40",
+   "name": "Tile 40°N to 60°N, 140°E to 160°E",
+   "bbox": [140, 40, 160, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e160-n40",
+   "name": "Tile 40°N to 60°N, 160°E to 180°E",
+   "bbox": [160, 40, 180, 60],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w160-n20",
+   "name": "Tile 20°N to 40°N, 160°W to 140°W",
+   "bbox": [-160, 20, -140, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w140-n20",
+   "name": "Tile 20°N to 40°N, 140°W to 120°W",
+   "bbox": [-140, 20, -120, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w120-n20",
+   "name": "Tile 20°N to 40°N, 120°W to 100°W",
+   "bbox": [-120, 20, -100, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w100-n20",
+   "name": "Tile 20°N to 40°N, 100°W to 80°W",
+   "bbox": [-100, 20, -80, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w080-n20",
+   "name": "Tile 20°N to 40°N, 80°W to 60°W",
+   "bbox": [-80, 20, -60, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w040-n20",
+   "name": "Tile 20°N to 40°N, 40°W to 20°W",
+   "bbox": [-40, 20, -20, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w020-n20",
+   "name": "Tile 20°N to 40°N, 20°W to 0°",
+   "bbox": [-20, 20, 0, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e000-n20",
+   "name": "Tile 20°N to 40°N, 0° to 20°E",
+   "bbox": [0, 20, 20, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e020-n20",
+   "name": "Tile 20°N to 40°N, 20°E to 40°E",
+   "bbox": [20, 20, 40, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e040-n20",
+   "name": "Tile 20°N to 40°N, 40°E to 60°E",
+   "bbox": [40, 20, 60, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e060-n20",
+   "name": "Tile 20°N to 40°N, 60°E to 80°E",
+   "bbox": [60, 20, 80, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e080-n20",
+   "name": "Tile 20°N to 40°N, 80°E to 100°E",
+   "bbox": [80, 20, 100, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e100-n20",
+   "name": "Tile 20°N to 40°N, 100°E to 120°E",
+   "bbox": [100, 20, 120, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e120-n20",
+   "name": "Tile 20°N to 40°N, 120°E to 140°E",
+   "bbox": [120, 20, 140, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e140-n20",
+   "name": "Tile 20°N to 40°N, 140°E to 160°E",
+   "bbox": [140, 20, 160, 40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w160-n00",
+   "name": "Tile 0° to 20°N, 160°W to 140°W",
+   "bbox": [-160, 0, -140, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w120-n00",
+   "name": "Tile 0° to 20°N, 120°W to 100°W",
+   "bbox": [-120, 0, -100, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w100-n00",
+   "name": "Tile 0° to 20°N, 100°W to 80°W",
+   "bbox": [-100, 0, -80, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w080-n00",
+   "name": "Tile 0° to 20°N, 80°W to 60°W",
+   "bbox": [-80, 0, -60, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w060-n00",
+   "name": "Tile 0° to 20°N, 60°W to 40°W",
+   "bbox": [-60, 0, -40, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w040-n00",
+   "name": "Tile 0° to 20°N, 40°W to 20°W",
+   "bbox": [-40, 0, -20, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w020-n00",
+   "name": "Tile 0° to 20°N, 20°W to 0°",
+   "bbox": [-20, 0, 0, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e000-n00",
+   "name": "Tile 0° to 20°N, 0° to 20°E",
+   "bbox": [0, 0, 20, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e020-n00",
+   "name": "Tile 0° to 20°N, 20°E to 40°E",
+   "bbox": [20, 0, 40, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e040-n00",
+   "name": "Tile 0° to 20°N, 40°E to 60°E",
+   "bbox": [40, 0, 60, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e060-n00",
+   "name": "Tile 0° to 20°N, 60°E to 80°E",
+   "bbox": [60, 0, 80, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e080-n00",
+   "name": "Tile 0° to 20°N, 80°E to 100°E",
+   "bbox": [80, 0, 100, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e100-n00",
+   "name": "Tile 0° to 20°N, 100°E to 120°E",
+   "bbox": [100, 0, 120, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e120-n00",
+   "name": "Tile 0° to 20°N, 120°E to 140°E",
+   "bbox": [120, 0, 140, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e140-n00",
+   "name": "Tile 0° to 20°N, 140°E to 160°E",
+   "bbox": [140, 0, 160, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e160-n00",
+   "name": "Tile 0° to 20°N, 160°E to 180°E",
+   "bbox": [160, 0, 180, 20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w180-s20",
+   "name": "Tile 20°S to 0°, 180°W to 160°W",
+   "bbox": [-180, -20, -160, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w160-s20",
+   "name": "Tile 20°S to 0°, 160°W to 140°W",
+   "bbox": [-160, -20, -140, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w140-s20",
+   "name": "Tile 20°S to 0°, 140°W to 120°W",
+   "bbox": [-140, -20, -120, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w100-s20",
+   "name": "Tile 20°S to 0°, 100°W to 80°W",
+   "bbox": [-100, -20, -80, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w080-s20",
+   "name": "Tile 20°S to 0°, 80°W to 60°W",
+   "bbox": [-80, -20, -60, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w060-s20",
+   "name": "Tile 20°S to 0°, 60°W to 40°W",
+   "bbox": [-60, -20, -40, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w040-s20",
+   "name": "Tile 20°S to 0°, 40°W to 20°W",
+   "bbox": [-40, -20, -20, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w020-s20",
+   "name": "Tile 20°S to 0°, 20°W to 0°",
+   "bbox": [-20, -20, 0, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e000-s20",
+   "name": "Tile 20°S to 0°, 0° to 20°E",
+   "bbox": [0, -20, 20, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e020-s20",
+   "name": "Tile 20°S to 0°, 20°E to 40°E",
+   "bbox": [20, -20, 40, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e040-s20",
+   "name": "Tile 20°S to 0°, 40°E to 60°E",
+   "bbox": [40, -20, 60, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e060-s20",
+   "name": "Tile 20°S to 0°, 60°E to 80°E",
+   "bbox": [60, -20, 80, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e080-s20",
+   "name": "Tile 20°S to 0°, 80°E to 100°E",
+   "bbox": [80, -20, 100, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e100-s20",
+   "name": "Tile 20°S to 0°, 100°E to 120°E",
+   "bbox": [100, -20, 120, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e120-s20",
+   "name": "Tile 20°S to 0°, 120°E to 140°E",
+   "bbox": [120, -20, 140, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e140-s20",
+   "name": "Tile 20°S to 0°, 140°E to 160°E",
+   "bbox": [140, -20, 160, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e160-s20",
+   "name": "Tile 20°S to 0°, 160°E to 180°E",
+   "bbox": [160, -20, 180, 0],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w180-s40",
+   "name": "Tile 40°S to 20°S, 180°W to 160°W",
+   "bbox": [-180, -40, -160, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w160-s40",
+   "name": "Tile 40°S to 20°S, 160°W to 140°W",
+   "bbox": [-160, -40, -140, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w140-s40",
+   "name": "Tile 40°S to 20°S, 140°W to 120°W",
+   "bbox": [-140, -40, -120, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w120-s40",
+   "name": "Tile 40°S to 20°S, 120°W to 100°W",
+   "bbox": [-120, -40, -100, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w080-s40",
+   "name": "Tile 40°S to 20°S, 80°W to 60°W",
+   "bbox": [-80, -40, -60, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w060-s40",
+   "name": "Tile 40°S to 20°S, 60°W to 40°W",
+   "bbox": [-60, -40, -40, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w020-s40",
+   "name": "Tile 40°S to 20°S, 20°W to 0°",
+   "bbox": [-20, -40, 0, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e000-s40",
+   "name": "Tile 40°S to 20°S, 0° to 20°E",
+   "bbox": [0, -40, 20, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e020-s40",
+   "name": "Tile 40°S to 20°S, 20°E to 40°E",
+   "bbox": [20, -40, 40, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e040-s40",
+   "name": "Tile 40°S to 20°S, 40°E to 60°E",
+   "bbox": [40, -40, 60, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e100-s40",
+   "name": "Tile 40°S to 20°S, 100°E to 120°E",
+   "bbox": [100, -40, 120, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e120-s40",
+   "name": "Tile 40°S to 20°S, 120°E to 140°E",
+   "bbox": [120, -40, 140, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e140-s40",
+   "name": "Tile 40°S to 20°S, 140°E to 160°E",
+   "bbox": [140, -40, 160, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e160-s40",
+   "name": "Tile 40°S to 20°S, 160°E to 180°E",
+   "bbox": [160, -40, 180, -20],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w080-s60",
+   "name": "Tile 60°S to 40°S, 80°W to 60°W",
+   "bbox": [-80, -60, -60, -40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-w060-s60",
+   "name": "Tile 60°S to 40°S, 60°W to 40°W",
+   "bbox": [-60, -60, -40, -40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e140-s60",
+   "name": "Tile 60°S to 40°S, 140°E to 160°E",
+   "bbox": [140, -60, 160, -40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  },
+  {
+   "id": "xf-e160-s60",
+   "name": "Tile 60°S to 40°S, 160°E to 180°E",
+   "bbox": [160, -60, 180, -40],
+   "tags": [
+    "extreme-fire",
+    "tile"
+   ],
+   "cooldownDays": 1,
+   "rules": [
+    {
+     "name": "extreme_fire",
+     "params": {
+      "screen": "world"
+     }
+    }
+   ]
+  }
+ ]
+}

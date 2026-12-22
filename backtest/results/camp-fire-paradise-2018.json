@@ -1,0 +1,172 @@
+{
+  "id": "camp-fire-paradise-2018",
+  "title": "California 2018: the Camp Fire",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "The Camp Fire started at about 06:20 PST on 8 November 2018 near Pulga, Butte County, and burned through Concow, Paradise and Magalia that day. 85 people died and 18,804 structures were destroyed; 153,336 acres burned.",
+  "citations": [
+    {
+      "title": "A Case Study of the Camp Fire – Fire Progression Timeline (Technical Note 2135)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2135.pdf",
+      "publisher": "National Institute of Standards and Technology",
+      "supports": "Started at approximately 06:20 on the morning of 8 November 2018; 153,336 acres, 18,804 structures destroyed, 85 civilian deaths; evacuation orders that morning (onset, date widely reported)."
+    },
+    {
+      "title": "Camp Fire",
+      "url": "https://www.fire.ca.gov/incidents/2018/11/8/camp-fire",
+      "publisher": "CAL FIRE",
+      "supports": "Start 8 November 2018, 6:33 AM; 153,336 acres; 85 deaths; 18,804 structures destroyed."
+    },
+    {
+      "title": "New Timeline of Deadliest California Wildfire Could Guide Lifesaving Research and Action",
+      "url": "https://www.nist.gov/news-events/news/2021/02/new-timeline-deadliest-california-wildfire-could-guide-lifesaving-research",
+      "publisher": "National Institute of Standards and Technology",
+      "supports": "85 deaths and more than 18,000 buildings destroyed."
+    }
+  ],
+  "place": {
+    "name": "Paradise, Magalia and Concow (Butte County, California, USA)",
+    "bbox": [
+      -121.75,
+      39.65,
+      -121.4,
+      39.9
+    ]
+  },
+  "onset": "2018-11-08",
+  "onsetNote": null,
+  "notes": "A town in conifer foothills, mostly outside protected land. The fire began after the night overpass of 8 November (NOAA-20 passes at about 01:30 local time), so the first night pass to see it is that of 9 November, about 10:00 UTC.",
+  "widelyReported": "2018-11-08",
+  "window": {
+    "from": "2018-11-04",
+    "to": "2018-11-14",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2018-11-09",
+  "firstConfirmed": "2018-11-09",
+  "lagDays": {
+    "openedVsOnset": 1,
+    "confirmedVsOnset": 1,
+    "openedVsReported": 1,
+    "confirmedVsReported": 1
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-snpp",
+    "datetime": "2018-11-08T19:50:00Z",
+    "summary": "863 detections of any strength by VIIRS on Suomi NPP, 2018-11-08 to 2018-11-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.9 km, farthest 5 km; closest in time 10.6 h)."
+  },
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2018-11-09",
+      "firstConfirmed": "2018-11-09",
+      "firstObservedAt": "2018-11-09",
+      "title": "Fire burning through the night at Magalia, Butte County, California (United States): 252 strong detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2018-11-08T19:50:00Z",
+        "summary": "863 detections of any strength by VIIRS on Suomi NPP, 2018-11-08 to 2018-11-09, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.9 km, farthest 5 km; closest in time 10.6 h)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 6,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2018-11-04"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "nominatim",
+      "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 17,
+      "distinct": 12
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "osm": {
+      "network": 1,
+      "cached": 1,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 11,
+    "run": 6,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2018-11-09",
+      "rule": "extreme_fire",
+      "what": "opened"
+    },
+    {
+      "day": "2018-11-09",
+      "rule": "extreme_fire",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T23:31:19.106Z"
+}

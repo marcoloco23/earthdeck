@@ -1,0 +1,105 @@
+{
+  "id": "arnhem-land-early-dry-season-2026",
+  "title": "Early dry season burning, Arnhem Land (NT, Australia), 2026",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "Across the Top End and Arnhem Land, savanna is burned deliberately in the early dry season of most years, in May and June, to reduce fuel before the late dry season. A correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "Fighting Fire with Fire",
+      "url": "https://science.nasa.gov/earth/earth-observatory/fighting-fire-with-fire/",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Burning in the Top End and Arnhem Land in 'May and June of most years', lit deliberately to reduce fuel."
+    },
+    {
+      "title": "Fire in a warming world: what other countries can learn from northern Australia",
+      "url": "https://www.cdu.edu.au/news/fire-warming-world-what-other-countries-can-learn-northern-australia",
+      "publisher": "Charles Darwin University",
+      "supports": "Planned early-dry-season burning almost tripled; nearly three quarters of the land is Indigenous owned or managed."
+    }
+  ],
+  "place": {
+    "name": "Central Arnhem Land (NT, Australia)",
+    "bbox": [
+      133.5,
+      -13,
+      134.7,
+      -12
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: managed savanna burning, every early dry season.",
+  "notes": "Savanna where fire is the yearly norm and settlements are few.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-05-15",
+    "to": "2026-06-15",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 32,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2026-05-15"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 64,
+      "distinct": 33
+    }
+  },
+  "sweeps": {
+    "planned": 32,
+    "run": 32,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T23:31:24.433Z"
+}

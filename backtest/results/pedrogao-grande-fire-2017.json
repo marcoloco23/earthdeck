@@ -1,0 +1,172 @@
+{
+  "id": "pedrogao-grande-fire-2017",
+  "title": "Portugal 2017: the Pedrógão Grande fire",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "A fire broke out at Escalos Fundeiros, Pedrógão Grande, in the early afternoon of 17 June 2017 and spread through eucalyptus and pine plantations and villages. 66 people died, 47 of them on one road; 261 permanent homes were hit.",
+  "citations": [
+    {
+      "title": "As primeiras 56 horas do incêndio em Pedrógão Grande, minuto a minuto",
+      "url": "https://observador.pt/especiais/as-primeiras-56-horas-do-incendio-em-pedrogao-grande-minuto-a-minuto/",
+      "publisher": "Observador",
+      "supports": "Outbreak at about 14:00 on 17 June 2017, firefighters called at 14:43; at 23:45 the government confirmed the first 19 deaths (onset)."
+    },
+    {
+      "title": "Incêndio em Pedrógão Grande há um ano matou 66 pessoas, feriu 253 e atingiu 261 habitações",
+      "url": "https://observador.pt/2018/06/14/incendio-em-pedrogao-grande-ha-um-ano-matou-66-pessoas-feriu-253-e-atingiu-261-habitacoes/",
+      "publisher": "Observador",
+      "supports": "66 dead, 253 injured, 261 permanent homes hit."
+    },
+    {
+      "title": "Forest fires kill 61 people in Portugal",
+      "url": "https://www.pbs.org/newshour/world/forest-fires-kill-61-people-portugal",
+      "publisher": "PBS NewsHour / Associated Press",
+      "supports": "Reported worldwide on 18 June 2017 with at least 61 dead (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Pedrógão Grande, Castanheira de Pera and Figueiró dos Vinhos (Leiria, Portugal)",
+    "bbox": [
+      -8.45,
+      39.8,
+      -8,
+      40.1
+    ]
+  },
+  "onset": "2017-06-17",
+  "onsetNote": null,
+  "notes": "Before NOAA-20 (launched November 2017): the rule runs on VIIRS on Suomi NPP here, with MODIS as the other satellite. The record of earlier years is then counted by the same satellite as the trigger, and holds five years (2012 to 2016), the fewest the rule accepts.",
+  "widelyReported": "2017-06-18",
+  "window": {
+    "from": "2017-06-13",
+    "to": "2017-06-24",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2017-06-18",
+  "firstConfirmed": "2017-06-18",
+  "lagDays": {
+    "openedVsOnset": 1,
+    "confirmedVsOnset": 1,
+    "openedVsReported": 0,
+    "confirmedVsReported": 0
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-modis",
+    "datetime": "2017-06-18T11:13:00Z",
+    "summary": "40 detections of any strength by MODIS on Terra and Aqua, 2017-06-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.5 km, farthest 4.9 km; closest in time 9.1 h)."
+  },
+  "rules": [
+    {
+      "rule": "extreme_fire",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2017-06-18",
+      "firstConfirmed": "2017-06-18",
+      "firstObservedAt": "2017-06-18",
+      "title": "Fire burning through the night at Figueiró dos Vinhos, Leiria (Portugal): 153 strong detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-modis",
+        "datetime": "2017-06-18T11:13:00Z",
+        "summary": "40 detections of any strength by MODIS on Terra and Aqua, 2017-06-18, each within 5 km of a first detection made at least 6 hours earlier or later (median 3.5 km, farthest 4.9 km; closest in time 9.1 h)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 6,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2017-06-13"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "geonames-places",
+      "reason": "settlements and their populations are today's list (GeoNames, retrieved 2026-12-22), not the list of the simulated day."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "nominatim",
+      "reason": "place names are today's OpenStreetMap names, not those of the simulated date."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 17,
+      "distinct": 12
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "osm": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 12,
+    "run": 6,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2017-06-18",
+      "rule": "extreme_fire",
+      "what": "opened"
+    },
+    {
+      "day": "2017-06-18",
+      "rule": "extreme_fire",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T23:31:19.905Z"
+}

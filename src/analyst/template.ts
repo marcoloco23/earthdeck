@@ -223,6 +223,66 @@ function firesInProtected(k: Case): Draft {
   };
 }
 
+function extremeFire(k: Case): Draft {
+  const { v, c, e, p, ind, sig } = k;
+  const held = (e.method.params ?? {}) as { area?: string | null; settlement?: { name?: string }; flareRegistry?: { read?: boolean }; industry?: { available?: boolean; radiusKm?: number } };
+  const town = held.settlement?.name;
+  if (!town) throw new TemplateError("extreme_fire: the evidence does not say which settlement the fire is at");
+  const days = numParam(p, "dayRange");
+  const minFrp = numParam(p, "minFrp");
+  const km = numParam(p, "confirmKm");
+  const hours = numParam(p, "revisitHours");
+  const pad = numParam(p, "padKm");
+  const townKm = numParam(p, "settlementKm");
+  const count = `${n(v.detections, 0)} strong heat detection${s(v.detections)}`;
+  const again = `${n(c.detections ?? 0, 0)} heat detection${s(c.detections)}${km && hours ? `, each within ${n(km)} kilometres of one of the first and at least ${n(hours)} hours apart from it` : " near the first ones"}`;
+  const record = v.earlierYears !== undefined && v.earlierYearsFrom !== undefined ? `the ${n(v.earlierYears, 0)} earlier years on record (from ${v.earlierYearsFrom})` : null;
+  const area = `the same area${pad ? ` (the fire and ${n(pad)} kilometres around it)` : ""}`;
+  const own = !record
+    ? null
+    : v.earlierYearsPeak === 0
+      ? `None of ${record} had any strong fire at night in ${area}.`
+      : v.earlierYearsHigher === 0
+        ? `That is more than ${area} had at night in any ${days ? `${n(days, 0)} days` : "such period"} of ${record}, when the most was ${n(v.earlierYearsPeak, 0)}, in ${v.earlierYearsPeakYear}.`
+        : `Only ${n(v.earlierYearsHigher, 0)} of ${record} had as many or more at night in ${area} within ${days ? `${n(days, 0)} days` : "such a period"}; the most was ${n(v.earlierYearsPeak, 0)}, in ${v.earlierYearsPeakYear}.`;
+  return {
+    headline: [`Fire burning through the night at ${town}${held.area ? `, ${held.area}` : ""}: ${count}`, `Fire burning through the night at ${town}: ${count}`, `Fire burning through the night at ${town}`, "A fire burning through the night at a settlement"],
+    seen:
+      `A NASA fire-detecting sensor (${FIRE_SENSOR[String(p.source)] ?? "VIIRS"}) recorded ${count} at ${town}${held.area ? `, in ${held.area},` : ""} on its night-time passes ` +
+      `${days ? `in the ${n(days, 0)} days to` : "up to"} ${day(e.datetime)}. They lie within ${n(v.spanKm)} kilometres of each other` +
+      `${v.detectionsAtSettlement !== undefined && townKm ? `, ${n(v.detectionsAtSettlement, 0)} of them within ${n(townKm)} kilometres of the built-up area of ${town} (about ${n(v.settlementPopulation, 0)} people)` : ""}. ` +
+      `${minFrp ? `Each gave off at least ${n(minFrp)} megawatts of radiant heat; the` : "The"} strongest reached ${n(v.maxFrp)} megawatts.` +
+      (own ? ` ${own}` : ""),
+    extra: ["Most fires die down after dark; one this strong in the small hours is burning through the night."],
+    second:
+      sig && ind === "sensor"
+        ? `The second signal is another satellite: ${FIRE_SENSOR[String(sig.method.params?.platform)] ?? "a second sensor"} recorded ${again}, starting on ${day(sig.datetime)}.`
+        : sig && ind === "revisit"
+          ? `The second signal is the same satellite on another pass: it recorded ${again}, starting on ${day(sig.datetime)}.`
+          : null,
+    limits:
+      "This shows that a fire kept burning strongly through the night at or beside a settlement. " +
+      "It does not show what was burning, how it started, whether it reached any building, whether anyone was harmed, or who is responsible. " +
+      "Fires that die down before the night-time pass or burn under cloud or thick smoke are missed.",
+    numbers: [
+      ["Strong heat detections at night (count)", v.detections, e],
+      ["Of those, at the settlement (count)", v.detectionsAtSettlement, e],
+      ["People living in the settlement (count)", v.settlementPopulation, e],
+      ["Strongest detection (megawatts)", v.maxFrp, e],
+      ["Distance across the detections (km)", v.spanKm, e],
+      ["Earlier years on record (count)", v.earlierYears, e],
+      ["Earlier years with as many or more (count)", v.earlierYearsHigher, e],
+      ["Most in any earlier year (count)", v.earlierYearsPeak, e],
+      ...(sig ? ([["Detections in the second signal (count)", c.detections, sig], ["Farthest of those from a first detection (km)", c.maxKm, sig], ["Closest of those in time to a first detection (hours)", c.hoursApart, sig]] as KeyNumber[]) : []),
+    ],
+    caveats: [
+      "The settlement is a point with a population, not an outline: its built-up area is taken as a circle that holds its population at 2,000 people per square kilometre.",
+      held.flareRegistry?.read === false && "The registry of gas flares could not be read for this date; steady industrial heat was ruled out by the area's own record and by the spread of the detections.",
+      held.industry?.available === false && "We could not check a map for steelworks or similar plants nearby.",
+    ],
+  };
+}
+
 /** "28.0584° N, 97.4382° W" — digits exactly as the evidence holds them. */
 const coordinates = (v: V) => `${n(v.lat, 4)}° ${(v.lat ?? 0) < 0 ? "S" : "N"}, ${n(v.lon, 4)}° ${(v.lon ?? 0) < 0 ? "W" : "E"}`;
 
@@ -786,6 +846,7 @@ function indicatorTrend(k: Case): Draft {
 const TEMPLATES: Record<string, (k: Case) => Draft> = {
   forest_loss: forestLoss,
   fires_in_protected: firesInProtected,
+  extreme_fire: extremeFire,
   flaring,
   flaring_stopped: flaringStopped,
   methane_anomaly: methaneAnomaly,

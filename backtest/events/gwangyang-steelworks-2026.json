@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "id": "gwangyang-steelworks-2026",
+ "kind": "non_event",
+ "title": "Steelworks, Gwangyang (South Korea), January 2026",
+ "summary": "POSCO's Gwangyang works is a blast-furnace steel plant with five furnaces, in a city; its hot spots show in satellite infrared. Steady industrial heat at a settlement is not a fire: a correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "Views from Above: POSCO Gwangyang Steel Plant",
+   "publisher": "Climate TRACE",
+   "url": "https://www.climatetrace.org/news/views-from-above-posco-gwangyang-steel-plant",
+   "supports": "A blast-furnace plant with five blast furnaces; satellite infrared sensors pick up its hot spots."
+  },
+  {
+   "title": "POSCO Gwangyang steel plant",
+   "publisher": "Inzonex Industry Atlas",
+   "url": "https://inzonex.co.uk/industryatlas/de/plant/posco-gwangyang-steel-plant.html",
+   "supports": "Approximate location of the plant (34.92 N, 127.73 E)."
+  }
+ ],
+ "place": {
+  "name": "Gwangyang (South Jeolla, South Korea)",
+  "bbox": [
+   127.5,
+   34.7,
+   128.0,
+   35.1
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: a steel plant in normal operation.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-01-10",
+  "to": "2026-01-31",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "extreme_fire",
+   "params": {}
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "Winter, well away from the fire season, so that anything seen is the plant."
+}
