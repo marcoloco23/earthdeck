@@ -69,7 +69,7 @@ export interface SweepReport {
   confirmed: string[];
   evidenceAdded: string[];
   expired: string[];
-  /** Open cases of a replaced rule version that fail the current one (closed as false positives). */
+  /** Open cases of a replaced rule version that the current one contradicts (closed as false positives). */
   rejected: string[];
   gaps: { aoi: string; rule: string; message: string }[];
   skipped: { aoi: string; rule: string; reason: string }[];
@@ -241,25 +241,31 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
   }
 
   /**
-   * Judge an open case of a replaced rule version by the current one, on its original dates: it is
-   * closed, and re-issued with the new evidence if it passes every test. False = still waiting for
-   * a second signal. A failed call throws: the case stays open and is tried again next sweep.
+   * Judge an open case of a replaced rule version by the current one, on its original dates, and close
+   * it: `false_positive` only if the new evidence contradicts what it said, `expired` if it merely
+   * misses the stricter bar, or re-issued with the new evidence if it passes every test. False = still
+   * waiting for a second signal. A failed call throws: the case stays open and is tried again next sweep.
    */
-  async function recheckSuperseded(rule: Rule, ctx: RuleContext, old: Finding, why: () => string): Promise<boolean> {
+  async function recheckSuperseded(rule: Rule, sweepCtx: RuleContext, old: Finding): Promise<boolean> {
     const version = `${rule.name}@${rule.version}`;
     const day = old.observedAt.slice(0, 10);
+    const again = `Checked again for ${day} under version ${rule.version} of this rule.`;
+    let why = "It does not meet the current standard.";
+    let refuted = false;
+    const ctx: RuleContext = { ...sweepCtx, claim: old.rule.params ?? {}, note: (w, r) => void ([why, refuted] = [w, r === true]) };
     const candidate = await rule.detect({ ...ctx, now: `${day}T23:59:59Z` });
     if (!candidate) {
-      close(rule, ctx.aoi.id, old, "false_positive", `checked again for ${day} under ${version}: ${why() || "it does not meet the rule"}`);
+      close(rule, ctx.aoi.id, old, refuted ? "false_positive" : "expired", `${again} ${why}`);
       return true;
     }
+    why = "No second signal in time.";
     const conf = await rule.confirm(ctx, candidate);
     if (!conf) {
       if (!tooLate(rule, candidate.observedAt)) {
         log(`· ${rule.name} @ ${ctx.aoi.id}: ${old.rule.version} case passes ${version}, no second signal yet`);
         return false;
       }
-      close(rule, ctx.aoi.id, old, "expired", `checked again for ${day} under ${version}: no valid second signal`);
+      close(rule, ctx.aoi.id, old, "expired", `${again} ${why}`);
       return true;
     }
     const findingId = uuidv7();
@@ -275,7 +281,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     report.confirmed.push(findingId);
     o.journal.append({ t: now, sweepId, kind: "created", aoi: ctx.aoi.id, rule: rule.name, findingId, reissueOf: old.findingId });
     o.journal.append({ t: now, sweepId, kind: "confirmed", aoi: ctx.aoi.id, rule: rule.name, findingId });
-    close(rule, ctx.aoi.id, old, "expired", `checked again for ${day} under ${version}: it holds, re-issued as case ${findingId} with evidence anyone can fetch again`);
+    close(rule, ctx.aoi.id, old, "expired", `${again} It holds, and is re-issued as case ${findingId} with evidence anyone can fetch again.`);
     return true;
   }
 
@@ -333,12 +339,10 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     try {
       for (const old of superseded(rule, aoi.id)) {
         // One open case at a time: a case still inside its confirmation window is settled before looking for a new one.
-        why = "";
-        if (await recheckSuperseded(rule, ctx, old, () => why)) continue;
+        if (await recheckSuperseded(rule, ctx, old)) continue;
         o.journal.setWatermark(aoi.id, rule.name, now);
         return;
       }
-      why = "";
 
       if (open?.status === "candidate") {
         // An unconfirmed candidate: try the independent signal again.
@@ -357,7 +361,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
           log(`✓ confirmed ${rule.name} @ ${aoi.id} (${conf.independence})`);
           await card(open.findingId, o.ledger, report.dryRun);
         } else if (tooLate(rule, open.observedAt)) {
-          close(rule, aoi.id, open, "expired", `no second signal within ${rule.confirmWithinDays} days`);
+          close(rule, aoi.id, open, "expired", why || `No second signal within ${rule.confirmWithinDays} days.`);
         } else log(`· ${rule.name} @ ${aoi.id}: candidate, no independent signal yet`);
         o.journal.setWatermark(aoi.id, rule.name, now);
         return;

@@ -94,7 +94,7 @@ test("fires: only detections inside the legal boundary count, and the case says 
 
   const none = await detect({ fires: { VIIRS_NOAA20: at(10.8, 0.5, 9, T) }, inside: west });
   assert.equal(none.candidate, null);
-  assert.match(none.why, /9 hot detections in the watch box, 0 inside the boundary of Test Park, 5 needed/);
+  assert.match(none.why, /^None of the 9 strong heat detections in the watched box was inside the legal boundary of Test Park; a case needs 5\.$/);
 });
 
 test("fires: a box without a WDPA id names the designated area that holds the fire, or opens nothing", async () => {
@@ -105,7 +105,7 @@ test("fires: a box without a WDPA id names the designated area that holds the fi
   assert.equal(calls[1]!.args.wdpaId, undefined);
   const nowhere = await detect({ ...w, inside: () => false }, { aoi: hand });
   assert.equal(nowhere.candidate, null);
-  assert.match(nowhere.why, /0 inside the boundary of a protected area/);
+  assert.match(nowhere.why, /None of the 6 .* inside the legal boundary of a protected area/);
 });
 
 test("fires: no case unless the area burns at least 1.5× as densely as the land around it", async () => {
@@ -115,7 +115,7 @@ test("fires: no case unless the area burns at least 1.5× as densely as the land
   assert.ok(dense.candidate && dense.candidate.values.densityRatio! > 1.5, dense.why);
   const same = await detect(w(24));
   assert.equal(same.candidate, null);
-  assert.match(same.why, /only [\d.]+× as dense as around it \(1\.5× needed\)/);
+  assert.match(same.why, /^Real fire inside the legal boundary of Test Park \(6 of the \d+ .*\), but not clearly above the surrounding rate: [\d.]+ times as dense as around it, and a case needs 1\.5 times\.$/);
   const alone = await detect(w(0));
   assert.equal(alone.candidate!.baseline!.ratio, null, "nothing burns around it: no ratio, still a case");
 });
@@ -125,7 +125,7 @@ test("fires: heat at an active volcano is not a fire", async () => {
   const virunga = { ...aoi, id: "wdpa-166889-2", bbox: [29.02, -1.65, 30.01, -0.355] as [number, number, number, number] };
   const r = await detect({ fires: { VIIRS_NOAA20: at(29.19, -1.41, 8, T) }, inside: () => true }, { aoi: virunga });
   assert.equal(r.candidate, null);
-  assert.match(r.why, /8 of 8 hot detections are within 10 km of an active volcano/);
+  assert.match(r.why, /8 of the 8 strong heat detections in the watched box are within 10 km of an active volcano/);
 });
 
 test("fires: no satellite data is an error, never a quiet day", async () => {
@@ -199,9 +199,11 @@ async function replay(c: AuditCase): Promise<{ outcome: string; candidate: Candi
   const inside = new Set(Object.values(c.detections).flat().filter((d) => d[4] === 1).map((d) => `${d[0]},${d[1]}`));
   const { call } = callOf({ fires: Object.fromEntries(Object.entries(c.detections).map(([k, ds]) => [k, ds.map((d) => d.slice(0, 4) as Det)])), inside: (x, y) => inside.has(`${x},${y}`), area: c.area });
   let why = "";
-  const ctx = { aoi: { ...aoi, ...c.aoi }, params: { dayRange: 2, minFrp: c.minFrp, minDetections: 5 }, since: null, call, note: (s: string) => void (why = s) };
+  let refuted = false;
+  const params = { dayRange: 2, minFrp: c.minFrp, minDetections: 5 };
+  const ctx = { aoi: { ...aoi, ...c.aoi }, params, claim: params, since: null, call, note: (s: string, r?: boolean) => void ([why, refuted] = [s, r === true]) };
   const candidate = await rule.detect({ ...ctx, now: `${c.observed}T23:59:59Z` });
-  if (!candidate) return { outcome: `no case: ${why}`, candidate, confirmation: null };
+  if (!candidate) return { outcome: `${refuted ? "contradicted" : "below the bar"}: ${why}`, candidate, confirmation: null };
   const confirmation = await rule.confirm({ ...ctx, now: "2026-12-22T00:00:00Z" }, candidate);
   return { outcome: confirmation ? `confirmed (${confirmation.independence}): ${confirmation.signal.summary}` : "case, not confirmed", candidate, confirmation };
 }
@@ -223,14 +225,16 @@ test("fires replay: of the 22 audited cases, none the audit rejects or doubts is
   // Selous 2/4, Araguaia, Tsavo West.
   assert.deepEqual(confirmed, ["01a0e074-e18a", "01a0e6c9-e566", "01a136ae-d0ce"]);
   // The six outside-boundary retractions and the volcano.
-  for (const id of ["01a0e060-4c7e", "01a0e078-f120", "01a0e96e-fd2c", "01a0ea8b-fc7f", "01a10326-a113", "01a1032f-44cc"]) assert.match(reasons[id]!, /^no case: .* inside the boundary/, id);
-  assert.match(reasons["01a0e6ae-8c99"]!, /^no case: .*active volcano/);
+  for (const id of ["01a0e060-4c7e", "01a0e078-f120", "01a0e96e-fd2c", "01a0ea8b-fc7f", "01a10326-a113", "01a1032f-44cc"]) assert.match(reasons[id]!, /^contradicted: .* inside the legal boundary/, id);
+  assert.match(reasons["01a0e6ae-8c99"]!, /^contradicted: .*active volcano/);
   // Where this rule is stricter than the audit's "holds", and why.
-  assert.match(reasons["01a0e078-d57b"]!, /Mavinga, but only 1\.\d+× as dense/);
-  assert.match(reasons["01a0e1aa-8fcb"]!, /Mavinga, but only [01]\.\d+× as dense/);
-  assert.match(reasons["01a0e938-9a2c"]!, /4 inside the boundary/);
-  assert.match(reasons["01a101ff-910d"]!, /0 inside the boundary/);
-  assert.match(reasons["01a106f1-d32c"]!, /4 inside the boundary/);
+  assert.match(reasons["01a0e078-d57b"]!, /^below the bar: Real fire .*Mavinga .* 1\.\d+ times as dense/);
+  assert.match(reasons["01a0e1aa-8fcb"]!, /^below the bar: Real fire .*Mavinga .* [01]\.?\d* times as dense/);
+  assert.match(reasons["01a0e938-9a2c"]!, /^contradicted: 4 of the 5 /);
+  assert.match(reasons["01a101ff-910d"]!, /^contradicted: None of the 8 /);
+  assert.match(reasons["01a106f1-d32c"]!, /^contradicted: 4 of the 7 /);
+  const n = (p: string) => Object.values(reasons).filter((r) => r.startsWith(p)).length;
+  assert.deepEqual([n("contradicted"), n("below the bar"), n("confirmed")], [16, 3, 3]);
 });
 
 // ---- Evidence, narration, and the life of a case ------------------------------------------
@@ -327,14 +331,14 @@ test("fires: open 1.0 cases are judged again on their own dates — rejected, ex
   assert.deepEqual(r.rejected, [ids.outside]);
   assert.equal(s.ledger.get(ids.outside)!.status, "false_positive");
   const reasons = Object.fromEntries(Object.values(ids).map((id) => [id, (s.ledger.eventsOf(id).at(-1) as { reason?: string }).reason!]));
-  assert.match(reasons[ids.outside]!, /checked again for 2026-10-01 under fires_in_protected@2\.0: 6 hot detections in the watch box, 0 inside the boundary of Test Park/);
+  assert.match(reasons[ids.outside]!, /^Checked again for 2026-10-01 under version 2\.0 of this rule\. None of the 6 strong heat detections in the watched box was inside the legal boundary of Test Park/);
   assert.equal(s.ledger.get(ids.lone)!.status, "expired");
-  assert.match(reasons[ids.lone]!, /no valid second signal/);
+  assert.match(reasons[ids.lone]!, /Strong heat inside the legal boundary of Test Park \(6 of the 6 .*\), but no second look: .* within 5 km .* Checked: VIIRS on NOAA-21, .*NOAA-20 on later passes\.$/);
 
   assert.equal(r.created.length, 1);
   const reissued = s.ledger.get(r.created[0]!)!;
   assert.equal(s.ledger.get(ids.good)!.status, "expired");
-  assert.match(reasons[ids.good]!, new RegExp(`it holds, re-issued as case ${reissued.findingId}`));
+  assert.match(reasons[ids.good]!, new RegExp(`It holds, and is re-issued as case ${reissued.findingId}`));
   assert.equal(reissued.status, "confirmed");
   assert.equal(reissued.rule.version, "2.0");
   assert.equal(reissued.observedAt, "2026-10-10T00:00:00Z");
@@ -346,6 +350,28 @@ test("fires: open 1.0 cases are judged again on their own dates — rejected, ex
   // Settled once: the next sweep has nothing left to judge.
   const next = await s.run(w, "2026-12-23T00:00:00Z");
   assert.deepEqual([next.rejected, next.expired, next.created], [[], [], []]);
+});
+
+test("fires: a 1.0 case is a false positive only when the evidence contradicts it, not when it misses a stricter bar", async (t) => {
+  const volcano = { ...aoi, id: "wdpa-166889-2", bbox: [29.02, -1.65, 30.01, -0.355] as [number, number, number, number] };
+  const actor = "system:fires_in_protected@1.0";
+  const judge = async (w: World, o: { on?: typeof aoi; min?: number } = {}) => {
+    const on = { ...(o.on ?? aoi), rules: [{ name: "fires_in_protected", params: {} }] };
+    const s = kernelSetup(t);
+    const id = "01a00000-0000-7000-8000-000000000009";
+    s.ledger.append({ kind: "created", findingId: id, actor, rule: { name: "fires_in_protected", version: "1.0", params: { minDetections: o.min ?? 5 } }, title: "old", summary: "old", tier: 1, geometry: { type: "Point", coordinates: [10.5, 0.5] }, bbox: on.bbox, aoi: { id: on.id, name: on.name, tags: [] }, observedAt: "2026-10-10T00:00:00Z", evidence: [{ id: "x", kind: "alert", source: "firms", datetime: "2026-10-10T00:00:00Z", method: { name: "fires_in", version: "1.0" } }], at: "2026-10-10T18:00:00Z" });
+    await sweep({ watchlists: [{ version: 1, name: "t", aois: [on] }], rules: RULES, ledger: s.ledger, journal: new Journal(join(s.dir, "watch")), call: callOf(w).call, now: "2026-12-22T18:00:00Z", hasKey: () => true });
+    return [s.ledger.get(id)!.status, (s.ledger.eventsOf(id).at(-1) as { reason?: string }).reason!] as const;
+  };
+  const four: World = { fires: { VIIRS_NOAA20: [...at(10.2, 0.5, 4, T), ...at(10.8, 0.5, 3, T)] }, inside: west };
+  const [few, fewWhy] = await judge(four);
+  assert.equal(few, "false_positive", "it said at least 5 were inside");
+  assert.match(fewWhy, /4 of the 7 strong heat detections .* were inside the legal boundary of Test Park; a case needs 5\.$/);
+  assert.equal((await judge(four, { min: 4 }))[0], "expired", "it said 4, and 4 are there: only the bar rose");
+  assert.equal((await judge({ fires: { VIIRS_NOAA20: at(29.19, -1.41, 8, T) }, inside: () => true }, { on: volcano }))[0], "false_positive");
+  const [dense, denseWhy] = await judge({ fires: { VIIRS_NOAA20: [...at(10.2, 0.5, 6, T), ...at(10.6, 0.9, 24, T)] }, inside: west });
+  assert.equal(dense, "expired");
+  assert.match(denseWhy, /version 2\.0 of this rule\. Real fire inside .* times as dense as around it, and a case needs 1\.5 times\.$/);
 });
 
 // ---- Clients -------------------------------------------------------------------------------

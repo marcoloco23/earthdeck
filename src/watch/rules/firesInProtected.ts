@@ -76,11 +76,13 @@ export const firesInProtected = defineRule({
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
     const p = { ...firesInProtected.defaults, ...ctx.params };
-    const quiet = (why: string): null => {
-      ctx.note?.(why);
+    const quiet = (why: string, refuted: boolean): null => {
+      ctx.note?.(why, refuted);
       return null;
     };
     const min = num(p.minDetections, 5);
+    // A case judged again said at least this many were inside the area: fewer contradicts it.
+    const claimed = Math.min(min, num(ctx.claim?.minDetections, min));
     const minFrp = num(p.minFrp, 20);
     const dayRange = num(p.dayRange, 2);
     const volcanoKm = num(p.volcanoKm, 10);
@@ -94,11 +96,12 @@ export const firesInProtected = defineRule({
     const seen = await hotDetections(ctx, { platform, bbox: ring, date, dayRange, minFrp });
     if (!seen.sources.length) throw new ToolError("fires_in", `FIRMS serves no ${platform} data for ${date} + ${dayRange} d`);
     const boxHot = seen.hot.filter(inBox).length;
-    if (boxHot < min) return quiet(`${boxHot} hot detections in the watch box, ${min} needed`);
+    if (boxHot < claimed) return quiet(`${boxHot} strong heat detections in the watched box; a case needs ${min}.`, true);
 
     const hot = seen.hot.filter((d) => !nearVolcano(d, volcanoKm));
     const atVolcano = seen.hot.filter((d) => inBox(d) && nearVolcano(d, volcanoKm)).length;
-    if (boxHot - atVolcano < min) return quiet(`${atVolcano} of ${boxHot} hot detections are within ${volcanoKm} km of an active volcano`);
+    if (boxHot - atVolcano < claimed)
+      return quiet(`${atVolcano} of the ${boxHot} strong heat detections in the watched box are within ${volcanoKm} km of an active volcano and count as volcanic heat, not fire. That leaves ${boxHot - atVolcano}; a case needs ${min}.`, true);
 
     // The site the box was drawn for (`wdpa-<site id>[-tile]`); any other box: the area holding most detections.
     const wdpaId = /^wdpa-(\d+)(?:-\d+)?$/.exec(ctx.aoi.id)?.[1];
@@ -106,7 +109,8 @@ export const firesInProtected = defineRule({
     const insideOf = (a: PointsInAreas["areas"][number]) => a.inside.map((i) => hot[i]!).filter(inBox);
     const area = found.areas.sort((a, b) => insideOf(b).length - insideOf(a).length)[0];
     const inside = area ? insideOf(area) : [];
-    if (!area || inside.length < min) return quiet(`${boxHot} hot detections in the watch box, ${inside.length} inside the boundary of ${area?.name ?? "a protected area"}, ${min} needed`);
+    if (!area || inside.length < min)
+      return quiet(`${inside.length || "None"} of the ${boxHot} strong heat detections in the watched box ${inside.length > 1 ? "were" : "was"} inside the legal boundary of ${area?.name ?? "a protected area"}; a case needs ${min}.`, inside.length < claimed);
 
     const [areaKm2, areaRingKm2] = area.areaKm2 as [number, number];
     const outside = hot.length - area.inside.length;
@@ -115,7 +119,8 @@ export const firesInProtected = defineRule({
     const around = (outside / outsideKm2) * 1000;
     const ratio = around > 0 ? round(density / around, 2) : null;
     const minRatio = num(p.minDensityRatio, 1.5);
-    if (ratio !== null && ratio < minRatio) return quiet(`${inside.length} hot detections inside ${area.name}, but only ${ratio}× as dense as around it (${minRatio}× needed)`);
+    if (ratio !== null && ratio < minRatio)
+      return quiet(`Real fire inside the legal boundary of ${area.name} (${inside.length} of the ${boxHot} strong heat detections in the watched box), but not clearly above the surrounding rate: ${ratio} times as dense as around it, and a case needs ${minRatio} times.`, false);
 
     const prior = await priorYears(ctx, { platform, box, end: ctx.now.slice(0, 10), minFrp, volcanoKm, wdpaId: area.wdpaId });
     const seasonal = prior.length ? round((prior.reduce((a, y) => a + y.detections, 0) / prior.length / PRIOR_DAYS) * dayRange, 1) : null;
@@ -197,9 +202,11 @@ export const firesInProtected = defineRule({
       ...(p.confirmSources as string[]).map((platform) => ({ platform, independence: "sensor" as const, date: addDays(lastDay, 1 - num(p.dayRange, 2)), after: -Infinity })),
       { platform: first, independence: "revisit" as const, date: lastDay, after: lastSeen + num(p.revisitHours, 6) * 3_600_000 },
     ];
+    const checked: string[] = [];
     for (const t of tries) {
       const dayRange = Math.round((Date.parse(addDays(lastDay, confirmDays)) - Date.parse(t.date)) / 86_400_000) + 1;
       const got = await hotDetections(ctx, { platform: t.platform, bbox, date: t.date, dayRange, minFrp });
+      if (got.sources.length) checked.push(`${PLATFORM_LABEL[t.platform] ?? t.platform}${t.independence === "revisit" ? " on later passes" : ""}`);
       const near = got.hot.filter((d) => Date.parse(d[3]) >= t.after && nearestKm(d, trigger) <= km && !nearVolcano(d, num(p.volcanoKm, 10)));
       if (near.length < need) continue;
       const found = await inAreas(ctx, near, [], wdpaId);
@@ -239,6 +246,11 @@ export const firesInProtected = defineRule({
         },
       };
     }
+    const v = candidate.values;
+    ctx.note?.(
+      `Strong heat inside the legal boundary of ${name} (${v.detections} of the ${v.watchBoxDetections} strong heat detections in the watched box, ${v.densityRatio === undefined ? "with none around the area" : `${v.densityRatio} times as dense as around it`}), ` +
+        `but no second look: nothing else recorded at least ${need} strong heat detections within ${km} km of it in the same days or the ${confirmDays} days after. Checked: ${checked.join(", ") || "no satellite had data"}.`,
+    );
     return null;
   },
 });

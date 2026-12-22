@@ -30,8 +30,11 @@ export interface RuleContext {
   /** Last time this AOI×rule was swept successfully, or null. */
   since: string | null;
   call: ToolCall;
-  /** Say in one line why nothing was opened (sweep log; reason on a superseded case that is closed). */
-  note?(why: string): void;
+  /** Set when an open case of a replaced version is judged again: the params it was opened with. */
+  claim?: Record<string, unknown>;
+  /** Say in plain words why there is no case or no second signal (sweep log; public reason on a case that is
+   *  closed). `refuted`: the evidence contradicts what `claim` said, rather than falling short of a stricter bar. */
+  note?(why: string, refuted?: boolean): void;
 }
 
 export interface Candidate {
