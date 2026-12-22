@@ -189,3 +189,155 @@ export async function integratedAlerts(
   ]);
   return { summary: parseSummaryRows(summaryRows), daily: parseDailyRows(dailyRows) };
 }
+
+// ---- A place against its own past ---------------------------------------------------------------
+
+/** One day's alerts at one confidence level. */
+export interface GfwDayRow {
+  date: string; // YYYY-MM-DD
+  confidence: GfwConfidence;
+  count: number;
+  areaHa: number;
+}
+
+/** Alert count and area per day and confidence level: one query answers for a window and for the years before it. */
+export function alertsByDaySql(dateFrom: string, minConfidence: GfwConfidence, dateTo: string): string {
+  return (
+    `SELECT ${DATE_FIELD}, ${CONF_FIELD}, COUNT(*), SUM(area__ha) FROM results ` +
+    `WHERE ${alertsWhere(dateFrom, minConfidence, dateTo)} GROUP BY ${DATE_FIELD}, ${CONF_FIELD} ORDER BY ${DATE_FIELD}`
+  );
+}
+
+export function parseDayRows(rows: Array<Record<string, unknown>>): GfwDayRow[] {
+  const out: GfwDayRow[] = [];
+  for (const row of rows) {
+    const m = String(row[DATE_FIELD] ?? "").match(/^(\d{4}-\d{2}-\d{2})/);
+    const confidence = String(row[CONF_FIELD] ?? "") as GfwConfidence;
+    const count = Number(row.count ?? NaN);
+    const areaHa = Number(row.area__ha ?? 0);
+    if (!m || !Number.isFinite(count) || !GFW_CONFIDENCES.includes(confidence)) continue;
+    out.push({ date: m[1]!, confidence, count, areaHa: Number.isFinite(areaHa) ? areaHa : 0 });
+  }
+  return out;
+}
+
+/** The radar alerts (RADD) joined the integrated layer in January 2020 outside Africa; earlier years are not comparable. */
+export const GFW_HISTORY_START = "2020-01-01";
+
+export interface GfwOwnHistory {
+  /** First and last day of the history: the years before the window, never overlapping it. */
+  from: string;
+  to: string;
+  years: number;
+  /** The window of the same length with the most alerted area in that history (null: no alerts at all). */
+  record: { areaHa: number; from: string; to: string } | null;
+  /** The same dates one, two, … years earlier (windows that fit inside the history). */
+  sameSeason: { from: string; to: string; areaHa: number }[];
+}
+
+const DAY_MS = 86_400_000;
+const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
+const dayOf = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10);
+
+/**
+ * Where a window [windowFrom, windowTo] stands against the history before it: the highest total of
+ * any window of the same length in [historyFrom, windowFrom), and the same dates in earlier years. Pure.
+ */
+export function ownHistory(days: { date: string; areaHa: number }[], historyFrom: string, windowFrom: string, windowTo: string): GfwOwnHistory {
+  const first = dayNo(historyFrom);
+  const end = dayNo(windowFrom) - 1; // last day of the history
+  const len = dayNo(windowTo) - dayNo(windowFrom) + 1;
+  const n = Math.max(0, end - first + 1);
+  // sum[i] = area on the first i days of the history
+  const sum = new Float64Array(n + 1);
+  for (const d of days) {
+    const i = dayNo(d.date) - first;
+    if (i >= 0 && i < n) sum[i + 1]! += d.areaHa;
+  }
+  for (let i = 1; i <= n; i++) sum[i]! += sum[i - 1]!;
+  const total = (startIdx: number) => sum[startIdx + len]! - sum[startIdx]!;
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  let best = -1;
+  let bestHa = 0;
+  for (let i = 0; i + len <= n; i++) {
+    const v = total(i);
+    if (v > bestHa) [best, bestHa] = [i, v];
+  }
+  const sameSeason: GfwOwnHistory["sameSeason"] = [];
+  for (let k = 1; ; k++) {
+    const i = dayNo(windowFrom) - 365 * k - first;
+    if (i < 0 || i + len > n) break;
+    sameSeason.push({ from: dayOf(first + i), to: dayOf(first + i + len - 1), areaHa: r2(total(i)) });
+  }
+  return {
+    from: historyFrom,
+    to: dayOf(end),
+    years: Math.round((n / 365.25) * 10) / 10,
+    record: best < 0 ? null : { areaHa: r2(bestHa), from: dayOf(first + best), to: dayOf(first + best + len - 1) },
+    sameSeason,
+  };
+}
+
+/**
+ * Integrated alerts for a window and, from the same query, the place's own history before it
+ * (up to `historyYears` years back, never before GFW_HISTORY_START).
+ */
+export async function integratedAlertsWithHistory(
+  apiKey: string,
+  bbox: BBox,
+  dateFrom: string,
+  minConfidence: GfwConfidence,
+  dateTo: string,
+  historyYears: number,
+): Promise<{ summary: GfwAlertsSummary; daily: GfwDailyCount[]; history: GfwOwnHistory }> {
+  assertBBox(bbox);
+  const pinned = asOfDay();
+  if (pinned) {
+    if (dateTo > pinned) dateTo = pinned;
+    asOfCaveat("gfw-integrated-alerts", "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.");
+  }
+  const back = dayOf(dayNo(dateFrom) - Math.round(historyYears * 365.25));
+  const historyFrom = back < GFW_HISTORY_START ? GFW_HISTORY_START : back;
+  const rows = parseDayRows(await gfwQuery(apiKey, GFW_ALERTS_DATASET, alertsByDaySql(historyFrom, minConfidence, dateTo), bboxToPolygon(bbox)));
+  const inWindow = rows.filter((r) => r.date >= dateFrom);
+  const byConfidence: GfwAlertsSummary["byConfidence"] = {};
+  const perDay = new Map<string, number>();
+  for (const r of inWindow) {
+    const c = (byConfidence[r.confidence] ??= { alertCount: 0, areaHa: 0 });
+    c.alertCount += r.count;
+    c.areaHa = Math.round((c.areaHa! + r.areaHa) * 100) / 100;
+    perDay.set(r.date, (perDay.get(r.date) ?? 0) + r.count);
+  }
+  const perDayArea = new Map<string, number>();
+  for (const r of rows) if (r.date < dateFrom) perDayArea.set(r.date, (perDayArea.get(r.date) ?? 0) + r.areaHa);
+  return {
+    summary: {
+      alertCount: inWindow.reduce((a, r) => a + r.count, 0),
+      areaHa: inWindow.length ? Math.round(inWindow.reduce((a, r) => a + r.areaHa, 0) * 100) / 100 : null,
+      byConfidence,
+    },
+    daily: [...perDay].map(([date, count]) => ({ date, count })),
+    history: ownHistory([...perDayArea].map(([date, areaHa]) => ({ date, areaHa })), historyFrom, dateFrom, dateTo),
+  };
+}
+
+// ---- VIIRS active fires, all years in one request -------------------------------------------------
+
+export const GFW_FIRES_DATASET = "nasa_viirs_fire_alerts";
+/** Suomi NPP's VIIRS (NASA product VNP14IMGT), which this table holds, began in January 2012. */
+export const GFW_FIRES_START = "2012-01-20";
+
+/** Detections at or above `minFrp` megawatts in a box between two days: [longitude, latitude, day]. */
+export async function viirsHotDetections(apiKey: string, bbox: BBox, dateFrom: string, dateTo: string, minFrp: number): Promise<[lon: number, lat: number, day: string][]> {
+  assertBBox(bbox);
+  if (!Number.isFinite(minFrp)) throw new OverviewError("minFrp must be a number");
+  // `frp__MW` needs its quotes: the engine lower-cases bare names (verified live 2026-12-22).
+  const sql = `SELECT longitude, latitude, alert__date FROM results WHERE alert__date >= '${dateFrom}' AND alert__date <= '${dateTo}' AND "frp__MW" >= ${minFrp}`;
+  const rows = await gfwQuery(apiKey, GFW_FIRES_DATASET, sql, bboxToPolygon(bbox));
+  const out: [number, number, string][] = [];
+  for (const r of rows) {
+    const [lon, lat, day] = [Number(r.longitude), Number(r.latitude), String(r.alert__date ?? "").slice(0, 10)];
+    if (Number.isFinite(lon) && Number.isFinite(lat) && /^\d{4}-\d{2}-\d{2}$/.test(day)) out.push([lon, lat, day]);
+  }
+  return out;
+}

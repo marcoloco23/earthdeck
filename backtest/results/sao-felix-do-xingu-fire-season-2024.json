@@ -1,0 +1,140 @@
+{
+  "id": "sao-felix-do-xingu-fire-season-2024",
+  "title": "São Félix do Xingu (PA, Brazil), 2024: the municipality with the most fire in Brazil",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "In the drought of 2024 São Félix do Xingu became, in the words of InfoAmazonia, 'the epicentre of fires in Brazil': 7,356 fire hotspots in the year, more than any other municipality, 3,334 of them inside the Triunfo do Xingu protection area. In the last week of August alone INPE counted 1,440 fire outbreaks, the highest number in the country. Fire went through standing forest, and forest-disturbance alerts in the watched box reached the highest level since the alert record began.",
+  "citations": [
+    {
+      "title": "Amazon: Wildfires persist in 37 municipalities",
+      "url": "https://agenciabrasil.ebc.com.br/en/geral/noticia/2024-09/amazon-wildfires-persist-37-municipalities",
+      "publisher": "Agência Brasil",
+      "supports": "Published 2 September 2024: INPE counted 1,440 fire outbreaks in São Félix do Xingu from 25 to 31 August 2024, the highest number in the country."
+    },
+    {
+      "title": "Queimadas em São Félix do Xingu, município mais afetado pelo fogo, ocorreram dentro de imóveis rurais em 2024",
+      "url": "https://conexaoto.com.br/2025/03/13/queimadas-em-sao-felix-do-xingu-municipio-mais-afetado-pelo-fogo-ocorreram-dentro-de-imoveis-rurais-em-2024",
+      "publisher": "InfoAmazonia, via Conexão Tocantins",
+      "supports": "'São Félix do Xingu se tornou o epicentro das queimadas no Brasil em 2024': 7,356 hotspots, first among municipalities (INPE BD Queimadas); 3,334 in the Triunfo do Xingu protection area."
+    }
+  ],
+  "place": {
+    "name": "São Félix do Xingu (PA)",
+    "bbox": [
+      -52.4,
+      -6.9,
+      -51.9,
+      -6.4
+    ]
+  },
+  "onset": null,
+  "onsetNote": "Burning built up through August 2024; no single start date is documented. The question is whether the rule opens and confirms a case during the season.",
+  "notes": "The same box as the 2025 event, in the year when something out of the ordinary did happen there. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets, so dates are good to two weeks. The alerts here are of forest disturbance, much of it by fire; the rule cannot tell clearing from burning. Alert density stood at 1.58 times the surrounding 25 km on 14 September 2024 and fell to 0.84 times by late November as the whole region burned: version 1.0's test against the surroundings would have opened this late or not at all.",
+  "widelyReported": "2024-09-02",
+  "window": {
+    "from": "2024-08-03",
+    "to": "2024-11-09",
+    "stepHours": 336
+  },
+  "outcome": "opened_not_confirmed",
+  "pass": false,
+  "detected": true,
+  "firstOpened": "2024-09-14",
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": 12,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "forest_loss",
+      "version": "2.0",
+      "status": "opened",
+      "firstOpened": "2024-09-14",
+      "firstConfirmed": null,
+      "firstObservedAt": "2024-09-14",
+      "title": "Forest loss, São Félix do Xingu (PA): 10407.71 ha in 90 d",
+      "secondSignal": null,
+      "baseline": {
+        "metric": "alert ha per deg², ring without the area itself",
+        "ringKm": 25,
+        "aoiValue": 41630.84,
+        "regionalValue": 26282.366,
+        "ratio": 1.584
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 8,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "gee-mapbiomas",
+      "reason": "this map was not published before 2025-09-01; the simulated date is 2024-09-14"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "gee-forest-change",
+      "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
+    },
+    {
+      "source": "gfw-integrated-alerts",
+      "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "gfw": {
+      "network": 6,
+      "cached": 0,
+      "distinct": 6
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "eonet": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    },
+    "gee": {
+      "network": 5,
+      "cached": 3,
+      "distinct": 5
+    }
+  },
+  "sweeps": {
+    "planned": 8,
+    "run": 8,
+    "stoppedEarly": null
+  },
+  "timeline": [
+    {
+      "day": "2024-09-14",
+      "rule": "forest_loss",
+      "what": "opened"
+    }
+  ],
+  "ranAt": "2026-12-22T18:35:58.169Z"
+}

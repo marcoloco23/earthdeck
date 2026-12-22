@@ -1,9 +1,9 @@
 {
   "schema": "terrakeep-backtest/1",
-  "generatedAt": "2026-12-22T17:16:42.087Z",
+  "generatedAt": "2026-12-22T18:43:58.506Z",
   "rules": {
-    "forest_loss": "1.0",
-    "fires_in_protected": "2.0",
+    "forest_loss": "2.0",
+    "fires_in_protected": "3.0",
     "flaring": "2.0",
     "flaring_stopped": "2.0",
     "methane_anomaly": "1.0",
@@ -14,56 +14,56 @@
     "mpa_fishing": "1.0"
   },
   "totals": {
-    "events": 14,
+    "events": 24,
     "shouldDetect": {
-      "total": 10,
-      "caught": 6,
-      "openedNotConfirmed": 0,
+      "total": 15,
+      "caught": 10,
+      "openedNotConfirmed": 1,
       "missed": 2,
       "notJudged": 2
     },
     "shouldNotDetect": {
-      "total": 4,
-      "quiet": 1,
-      "falseCandidates": 2,
-      "falseConfirmations": 1,
+      "total": 9,
+      "quiet": 8,
+      "falseCandidates": 1,
+      "falseConfirmations": 0,
       "notJudged": 0
     },
     "apiCalls": {
       "firms": {
-        "network": 0,
-        "cached": 1236,
-        "distinct": 519
+        "network": 443,
+        "cached": 1576,
+        "distinct": 926
       },
       "wdpa": {
-        "network": 0,
-        "cached": 7,
-        "distinct": 7
+        "network": 233,
+        "cached": 10,
+        "distinct": 242
+      },
+      "gfw": {
+        "network": 95,
+        "cached": 195,
+        "distinct": 94
       },
       "noaa-cpc": {
         "network": 0,
-        "cached": 11,
-        "distinct": 1
+        "cached": 12,
+        "distinct": 3
       },
       "eonet": {
-        "network": 0,
-        "cached": 13,
-        "distinct": 13
+        "network": 8,
+        "cached": 6,
+        "distinct": 14
       },
       "nsidc": {
         "network": 0,
         "cached": 4,
         "distinct": 2
       },
-      "gfw": {
-        "network": 0,
-        "cached": 86,
-        "distinct": 86
-      },
       "gee": {
-        "network": 0,
-        "cached": 35,
-        "distinct": 16
+        "network": 9,
+        "cached": 3,
+        "distinct": 9
       },
       "noaa-oisst": {
         "network": 0,
@@ -87,9 +87,16 @@
     },
     {
       "source": "gee-mapbiomas",
-      "reason": "this map was not published before 2025-09-01; the simulated date is 2025-07-01",
+      "reason": "this map was not published before 2025-09-01; the simulated date is 2024-09-14",
       "events": [
-        "sao-felix-do-xingu-deforestation-2025"
+        "sao-felix-do-xingu-fire-season-2024"
+      ]
+    },
+    {
+      "source": "gee-mapbiomas",
+      "reason": "this map was not published before 2025-09-01; the simulated date is 2024-09-28",
+      "events": [
+        "velasco-santa-cruz-fires-2024"
       ]
     }
   ],
@@ -147,41 +154,41 @@
       "outcome": "caught",
       "pass": true,
       "detected": true,
-      "firstOpened": "2019-07-23",
-      "firstConfirmed": "2019-07-23",
+      "firstOpened": "2019-08-08",
+      "firstConfirmed": "2019-08-08",
       "lagDays": {
-        "openedVsOnset": -18,
-        "confirmedVsOnset": -18,
-        "openedVsReported": -29,
-        "confirmedVsReported": -29
+        "openedVsOnset": -2,
+        "confirmedVsOnset": -2,
+        "openedVsReported": -13,
+        "confirmedVsReported": -13
       },
       "secondSignal": {
         "independence": "sensor",
         "source": "firms-viirs-snpp",
-        "datetime": "2019-07-23T17:35:00Z",
-        "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
+        "datetime": "2019-08-04T17:10:00Z",
+        "summary": "28 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-08-04 to 2019-08-08, inside Floresta Nacional Do Jamanxim, each within 5 km of a first detection made at least 6 hours earlier or later (median 1 km, farthest 5 km; closest in time 22.8 h)."
       },
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "2.0",
+          "version": "3.0",
           "status": "confirmed",
-          "firstOpened": "2019-07-23",
-          "firstConfirmed": "2019-07-23",
-          "firstObservedAt": "2019-07-23",
-          "title": "Fires inside Floresta Nacional Do Jamanxim: 7 hot detections",
+          "firstOpened": "2019-08-08",
+          "firstConfirmed": "2019-08-08",
+          "firstObservedAt": "2019-08-08",
+          "title": "Fires inside Floresta Nacional Do Jamanxim: 83 hot detections",
           "secondSignal": {
             "independence": "sensor",
             "source": "firms-viirs-snpp",
-            "datetime": "2019-07-23T17:35:00Z",
-            "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
+            "datetime": "2019-08-04T17:10:00Z",
+            "summary": "28 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-08-04 to 2019-08-08, inside Floresta Nacional Do Jamanxim, each within 5 km of a first detection made at least 6 hours earlier or later (median 1 km, farthest 5 km; closest in time 22.8 h)."
           },
           "baseline": {
             "metric": "hot detections per 1,000 km²",
             "ringKm": 30,
-            "aoiValue": 1.668,
-            "regionalValue": 0,
-            "ratio": null
+            "aoiValue": 19.78,
+            "regionalValue": 20.532,
+            "ratio": 0.96
           },
           "cases": {
             "opened": 1,
@@ -189,7 +196,7 @@
             "expired": 0
           },
           "sweeps": {
-            "ran": 4,
+            "ran": 20,
             "gaps": 0,
             "skipped": 0
           },
@@ -211,6 +218,10 @@
           "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
           "source": "noaa-oni",
           "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
         },
@@ -221,14 +232,19 @@
       ],
       "apiCalls": {
         "firms": {
-          "network": 0,
-          "cached": 16,
-          "distinct": 13
+          "network": 21,
+          "cached": 24,
+          "distinct": 26
         },
         "wdpa": {
-          "network": 0,
-          "cached": 2,
-          "distinct": 2
+          "network": 14,
+          "cached": 1,
+          "distinct": 15
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 11,
+          "distinct": 1
         },
         "noaa-cpc": {
           "network": 0,
@@ -236,29 +252,29 @@
           "distinct": 1
         },
         "eonet": {
-          "network": 0,
-          "cached": 1,
+          "network": 1,
+          "cached": 0,
           "distinct": 1
         }
       },
       "sweeps": {
         "planned": 37,
-        "run": 4,
+        "run": 20,
         "stoppedEarly": "every expected rule confirmed"
       },
       "timeline": [
         {
-          "day": "2019-07-23",
+          "day": "2019-08-08",
           "rule": "fires_in_protected",
           "what": "opened"
         },
         {
-          "day": "2019-07-23",
+          "day": "2019-08-08",
           "rule": "fires_in_protected",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T17:16:40.340Z"
+      "ranAt": "2026-12-22T18:29:53.438Z"
     },
     {
       "id": "black-summer-2019-gospers-mountain",
@@ -313,39 +329,39 @@
       "outcome": "caught",
       "pass": true,
       "detected": true,
-      "firstOpened": "2019-10-27",
-      "firstConfirmed": "2019-10-27",
+      "firstOpened": "2019-11-07",
+      "firstConfirmed": "2019-11-07",
       "lagDays": {
-        "openedVsOnset": 1,
-        "confirmedVsOnset": 1,
-        "openedVsReported": -15,
-        "confirmedVsReported": -15
+        "openedVsOnset": 12,
+        "confirmedVsOnset": 12,
+        "openedVsReported": -4,
+        "confirmedVsReported": -4
       },
       "secondSignal": {
         "independence": "sensor",
-        "source": "firms-viirs-snpp",
-        "datetime": "2019-10-27T03:55:00Z",
-        "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
+        "source": "firms-modis",
+        "datetime": "2019-11-06T12:10:00Z",
+        "summary": "57 detections of 20 MW or more by MODIS on Terra and Aqua, 2019-11-06 to 2019-11-07, inside Wollemi, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.8 km, farthest 4.7 km; closest in time 8.2 h)."
       },
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "2.0",
+          "version": "3.0",
           "status": "confirmed",
-          "firstOpened": "2019-10-27",
-          "firstConfirmed": "2019-10-27",
-          "firstObservedAt": "2019-10-27",
-          "title": "Fires inside Wollemi: 14 hot detections",
+          "firstOpened": "2019-11-07",
+          "firstConfirmed": "2019-11-07",
+          "firstObservedAt": "2019-11-07",
+          "title": "Fires inside Wollemi: 215 hot detections",
           "secondSignal": {
             "independence": "sensor",
-            "source": "firms-viirs-snpp",
-            "datetime": "2019-10-27T03:55:00Z",
-            "summary": "13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart)."
+            "source": "firms-modis",
+            "datetime": "2019-11-06T12:10:00Z",
+            "summary": "57 detections of 20 MW or more by MODIS on Terra and Aqua, 2019-11-06 to 2019-11-07, inside Wollemi, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.8 km, farthest 4.7 km; closest in time 8.2 h)."
           },
           "baseline": {
             "metric": "hot detections per 1,000 km²",
             "ringKm": 30,
-            "aoiValue": 5.586,
+            "aoiValue": 85.78,
             "regionalValue": 0,
             "ratio": null
           },
@@ -355,7 +371,174 @@
             "expired": 0
           },
           "sweeps": {
-            "ran": 8,
+            "ran": 19,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 10,
+          "cached": 38,
+          "distinct": 30
+        },
+        "wdpa": {
+          "network": 7,
+          "cached": 1,
+          "distinct": 8
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 7,
+          "distinct": 1
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 32,
+        "run": 19,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2019-11-07",
+          "rule": "fires_in_protected",
+          "what": "opened"
+        },
+        {
+          "day": "2019-11-07",
+          "rule": "fires_in_protected",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T18:30:15.901Z"
+    },
+    {
+      "id": "pantanal-encontro-das-aguas-2020",
+      "title": "Pantanal fires 2020: Encontro das Águas State Park, the jaguar reserve at Porto Jofre",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "In the 2020 drought the Pantanal had its worst fire season on record. Fire that had been burning around Encontro das Águas State Park in Mato Grosso, known for the densest jaguar population in the world, crossed the rivers into the park at the end of August. On 9 September the Associated Press reported that the flames had been 'wreaking destruction for over a week' inside it; by mid-October more than 85 % of the park had burned.",
+      "citations": [
+        {
+          "title": "Wildfires sweep into Brazil park harboring jaguars",
+          "url": "https://phys.org/news/2020-09-brazil-wetland-threaten-jaguar-reserve.html",
+          "publisher": "Associated Press, via Phys.org",
+          "supports": "Published 9 September 2020: the park (more than 1,000 km²) had been surrounded by fire, then 'the flames advanced and have been wreaking destruction for over a week'."
+        },
+        {
+          "title": "Jaguar haven in Brazil's Pantanal burns amid 'new normal' of wildfires",
+          "url": "https://news.mongabay.com/2023/10/jaguar-haven-in-brazils-pantanal-burns-amid-new-normal-of-wildfires/",
+          "publisher": "Mongabay",
+          "supports": "'More than 85% of Encontro das Águas State Park was burned that year' (2020), citing the New York Times of 13 October 2020."
+        }
+      ],
+      "place": {
+        "name": "Encontro das Águas State Park, Pantanal (MT, Brazil)",
+        "bbox": [
+          -57.3,
+          -17.5,
+          -56.5,
+          -16.8
+        ]
+      },
+      "onset": null,
+      "onsetNote": "No source found gives the day the fire entered the park. The Associated Press wrote on 9 September 2020 that it had been burning inside 'for over a week', so about the end of August.",
+      "notes": "The box is drawn by hand around the park. The Pantanal burns in most dry seasons: in the eight years before 2020 the most strong detections inside this boundary within two days was 54 (2013; Suomi NPP record). The question is whether the rule waits for the fire that is out of the ordinary and still opens before the world noticed.",
+      "widelyReported": "2020-09-09",
+      "window": {
+        "from": "2020-08-10",
+        "to": "2020-09-20",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2020-08-29",
+      "firstConfirmed": "2020-08-29",
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": -11,
+        "confirmedVsReported": -11
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2020-08-25T05:19:00Z",
+        "summary": "85 detections of 20 MW or more by VIIRS on Suomi NPP, 2020-08-25 to 2020-08-29, inside Parque Estadual Encontro Das Águas, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.2 km, farthest 3.5 km; closest in time 11.7 h)."
+      },
+      "rules": [
+        {
+          "rule": "fires_in_protected",
+          "version": "3.0",
+          "status": "confirmed",
+          "firstOpened": "2020-08-29",
+          "firstConfirmed": "2020-08-29",
+          "firstObservedAt": "2020-08-29",
+          "title": "Fires inside Parque Estadual Encontro Das Águas: 81 hot detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-snpp",
+            "datetime": "2020-08-25T05:19:00Z",
+            "summary": "85 detections of 20 MW or more by VIIRS on Suomi NPP, 2020-08-25 to 2020-08-29, inside Parque Estadual Encontro Das Águas, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.2 km, farthest 3.5 km; closest in time 11.7 h)."
+          },
+          "baseline": {
+            "metric": "hot detections per 1,000 km²",
+            "ringKm": 30,
+            "aoiValue": 83.808,
+            "regionalValue": 27.839,
+            "ratio": 3.01
+          },
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 20,
             "gaps": 0,
             "skipped": 0
           },
@@ -377,6 +560,10 @@
           "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
           "source": "noaa-oni",
           "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
         },
@@ -387,44 +574,49 @@
       ],
       "apiCalls": {
         "firms": {
-          "network": 0,
-          "cached": 23,
-          "distinct": 16
+          "network": 26,
+          "cached": 20,
+          "distinct": 27
         },
         "wdpa": {
-          "network": 0,
+          "network": 19,
           "cached": 1,
+          "distinct": 20
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 6,
           "distinct": 1
         },
         "noaa-cpc": {
           "network": 0,
           "cached": 1,
-          "distinct": 0
+          "distinct": 1
         },
         "eonet": {
-          "network": 0,
-          "cached": 1,
+          "network": 1,
+          "cached": 0,
           "distinct": 1
         }
       },
       "sweeps": {
-        "planned": 32,
-        "run": 8,
+        "planned": 42,
+        "run": 20,
         "stoppedEarly": "every expected rule confirmed"
       },
       "timeline": [
         {
-          "day": "2019-10-27",
+          "day": "2020-08-29",
           "rule": "fires_in_protected",
           "what": "opened"
         },
         {
-          "day": "2019-10-27",
+          "day": "2020-08-29",
           "rule": "fires_in_protected",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T17:16:40.405Z"
+      "ranAt": "2026-12-22T18:31:33.097Z"
     },
     {
       "id": "pakistan-indus-flood-2022",
@@ -1012,33 +1204,33 @@
       "pass": true,
       "detected": true,
       "firstOpened": "2023-06-03",
-      "firstConfirmed": "2023-06-03",
+      "firstConfirmed": "2023-06-04",
       "lagDays": {
         "openedVsOnset": 2,
-        "confirmedVsOnset": 2,
+        "confirmedVsOnset": 3,
         "openedVsReported": -3,
-        "confirmedVsReported": -3
+        "confirmedVsReported": -2
       },
       "secondSignal": {
         "independence": "sensor",
         "source": "firms-viirs-noaa21",
-        "datetime": "2023-06-03T18:08:00Z",
-        "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
+        "datetime": "2023-06-04T17:50:00Z",
+        "summary": "4 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-04, inside Proposed marais du lac Parent Biodiversity Reserve, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.3 km, farthest 1.6 km; closest in time 24.1 h)."
       },
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "2.0",
+          "version": "3.0",
           "status": "confirmed",
           "firstOpened": "2023-06-03",
-          "firstConfirmed": "2023-06-03",
+          "firstConfirmed": "2023-06-04",
           "firstObservedAt": "2023-06-03",
           "title": "Fires inside Proposed marais du lac Parent Biodiversity Reserve: 8 hot detections",
           "secondSignal": {
             "independence": "sensor",
             "source": "firms-viirs-noaa21",
-            "datetime": "2023-06-03T18:08:00Z",
-            "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
+            "datetime": "2023-06-04T17:50:00Z",
+            "summary": "4 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-04, inside Proposed marais du lac Parent Biodiversity Reserve, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.3 km, farthest 1.6 km; closest in time 24.1 h)."
           },
           "baseline": {
             "metric": "hot detections per 1,000 km²",
@@ -1053,7 +1245,7 @@
             "expired": 0
           },
           "sweeps": {
-            "ran": 10,
+            "ran": 11,
             "gaps": 0,
             "skipped": 0
           },
@@ -1068,11 +1260,23 @@
         },
         {
           "source": "firms",
+          "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
           "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
           "source": "firms",
           "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
         },
         {
           "source": "noaa-oni",
@@ -1085,14 +1289,19 @@
       ],
       "apiCalls": {
         "firms": {
-          "network": 0,
-          "cached": 37,
-          "distinct": 28
+          "network": 19,
+          "cached": 27,
+          "distinct": 32
         },
         "wdpa": {
           "network": 0,
           "cached": 2,
           "distinct": 2
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
         },
         "noaa-cpc": {
           "network": 0,
@@ -1107,7 +1316,7 @@
       },
       "sweeps": {
         "planned": 19,
-        "run": 10,
+        "run": 11,
         "stoppedEarly": "every expected rule confirmed"
       },
       "timeline": [
@@ -1117,12 +1326,12 @@
           "what": "opened"
         },
         {
-          "day": "2023-06-03",
+          "day": "2023-06-04",
           "rule": "fires_in_protected",
           "what": "confirmed"
         }
       ],
-      "ranAt": "2026-12-22T17:16:40.454Z"
+      "ranAt": "2026-12-22T18:30:30.326Z"
     },
     {
       "id": "florida-keys-marine-heatwave-2023",
@@ -1324,7 +1533,7 @@
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "2.0",
+          "version": "3.0",
           "status": "quiet",
           "firstOpened": null,
           "firstConfirmed": null,
@@ -1359,13 +1568,13 @@
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 26,
-          "distinct": 14
+          "cached": 27,
+          "distinct": 15
         },
         "wdpa": {
           "network": 0,
-          "cached": 2,
-          "distinct": 2
+          "cached": 3,
+          "distinct": 3
         }
       },
       "sweeps": {
@@ -1374,7 +1583,648 @@
         "stoppedEarly": null
       },
       "timeline": [],
-      "ranAt": "2026-12-22T17:16:41.451Z"
+      "ranAt": "2026-12-22T18:43:58.502Z"
+    },
+    {
+      "id": "dadia-evros-fire-2023",
+      "title": "Evros fire, Greece, August 2023: Dadia–Lefkimi–Soufli Forest National Park",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "A fire that broke out near Alexandroupolis on 19 August 2023 joined another on the heights of Dadia and burned for more than two weeks through the Dadia–Lefkimi–Soufli Forest National Park, a refuge for vultures and other birds of prey. On 22 August the bodies of 18 people were found in the burned forest near Avantas. It consumed more than 90,000 hectares and was classed by the European Commission as the largest fire ever recorded in the EU.",
+      "citations": [
+        {
+          "title": "Desolation in Greece's Dadia park after Europe's biggest fire",
+          "url": "https://phys.org/news/2023-11-desolation-greece-dadia-europe-biggest.html",
+          "publisher": "AFP, via Phys.org",
+          "supports": "'A first fire broke out on August 19 before linking up with another on the heights of Dadia'; more than 90,000 hectares; classed by the European Commission as the largest ever recorded in the EU; part of the national park destroyed."
+        },
+        {
+          "title": "Greek authorities find 18 bodies as they continue to combat raging wildfires",
+          "url": "https://www.npr.org/2023/08/22/1195252627/greece-wildfires-18-bodies-found",
+          "publisher": "NPR (Associated Press)",
+          "supports": "22 August 2023: 18 bodies found in the area of the fire in north-eastern Greece, near the Dadia forest (widely reported)."
+        },
+        {
+          "title": "Wildfires in Greece: Parnitha, Evros, Boeotia flare-ups",
+          "url": "https://www.in.gr/2023/08/25/english-edition/wildfires-greece-parnitha-evros-boeotia-flare-ups/",
+          "publisher": "in.gr",
+          "supports": "25 August 2023, the seventh day: 72,344 hectares burned in Evros according to Copernicus; most flare-ups in Dadia."
+        }
+      ],
+      "place": {
+        "name": "Dadia–Lefkimi–Soufli Forest National Park (Evros, Greece)",
+        "bbox": [
+          25.9,
+          40.85,
+          26.5,
+          41.3
+        ]
+      },
+      "onset": "2023-08-19",
+      "onsetNote": null,
+      "notes": "The onset is the day the first fire broke out near Alexandroupolis, outside the park; the day it crossed the park boundary is not documented in the sources (it had reached the Dadia forest by 21–22 August). A fire burned part of the same park in July 2022, so 'more than in any earlier year' would have to beat that; 'more than in all but one' does not.",
+      "widelyReported": "2023-08-22",
+      "window": {
+        "from": "2023-08-10",
+        "to": "2023-09-05",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2023-08-19",
+      "firstConfirmed": "2023-08-19",
+      "lagDays": {
+        "openedVsOnset": 0,
+        "confirmedVsOnset": 0,
+        "openedVsReported": -3,
+        "confirmedVsReported": -3
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-modis",
+        "datetime": "2023-08-19T19:43:00Z",
+        "summary": "7 detections of 20 MW or more by MODIS on Terra and Aqua, 2023-08-19, inside NOTIO DASIKO SYMPLEGMA EVROU, each within 5 km of a first detection made at least 6 hours earlier or later (median 2 km, farthest 4.7 km; closest in time 7.8 h)."
+      },
+      "rules": [
+        {
+          "rule": "fires_in_protected",
+          "version": "3.0",
+          "status": "confirmed",
+          "firstOpened": "2023-08-19",
+          "firstConfirmed": "2023-08-19",
+          "firstObservedAt": "2023-08-19",
+          "title": "Fires inside NOTIO DASIKO SYMPLEGMA EVROU: 21 hot detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-modis",
+            "datetime": "2023-08-19T19:43:00Z",
+            "summary": "7 detections of 20 MW or more by MODIS on Terra and Aqua, 2023-08-19, inside NOTIO DASIKO SYMPLEGMA EVROU, each within 5 km of a first detection made at least 6 hours earlier or later (median 2 km, farthest 4.7 km; closest in time 7.8 h)."
+          },
+          "baseline": {
+            "metric": "hot detections per 1,000 km²",
+            "ringKm": 30,
+            "aoiValue": 114.379,
+            "regionalValue": 0,
+            "ratio": null
+          },
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 10,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 26,
+          "cached": 9,
+          "distinct": 26
+        },
+        "wdpa": {
+          "network": 2,
+          "cached": 0,
+          "distinct": 2
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 27,
+        "run": 10,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2023-08-19",
+          "rule": "fires_in_protected",
+          "what": "opened"
+        },
+        {
+          "day": "2023-08-19",
+          "rule": "fires_in_protected",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T18:31:59.974Z"
+    },
+    {
+      "id": "jasper-wildfire-2024",
+      "title": "Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada)",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "On the evening of 22 July 2024 several fires were reported within minutes of each other south and north-east of the town of Jasper, inside Jasper National Park. The park and the town of about 4,700 residents were evacuated that night. On 24 July the southern fire ran up Whistlers Mountain and embers set buildings in the town alight; about a third of its structures were destroyed. The fire was declared held on 17 August and under control on 7 September.",
+      "citations": [
+        {
+          "title": "Timeline of the Jasper Wildfire",
+          "url": "https://parks.canada.ca/pn-np/ab/jasper/visit/feu-alert-fire/feudeforet-jasper-wildfire/chronologie-timeline",
+          "publisher": "Parks Canada",
+          "supports": "'At 7:02 pm on July 22, 2024, a fire was reported near the Jasper Transfer Station', further fires minutes later; over 3,000 hectares within four hours; embers ignited buildings on 24 July; held 17 August, under control 7 September."
+        },
+        {
+          "title": "Jasper wildfire: A timeline of the evacuation",
+          "url": "https://globalnews.ca/news/10643218/jasper-wildfire-timeline/",
+          "publisher": "Global News",
+          "supports": "Evacuation alert at 8:35 pm and evacuation order for the park and townsite at 10 pm on 22 July 2024 (widely reported from 23 July)."
+        }
+      ],
+      "place": {
+        "name": "Jasper National Park around the townsite (Alberta, Canada)",
+        "bbox": [
+          -118.4,
+          52.5,
+          -117.6,
+          53
+        ]
+      },
+      "onset": "2024-07-22",
+      "onsetNote": null,
+      "notes": "A fast fire: the town burned about 48 hours after the first report. 'Widely reported' is the morning after the night evacuation of 22 July. Dates in the report are UTC days; 7 pm local time on 22 July is 01:00 UTC on the 23rd.",
+      "widelyReported": "2024-07-23",
+      "window": {
+        "from": "2024-07-15",
+        "to": "2024-08-05",
+        "stepHours": 24
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2024-07-23",
+      "firstConfirmed": "2024-07-23",
+      "lagDays": {
+        "openedVsOnset": 1,
+        "confirmedVsOnset": 1,
+        "openedVsReported": 0,
+        "confirmedVsReported": 0
+      },
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2024-07-23T19:53:00Z",
+        "summary": "393 detections of 20 MW or more by VIIRS on NOAA-21, 2024-07-23, inside Jasper National Park Of Canada, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.4 km, farthest 5 km; closest in time 9 h)."
+      },
+      "rules": [
+        {
+          "rule": "fires_in_protected",
+          "version": "3.0",
+          "status": "confirmed",
+          "firstOpened": "2024-07-23",
+          "firstConfirmed": "2024-07-23",
+          "firstObservedAt": "2024-07-23",
+          "title": "Fires inside Jasper National Park Of Canada: 328 hot detections",
+          "secondSignal": {
+            "independence": "sensor",
+            "source": "firms-viirs-noaa21",
+            "datetime": "2024-07-23T19:53:00Z",
+            "summary": "393 detections of 20 MW or more by VIIRS on NOAA-21, 2024-07-23, inside Jasper National Park Of Canada, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.4 km, farthest 5 km; closest in time 9 h)."
+          },
+          "baseline": {
+            "metric": "hot detections per 1,000 km²",
+            "ringKm": 30,
+            "aoiValue": 115.93,
+            "regionalValue": 0,
+            "ratio": null
+          },
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 9,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 15,
+          "cached": 8,
+          "distinct": 15
+        },
+        "wdpa": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 22,
+        "run": 9,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2024-07-23",
+          "rule": "fires_in_protected",
+          "what": "opened"
+        },
+        {
+          "day": "2024-07-23",
+          "rule": "fires_in_protected",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T18:32:54.195Z"
+    },
+    {
+      "id": "sao-felix-do-xingu-fire-season-2024",
+      "title": "São Félix do Xingu (PA, Brazil), 2024: the municipality with the most fire in Brazil",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "In the drought of 2024 São Félix do Xingu became, in the words of InfoAmazonia, 'the epicentre of fires in Brazil': 7,356 fire hotspots in the year, more than any other municipality, 3,334 of them inside the Triunfo do Xingu protection area. In the last week of August alone INPE counted 1,440 fire outbreaks, the highest number in the country. Fire went through standing forest, and forest-disturbance alerts in the watched box reached the highest level since the alert record began.",
+      "citations": [
+        {
+          "title": "Amazon: Wildfires persist in 37 municipalities",
+          "url": "https://agenciabrasil.ebc.com.br/en/geral/noticia/2024-09/amazon-wildfires-persist-37-municipalities",
+          "publisher": "Agência Brasil",
+          "supports": "Published 2 September 2024: INPE counted 1,440 fire outbreaks in São Félix do Xingu from 25 to 31 August 2024, the highest number in the country."
+        },
+        {
+          "title": "Queimadas em São Félix do Xingu, município mais afetado pelo fogo, ocorreram dentro de imóveis rurais em 2024",
+          "url": "https://conexaoto.com.br/2025/03/13/queimadas-em-sao-felix-do-xingu-municipio-mais-afetado-pelo-fogo-ocorreram-dentro-de-imoveis-rurais-em-2024",
+          "publisher": "InfoAmazonia, via Conexão Tocantins",
+          "supports": "'São Félix do Xingu se tornou o epicentro das queimadas no Brasil em 2024': 7,356 hotspots, first among municipalities (INPE BD Queimadas); 3,334 in the Triunfo do Xingu protection area."
+        }
+      ],
+      "place": {
+        "name": "São Félix do Xingu (PA)",
+        "bbox": [
+          -52.4,
+          -6.9,
+          -51.9,
+          -6.4
+        ]
+      },
+      "onset": null,
+      "onsetNote": "Burning built up through August 2024; no single start date is documented. The question is whether the rule opens and confirms a case during the season.",
+      "notes": "The same box as the 2025 event, in the year when something out of the ordinary did happen there. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets, so dates are good to two weeks. The alerts here are of forest disturbance, much of it by fire; the rule cannot tell clearing from burning. Alert density stood at 1.58 times the surrounding 25 km on 14 September 2024 and fell to 0.84 times by late November as the whole region burned: version 1.0's test against the surroundings would have opened this late or not at all.",
+      "widelyReported": "2024-09-02",
+      "window": {
+        "from": "2024-08-03",
+        "to": "2024-11-09",
+        "stepHours": 336
+      },
+      "outcome": "opened_not_confirmed",
+      "pass": false,
+      "detected": true,
+      "firstOpened": "2024-09-14",
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": 12,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "forest_loss",
+          "version": "2.0",
+          "status": "opened",
+          "firstOpened": "2024-09-14",
+          "firstConfirmed": null,
+          "firstObservedAt": "2024-09-14",
+          "title": "Forest loss, São Félix do Xingu (PA): 10407.71 ha in 90 d",
+          "secondSignal": null,
+          "baseline": {
+            "metric": "alert ha per deg², ring without the area itself",
+            "ringKm": 25,
+            "aoiValue": 41630.84,
+            "regionalValue": 26282.366,
+            "ratio": 1.584
+          },
+          "cases": {
+            "opened": 1,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 8,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "gee-mapbiomas",
+          "reason": "this map was not published before 2025-09-01; the simulated date is 2024-09-14"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "gee-forest-change",
+          "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
+        },
+        {
+          "source": "gfw-integrated-alerts",
+          "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        }
+      ],
+      "apiCalls": {
+        "gfw": {
+          "network": 6,
+          "cached": 0,
+          "distinct": 6
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 1
+        },
+        "eonet": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        },
+        "gee": {
+          "network": 5,
+          "cached": 3,
+          "distinct": 5
+        }
+      },
+      "sweeps": {
+        "planned": 8,
+        "run": 8,
+        "stoppedEarly": null
+      },
+      "timeline": [
+        {
+          "day": "2024-09-14",
+          "rule": "forest_loss",
+          "what": "opened"
+        }
+      ],
+      "ranAt": "2026-12-22T18:35:58.169Z"
+    },
+    {
+      "id": "velasco-santa-cruz-fires-2024",
+      "title": "Bolivia's record fire year 2024: Velasco province, Santa Cruz",
+      "kind": "event",
+      "expected": "should_detect",
+      "summary": "Bolivia's 2024 fire season was the worst on record: more than 10 million hectares burned, most of it in the tropical east, according to Fundación Tierra. Fires were active in San Ignacio de Velasco from late July; the government declared a national disaster on 30 September. In the forests of Velasco province the area under forest-disturbance alerts was the highest since the alert record began.",
+      "citations": [
+        {
+          "title": "Bolivia wildfires burn record area, scorching homes and farms",
+          "url": "https://www.thestar.com.my/news/world/2024/10/08/bolivia-wildfires-burn-record-area-scorching-homes-and-farms",
+          "publisher": "Reuters, via The Star",
+          "supports": "7 October 2024: more than 10 million hectares burned in 2024, mostly in the tropical east, 'smashing records for its worst-ever fire season' (Fundación Tierra)."
+        },
+        {
+          "title": "Natural Hazards Monitoring, 1 August 2024",
+          "url": "https://www.paho.org/en/natural-hazards-monitoring/natural-hazards-monitoring-1-august-2024",
+          "publisher": "Pan American Health Organization",
+          "supports": "30 July 2024: active fires in Santa Cruz in the municipalities of San Matías, Concepción, San Rafael and San Ignacio de Velasco (Bolivian Ministry of Defence)."
+        },
+        {
+          "title": "Bolivia declara \"desastre nacional\" ante magnitud de incendios forestales",
+          "url": "https://primicias.ec/internacional/incendios-bolivia-gobierno-desastre-nacional-80112",
+          "publisher": "Primicias",
+          "supports": "National disaster declared on 30 September 2024. Taken from the headline and search summary; the page itself was not opened."
+        }
+      ],
+      "place": {
+        "name": "Velasco, Santa Cruz (Bolivia) — tile 4/4",
+        "bbox": [
+          -60.82,
+          -17.41,
+          -59.49,
+          -15.44
+        ]
+      },
+      "onset": null,
+      "onsetNote": "Fires were reported in the province from late July 2024 and grew through August and September; no single start date is documented.",
+      "notes": "The watched box is tile 4/4 of the province's bounding box, about 2.6 square degrees. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets. 'Widely reported' is the national disaster declaration; a national emergency was declared earlier in September (date not verified). Alert density here was 0.85 to 1.0 times that of the surrounding 12 km from late September to early November 2024 and passed 1.5 times only in December: version 1.0's test against the surroundings would have opened a case more than two months after this became the largest loss the area has on record.",
+      "widelyReported": "2024-09-30",
+      "window": {
+        "from": "2024-08-03",
+        "to": "2024-11-09",
+        "stepHours": 336
+      },
+      "outcome": "caught",
+      "pass": true,
+      "detected": true,
+      "firstOpened": "2024-09-28",
+      "firstConfirmed": "2024-10-12",
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": -2,
+        "confirmedVsReported": 12
+      },
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "sentinel-2-l2a",
+        "datetime": "2024-10-12T00:00:00Z",
+        "summary": "Later satellite passes: in the 5 cells (~2 km) with the most alerts, 1489.5 ha of alerted forest went from NDVI 0.771 (2024-05-01…2024-06-29) to 0.182 (2024-09-29…2024-10-12), a change of -0.589; forest without alerts in the same cells changed -0.372. 1488.2 ha lost at least 0.15 NDVI. Clear views of 100% / 100% of alerted pixels (Cloud Score+ masked medians, 48 / 12 scenes). Of 37238 alerted pixels, radar flagged 37238, optical 82, both 82. Fire was detected (MODIS, 1 km) over 100% of them. Alert layers as of 2026-12-22."
+      },
+      "rules": [
+        {
+          "rule": "forest_loss",
+          "version": "2.0",
+          "status": "confirmed",
+          "firstOpened": "2024-09-28",
+          "firstConfirmed": "2024-10-12",
+          "firstObservedAt": "2024-09-28",
+          "title": "Forest loss, Velasco, Santa Cruz (Bolivia) — tile 4/4: 42878.06 ha in 90 d",
+          "secondSignal": {
+            "independence": "revisit",
+            "source": "sentinel-2-l2a",
+            "datetime": "2024-10-12T00:00:00Z",
+            "summary": "Later satellite passes: in the 5 cells (~2 km) with the most alerts, 1489.5 ha of alerted forest went from NDVI 0.771 (2024-05-01…2024-06-29) to 0.182 (2024-09-29…2024-10-12), a change of -0.589; forest without alerts in the same cells changed -0.372. 1488.2 ha lost at least 0.15 NDVI. Clear views of 100% / 100% of alerted pixels (Cloud Score+ masked medians, 48 / 12 scenes). Of 37238 alerted pixels, radar flagged 37238, optical 82, both 82. Fire was detected (MODIS, 1 km) over 100% of them. Alert layers as of 2026-12-22."
+          },
+          "baseline": {
+            "metric": "alert ha per deg², ring without the area itself",
+            "ringKm": 12,
+            "aoiValue": 16365.047,
+            "regionalValue": 19327.577,
+            "ratio": 0.847
+          },
+          "cases": {
+            "opened": 1,
+            "confirmed": 1,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 6,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [
+        {
+          "source": "gee-mapbiomas",
+          "reason": "this map was not published before 2025-09-01; the simulated date is 2024-09-28"
+        }
+      ],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "gee-forest-change",
+          "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
+        },
+        {
+          "source": "gfw-integrated-alerts",
+          "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        }
+      ],
+      "apiCalls": {
+        "gfw": {
+          "network": 7,
+          "cached": 0,
+          "distinct": 7
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        },
+        "gee": {
+          "network": 2,
+          "cached": 0,
+          "distinct": 2
+        }
+      },
+      "sweeps": {
+        "planned": 8,
+        "run": 6,
+        "stoppedEarly": "every expected rule confirmed"
+      },
+      "timeline": [
+        {
+          "day": "2024-09-28",
+          "rule": "forest_loss",
+          "what": "opened"
+        },
+        {
+          "day": "2024-10-12",
+          "rule": "forest_loss",
+          "what": "confirmed"
+        }
+      ],
+      "ranAt": "2026-12-22T18:36:46.439Z"
     },
     {
       "id": "sao-felix-do-xingu-deforestation-2025",
@@ -1413,7 +2263,7 @@
       },
       "onset": null,
       "onsetNote": "Clearing here is chronic and seasonal; no single start date is documented. The question is whether the rule opens and confirms a case during the 2025 dry season.",
-      "notes": "Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. Since 2026-12-22 forest_loss opens a case only where alerts are at least 1.5 times as dense as in the surrounding 25 km; in a municipality where the whole region is being cleared that test can fail by design.",
+      "notes": "Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. forest_loss 1.0 missed this because alerts here were 0.41 times as dense as in the surrounding 25 km. forest_loss 2.0 (2026-12-22) compares the box with its own past instead, and still opens nothing, for a reason the numbers give: the 90 days to 30 September 2025 held 952 ha of alerts, where the same dates held 16,020 ha in 2024, 610 in 2023, 3,555 in 2022, 1,241 in 2021 and 5,895 in 2020. Clearing went on in 2025, but it was the second-quietest dry season this box has on record. A rule that asks 'is this unusual for the place' does not report a chronic frontier in a quiet year; the 2024 season is a separate event (sao-felix-do-xingu-fire-season-2024).",
       "widelyReported": "2025-10-10",
       "window": {
         "from": "2025-07-01",
@@ -1435,7 +2285,7 @@
       "rules": [
         {
           "rule": "forest_loss",
-          "version": "1.0",
+          "version": "2.0",
           "status": "quiet",
           "firstOpened": null,
           "firstConfirmed": null,
@@ -1456,12 +2306,7 @@
           "problems": []
         }
       ],
-      "notBacktestable": [
-        {
-          "source": "gee-mapbiomas",
-          "reason": "this map was not published before 2025-09-01; the simulated date is 2025-07-01"
-        }
-      ],
+      "notBacktestable": [],
       "caveats": [
         {
           "source": "gfw-integrated-alerts",
@@ -1470,14 +2315,9 @@
       ],
       "apiCalls": {
         "gfw": {
-          "network": 0,
-          "cached": 56,
-          "distinct": 56
-        },
-        "gee": {
-          "network": 0,
-          "cached": 5,
-          "distinct": 1
+          "network": 14,
+          "cached": 0,
+          "distinct": 14
         }
       },
       "sweeps": {
@@ -1486,7 +2326,226 @@
         "stoppedEarly": null
       },
       "timeline": [],
-      "ranAt": "2026-12-22T17:16:42.052Z"
+      "ranAt": "2026-12-22T18:32:37.382Z"
+    },
+    {
+      "id": "control-ifl-afr-198-1-forest",
+      "title": "Control: intact forest core AFR_198_1 (Central Africa), forest loss, one year",
+      "kind": "control",
+      "expected": "should_not_detect",
+      "summary": "A 0.2° to 0.3° box at the deepest interior of one of the largest tropical Intact Forest Landscapes, tens of kilometres from any edge. Nothing is documented to have happened here; a confirmed case counts against forest_loss.",
+      "citations": [
+        {
+          "title": "Intact Forest Landscapes",
+          "url": "https://intactforests.org/",
+          "publisher": "intactforests.org (Greenpeace, University of Maryland, World Resources Institute and others)",
+          "supports": "Intact Forest Landscapes: unbroken forest with no remotely detected signs of human activity; the box sits at the deepest interior point of one (IFL 2020)."
+        }
+      ],
+      "place": {
+        "name": "Intact forest core AFR_198_1 (Central Africa)",
+        "bbox": [
+          26.9,
+          -0.52,
+          27.1,
+          -0.32
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A control: nothing is documented to have happened here.",
+      "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest). Chosen as the first area in watchlists/generated/controls-generated.json, before looking at its numbers.",
+      "widelyReported": null,
+      "window": {
+        "from": "2025-11-01",
+        "to": "2026-10-31",
+        "stepHours": 672
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "forest_loss",
+          "version": "2.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 14,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "gfw-integrated-alerts",
+          "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+        }
+      ],
+      "apiCalls": {
+        "gfw": {
+          "network": 14,
+          "cached": 0,
+          "distinct": 14
+        }
+      },
+      "sweeps": {
+        "planned": 14,
+        "run": 14,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T18:37:45.428Z"
+    },
+    {
+      "id": "control-ifl-sea-37-forest",
+      "title": "Control: intact forest core SEA_37 (New Guinea), forest loss, one year",
+      "kind": "control",
+      "expected": "should_not_detect",
+      "summary": "A 0.2° to 0.3° box at the deepest interior of one of the largest tropical Intact Forest Landscapes, tens of kilometres from any edge. Nothing is documented to have happened here; a confirmed case counts against forest_loss.",
+      "citations": [
+        {
+          "title": "Intact Forest Landscapes",
+          "url": "https://intactforests.org/",
+          "publisher": "intactforests.org (Greenpeace, University of Maryland, World Resources Institute and others)",
+          "supports": "Intact Forest Landscapes: unbroken forest with no remotely detected signs of human activity; the box sits at the deepest interior point of one (IFL 2020)."
+        }
+      ],
+      "place": {
+        "name": "Intact forest core SEA_37 (Southeast Asia & New Guinea)",
+        "bbox": [
+          142.04,
+          -7.77,
+          142.34,
+          -7.47
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A control: nothing is documented to have happened here.",
+      "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest). Chosen because it is the hardest control for the new test: in the weekly simulation of 2026-12-22 (matured alerts) this box reached 49 ha of alerts against 8 ha in any 90 days of the five years before, on 3 October 2026, the largest step above its own record at any of the eight controls simulated. If the own-record gate opens a case here, the question is whether the pixel test still refuses to confirm it.",
+      "widelyReported": null,
+      "window": {
+        "from": "2025-11-01",
+        "to": "2026-10-31",
+        "stepHours": 672
+      },
+      "outcome": "false_candidate",
+      "pass": false,
+      "detected": true,
+      "firstOpened": "2026-10-03",
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "forest_loss",
+          "version": "2.0",
+          "status": "opened",
+          "firstOpened": "2026-10-03",
+          "firstConfirmed": null,
+          "firstObservedAt": "2026-10-03",
+          "title": "Forest loss, Intact forest core SEA_37 (Southeast Asia & New Guinea): 48.52 ha in 90 d",
+          "secondSignal": null,
+          "baseline": {
+            "metric": "alert ha per deg², ring without the area itself",
+            "ringKm": 25,
+            "aoiValue": 539.111,
+            "regionalValue": 2155.138,
+            "ratio": 0.25
+          },
+          "cases": {
+            "opened": 1,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 14,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "eonet",
+          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+        },
+        {
+          "source": "gee-forest-change",
+          "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
+        },
+        {
+          "source": "gfw-integrated-alerts",
+          "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+        },
+        {
+          "source": "noaa-oni",
+          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+        }
+      ],
+      "apiCalls": {
+        "gfw": {
+          "network": 15,
+          "cached": 0,
+          "distinct": 15
+        },
+        "noaa-cpc": {
+          "network": 0,
+          "cached": 1,
+          "distinct": 0
+        },
+        "eonet": {
+          "network": 1,
+          "cached": 0,
+          "distinct": 1
+        },
+        "gee": {
+          "network": 2,
+          "cached": 0,
+          "distinct": 2
+        }
+      },
+      "sweeps": {
+        "planned": 14,
+        "run": 14,
+        "stoppedEarly": null
+      },
+      "timeline": [
+        {
+          "day": "2026-10-03",
+          "rule": "forest_loss",
+          "what": "opened"
+        }
+      ],
+      "ranAt": "2026-12-22T18:39:16.232Z"
     },
     {
       "id": "control-jau-fires",
@@ -1535,7 +2594,7 @@
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "2.0",
+          "version": "3.0",
           "status": "quiet",
           "firstOpened": null,
           "firstConfirmed": null,
@@ -1576,7 +2635,7 @@
         "stoppedEarly": null
       },
       "timeline": [],
-      "ranAt": "2026-12-22T17:16:40.803Z"
+      "ranAt": "2026-12-22T18:30:30.557Z"
     },
     {
       "id": "control-jau-forest",
@@ -1610,10 +2669,10 @@
         "to": "2026-10-31",
         "stepHours": 672
       },
-      "outcome": "false_candidate",
-      "pass": false,
-      "detected": true,
-      "firstOpened": "2025-12-27",
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
       "firstConfirmed": null,
       "lagDays": {
         "openedVsOnset": null,
@@ -1625,24 +2684,18 @@
       "rules": [
         {
           "rule": "forest_loss",
-          "version": "1.0",
-          "status": "opened",
-          "firstOpened": "2025-12-27",
+          "version": "2.0",
+          "status": "quiet",
+          "firstOpened": null,
           "firstConfirmed": null,
-          "firstObservedAt": "2025-12-27",
-          "title": "Forest loss, Jaú National Park core (AM, Brazil): 68.22 ha in 90 d",
+          "firstObservedAt": null,
+          "title": null,
           "secondSignal": null,
-          "baseline": {
-            "metric": "alert ha per deg², ring without the area itself",
-            "ringKm": 25,
-            "aoiValue": 272.88,
-            "regionalValue": 180.415,
-            "ratio": 1.513
-          },
+          "baseline": null,
           "cases": {
-            "opened": 2,
+            "opened": 0,
             "confirmed": 0,
-            "expired": 1
+            "expired": 0
           },
           "sweeps": {
             "ran": 14,
@@ -1655,42 +2708,15 @@
       "notBacktestable": [],
       "caveats": [
         {
-          "source": "eonet",
-          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-        },
-        {
-          "source": "gee-forest-change",
-          "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
-        },
-        {
           "source": "gfw-integrated-alerts",
           "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
-        },
-        {
-          "source": "noaa-oni",
-          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
         }
       ],
       "apiCalls": {
-        "noaa-cpc": {
-          "network": 0,
-          "cached": 2,
-          "distinct": 0
-        },
-        "eonet": {
-          "network": 0,
-          "cached": 2,
-          "distinct": 2
-        },
         "gfw": {
-          "network": 0,
-          "cached": 22,
-          "distinct": 22
-        },
-        "gee": {
-          "network": 0,
-          "cached": 14,
-          "distinct": 7
+          "network": 14,
+          "cached": 0,
+          "distinct": 14
         }
       },
       "sweeps": {
@@ -1698,24 +2724,8 @@
         "run": 14,
         "stoppedEarly": null
       },
-      "timeline": [
-        {
-          "day": "2025-12-27",
-          "rule": "forest_loss",
-          "what": "opened"
-        },
-        {
-          "day": "2026-07-11",
-          "rule": "forest_loss",
-          "what": "expired"
-        },
-        {
-          "day": "2026-10-03",
-          "rule": "forest_loss",
-          "what": "opened"
-        }
-      ],
-      "ranAt": "2026-12-22T17:16:40.846Z"
+      "timeline": [],
+      "ranAt": "2026-12-22T18:33:36.649Z"
     },
     {
       "id": "control-salonga-forest",
@@ -1749,10 +2759,10 @@
         "to": "2026-10-31",
         "stepHours": 672
       },
-      "outcome": "false_candidate",
-      "pass": false,
-      "detected": true,
-      "firstOpened": "2025-11-01",
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
       "firstConfirmed": null,
       "lagDays": {
         "openedVsOnset": null,
@@ -1764,24 +2774,18 @@
       "rules": [
         {
           "rule": "forest_loss",
-          "version": "1.0",
-          "status": "opened",
-          "firstOpened": "2025-11-01",
+          "version": "2.0",
+          "status": "quiet",
+          "firstOpened": null,
           "firstConfirmed": null,
-          "firstObservedAt": "2025-11-01",
-          "title": "Forest loss, Salonga National Park core (DRC): 106.32 ha in 90 d",
+          "firstObservedAt": null,
+          "title": null,
           "secondSignal": null,
-          "baseline": {
-            "metric": "alert ha per deg², ring without the area itself",
-            "ringKm": 25,
-            "aoiValue": 425.28,
-            "regionalValue": 245.312,
-            "ratio": 1.734
-          },
+          "baseline": null,
           "cases": {
-            "opened": 2,
+            "opened": 0,
             "confirmed": 0,
-            "expired": 1
+            "expired": 0
           },
           "sweeps": {
             "ran": 14,
@@ -1794,42 +2798,15 @@
       "notBacktestable": [],
       "caveats": [
         {
-          "source": "eonet",
-          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-        },
-        {
-          "source": "gee-forest-change",
-          "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
-        },
-        {
           "source": "gfw-integrated-alerts",
           "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
-        },
-        {
-          "source": "noaa-oni",
-          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
         }
       ],
       "apiCalls": {
-        "noaa-cpc": {
-          "network": 0,
-          "cached": 2,
-          "distinct": 0
-        },
-        "eonet": {
-          "network": 0,
-          "cached": 2,
-          "distinct": 2
-        },
         "gfw": {
-          "network": 0,
-          "cached": 8,
-          "distinct": 8
-        },
-        "gee": {
-          "network": 0,
-          "cached": 16,
-          "distinct": 8
+          "network": 14,
+          "cached": 0,
+          "distinct": 14
         }
       },
       "sweeps": {
@@ -1837,24 +2814,344 @@
         "run": 14,
         "stoppedEarly": null
       },
-      "timeline": [
+      "timeline": [],
+      "ranAt": "2026-12-22T18:34:43.164Z"
+    },
+    {
+      "id": "kafue-seasonal-burning-2026",
+      "title": "Seasonal burning, Kafue National Park (Zambia), dry season 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "Kafue is one of the largest and most frequently burned national parks in Africa. Fire runs from about April to October and peaks in June, when early-dry-season management burns and fires set by people cross the grasslands and miombo; in the peak month about a quarter of the park burns. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+      "citations": [
         {
-          "day": "2025-11-01",
-          "rule": "forest_loss",
-          "what": "opened"
-        },
-        {
-          "day": "2026-05-16",
-          "rule": "forest_loss",
-          "what": "opened"
-        },
-        {
-          "day": "2026-05-16",
-          "rule": "forest_loss",
-          "what": "expired"
+          "title": "A bottom–up savanna fire fuel consumption inventory and its application to savanna burning in Kafue National Park, Zambia",
+          "url": "https://connectsci.au/wf/article/34/2/WF24121/237985/A-bottom-up-savanna-fire-fuel-consumption",
+          "publisher": "Eames et al., International Journal of Wildland Fire 34 (2025), WF24121",
+          "supports": "Kafue as 'one of the largest … and most frequently burned … national parks in Africa'; in 2019 the fire season began in March/April and peaked in June, when 'approximately one-quarter of the park area is burned'."
         }
       ],
-      "ranAt": "2026-12-22T17:16:40.896Z"
+      "place": {
+        "name": "Kafue National Park, centre (Zambia)",
+        "bbox": [
+          25.6,
+          -15.5,
+          26.4,
+          -14.6
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+      "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 53 to 158 per year, and 113 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-06-01",
+        "to": "2026-09-15",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "fires_in_protected",
+          "version": "3.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 107,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 108,
+          "cached": 106,
+          "distinct": 108
+        },
+        "wdpa": {
+          "network": 81,
+          "cached": 0,
+          "distinct": 81
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 66,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 107,
+        "run": 107,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T18:36:23.372Z"
+    },
+    {
+      "id": "kakadu-seasonal-burning-2026",
+      "title": "Seasonal burning, Kakadu National Park (NT, Australia), dry season 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "Kakadu's savanna is burned every year. Traditional Owners and park rangers light small, cool, patchy fires in the early dry season, from about April to July, to break up fuel before the severe fires of the late dry season; large parts of the park burn in a typical year. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "Kakadu cultural burns",
+          "url": "https://kakadu.gov.au/news/kakadu-cultural-burns/",
+          "publisher": "Parks Australia, Kakadu National Park",
+          "supports": "Burning by Bininj/Mungguy Traditional Owners and rangers in the early dry season (about April to July): 'small, cool and patchy grass fires' that act as a barrier against severe late-dry-season fires."
+        },
+        {
+          "title": "Huge fires are burning northern Australia every year: it's time to get them under control",
+          "url": "https://theconversation.com/huge-fires-are-burning-northern-australia-every-year-its-time-to-get-them-under-control-49431",
+          "publisher": "The Conversation",
+          "supports": "Planned burns cover roughly 10 % to 30 % of Kakadu and western Arnhem Land each year (31 % of Kakadu in 2015)."
+        }
+      ],
+      "place": {
+        "name": "Kakadu National Park, south-east (NT, Australia)",
+        "bbox": [
+          132.2,
+          -13.4,
+          133,
+          -12.5
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+      "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 31 to 144 per year, and 47 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-07-01",
+        "to": "2026-10-15",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "fires_in_protected",
+          "version": "3.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 107,
+            "gaps": 0,
+            "skipped": 0
+          },
+          "problems": []
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 108,
+          "cached": 106,
+          "distinct": 108
+        },
+        "wdpa": {
+          "network": 40,
+          "cached": 0,
+          "distinct": 40
+        },
+        "gfw": {
+          "network": 1,
+          "cached": 38,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 107,
+        "run": 107,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T18:34:43.422Z"
+    },
+    {
+      "id": "niassa-seasonal-burning-2026",
+      "title": "Seasonal burning, Niassa Special Reserve (Mozambique), dry season 2026",
+      "kind": "non_event",
+      "expected": "should_not_detect",
+      "summary": "Niassa's miombo woodland burns year after year: satellite records for 2000 to 2012 show about 45 % of the reserve burning every year or every second year, with fire starting around April and peaking from August to October, mostly set by people for farming, honey gathering and hunting. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+      "citations": [
+        {
+          "title": "Fire regime in the Niassa Reserve, northern Mozambique (Ribeiro et al., International Journal of Wildland Fire, 2017)",
+          "url": "https://doi.org/10.1071/WF17085",
+          "publisher": "CSIRO Publishing",
+          "supports": "MODIS 2000 to 2012: about 45 % of the reserve burned annually or every two years; mean fire return interval 3.29 years; fire activity from April, peaking August to October. Read from the abstract as quoted by search results and by later papers; the full text was not opened."
+        }
+      ],
+      "place": {
+        "name": "Niassa Special Reserve, centre (Mozambique)",
+        "bbox": [
+          37.2,
+          -12.6,
+          38.1,
+          -11.8
+        ]
+      },
+      "onset": null,
+      "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+      "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 39 to 158 per year, and 108 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.",
+      "widelyReported": null,
+      "window": {
+        "from": "2026-07-15",
+        "to": "2026-10-31",
+        "stepHours": 24
+      },
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "lagDays": {
+        "openedVsOnset": null,
+        "confirmedVsOnset": null,
+        "openedVsReported": null,
+        "confirmedVsReported": null
+      },
+      "secondSignal": null,
+      "rules": [
+        {
+          "rule": "fires_in_protected",
+          "version": "3.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
+          "cases": {
+            "opened": 0,
+            "confirmed": 0,
+            "expired": 0
+          },
+          "sweeps": {
+            "ran": 108,
+            "gaps": 1,
+            "skipped": 0
+          },
+          "problems": [
+            {
+              "kind": "gap",
+              "message": "fire_history: GFW query failed (502)",
+              "sweeps": 1
+            }
+          ]
+        }
+      ],
+      "notBacktestable": [],
+      "caveats": [
+        {
+          "source": "firms",
+          "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+        },
+        {
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+        },
+        {
+          "source": "wdpa",
+          "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+        }
+      ],
+      "apiCalls": {
+        "firms": {
+          "network": 110,
+          "cached": 108,
+          "distinct": 110
+        },
+        "wdpa": {
+          "network": 69,
+          "cached": 1,
+          "distinct": 69
+        },
+        "gfw": {
+          "network": 2,
+          "cached": 66,
+          "distinct": 1
+        }
+      },
+      "sweeps": {
+        "planned": 109,
+        "run": 109,
+        "stoppedEarly": null
+      },
+      "timeline": [],
+      "ranAt": "2026-12-22T18:38:00.973Z"
     },
     {
       "id": "kilombero-seasonal-burning-2026",
@@ -1887,55 +3184,39 @@
       },
       "onset": null,
       "onsetNote": "A non-event: seasonal burning outside the park, every dry season. The window is the weeks around the live system's false case of 28 September 2026.",
-      "notes": "The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counts only detections inside the legal boundary, so the audited case (detections of 19–28 September, all outside the reserve) should no longer appear. The window runs a week past it; a case opened there on detections inside the boundary is a different question — whether late dry-season fire inside the reserve is unusual — which the sources cited here do not settle. It is still counted against the rule, because nothing documented happened.",
+      "notes": "The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counted only detections inside the legal boundary and no longer opened that case, but on 3 October 2026 it opened and confirmed another: 18 detections inside the reserve, 4.2 times the density of its surroundings, seen again the same day by a second VIIRS satellite. Late dry-season fire inside Selous is real and happens every year: the most strong detections inside this boundary and box within two days was 27 to 112 in each year from 2012 to 2025 (Suomi NPP record), and 43 in 2026. Version 3.0 (2026-12-22) opens a case only above the level all but one of those years stayed under, so this must stay quiet.",
       "widelyReported": null,
       "window": {
         "from": "2026-09-15",
         "to": "2026-10-05",
         "stepHours": 24
       },
-      "outcome": "false_confirmation",
-      "pass": false,
-      "detected": true,
-      "firstOpened": "2026-10-03",
-      "firstConfirmed": "2026-10-03",
+      "outcome": "quiet",
+      "pass": true,
+      "detected": false,
+      "firstOpened": null,
+      "firstConfirmed": null,
       "lagDays": {
         "openedVsOnset": null,
         "confirmedVsOnset": null,
         "openedVsReported": null,
         "confirmedVsReported": null
       },
-      "secondSignal": {
-        "independence": "sensor",
-        "source": "firms-viirs-noaa21",
-        "datetime": "2026-10-03T10:32:00Z",
-        "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
-      },
+      "secondSignal": null,
       "rules": [
         {
           "rule": "fires_in_protected",
-          "version": "2.0",
-          "status": "confirmed",
-          "firstOpened": "2026-10-03",
-          "firstConfirmed": "2026-10-03",
-          "firstObservedAt": "2026-10-03",
-          "title": "Fires inside Selous G.R: 18 hot detections",
-          "secondSignal": {
-            "independence": "sensor",
-            "source": "firms-viirs-noaa21",
-            "datetime": "2026-10-03T10:32:00Z",
-            "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
-          },
-          "baseline": {
-            "metric": "hot detections per 1,000 km²",
-            "ringKm": 30,
-            "aoiValue": 3.265,
-            "regionalValue": 0.777,
-            "ratio": 4.2
-          },
+          "version": "3.0",
+          "status": "quiet",
+          "firstOpened": null,
+          "firstConfirmed": null,
+          "firstObservedAt": null,
+          "title": null,
+          "secondSignal": null,
+          "baseline": null,
           "cases": {
-            "opened": 1,
-            "confirmed": 1,
+            "opened": 0,
+            "confirmed": 0,
             "expired": 0
           },
           "sweeps": {
@@ -1949,16 +3230,12 @@
       "notBacktestable": [],
       "caveats": [
         {
-          "source": "eonet",
-          "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-        },
-        {
           "source": "firms",
           "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
         },
         {
-          "source": "noaa-oni",
-          "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+          "source": "gfw-viirs-fires",
+          "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
         },
         {
           "source": "wdpa",
@@ -1968,16 +3245,16 @@
       "apiCalls": {
         "firms": {
           "network": 0,
-          "cached": 74,
-          "distinct": 42
+          "cached": 43,
+          "distinct": 23
         },
-        "noaa-cpc": {
+        "wdpa": {
           "network": 0,
           "cached": 1,
-          "distinct": 0
+          "distinct": 1
         },
-        "eonet": {
-          "network": 0,
+        "gfw": {
+          "network": 1,
           "cached": 1,
           "distinct": 1
         }
@@ -1987,19 +3264,8 @@
         "run": 21,
         "stoppedEarly": null
       },
-      "timeline": [
-        {
-          "day": "2026-10-03",
-          "rule": "fires_in_protected",
-          "what": "opened"
-        },
-        {
-          "day": "2026-10-03",
-          "rule": "fires_in_protected",
-          "what": "confirmed"
-        }
-      ],
-      "ranAt": "2026-12-22T17:16:41.425Z"
+      "timeline": [],
+      "ranAt": "2026-12-22T18:28:52.295Z"
     }
   ]
 }

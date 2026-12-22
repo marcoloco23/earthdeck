@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "id": "niassa-seasonal-burning-2026",
+ "kind": "non_event",
+ "title": "Seasonal burning, Niassa Special Reserve (Mozambique), dry season 2026",
+ "summary": "Niassa's miombo woodland burns year after year: satellite records for 2000 to 2012 show about 45 % of the reserve burning every year or every second year, with fire starting around April and peaking from August to October, mostly set by people for farming, honey gathering and hunting. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "Fire regime in the Niassa Reserve, northern Mozambique (Ribeiro et al., International Journal of Wildland Fire, 2017)",
+   "publisher": "CSIRO Publishing",
+   "url": "https://doi.org/10.1071/WF17085",
+   "supports": "MODIS 2000 to 2012: about 45 % of the reserve burned annually or every two years; mean fire return interval 3.29 years; fire activity from April, peaking August to October. Read from the abstract as quoted by search results and by later papers; the full text was not opened."
+  }
+ ],
+ "place": {
+  "name": "Niassa Special Reserve, centre (Mozambique)",
+  "bbox": [
+   37.2,
+   -12.6,
+   38.1,
+   -11.8
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-07-15",
+  "to": "2026-10-31",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "fires_in_protected",
+   "params": {
+    "dayRange": 2,
+    "minFrp": 20,
+    "minDetections": 5
+   }
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 39 to 158 per year, and 108 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them."
+}

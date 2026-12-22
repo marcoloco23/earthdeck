@@ -30,10 +30,10 @@
     "to": "2026-10-31",
     "stepHours": 672
   },
-  "outcome": "false_candidate",
-  "pass": false,
-  "detected": true,
-  "firstOpened": "2025-11-01",
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
   "firstConfirmed": null,
   "lagDays": {
     "openedVsOnset": null,
@@ -45,24 +45,18 @@
   "rules": [
     {
       "rule": "forest_loss",
-      "version": "1.0",
-      "status": "opened",
-      "firstOpened": "2025-11-01",
+      "version": "2.0",
+      "status": "quiet",
+      "firstOpened": null,
       "firstConfirmed": null,
-      "firstObservedAt": "2025-11-01",
-      "title": "Forest loss, Salonga National Park core (DRC): 106.32 ha in 90 d",
+      "firstObservedAt": null,
+      "title": null,
       "secondSignal": null,
-      "baseline": {
-        "metric": "alert ha per deg², ring without the area itself",
-        "ringKm": 25,
-        "aoiValue": 425.28,
-        "regionalValue": 245.312,
-        "ratio": 1.734
-      },
+      "baseline": null,
       "cases": {
-        "opened": 2,
+        "opened": 0,
         "confirmed": 0,
-        "expired": 1
+        "expired": 0
       },
       "sweeps": {
         "ran": 14,
@@ -75,42 +69,15 @@
   "notBacktestable": [],
   "caveats": [
     {
-      "source": "eonet",
-      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-    },
-    {
-      "source": "gee-forest-change",
-      "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
-    },
-    {
       "source": "gfw-integrated-alerts",
       "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
-    },
-    {
-      "source": "noaa-oni",
-      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
     }
   ],
   "apiCalls": {
-    "noaa-cpc": {
-      "network": 0,
-      "cached": 2,
-      "distinct": 0
-    },
-    "eonet": {
-      "network": 0,
-      "cached": 2,
-      "distinct": 2
-    },
     "gfw": {
-      "network": 0,
-      "cached": 8,
-      "distinct": 8
-    },
-    "gee": {
-      "network": 0,
-      "cached": 16,
-      "distinct": 8
+      "network": 14,
+      "cached": 0,
+      "distinct": 14
     }
   },
   "sweeps": {
@@ -118,22 +85,6 @@
     "run": 14,
     "stoppedEarly": null
   },
-  "timeline": [
-    {
-      "day": "2025-11-01",
-      "rule": "forest_loss",
-      "what": "opened"
-    },
-    {
-      "day": "2026-05-16",
-      "rule": "forest_loss",
-      "what": "opened"
-    },
-    {
-      "day": "2026-05-16",
-      "rule": "forest_loss",
-      "what": "expired"
-    }
-  ],
-  "ranAt": "2026-12-22T17:16:40.896Z"
+  "timeline": [],
+  "ranAt": "2026-12-22T18:34:43.164Z"
 }

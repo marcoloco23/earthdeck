@@ -1,0 +1,163 @@
+{
+  "id": "jasper-wildfire-2024",
+  "title": "Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada)",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "On the evening of 22 July 2024 several fires were reported within minutes of each other south and north-east of the town of Jasper, inside Jasper National Park. The park and the town of about 4,700 residents were evacuated that night. On 24 July the southern fire ran up Whistlers Mountain and embers set buildings in the town alight; about a third of its structures were destroyed. The fire was declared held on 17 August and under control on 7 September.",
+  "citations": [
+    {
+      "title": "Timeline of the Jasper Wildfire",
+      "url": "https://parks.canada.ca/pn-np/ab/jasper/visit/feu-alert-fire/feudeforet-jasper-wildfire/chronologie-timeline",
+      "publisher": "Parks Canada",
+      "supports": "'At 7:02 pm on July 22, 2024, a fire was reported near the Jasper Transfer Station', further fires minutes later; over 3,000 hectares within four hours; embers ignited buildings on 24 July; held 17 August, under control 7 September."
+    },
+    {
+      "title": "Jasper wildfire: A timeline of the evacuation",
+      "url": "https://globalnews.ca/news/10643218/jasper-wildfire-timeline/",
+      "publisher": "Global News",
+      "supports": "Evacuation alert at 8:35 pm and evacuation order for the park and townsite at 10 pm on 22 July 2024 (widely reported from 23 July)."
+    }
+  ],
+  "place": {
+    "name": "Jasper National Park around the townsite (Alberta, Canada)",
+    "bbox": [
+      -118.4,
+      52.5,
+      -117.6,
+      53
+    ]
+  },
+  "onset": "2024-07-22",
+  "onsetNote": null,
+  "notes": "A fast fire: the town burned about 48 hours after the first report. 'Widely reported' is the morning after the night evacuation of 22 July. Dates in the report are UTC days; 7 pm local time on 22 July is 01:00 UTC on the 23rd.",
+  "widelyReported": "2024-07-23",
+  "window": {
+    "from": "2024-07-15",
+    "to": "2024-08-05",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2024-07-23",
+  "firstConfirmed": "2024-07-23",
+  "lagDays": {
+    "openedVsOnset": 1,
+    "confirmedVsOnset": 1,
+    "openedVsReported": 0,
+    "confirmedVsReported": 0
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-noaa21",
+    "datetime": "2024-07-23T19:53:00Z",
+    "summary": "393 detections of 20 MW or more by VIIRS on NOAA-21, 2024-07-23, inside Jasper National Park Of Canada, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.4 km, farthest 5 km; closest in time 9 h)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "3.0",
+      "status": "confirmed",
+      "firstOpened": "2024-07-23",
+      "firstConfirmed": "2024-07-23",
+      "firstObservedAt": "2024-07-23",
+      "title": "Fires inside Jasper National Park Of Canada: 328 hot detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2024-07-23T19:53:00Z",
+        "summary": "393 detections of 20 MW or more by VIIRS on NOAA-21, 2024-07-23, inside Jasper National Park Of Canada, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.4 km, farthest 5 km; closest in time 9 h)."
+      },
+      "baseline": {
+        "metric": "hot detections per 1,000 km²",
+        "ringKm": 30,
+        "aoiValue": 115.93,
+        "regionalValue": 0,
+        "ratio": null
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 9,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 15,
+      "cached": 8,
+      "distinct": 15
+    },
+    "wdpa": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    },
+    "gfw": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 22,
+    "run": 9,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2024-07-23",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2024-07-23",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T18:32:54.195Z"
+}

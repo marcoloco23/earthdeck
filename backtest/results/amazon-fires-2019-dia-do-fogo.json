@@ -51,41 +51,41 @@
   "outcome": "caught",
   "pass": true,
   "detected": true,
-  "firstOpened": "2019-07-23",
-  "firstConfirmed": "2019-07-23",
+  "firstOpened": "2019-08-08",
+  "firstConfirmed": "2019-08-08",
   "lagDays": {
-    "openedVsOnset": -18,
-    "confirmedVsOnset": -18,
-    "openedVsReported": -29,
-    "confirmedVsReported": -29
+    "openedVsOnset": -2,
+    "confirmedVsOnset": -2,
+    "openedVsReported": -13,
+    "confirmedVsReported": -13
   },
   "secondSignal": {
     "independence": "sensor",
     "source": "firms-viirs-snpp",
-    "datetime": "2019-07-23T17:35:00Z",
-    "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
+    "datetime": "2019-08-04T17:10:00Z",
+    "summary": "28 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-08-04 to 2019-08-08, inside Floresta Nacional Do Jamanxim, each within 5 km of a first detection made at least 6 hours earlier or later (median 1 km, farthest 5 km; closest in time 22.8 h)."
   },
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "2.0",
+      "version": "3.0",
       "status": "confirmed",
-      "firstOpened": "2019-07-23",
-      "firstConfirmed": "2019-07-23",
-      "firstObservedAt": "2019-07-23",
-      "title": "Fires inside Floresta Nacional Do Jamanxim: 7 hot detections",
+      "firstOpened": "2019-08-08",
+      "firstConfirmed": "2019-08-08",
+      "firstObservedAt": "2019-08-08",
+      "title": "Fires inside Floresta Nacional Do Jamanxim: 83 hot detections",
       "secondSignal": {
         "independence": "sensor",
         "source": "firms-viirs-snpp",
-        "datetime": "2019-07-23T17:35:00Z",
-        "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
+        "datetime": "2019-08-04T17:10:00Z",
+        "summary": "28 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-08-04 to 2019-08-08, inside Floresta Nacional Do Jamanxim, each within 5 km of a first detection made at least 6 hours earlier or later (median 1 km, farthest 5 km; closest in time 22.8 h)."
       },
       "baseline": {
         "metric": "hot detections per 1,000 km²",
         "ringKm": 30,
-        "aoiValue": 1.668,
-        "regionalValue": 0,
-        "ratio": null
+        "aoiValue": 19.78,
+        "regionalValue": 20.532,
+        "ratio": 0.96
       },
       "cases": {
         "opened": 1,
@@ -93,7 +93,7 @@
         "expired": 0
       },
       "sweeps": {
-        "ran": 4,
+        "ran": 20,
         "gaps": 0,
         "skipped": 0
       },
@@ -115,6 +115,10 @@
       "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
     },
     {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
       "source": "noaa-oni",
       "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
     },
@@ -125,14 +129,19 @@
   ],
   "apiCalls": {
     "firms": {
-      "network": 0,
-      "cached": 16,
-      "distinct": 13
+      "network": 21,
+      "cached": 24,
+      "distinct": 26
     },
     "wdpa": {
-      "network": 0,
-      "cached": 2,
-      "distinct": 2
+      "network": 14,
+      "cached": 1,
+      "distinct": 15
+    },
+    "gfw": {
+      "network": 1,
+      "cached": 11,
+      "distinct": 1
     },
     "noaa-cpc": {
       "network": 0,
@@ -140,27 +149,27 @@
       "distinct": 1
     },
     "eonet": {
-      "network": 0,
-      "cached": 1,
+      "network": 1,
+      "cached": 0,
       "distinct": 1
     }
   },
   "sweeps": {
     "planned": 37,
-    "run": 4,
+    "run": 20,
     "stoppedEarly": "every expected rule confirmed"
   },
   "timeline": [
     {
-      "day": "2019-07-23",
+      "day": "2019-08-08",
       "rule": "fires_in_protected",
       "what": "opened"
     },
     {
-      "day": "2019-07-23",
+      "day": "2019-08-08",
       "rule": "fires_in_protected",
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T17:16:40.340Z"
+  "ranAt": "2026-12-22T18:29:53.438Z"
 }

@@ -1,0 +1,50 @@
+{
+ "version": 1,
+ "id": "pantanal-encontro-das-aguas-2020",
+ "kind": "event",
+ "title": "Pantanal fires 2020: Encontro das Águas State Park, the jaguar reserve at Porto Jofre",
+ "summary": "In the 2020 drought the Pantanal had its worst fire season on record. Fire that had been burning around Encontro das Águas State Park in Mato Grosso, known for the densest jaguar population in the world, crossed the rivers into the park at the end of August. On 9 September the Associated Press reported that the flames had been 'wreaking destruction for over a week' inside it; by mid-October more than 85 % of the park had burned.",
+ "citations": [
+  {
+   "title": "Wildfires sweep into Brazil park harboring jaguars",
+   "publisher": "Associated Press, via Phys.org",
+   "url": "https://phys.org/news/2020-09-brazil-wetland-threaten-jaguar-reserve.html",
+   "supports": "Published 9 September 2020: the park (more than 1,000 km²) had been surrounded by fire, then 'the flames advanced and have been wreaking destruction for over a week'."
+  },
+  {
+   "title": "Jaguar haven in Brazil's Pantanal burns amid 'new normal' of wildfires",
+   "publisher": "Mongabay",
+   "url": "https://news.mongabay.com/2023/10/jaguar-haven-in-brazils-pantanal-burns-amid-new-normal-of-wildfires/",
+   "supports": "'More than 85% of Encontro das Águas State Park was burned that year' (2020), citing the New York Times of 13 October 2020."
+  }
+ ],
+ "place": {
+  "name": "Encontro das Águas State Park, Pantanal (MT, Brazil)",
+  "bbox": [
+   -57.3,
+   -17.5,
+   -56.5,
+   -16.8
+  ]
+ },
+ "onset": null,
+ "onsetNote": "No source found gives the day the fire entered the park. The Associated Press wrote on 9 September 2020 that it had been burning inside 'for over a week', so about the end of August.",
+ "widelyReported": "2020-09-09",
+ "window": {
+  "from": "2020-08-10",
+  "to": "2020-09-20",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "fires_in_protected",
+   "params": {
+    "dayRange": 2,
+    "minFrp": 20,
+    "minDetections": 5
+   }
+  }
+ ],
+ "expected": "should_detect",
+ "notes": "The box is drawn by hand around the park. The Pantanal burns in most dry seasons: in the eight years before 2020 the most strong detections inside this boundary within two days was 54 (2013; Suomi NPP record). The question is whether the rule waits for the fire that is out of the ordinary and still opens before the world noticed."
+}

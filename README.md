@@ -49,8 +49,9 @@ Then just ask: *"What's the state of the planet right now?"* · *"Is El Niño co
 | `points_in_protected_areas` | Which of up to 5,000 points lie inside a protected area's legal boundary (WDPA via UNEP-WCMC, simplified to ~330 m), and how much of a box it covers. Returns indices and areas, never the geometry (WDPA licence) | — |
 | `emitters` | Emitting assets in a bbox (or point + radius) from Climate TRACE v7 (CC BY 4.0): name, sector, country, lat/lon, latest annual t CO2e + CH4, source id; plus area-wide aggregates for the municipalities touched. Optional sector filter | — |
 | `fires_in` | Active fire / thermal-anomaly detections (NASA FIRMS), near-real-time | `FIRMS_MAP_KEY` |
+| `fire_history` | A protected area's own fire record: per year since 2012, the most strong detections inside its legal boundary within N days (VIIRS on Suomi NPP via Global Forest Watch) | `GFW_API_KEY` |
 | `flaring` | Gas flaring: night-time VIIRS heat clusters (~1 km) persisting across nights (NOAA-20/21 via FIRMS), judged against the EOG flare registry (annual surveys + 2012–2025 site catalogue; files pinned by SHA-256, zero-key) | `FIRMS_MAP_KEY` |
-| `forest_alerts` | Integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD via Global Forest Watch) — daily, 10 m, tropics | `GFW_API_KEY` |
+| `forest_alerts` | Integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD via Global Forest Watch) — daily, 10 m, tropics; with `historyYears`, the area's own record before the window | `GFW_API_KEY` |
 | `eo_render` | High-res (10 m) Sentinel-2 imagery — trueColor / falseColor / NDVI ramp; `composite: median` for a cloud-free temporal-median composite | CDSE |
 | `sar_render` | All-weather Sentinel-1 SAR backscatter (sees through cloud/smoke/night) — VV / VH / false-color | CDSE |
 | `sar_water` | All-weather water / flood extent from Sentinel-1 (water % of the AOI via low VV backscatter) | CDSE |
@@ -184,9 +185,11 @@ for the `corrections` job.
 **The sweep (M2)** — `src/watch/`: a deterministic **Watch Kernel** (no LLM) runs every
 AOI × rule in `watchlists/*.json`, journals every tool call, opens a *candidate* with the
 primary signal, and marks it *confirmed* only when the rule's **independent second signal**
-agrees (`forest_loss`: GFW alerts → NDVI drop in a Sentinel-2 median composite;
-`fires_in_protected`: VIIRS detections inside the legal boundary, ≥ 1.5× as dense as around it → another satellite,
-or a later pass, within 5 km (recompute any such case from its JSON: `node scripts/check-fire-case.mjs <case.json>`);
+agrees (`forest_loss`: GFW alerts clearly above the area's own record of the last five years → canopy loss on the
+alerted pixels in later Sentinel-2 passes, against un-alerted forest beside them;
+`fires_in_protected`: VIIRS detections inside the legal boundary, more than in all but one of the earlier years on
+record → a second look at least 6 hours apart, by another satellite or another pass, within 5 km (recompute any such
+case from its JSON: `node scripts/check-fire-case.mjs <case.json>`);
 `flaring`: night-time heat on ≥ 7 of 30 nights, or ≥ 5 when it peaks at ≥ 20 MW → a typed, flame-hot record of the EOG annual flare survey, or a later pass).
 `methane_anomaly` (tier 2): Sentinel-5P CH₄ anomaly vs 90 days → EMIT plume in the AOI;
 `weather_extreme` (tier 0, `watchlists/weather.json`): heat over a city's bar for ≥ 2 days → ERA5 agrees or it
@@ -363,7 +366,7 @@ behave identically without it).
 | --- | --- | --- |
 | `FIRMS_MAP_KEY` | `fires_in` (live wildfire detections), `flaring` | Enter your email at [firms.modaps.eosdis.nasa.gov/api/map_key](https://firms.modaps.eosdis.nasa.gov/api/map_key/) — emailed instantly |
 | `CDSE_CLIENT_ID` + `CDSE_CLIENT_SECRET` | `eo_render`, `eo_index`, `eo_search`, `eo_compare`, `sar_render`, `sar_water`, `sar_flood`, `methane_plumes`, `natural_value` land-cover mix (optional) (10 m Sentinel imagery + radar, Sentinel-5P CH₄) | Free account at [dataspace.copernicus.eu](https://dataspace.copernicus.eu/) → User Settings → **OAuth clients** → Create (copy the secret immediately — it's shown once) |
-| `GFW_API_KEY` | `forest_alerts` (integrated deforestation alerts) | Free [GFW account](https://www.globalforestwatch.org/), then mint a key per the [API-key guide](https://www.globalforestwatch.org/help/developers/guides/create-and-use-an-api-key/) |
+| `GFW_API_KEY` | `forest_alerts` (integrated deforestation alerts), `fire_history` (earlier years for `fires_in_protected`) | Free [GFW account](https://www.globalforestwatch.org/), then mint a key per the [API-key guide](https://www.globalforestwatch.org/help/developers/guides/create-and-use-an-api-key/) |
 
 Pass them where your MCP client expects env vars, e.g.:
 

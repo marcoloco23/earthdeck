@@ -1,0 +1,114 @@
+{
+  "id": "niassa-seasonal-burning-2026",
+  "title": "Seasonal burning, Niassa Special Reserve (Mozambique), dry season 2026",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "Niassa's miombo woodland burns year after year: satellite records for 2000 to 2012 show about 45 % of the reserve burning every year or every second year, with fire starting around April and peaking from August to October, mostly set by people for farming, honey gathering and hunting. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+  "citations": [
+    {
+      "title": "Fire regime in the Niassa Reserve, northern Mozambique (Ribeiro et al., International Journal of Wildland Fire, 2017)",
+      "url": "https://doi.org/10.1071/WF17085",
+      "publisher": "CSIRO Publishing",
+      "supports": "MODIS 2000 to 2012: about 45 % of the reserve burned annually or every two years; mean fire return interval 3.29 years; fire activity from April, peaking August to October. Read from the abstract as quoted by search results and by later papers; the full text was not opened."
+    }
+  ],
+  "place": {
+    "name": "Niassa Special Reserve, centre (Mozambique)",
+    "bbox": [
+      37.2,
+      -12.6,
+      38.1,
+      -11.8
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+  "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 39 to 158 per year, and 108 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-07-15",
+    "to": "2026-10-31",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "3.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 108,
+        "gaps": 1,
+        "skipped": 0
+      },
+      "problems": [
+        {
+          "kind": "gap",
+          "message": "fire_history: GFW query failed (502)",
+          "sweeps": 1
+        }
+      ]
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 110,
+      "cached": 108,
+      "distinct": 110
+    },
+    "wdpa": {
+      "network": 69,
+      "cached": 1,
+      "distinct": 69
+    },
+    "gfw": {
+      "network": 2,
+      "cached": 66,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 109,
+    "run": 109,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T18:38:00.973Z"
+}

@@ -1,0 +1,177 @@
+{
+  "id": "dadia-evros-fire-2023",
+  "title": "Evros fire, Greece, August 2023: Dadia–Lefkimi–Soufli Forest National Park",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "A fire that broke out near Alexandroupolis on 19 August 2023 joined another on the heights of Dadia and burned for more than two weeks through the Dadia–Lefkimi–Soufli Forest National Park, a refuge for vultures and other birds of prey. On 22 August the bodies of 18 people were found in the burned forest near Avantas. It consumed more than 90,000 hectares and was classed by the European Commission as the largest fire ever recorded in the EU.",
+  "citations": [
+    {
+      "title": "Desolation in Greece's Dadia park after Europe's biggest fire",
+      "url": "https://phys.org/news/2023-11-desolation-greece-dadia-europe-biggest.html",
+      "publisher": "AFP, via Phys.org",
+      "supports": "'A first fire broke out on August 19 before linking up with another on the heights of Dadia'; more than 90,000 hectares; classed by the European Commission as the largest ever recorded in the EU; part of the national park destroyed."
+    },
+    {
+      "title": "Greek authorities find 18 bodies as they continue to combat raging wildfires",
+      "url": "https://www.npr.org/2023/08/22/1195252627/greece-wildfires-18-bodies-found",
+      "publisher": "NPR (Associated Press)",
+      "supports": "22 August 2023: 18 bodies found in the area of the fire in north-eastern Greece, near the Dadia forest (widely reported)."
+    },
+    {
+      "title": "Wildfires in Greece: Parnitha, Evros, Boeotia flare-ups",
+      "url": "https://www.in.gr/2023/08/25/english-edition/wildfires-greece-parnitha-evros-boeotia-flare-ups/",
+      "publisher": "in.gr",
+      "supports": "25 August 2023, the seventh day: 72,344 hectares burned in Evros according to Copernicus; most flare-ups in Dadia."
+    }
+  ],
+  "place": {
+    "name": "Dadia–Lefkimi–Soufli Forest National Park (Evros, Greece)",
+    "bbox": [
+      25.9,
+      40.85,
+      26.5,
+      41.3
+    ]
+  },
+  "onset": "2023-08-19",
+  "onsetNote": null,
+  "notes": "The onset is the day the first fire broke out near Alexandroupolis, outside the park; the day it crossed the park boundary is not documented in the sources (it had reached the Dadia forest by 21–22 August). A fire burned part of the same park in July 2022, so 'more than in any earlier year' would have to beat that; 'more than in all but one' does not.",
+  "widelyReported": "2023-08-22",
+  "window": {
+    "from": "2023-08-10",
+    "to": "2023-09-05",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2023-08-19",
+  "firstConfirmed": "2023-08-19",
+  "lagDays": {
+    "openedVsOnset": 0,
+    "confirmedVsOnset": 0,
+    "openedVsReported": -3,
+    "confirmedVsReported": -3
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-modis",
+    "datetime": "2023-08-19T19:43:00Z",
+    "summary": "7 detections of 20 MW or more by MODIS on Terra and Aqua, 2023-08-19, inside NOTIO DASIKO SYMPLEGMA EVROU, each within 5 km of a first detection made at least 6 hours earlier or later (median 2 km, farthest 4.7 km; closest in time 7.8 h)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "3.0",
+      "status": "confirmed",
+      "firstOpened": "2023-08-19",
+      "firstConfirmed": "2023-08-19",
+      "firstObservedAt": "2023-08-19",
+      "title": "Fires inside NOTIO DASIKO SYMPLEGMA EVROU: 21 hot detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-modis",
+        "datetime": "2023-08-19T19:43:00Z",
+        "summary": "7 detections of 20 MW or more by MODIS on Terra and Aqua, 2023-08-19, inside NOTIO DASIKO SYMPLEGMA EVROU, each within 5 km of a first detection made at least 6 hours earlier or later (median 2 km, farthest 4.7 km; closest in time 7.8 h)."
+      },
+      "baseline": {
+        "metric": "hot detections per 1,000 km²",
+        "ringKm": 30,
+        "aoiValue": 114.379,
+        "regionalValue": 0,
+        "ratio": null
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 10,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 26,
+      "cached": 9,
+      "distinct": 26
+    },
+    "wdpa": {
+      "network": 2,
+      "cached": 0,
+      "distinct": 2
+    },
+    "gfw": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 27,
+    "run": 10,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2023-08-19",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2023-08-19",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T18:31:59.974Z"
+}

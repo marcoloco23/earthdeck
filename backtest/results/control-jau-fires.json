@@ -45,7 +45,7 @@
   "rules": [
     {
       "rule": "fires_in_protected",
-      "version": "2.0",
+      "version": "3.0",
       "status": "quiet",
       "firstOpened": null,
       "firstConfirmed": null,
@@ -86,5 +86,5 @@
     "stoppedEarly": null
   },
   "timeline": [],
-  "ranAt": "2026-12-22T17:16:40.803Z"
+  "ranAt": "2026-12-22T18:30:30.557Z"
 }

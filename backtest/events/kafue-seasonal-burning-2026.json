@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "id": "kafue-seasonal-burning-2026",
+ "kind": "non_event",
+ "title": "Seasonal burning, Kafue National Park (Zambia), dry season 2026",
+ "summary": "Kafue is one of the largest and most frequently burned national parks in Africa. Fire runs from about April to October and peaks in June, when early-dry-season management burns and fires set by people cross the grasslands and miombo; in the peak month about a quarter of the park burns. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.",
+ "citations": [
+  {
+   "title": "A bottom–up savanna fire fuel consumption inventory and its application to savanna burning in Kafue National Park, Zambia",
+   "publisher": "Eames et al., International Journal of Wildland Fire 34 (2025), WF24121",
+   "url": "https://connectsci.au/wf/article/34/2/WF24121/237985/A-bottom-up-savanna-fire-fuel-consumption",
+   "supports": "Kafue as 'one of the largest … and most frequently burned … national parks in Africa'; in 2019 the fire season began in March/April and peaked in June, when 'approximately one-quarter of the park area is burned'."
+  }
+ ],
+ "place": {
+  "name": "Kafue National Park, centre (Zambia)",
+  "bbox": [
+   25.6,
+   -15.5,
+   26.4,
+   -14.6
+  ]
+ },
+ "onset": null,
+ "onsetNote": "A non-event: seasonal burning inside the park, every dry season.",
+ "widelyReported": null,
+ "window": {
+  "from": "2026-06-01",
+  "to": "2026-09-15",
+  "stepHours": 24
+ },
+ "rules": [
+  {
+   "name": "fires_in_protected",
+   "params": {
+    "dayRange": 2,
+    "minFrp": 20,
+    "minDetections": 5
+   }
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 53 to 158 per year, and 113 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them."
+}

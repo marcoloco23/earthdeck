@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "id": "control-ifl-sea-37-forest",
+ "kind": "control",
+ "title": "Control: intact forest core SEA_37 (New Guinea), forest loss, one year",
+ "summary": "A 0.2° to 0.3° box at the deepest interior of one of the largest tropical Intact Forest Landscapes, tens of kilometres from any edge. Nothing is documented to have happened here; a confirmed case counts against forest_loss.",
+ "citations": [
+  {
+   "title": "Intact Forest Landscapes",
+   "publisher": "intactforests.org (Greenpeace, University of Maryland, World Resources Institute and others)",
+   "url": "https://intactforests.org/",
+   "supports": "Intact Forest Landscapes: unbroken forest with no remotely detected signs of human activity; the box sits at the deepest interior point of one (IFL 2020)."
+  }
+ ],
+ "place": {
+  "watchlist": "generated/controls-generated.json",
+  "aoi": "ctl-ifl-sea-37"
+ },
+ "onset": null,
+ "onsetNote": "A control: nothing is documented to have happened here.",
+ "widelyReported": null,
+ "window": {
+  "from": "2025-11-01",
+  "to": "2026-10-31",
+  "stepHours": 672
+ },
+ "rules": [
+  {
+   "name": "forest_loss",
+   "params": {}
+  }
+ ],
+ "expected": "should_not_detect",
+ "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest). Chosen because it is the hardest control for the new test: in the weekly simulation of 2026-12-22 (matured alerts) this box reached 49 ha of alerts against 8 ha in any 90 days of the five years before, on 3 October 2026, the largest step above its own record at any of the eight controls simulated. If the own-record gate opens a case here, the question is whether the pixel test still refuses to confirm it."
+}

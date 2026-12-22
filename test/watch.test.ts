@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { Ledger } from "../src/ledger/store.js";
 import { Journal, readJournal } from "../src/watch/journal.js";
 import { sweep } from "../src/watch/kernel.js";
-import { isHotspot } from "../src/watch/rules/forestLoss.js";
+import { judgeOwnHistory } from "../src/watch/rules/forestLoss.js";
 import { RULES, defineRule, ToolError, type ToolCall } from "../src/watch/rules/index.js";
 import type { Candidate } from "../src/watch/rules/types.js";
 import { loadWatchlists, parseWatchlist } from "../src/watch/watchlist.js";
@@ -45,7 +45,9 @@ function fakeCall(script: Record<string, (args: Record<string, unknown>) => unkn
 }
 
 // Same shape the live forest_alerts tool returns (nested per-confidence objects).
-const alerts = (n: number, ha: number) => ({ window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: n, areaHa: ha, byConfidence: { high: { alertCount: n, areaHa: ha }, highest: { alertCount: 0, areaHa: null } } });
+// `record`: the most the same area had in any 91 days of the five years before (0: no alerts at all).
+const ownHistory = (record: number, years = 5) => ({ from: "2021-06-28", to: "2026-06-27", years, record: record ? { areaHa: record, from: "2024-07-03", to: "2024-10-01" } : null, sameSeason: [{ from: "2025-06-28", to: "2025-09-26", areaHa: record / 2 }] });
+const alerts = (n: number, ha: number, record = 0) => ({ window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: n, areaHa: ha, byConfidence: { high: { alertCount: n, areaHa: ha }, highest: { alertCount: 0, areaHa: null } }, history: ownHistory(record) });
 const compare = (delta: number, valid = 95) => ({ dateA: "2026-05-14", dateB: "2026-09-26", validPctA: valid, validPctB: valid, delta: { meanChange: delta }, provenanceA: { scenes: [{ id: "S2A_X", datetime: "2026-05-14", cloudCover: 3 }] }, provenanceB: { scenes: [{ id: "S2B_Y", datetime: "2026-09-26", cloudCover: 1 }] } });
 // Same shape the live gee_query forest_change returns (live-verified 2026-12-22).
 const forestChange = (delta: number, refDelta: number, o: { droppedHa?: number; valid?: number } = {}) => ({
@@ -77,7 +79,7 @@ test("kernel: forest loss opens with context + blind spots + baseline and is con
   const s = setup();
   t.after(s.restore);
   const { call, calls } = fakeCall({
-    forest_alerts: (a) => ((a.bbox as number[])[0]! < -52.4 ? alerts(900, 60) : alerts(420, 38.2)), // ring gets more, AOI is denser
+    forest_alerts: (a) => ((a.bbox as number[])[0]! < -52.4 ? alerts(900, 260) : alerts(420, 138.2, 60)), // 2.3 times its own record; the ring gets more, the area is denser
     gee_query: (a) => (a.query === "forest_change" ? forestChange(-0.5, -0.05) : { classes: [] }),
     enso: () => ({ phase: "La Niña", latest: { oni: -0.7 } }),
     events: () => ({ events: [{ id: "EONET_1", title: "Drought, Pará", category: "Drought" }] }),
@@ -106,6 +108,11 @@ test("kernel: forest loss opens with context + blind spots + baseline and is con
   assert.deepEqual([v.alertedPixels, v.alertedClearPixels, v.controlPixels, v.controlClearPixels, v.radarAndOpticalPixels], [3000, 2910, 45000, 43650, 900]);
   assert.equal(v.deltaNdvi, undefined, "the narration reads deltaNdvi as a whole-area change; this is not one");
   assert.equal((f.evidence[0]!.method.params as { asOf?: string }).asOf, NOW, "alert totals say as of when");
+  const first = calls[0]!.args;
+  assert.deepEqual([first.endDate, first.historyYears], ["2026-09-26", 5], "the window ends on the sweep's day and brings the five years before it");
+  assert.deepEqual([f.evidence[0]!.values!.record_ha, f.evidence[0]!.values!.times_record, f.evidence[0]!.values!.history_years], [60, 2.3, 5]);
+  assert.deepEqual((f.evidence[0]!.method.params as { history: { record: unknown } }).history.record, { areaHa: 60, from: "2024-07-03", to: "2024-10-01" }, "the record it was compared with is stored with its dates");
+  assert.match(f.summary, /covering 138\.2 ha between 2026-06-28 and 2026-09-26\. That is 2\.3 times the most this area had in any period of the same length in the 5 years before \(2021-06-28 to 2026-06-27\): 60 ha, from 2024-07-03 to 2024-10-01\. Alert density is [\d.]+× that of the surrounding 25 km\. Awaiting optical confirmation\.$/);
   assert.ok(params.cells.length && params.scenes.after.length && params.alertLayers.length, "the signal can be recomputed from its own params");
   assert.equal(f.context?.enso?.phase, "La Niña");
   assert.equal(f.context?.events?.[0]?.category, "Drought");
@@ -133,6 +140,8 @@ test("kernel: fires stay candidate without a second signal, then confirm on revi
   const { call } = fakeCall({
     // Only NOAA-20 sees it, this year only; every point is inside the territory.
     fires_in: (a) => fires(a.source === "VIIRS_NOAA20" && String(a.date) > "2026" ? 7 : 0, 40, day),
+    // Its own record: one earlier year with more, thirteen with next to nothing.
+    fire_history: (a) => ({ source: "VIIRS on Suomi NPP", query: { dataset: "nasa_viirs_fire_alerts", bbox: a.bbox, from: "2012-01-20", to: "2025-12-31", minFrp: 20 }, days: 2, years: Array.from({ length: 14 }, (_, i) => ({ year: 2012 + i, peak: i === 3 ? 9 : 2, peakDay: `${2012 + i}-09-01`, detections: 6 })) }),
     points_in_protected_areas: (a) => ({ areas: [{ wdpaId: "1", name: "TI Kayapó", designation: "Indigenous Area", iucn: "", iso3: "BRA", indigenous: true, url: "https://www.protectedplanet.net/1", inside: (a.points as unknown[]).map((_, i) => i), areaKm2: [2500, 2500] }], source: { service: "https://example.test", release: null, generalisedDeg: 0.003 } }),
     events: () => ({ events: [] }),
     enso: () => ({ phase: "Neutral", latest: { oni: 0.1 } }),
@@ -171,7 +180,7 @@ test("kernel: quiet AOIs, controls, missing keys, gaps, dry runs, expiry", async
     forest_alerts: (a) => {
       const w = (a.bbox as number[])[0]!;
       if (w > -52.4 && w < -52.39) throw new ToolError("forest_alerts", "429 Too Many Requests"); // br-broken AOI (exact bbox) fails
-      return alerts(12, 1.5);
+      return alerts(12, 61.5);
     },
     eo_compare: () => compare(-0.05),
     enso: () => ({ phase: "Neutral", latest: { oni: 0 } }),
@@ -221,14 +230,41 @@ test("watchlists: seeds load and validate; bad input is rejected", () => {
   assert.throws(() => parseWatchlist({ version: 1, name: "x", aois: [{ ...forestAoi, id: "Bad Id" }] }), /id/);
 });
 
-test("forest_loss: no case opens at the regional rate; unknown surroundings are a gap, not a quiet area", async () => {
+test("forest_loss: a case opens only clearly above the place's own record; the surroundings are context, never a gate", async () => {
   const rule = RULES.get("forest_loss")!;
   const aoi = parseWatchlist({ version: 1, name: "t", aois: [forestAoi] }).aois[0]!;
-  const detect = (ring: () => unknown) =>
-    rule.detect({ aoi, params: {}, now: NOW, since: null, call: fakeCall({ forest_alerts: (a) => ((a.bbox as number[])[0]! < aoi.bbox[0] ? ring() : alerts(420, 38.2)), natural_value: () => ({}) }).call });
-  assert.ok(await detect(() => alerts(900, 60)), "denser than its surroundings: opens");
-  assert.equal(await detect(() => alerts(90_000, 9000)), null, "the surroundings lose as much per area: stays quiet");
-  await assert.rejects(detect(() => { throw new ToolError("forest_alerts", "504"); }), /504/);
+  const detect = async (ha: number, record: number, o: { ring?: () => unknown; years?: number } = {}) => {
+    let why = "";
+    const { call, calls } = fakeCall({ forest_alerts: (a) => ((a.bbox as number[])[0]! < aoi.bbox[0] ? (o.ring ?? (() => alerts(90_000, 9000)))() : { ...alerts(420, ha), history: ownHistory(record, o.years) }), natural_value: () => ({}) });
+    const candidate = await rule.detect({ aoi, params: {}, now: NOW, since: null, call, note: (w) => void (why = w) });
+    return { candidate, why, calls };
+  };
+  // São Félix do Xingu in the 2025 backtest: 952 ha, where the 2024 season had 16,020. Its surroundings were never asked.
+  const usual = await detect(952, 16_020);
+  assert.equal(usual.candidate, null);
+  assert.equal(usual.calls.length, 1, "no ring request for a place that is at its usual level");
+  assert.equal(usual.why, "952 hectares of forest alerts in the 90 days to 2026-09-26. That is not unusual for this area: it had 16020 ha, from 2024-07-03 to 2024-10-01, the most in any period of the same length in the 5 years before (2021-06-28 to 2026-06-27). A case needs at least 20025 ha here: 1.25 times that record, and 40 ha more than it.");
+  // The Salonga control at its highest: 1.09 times its record.
+  const control = await detect(116, 106);
+  assert.equal(control.candidate, null);
+  assert.match(control.why, /That is above the most this area had .* 106 ha, from 2024-07-03 to 2024-10-01, but not clearly: a case needs at least 146 ha here, 1\.25 times that record and 40 ha more than it\.$/);
+  assert.equal((await detect(59, 41)).candidate, null, "1.44 times a tiny record, 18 ha over it: an intact-forest control (ctl-ifl-sea-224-3)");
+  assert.equal((await detect(38, 0)).candidate, null, "fewer hectares than would have to be confirmed");
+  // São Félix do Xingu in September 2024: 10,408 ha against a record of 6,703 — while its surroundings lost as much per area.
+  const record = await detect(10_408, 6703);
+  assert.ok(record.candidate, record.why);
+  assert.ok(record.candidate.baseline!.ratio! < 1.5, "version 1.0 opened no case here");
+  assert.equal(record.candidate.values.times_record, 1.55);
+  assert.match((await detect(55, 0)).candidate!.summary, /No alerts at all were recorded in this area in the 5 years before/);
+  // The surroundings failing no longer stops a case; too short a past does.
+  assert.equal((await detect(10_408, 6703, { ring: () => { throw new ToolError("forest_alerts", "504"); } })).candidate!.baseline, undefined);
+  const short = await detect(10_408, 6703, { years: 2.4 });
+  assert.equal(short.candidate, null);
+  assert.match(short.why, /Only 2\.4 years of alerts exist to compare with .*; at least 3 are needed to call anything unusual\.$/);
+  // No history in the answer is an error to retry, never a quiet area.
+  await assert.rejects(rule.detect({ aoi, params: {}, now: NOW, since: null, call: fakeCall({ forest_alerts: () => ({ ...alerts(420, 500), history: undefined }) }).call }), /no history to compare with/);
+  await assert.rejects(rule.detect({ aoi, params: {}, now: NOW, since: null, call: fakeCall({ forest_alerts: () => { throw new ToolError("forest_alerts", "504"); } }).call }), /504/);
+  assert.equal(judgeOwnHistory(500, ownHistory(100), { recordFactor: 6 }).pass, false, "the factor is a rule parameter");
 });
 
 test("rules: every rule declares blind spots, a version and an independent confirmation path", async () => {
@@ -242,12 +278,13 @@ test("rules: every rule declares blind spots, a version and an independent confi
 
 test("forest_loss confirm: what counts, and when the whole-box Copernicus check may stand in", async () => {
   const rule = RULES.get("forest_loss")!;
-  const HOT = { metric: "alert ha per deg², ring without the area itself", ringKm: 25, aoiValue: 240, regionalValue: 100, ratio: 2.4 };
   const tiny = { ...forestAoi, bbox: [30, 0, 30.02, 0.02] as [number, number, number, number] }; // ≈ 494 ha
-  const confirm = (script: Parameters<typeof fakeCall>[0], o: { aoi?: typeof forestAoi; ha?: number; baseline?: Candidate["baseline"] | null } = {}) => {
+  // A case as detection leaves it: its own record (10 ha unless said) is stored in the evidence.
+  const confirm = (script: Parameters<typeof fakeCall>[0], o: { aoi?: typeof forestAoi; ha?: number; record?: number | null } = {}) => {
     const { call, calls } = fakeCall(script);
     const aoi = parseWatchlist({ version: 1, name: "t", aois: [o.aoi ?? forestAoi] }).aois[0]!;
-    return { calls, result: rule.confirm({ aoi, params: { minHa: 140 }, now: LATER, since: null, call }, { observedAt: NOW, evidence: [], values: { ha: o.ha ?? 60 }, geometry: undefined, baseline: o.baseline === undefined ? HOT : (o.baseline ?? undefined) }) };
+    const evidence: Candidate["evidence"] = o.record === null ? [] : [{ id: "gfw", kind: "alert", source: "gfw-integrated-alerts", datetime: NOW, method: { name: "forest_alerts", version: "2.0", params: { history: ownHistory(o.record ?? 10) } } }];
+    return { calls, result: rule.confirm({ aoi, params: { minHa: 140 }, now: LATER, since: null, call }, { observedAt: NOW, evidence, values: { ha: o.ha ?? 60 }, geometry: undefined, baseline: undefined }) };
   };
   const gee = (c: unknown) => ({ gee_query: () => c });
   assert.ok(await confirm(gee(forestChange(-0.3, -0.05))).result);
@@ -271,16 +308,18 @@ test("forest_loss confirm: what counts, and when the whole-box Copernicus check 
   assert.ok(lastYear.alerted.delta < -0.1, "the dry season alone clears the old check's bar");
   assert.equal(await confirm(gee(lastYear)).result, null, "2025 must not confirm");
 
-  // Not a hotspot → not confirmed, and no call is spent on it.
-  const atRate = confirm(gee(forestChange(-0.5, 0)), { baseline: { ...HOT, regionalValue: 170, ratio: 1.41 } });
-  assert.equal(await atRate.result, null);
-  assert.deepEqual(atRate.calls, []);
-  assert.equal(await confirm(gee(forestChange(-0.5, 0)), { baseline: null }).result, null, "surroundings unknown");
-  // Older cases counted the area in its own ring (bra-27-117 stored 1.73×, really 2.8×); it is taken out first.
-  const old = (aoiValue: number, regionalValue: number) => isHotspot({ metric: "alert ha per deg²", ringKm: 25, aoiValue, regionalValue, ratio: aoiValue / regionalValue }, forestAoi.bbox, 1.5);
-  assert.equal(old(928.2, 1854.333), false, "São Félix do Xingu: half its surroundings");
-  assert.equal(old(130, 100), false);
-  assert.equal(old(145, 100), true, "1.45× with itself included is 1.75× the ring alone");
+  // Not above its own record → not confirmed, and no Earth Engine call is spent on it.
+  const usual = confirm(gee(forestChange(-0.5, 0)), { record: 55 });
+  assert.equal(await usual.result, null);
+  assert.deepEqual(usual.calls, []);
+  // A case opened before 2.0 stores no history: it is asked for the case's own dates, then judged the same way.
+  const old = (record: number) => confirm({ ...gee(forestChange(-0.5, 0)), forest_alerts: () => alerts(900, 60, record) }, { record: null });
+  const kept = old(10);
+  assert.ok(await kept.result);
+  assert.deepEqual(kept.calls[0], { tool: "forest_alerts", args: { bbox: forestAoi.bbox, days: 90, endDate: "2026-09-26", minConfidence: "high", historyYears: 5 } });
+  const dropped = old(445);
+  assert.equal(await dropped.result, null, "Santa Rita do Tocantins: under its 2024 and 2025 seasons");
+  assert.equal(dropped.calls.length, 1);
 
   // Earth Engine down: 60 ha in a 0.25 deg² box can't move its mean by 0.1 → no fallback, the error surfaces.
   const down = { gee_query: () => { throw new ToolError("gee_query", "Earth Engine compute failed (500)"); }, eo_compare: (a: Record<string, unknown>) => compare(String(a.dateB).startsWith("2026") ? -0.31 : -0.05) };

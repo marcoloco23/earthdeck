@@ -1,0 +1,163 @@
+{
+  "id": "pantanal-encontro-das-aguas-2020",
+  "title": "Pantanal fires 2020: Encontro das Águas State Park, the jaguar reserve at Porto Jofre",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "In the 2020 drought the Pantanal had its worst fire season on record. Fire that had been burning around Encontro das Águas State Park in Mato Grosso, known for the densest jaguar population in the world, crossed the rivers into the park at the end of August. On 9 September the Associated Press reported that the flames had been 'wreaking destruction for over a week' inside it; by mid-October more than 85 % of the park had burned.",
+  "citations": [
+    {
+      "title": "Wildfires sweep into Brazil park harboring jaguars",
+      "url": "https://phys.org/news/2020-09-brazil-wetland-threaten-jaguar-reserve.html",
+      "publisher": "Associated Press, via Phys.org",
+      "supports": "Published 9 September 2020: the park (more than 1,000 km²) had been surrounded by fire, then 'the flames advanced and have been wreaking destruction for over a week'."
+    },
+    {
+      "title": "Jaguar haven in Brazil's Pantanal burns amid 'new normal' of wildfires",
+      "url": "https://news.mongabay.com/2023/10/jaguar-haven-in-brazils-pantanal-burns-amid-new-normal-of-wildfires/",
+      "publisher": "Mongabay",
+      "supports": "'More than 85% of Encontro das Águas State Park was burned that year' (2020), citing the New York Times of 13 October 2020."
+    }
+  ],
+  "place": {
+    "name": "Encontro das Águas State Park, Pantanal (MT, Brazil)",
+    "bbox": [
+      -57.3,
+      -17.5,
+      -56.5,
+      -16.8
+    ]
+  },
+  "onset": null,
+  "onsetNote": "No source found gives the day the fire entered the park. The Associated Press wrote on 9 September 2020 that it had been burning inside 'for over a week', so about the end of August.",
+  "notes": "The box is drawn by hand around the park. The Pantanal burns in most dry seasons: in the eight years before 2020 the most strong detections inside this boundary within two days was 54 (2013; Suomi NPP record). The question is whether the rule waits for the fire that is out of the ordinary and still opens before the world noticed.",
+  "widelyReported": "2020-09-09",
+  "window": {
+    "from": "2020-08-10",
+    "to": "2020-09-20",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2020-08-29",
+  "firstConfirmed": "2020-08-29",
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": -11,
+    "confirmedVsReported": -11
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-snpp",
+    "datetime": "2020-08-25T05:19:00Z",
+    "summary": "85 detections of 20 MW or more by VIIRS on Suomi NPP, 2020-08-25 to 2020-08-29, inside Parque Estadual Encontro Das Águas, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.2 km, farthest 3.5 km; closest in time 11.7 h)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "3.0",
+      "status": "confirmed",
+      "firstOpened": "2020-08-29",
+      "firstConfirmed": "2020-08-29",
+      "firstObservedAt": "2020-08-29",
+      "title": "Fires inside Parque Estadual Encontro Das Águas: 81 hot detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2020-08-25T05:19:00Z",
+        "summary": "85 detections of 20 MW or more by VIIRS on Suomi NPP, 2020-08-25 to 2020-08-29, inside Parque Estadual Encontro Das Águas, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.2 km, farthest 3.5 km; closest in time 11.7 h)."
+      },
+      "baseline": {
+        "metric": "hot detections per 1,000 km²",
+        "ringKm": 30,
+        "aoiValue": 83.808,
+        "regionalValue": 27.839,
+        "ratio": 3.01
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 20,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "gfw-viirs-fires",
+      "reason": "earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 26,
+      "cached": 20,
+      "distinct": 27
+    },
+    "wdpa": {
+      "network": 19,
+      "cached": 1,
+      "distinct": 20
+    },
+    "gfw": {
+      "network": 1,
+      "cached": 6,
+      "distinct": 1
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "eonet": {
+      "network": 1,
+      "cached": 0,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 42,
+    "run": 20,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2020-08-29",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2020-08-29",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T18:31:33.097Z"
+}

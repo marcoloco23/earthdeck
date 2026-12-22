@@ -1,16 +1,37 @@
-// forest_loss@1.0 — primary: GFW integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD)
-// over the last N days; confirmation: later Sentinel-2 passes show the alerted pixels lost
-// their canopy while un-alerted forest beside them did not (Earth Engine, `forest_change`).
-// Fallback when Earth Engine can't answer: a whole-box NDVI comparison (Copernicus), only where
-// the alerts cover enough of the box for its mean to move, and against the same season a year
-// earlier. Baseline: alert density in the ring around the area. Only a hotspot (≥ minHotspotRatio
-// times its surroundings) can be confirmed; anything less is the regional rate.
+// forest_loss@2.0 — primary: GFW integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD)
+// over the last N days, more than the same area has seen in any N days of the years before
+// (its own record, by a clear margin). Confirmation: later Sentinel-2 passes show the alerted
+// pixels lost their canopy while un-alerted forest beside them did not (Earth Engine,
+// `forest_change`). Fallback when Earth Engine can't answer: a whole-box NDVI comparison
+// (Copernicus), only where the alerts cover enough of the box for its mean to move, and against
+// the same season a year earlier.
 //
-// The version stays 1.0 on purpose: detection is unchanged, and the finding key includes the
-// version, so a bump would orphan every open case. The confirming signal names its own method.
+// 2.0 replaced 1.0's "at least 1.5 times as dense as the surrounding ring" after the backtest of
+// 2026-12-22: that test let two pristine controls through (Jaú 1.51, Salonga 1.73) and kept out
+// the places where a whole region is being cleared. Measured the same day on the 2024 fire season,
+// the largest loss on record in these areas: São Félix do Xingu fell from 1.58 to 0.84 times its
+// ring as the season went on, Velasco (Bolivia) sat at 0.85 to 1.0. The ring is still reported,
+// as context. What counts as confirmed loss is unchanged.
+//
+// Why these numbers (weekly replay 2023-01…2026-11 on 32 areas, 8 of them controls, 6,528 area-weeks,
+// with this file's own judgeOwnHistory on matured alerts; see backtest/README.md):
+//   own record         a case could open in 2.9 % of area-weeks, 19 openings in 125 area-years
+//                      (0.15 per area and year; 6 of them at controls). Every area but two cleared
+//                      1.0's floor in 83 % of its weeks.
+//   recordFactor 1.25  a margin, not a fitted value: 3.6 % of area-weeks at 1.0, 2.9 % at 1.25,
+//                      2.4 % at 1.5, and the same six control openings at all three. The Salonga
+//                      control peaked at 1.09 times its record.
+//   minLossHa over it  where the record is a few dozen hectares, 1.25 times it is a few hectares
+//                      more: the step above the record must be at least the area that has to be
+//                      confirmed afterwards. Control openings 8 → 6; no event lost.
+//   historyYears 5     from 2020 at the earliest (GFW_HISTORY_START); at least 3 years, or no verdict.
+// The window counts alerts of high confidence only, and alerts take weeks to reach it (26 % of the
+// last 90 days' area was still below it on 2026-12-22, against 0.0–0.1 % in finished years), so a
+// live window is compared with a complete past: the test errs towards silence.
 
 import { MAPBIOMAS_YEAR, geeStatus, insideMapBiomasBrazil, livingValueForFinding, mapbiomasConvertedPct } from "../../clients/naturalvalue.js";
 import { COMPOSITE_DAYS, PIXEL_DROP, S2_SR, type ForestChange } from "../../clients/forestchange.js";
+import type { GfwOwnHistory } from "../../clients/gfw.js";
 import { bboxAreaKm2 } from "../../clients/protected.js";
 import type { Evidence } from "../../ledger/schema.js";
 import type { BBox } from "../../types.js";
@@ -27,6 +48,8 @@ interface AlertsResult {
   /** forest_alerts returns `{ high: { alertCount, areaHa }, highest: … }` (live-verified 2026-09-26). */
   byConfidence?: Record<string, { alertCount: number; areaHa: number | null } | number>;
   note?: string;
+  /** Present when `historyYears` was asked for. */
+  history?: GfwOwnHistory;
 }
 
 /** Evidence `values` must be flat numbers — `{ high: { alertCount, areaHa } }` → `{ high_alerts, high_ha }`. */
@@ -62,14 +85,19 @@ interface CompareResult {
 
 export const forestLoss = defineRule({
   name: "forest_loss",
-  version: "1.0",
+  version: "2.0",
+  // Not `rechecksSuperseded`: a forest case has no confirmation deadline, so an old case that passes detection
+  // but is not yet confirmed would be judged again, with an Earth Engine call, on every sweep.
+  supersedes: ["1.0"],
   tier: 1,
-  description: "Deforestation alerts above a size threshold, confirmed when later optical passes show the alerted pixels lost vegetation and the forest beside them did not.",
+  description: "More deforestation alerts than the same area has seen in any such period of the years before, confirmed when later optical passes show the alerted pixels lost vegetation and the forest beside them did not.",
   blindSpots: [
     "Coverage is 30°N–30°S only — zero alerts outside the tropics means 'not monitored', not 'no loss'.",
     "Cannot distinguish legal clearing, fire, storm damage and selective logging from illegal clearing; attribution needs concession/protected-area layers (M3).",
     "Alerts lag reality by ~1–2 weeks; a burst just before the sweep is undercounted.",
-    "Regrowth and plantation harvest cycles look like loss; the baseline ring only partly compensates.",
+    "Regrowth and plantation harvest cycles look like loss.",
+    "A place is compared with its own record of the last few years (2020 at the earliest): steady clearing at the usual rate opens no case, however large, and a record year raises the bar for the years after it.",
+    "Alerts take weeks to reach high confidence, so a live window undercounts against the finished years it is compared with: a new record is recognised late, or missed when it is narrow.",
     "The optical check looks at the five ~2 km cells with the most alerts, not at every alert; scattered small clearings elsewhere in the area are not checked one by one.",
     "Persistent cloud can delay optical confirmation for months (SAR-only RADD alerts stay 'candidate').",
   ],
@@ -78,14 +106,23 @@ export const forestLoss = defineRule({
   // Sentinel-2 passes every ~5 days; once the after-composite is full only a revised alert layer changes the answer.
   recheckDays: (observedAt, now) => (Date.parse(now) - Date.parse(observedAt) <= COMPOSITE_DAYS * 86_400_000 ? 5 : 30),
   ringKm: 25,
-  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.2, minLossHa: 40, minHotspotRatio: 1.5 },
+  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.2, minLossHa: 40, historyYears: 5, minHistoryYears: 3, recordFactor: 1.25 },
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
     const days = num(p.days, 90);
-    const args = { bbox: ctx.aoi.bbox, days, minConfidence: String(p.minConfidence) };
-    const r = (await ctx.call("forest_alerts", args)) as AlertsResult;
+    // The window ends on the sweep's day, so the same sweep can be repeated for a past date.
+    const args = { bbox: ctx.aoi.bbox, days, endDate: ctx.now.slice(0, 10), minConfidence: String(p.minConfidence) };
+    const r = (await ctx.call("forest_alerts", { ...args, historyYears: num(p.historyYears, 5) })) as AlertsResult;
     if (r.alertCount < num(p.minAlerts, 50) || r.areaHa < num(p.minHa, 5)) return null;
+
+    // The place against its own past: without that comparison there is no case, so a missing one is an error.
+    if (!r.history) throw new Error("forest_alerts returned no history to compare with");
+    const own = judgeOwnHistory(r.areaHa, r.history, p);
+    if (!own.pass) {
+      ctx.note?.(`${r.areaHa} hectares of forest alerts in the ${days} days to ${r.window.to}. ${own.words}`, false);
+      return null;
+    }
 
     const observedAt = dayStart(r.window.to);
     // What the cleared area was doing alive (benefit transfer; GFW alerts are tropical-only).
@@ -104,14 +141,17 @@ export const forestLoss = defineRule({
         source: "gfw-integrated-alerts",
         datetime: observedAt,
         href: "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts",
-        // GFW adds alerts to past days for weeks, so a total only holds as of a moment.
-        method: { name: "forest_alerts", version: "1.0", params: { ...args, endDate: r.window.to, asOf: ctx.now } },
-        summary: `${r.alertCount} alerts (≥ ${String(p.minConfidence)} confidence), ${r.areaHa} ha, ${r.window.from}…${r.window.to}, as of ${ctx.now.slice(0, 10)}.${r.note ? ` ${r.note}` : ""}`,
-        values: { alerts: r.alertCount, ha: r.areaHa, ...flattenConfidence(r.byConfidence), ...livingValues },
+        // GFW adds alerts to past days for weeks, so a total only holds as of a moment. The history is stored
+        // with its dates: the same query (forest_alerts with historyYears) returns it again.
+        method: { name: "forest_alerts", version: "2.0", params: { ...args, historyYears: num(p.historyYears, 5), asOf: ctx.now, history: r.history } },
+        summary:
+          `${r.alertCount} alerts (≥ ${String(p.minConfidence)} confidence), ${r.areaHa} ha, ${r.window.from}…${r.window.to}, as of ${ctx.now.slice(0, 10)}. ` +
+          `${own.words}${r.note ? ` ${r.note}` : ""}`,
+        values: { alerts: r.alertCount, ha: r.areaHa, ...flattenConfidence(r.byConfidence), ...own.values, ...livingValues },
       },
     ];
 
-    // Regional baseline: alert density (ha per deg²) in the ring around the AOI (AOI excluded) vs the AOI.
+    // Context only, and only for a case: alert density (ha per deg²) in the ring around the area, the area itself left out.
     let baseline: Candidate["baseline"];
     const ring = fitRing(ctx.aoi.bbox, forestLoss.ringKm);
     if (ring) {
@@ -120,25 +160,21 @@ export const forestLoss = defineRule({
         const aoiValue = r.areaHa / bboxArea(ctx.aoi.bbox);
         const regionalValue = Math.max(0, rr.areaHa - r.areaHa) / (bboxArea(ring.bbox) - bboxArea(ctx.aoi.bbox));
         baseline = { metric: RING_METRIC, ringKm: ring.km, aoiValue: round3(aoiValue), regionalValue: round3(regionalValue), ratio: regionalValue > 0 ? round3(aoiValue / regionalValue) : null };
-      } catch (err) {
-        // The surroundings decide whether this is a hotspot, so a failed read is a gap to retry, not a quiet area.
-        throw err instanceof Error ? err : new Error(String(err));
+      } catch {
+        // The surroundings no longer decide anything: a failed read leaves the case without that line.
       }
     }
-    // Loss at the regional rate can never be confirmed (see `confirm`), and an open case blocks its area for
-    // months: do not open one.
-    if (!isHotspot(baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5))) return null;
 
     return {
       title: `Forest loss${ctx.aoi.name ? `, ${ctx.aoi.name}` : ""}: ${r.areaHa} ha in ${days} d`,
       summary:
         `${r.alertCount} GFW integrated deforestation alerts (≥ ${String(p.minConfidence)} confidence) covering ${r.areaHa} ha ` +
-        `between ${r.window.from} and ${r.window.to}` +
-        (baseline?.ratio != null ? `; AOI alert density is ${baseline.ratio}× its ${baseline.ringKm} km neighbourhood` : "") +
-        ". Awaiting optical confirmation.",
+        `between ${r.window.from} and ${r.window.to}. ${own.words}` +
+        (baseline?.ratio != null ? ` Alert density is ${baseline.ratio}× that of the surrounding ${baseline.ringKm} km.` : "") +
+        " Awaiting optical confirmation.",
       observedAt,
       evidence,
-      values: { alerts: r.alertCount, ha: r.areaHa, ...livingValues },
+      values: { alerts: r.alertCount, ha: r.areaHa, ...own.values, ...livingValues },
       geometry: bboxPolygon(ctx.aoi.bbox),
       baseline,
       notes: [living.note, ...(converted ? [`The watch area is ${converted.pct} % converted land (MapBiomas ${converted.year}: pasture, crops, mosaic, urban, mining).`] : [])],
@@ -147,16 +183,16 @@ export const forestLoss = defineRule({
 
   async confirm(ctx, candidate): Promise<Confirmation | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
-    const hotspot = isHotspot(candidate.baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5));
-    ctx.explain?.("hotspot", hotspot ? "pass" : "fail", hotspotWords(candidate.baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5)));
-    // The regional rate, not a hotspot: no confirmation. A thorough recheck still runs the pixel test, to report it.
-    if (!hotspot && !ctx.thorough) return null;
+    const own = await ownRecord(ctx, p, candidate);
+    ctx.explain?.("own record", own.pass ? "pass" : "fail", `${num(candidate.values.ha, 0)} hectares of forest alerts in the ${num(p.days, 90)} days to ${candidate.observedAt.slice(0, 10)}. ${own.words}`);
+    // Not above the place's own record: no confirmation. A thorough recheck still runs the pixel test, to report it.
+    if (!own.pass && !ctx.thorough) return null;
     let first: unknown;
     try {
       const conf = await confirmOnAlertedPixels(ctx, p, candidate);
-      return hotspot ? conf : null;
+      return own.pass ? conf : null;
     } catch (err) {
-      if (!hotspot) throw err;
+      if (!own.pass) throw err;
       first = err;
     }
     // A box mean can fall by X only if at least X of the box lost everything (NDVI ≤ 1); on a
@@ -173,28 +209,42 @@ export const forestLoss = defineRule({
 
 const RING_METRIC = "alert ha per deg², ring without the area itself";
 
-/** Alert density of the surroundings, without the area itself. */
-function ringWithout(b: NonNullable<Candidate["baseline"]>, bbox: BBox): number {
-  if (b.metric === RING_METRIC) return b.regionalValue;
-  // Cases opened before 2026-12-22 averaged the area into its own ring, which caps the ratio; take it out.
-  const [own, all] = [bboxArea(bbox), bboxArea(ringBBox(bbox, b.ringKm))];
-  return Math.max(0, (b.regionalValue * all - b.aoiValue * own) / (all - own));
+/**
+ * The test a case has to pass before anything else: more alerted area than in any window of the same
+ * length in the years before, by `recordFactor` and by at least the area that must later be confirmed.
+ * Returns the verdict, the sentence that states it with its numbers, and the numbers for the evidence.
+ */
+export function judgeOwnHistory(areaHa: number, h: GfwOwnHistory, p: Record<string, unknown>): { pass: boolean; words: string; values: Record<string, number> } {
+  const factor = num(p.recordFactor, 1.25);
+  const minOver = num(p.minLossHa, 40);
+  const minYears = num(p.minHistoryYears, 3);
+  const past = `the ${h.years} years before (${h.from} to ${h.to})`;
+  if (h.years < minYears) return { pass: false, words: `Only ${h.years} years of alerts exist to compare with (${h.from} to ${h.to}); at least ${minYears} are needed to call anything unusual.`, values: { history_years: h.years } };
+  const record = h.record?.areaHa ?? 0;
+  const values = { record_ha: record, history_years: h.years, ...(record > 0 ? { times_record: round2(areaHa / record) } : {}) };
+  const when = h.record ? `, from ${h.record.from} to ${h.record.to}` : "";
+  const pass = areaHa >= factor * record && areaHa - record >= minOver;
+  if (pass) return { pass, values, words: record > 0 ? `That is ${values.times_record} times the most this area had in any period of the same length in ${past}: ${record} ha${when}.` : `No alerts at all were recorded in this area in ${past}.` };
+  const need = round2(Math.max(factor * record, record + minOver));
+  return {
+    pass,
+    values,
+    words:
+      areaHa <= record
+        ? `That is not unusual for this area: it had ${record} ha${when}, the most in any period of the same length in ${past}. A case needs at least ${need} ha here: ${factor} times that record, and ${minOver} ha more than it.`
+        : `That is above the most this area had in any period of the same length in ${past}, ${record} ha${when}, but not clearly: a case needs at least ${need} ha here, ${factor} times that record and ${minOver} ha more than it.`,
+  };
 }
 
-/** Alert density at least `min` times the surrounding ring's. Unknown surroundings are not a hotspot. */
-export function isHotspot(b: Candidate["baseline"], bbox: BBox, min: number): boolean {
-  if (!b) return false;
-  return b.aoiValue > 0 && b.aoiValue >= min * ringWithout(b, bbox);
-}
-
-/** The hotspot test in a sentence a reader can be shown (`ctx.explain`). */
-function hotspotWords(b: Candidate["baseline"], bbox: BBox, min: number): string {
-  if (!b) return "The alert rate of the surrounding region was not recorded, so this place cannot be shown to stand out from it.";
-  const around = ringWithout(b, bbox);
-  const times = around > 0 ? `${round1(b.aoiValue / around)} times` : "above";
-  return b.aoiValue > 0 && b.aoiValue >= min * around
-    ? `Forest alerts here were ${times} as dense as in the surrounding ${b.ringKm} km (at least ${min} times is required).`
-    : `Forest alerts here were not clearly denser than in the surrounding ${b.ringKm} km: ${times} the regional rate, where at least ${min} times is required. That is the regional rate of forest loss, not a hotspot.`;
+/** The own-record test for a case: from its evidence, or asked again for its dates when it was opened before 2.0. */
+async function ownRecord(ctx: RuleContext, p: Record<string, unknown>, candidate: Parameters<typeof forestLoss.confirm>[1]) {
+  const ha = num(candidate.values.ha, 0);
+  const stored = (candidate.evidence[0]?.method.params as { history?: GfwOwnHistory } | undefined)?.history;
+  if (stored) return judgeOwnHistory(ha, stored, p);
+  const args = { bbox: ctx.aoi.bbox, days: num(p.days, 90), endDate: candidate.observedAt.slice(0, 10), minConfidence: String(p.minConfidence), historyYears: num(p.historyYears, 5) };
+  const r = (await ctx.call("forest_alerts", args)) as AlertsResult;
+  if (!r.history) throw new Error("forest_alerts returned no history to compare with");
+  return judgeOwnHistory(ha, r.history, p);
 }
 
 type ConfirmInput = Parameters<typeof forestLoss.confirm>[1];
@@ -325,8 +375,8 @@ export function fitRing(bbox: BBox, km: number): { bbox: BBox; km: number } | nu
   return null;
 }
 
-function round1(v: number): number {
-  return Math.round(v * 10) / 10;
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
 }
 
 function round3(v: number): number {

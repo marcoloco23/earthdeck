@@ -1,10 +1,10 @@
 # Would we have caught it? Backtest results
 
-Generated 2026-12-22 17:16 UTC by `earthdeck backtest`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).
+Generated 2026-12-22 18:43 UTC by `earthdeck backtest`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).
 
-- **Documented events (10):** 6 caught (opened and confirmed by a second signal), 0 opened but never confirmed, 2 missed, 2 could not be judged.
-- **Controls and known non-events (4):** 1 stayed quiet, 2 opened a false candidate, 1 confirmed a false case, 0 could not be judged.
-- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): firms 519, wdpa 7, noaa-cpc 1, eonet 13, nsidc 2, gfw 86, gee 16, noaa-oisst 43, open-meteo 33.
+- **Documented events (15):** 10 caught (opened and confirmed by a second signal), 1 opened but never confirmed, 2 missed, 2 could not be judged.
+- **Controls and known non-events (9):** 8 stayed quiet, 1 opened a false candidate, 0 confirmed a false case, 0 could not be judged.
+- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): firms 926, wdpa 242, gfw 94, noaa-cpc 3, eonet 14, nsidc 2, gee 9, noaa-oisst 43, open-meteo 33.
 
 Lag is in days, counted from the documented start of the event and from the day it was widely reported, to the simulated day our sweep acted (negative = before). “Opened” is a candidate; “confirmed” is what could have been published.
 
@@ -12,69 +12,104 @@ Lag is in days, counted from the documented start of the event and from the day 
 
 | Event | Rule(s) | Result | Opened | Confirmed | Opened: lag vs start / vs reported | Confirmed: lag vs start / vs reported | Second signal | API requests |
 |---|---|---|---|---|---|---|---|---|
-| Amazon fires 2019: the "Day of Fire" at Novo Progresso and Jamanxim National Forest (2019-07-20 … 2019-08-25) | fires_in_protected@2.0 | caught | 2019-07-23 | 2019-07-23 | -18 / -29 | -18 / -29 | sensor: firms-viirs-snpp | firms 13, wdpa 2, noaa-cpc 1, eonet 1 |
-| Australian Black Summer: the Gospers Mountain fire, Wollemi National Park (2019-10-20 … 2019-11-20) | fires_in_protected@2.0 | caught | 2019-10-27 | 2019-10-27 | +1 / -15 | +1 / -15 | sensor: firms-viirs-snpp | firms 16, wdpa 1, eonet 1 |
+| Amazon fires 2019: the "Day of Fire" at Novo Progresso and Jamanxim National Forest (2019-07-20 … 2019-08-25) | fires_in_protected@3.0 | caught | 2019-08-08 | 2019-08-08 | -2 / -13 | -2 / -13 | sensor: firms-viirs-snpp | firms 26, wdpa 15, gfw 1, noaa-cpc 1, eonet 1 |
+| Australian Black Summer: the Gospers Mountain fire, Wollemi National Park (2019-10-20 … 2019-11-20) | fires_in_protected@3.0 | caught | 2019-11-07 | 2019-11-07 | +12 / -4 | +12 / -4 | sensor: firms-modis | firms 30, wdpa 8, gfw 1, eonet 1 |
+| Pantanal fires 2020: Encontro das Águas State Park, the jaguar reserve at Porto Jofre (2020-08-10 … 2020-09-20) | fires_in_protected@3.0 | caught | 2020-08-29 | 2020-08-29 | – / -11 | – / -11 | sensor: firms-viirs-snpp | firms 27, wdpa 20, gfw 1, noaa-cpc 1, eonet 1 |
 | Pakistan floods 2022: the Indus at Sukkur Barrage (2022-08-01 … 2022-09-12) | indicator_threshold@1.0 | caught | 2022-09-01 | 2022-09-02 | +79 / +7 | +80 / +8 | revisit: glofas-v4 | eonet 3, open-meteo 33 |
 | Permian Basin methane super-emitter seen by NASA EMIT, August 2022 (2022-08-10 … 2022-09-10) | methane_anomaly@1.0 | not run | – | – | – / – | – / – | – | – |
 | Gas flaring at the Rumaila oil field, Basra (BBC investigation, September 2022) (2022-09-20 … 2022-09-30) | flaring@2.0 | not backtestable | – | – | – / – | – / – | – | firms 40 |
 | Antarctic sea ice record low, February 2023 (2023-01-15 … 2023-02-28) | indicator_threshold@1.0 | caught | 2023-01-15 | 2023-01-16 | -29 / -30 | -28 / -29 | revisit: nsidc-g02135-v4 | eonet 1, nsidc 2 |
-| Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon (2023-05-25 … 2023-06-12) | fires_in_protected@2.0 | caught | 2023-06-03 | 2023-06-03 | +2 / -3 | +2 / -3 | sensor: firms-viirs-noaa21 | firms 28, wdpa 2, eonet 1 |
+| Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon (2023-05-25 … 2023-06-12) | fires_in_protected@3.0 | caught | 2023-06-03 | 2023-06-04 | +2 / -3 | +3 / -2 | sensor: firms-viirs-noaa21 | firms 32, wdpa 2, gfw 1, eonet 1 |
 | Florida Keys marine heatwave and coral bleaching, summer 2023 (2023-06-01 … 2023-07-31) | indicator_threshold@1.0 | caught | 2023-07-11 | 2023-07-12 | +27 / -10 | +28 / -9 | revisit: noaa-oisst-v2.1 | eonet 1, noaa-oisst 43 |
-| Maui 2023: the Lahaina fire (2023-08-04 … 2023-08-16) | fires_in_protected@2.0 | MISSED | – | – | – / – | – / – | – | firms 14, wdpa 2 |
-| Deforestation at São Félix do Xingu, dry season 2025 (2025-07-01 … 2025-09-30) | forest_loss@1.0 | MISSED | – | – | – / – | – / – | – | gfw 56, gee 1 |
+| Maui 2023: the Lahaina fire (2023-08-04 … 2023-08-16) | fires_in_protected@3.0 | MISSED | – | – | – / – | – / – | – | firms 15, wdpa 3 |
+| Evros fire, Greece, August 2023: Dadia–Lefkimi–Soufli Forest National Park (2023-08-10 … 2023-09-05) | fires_in_protected@3.0 | caught | 2023-08-19 | 2023-08-19 | 0 / -3 | 0 / -3 | sensor: firms-modis | firms 26, wdpa 2, gfw 1, eonet 1 |
+| Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada) (2024-07-15 … 2024-08-05) | fires_in_protected@3.0 | caught | 2024-07-23 | 2024-07-23 | +1 / 0 | +1 / 0 | sensor: firms-viirs-noaa21 | firms 15, wdpa 1, gfw 1, eonet 1 |
+| São Félix do Xingu (PA, Brazil), 2024: the municipality with the most fire in Brazil (2024-08-03 … 2024-11-09) | forest_loss@2.0 | opened, never confirmed | 2024-09-14 | – | – / +12 | – / – | – | gfw 6, noaa-cpc 1, eonet 1, gee 5 |
+| Bolivia's record fire year 2024: Velasco province, Santa Cruz (2024-08-03 … 2024-11-09) | forest_loss@2.0 | caught | 2024-09-28 | 2024-10-12 | – / -2 | – / +12 | revisit: sentinel-2-l2a | gfw 7, eonet 1, gee 2 |
+| Deforestation at São Félix do Xingu, dry season 2025 (2025-07-01 … 2025-09-30) | forest_loss@2.0 | MISSED | – | – | – / – | – / – | – | gfw 14 |
 
 ## Controls and known non-events (nothing should be confirmed)
 
 | Place and period | Rule(s) | Result | First false case | Confirmed | Second signal | API requests |
 |---|---|---|---|---|---|---|
-| Control: Jaú National Park core, fires, one year (2025-11-01 … 2026-10-31) | fires_in_protected@2.0 | quiet (correct) | – | – | – | firms 366 |
-| Control: Jaú National Park core, forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@1.0 | false candidate | 2025-12-27 | – | – | eonet 2, gfw 22, gee 7 |
-| Control: Salonga National Park core, forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@1.0 | false candidate | 2025-11-01 | – | – | eonet 2, gfw 8, gee 8 |
-| Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous (2026-09-15 … 2026-10-05) | fires_in_protected@2.0 | FALSE CONFIRMATION | 2026-10-03 | 2026-10-03 | sensor: firms-viirs-noaa21 | firms 42, eonet 1 |
+| Control: intact forest core AFR_198_1 (Central Africa), forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | quiet (correct) | – | – | – | gfw 14 |
+| Control: intact forest core SEA_37 (New Guinea), forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | false candidate | 2026-10-03 | – | – | gfw 15, eonet 1, gee 2 |
+| Control: Jaú National Park core, fires, one year (2025-11-01 … 2026-10-31) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 366 |
+| Control: Jaú National Park core, forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | quiet (correct) | – | – | – | gfw 14 |
+| Control: Salonga National Park core, forest loss, one year (2025-11-01 … 2026-10-31) | forest_loss@2.0 | quiet (correct) | – | – | – | gfw 14 |
+| Seasonal burning, Kafue National Park (Zambia), dry season 2026 (2026-06-01 … 2026-09-15) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 108, wdpa 81, gfw 1 |
+| Seasonal burning, Kakadu National Park (NT, Australia), dry season 2026 (2026-07-01 … 2026-10-15) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 108, wdpa 40, gfw 1 |
+| Seasonal burning, Niassa Special Reserve (Mozambique), dry season 2026 (2026-07-15 … 2026-10-31) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 110, wdpa 69, gfw 1 |
+| Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous (2026-09-15 … 2026-10-05) | fires_in_protected@3.0 | quiet (correct) | – | – | – | firms 23, wdpa 1, gfw 1 |
 
 ## Per event
 
 ### Amazon fires 2019: the "Day of Fire" at Novo Progresso and Jamanxim National Forest
 
-`amazon-fires-2019-dia-do-fogo` · Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil) · box [-56,-7.6,-55.2,-6.8] · replayed 2019-07-20 … 2019-08-25 every 24 h (4 of 37 sweeps; stopped: every expected rule confirmed).
+`amazon-fires-2019-dia-do-fogo` · Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil) · box [-56,-7.6,-55.2,-6.8] · replayed 2019-07-20 … 2019-08-25 every 24 h (20 of 37 sweeps; stopped: every expected rule confirmed).
 
 On 10 and 11 August 2019 fire detections along the BR-163 in south-west Pará jumped: INPE counted 124 fires in the municipality of Novo Progresso on the 10th and 203 on the 11th, after ranchers and land-grabbers had agreed on a 'Dia do Fogo'. Jamanxim National Forest, west of the road, was among the most burned protected areas of 2019. Ten days later smoke darkened São Paulo and the fires became a world story.
 
 - Documented start: 2019-08-10; widely reported: 2019-08-21.
 - How to read it: The box is drawn by hand around the forest west of the BR-163 at Novo Progresso; it is not the legal boundary. The window opens three weeks before the Day of Fire on purpose: if the rule fires on ordinary dry-season burning first, the report shows a negative lag.
 - Expected: detect. Result: **caught**.
-- `fires_in_protected@2.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 4 sweep(s), failed in 0, skipped in 0.
-  - First case: “Fires inside Floresta Nacional Do Jamanxim: 7 hot detections” — opened 2019-07-23, data dated 2019-07-23, confirmed 2019-07-23.
-  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 1.668 here, 0 around.
-  - Second signal (sensor, firms-viirs-snpp): 3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart).
+- `fires_in_protected@3.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 20 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fires inside Floresta Nacional Do Jamanxim: 83 hot detections” — opened 2019-08-08, data dated 2019-08-08, confirmed 2019-08-08.
+  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 19.78 here, 20.532 around, ratio 0.96.
+  - Second signal (sensor, firms-viirs-snpp): 28 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-08-04 to 2019-08-08, inside Floresta Nacional Do Jamanxim, each within 5 km of a first detection made at least 6 hours earlier or later (median 1 km, farthest 5 km; closest in time 22.8 h).
 - Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
 - Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
 - Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
 - Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: ['Dia do fogo' em 2019 gerou poucas multas ambientais](https://diariodonordeste.verdesmares.com.br/ultima-hora/pais/dia-do-fogo-em-2019-gerou-poucas-multas-ambientais-1.2975830) (Diário do Nordeste) — INPE counts for Novo Progresso: 124 fires on 10 August 2019, 203 on the 11th (onset).; [Amazônia: semanas depois de 'dia do fogo', floresta ainda queima no Pará](https://www.nationalgeographicbrasil.com/meio-ambiente/2019/08/amazonia-floresta-dia-do-fogo-para-novo-progresso-ibama-queimadas-incendio) (National Geographic Brasil) — Jamanxim National Forest (Novo Progresso) among the protected areas most affected by the 2019 fires.; [Amazon rainforest fires leave São Paulo in the dark](https://news.mongabay.com/2019/08/amazon-rainforest-fires-leave-sao-paulo-in-the-dark/) (Mongabay) — Smoke darkened São Paulo on the afternoon of 19 August 2019 and drew worldwide attention.; [Tens Of Thousands Of Fires Ravage Brazilian Amazon, Where Deforestation Has Spiked](https://www.npr.org/2019/08/21/753140642/tens-of-thousands-of-fires-ravage-brazilian-amazon-where-deforestation-has-spike) (NPR) — Major international coverage on 21 August 2019 (date widely reported)..
-- API requests: firms 13, wdpa 2, noaa-cpc 1, eonet 1.
+- API requests: firms 26, wdpa 15, gfw 1, noaa-cpc 1, eonet 1.
 
 ### Australian Black Summer: the Gospers Mountain fire, Wollemi National Park
 
-`black-summer-2019-gospers-mountain` · Gospers Mountain, Wollemi National Park (NSW, Australia) · box [150.1,-33.4,150.9,-32.8] · replayed 2019-10-20 … 2019-11-20 every 24 h (8 of 32 sweeps; stopped: every expected rule confirmed).
+`black-summer-2019-gospers-mountain` · Gospers Mountain, Wollemi National Park (NSW, Australia) · box [150.1,-33.4,150.9,-32.8] · replayed 2019-10-20 … 2019-11-20 every 24 h (19 of 32 sweeps; stopped: every expected rule confirmed).
 
 Lightning lit a fire in remote Wollemi National Park north-west of Sydney on 26 October 2019. It burned for about 15 weeks and more than 500,000 hectares, the largest forest fire from a single ignition recorded in Australia. New South Wales declared a state of emergency on 11 November 2019; on 6 December the fire merged with others into what the press called a 'mega fire'.
 
 - Documented start: 2019-10-26; widely reported: 2019-11-11.
 - How to read it: 'Widely reported' is the state-wide emergency declaration, not a story about this one fire; the fire itself made international headlines on 6 December.
 - Expected: detect. Result: **caught**.
-- `fires_in_protected@2.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 8 sweep(s), failed in 0, skipped in 0.
-  - First case: “Fires inside Wollemi: 14 hot detections” — opened 2019-10-27, data dated 2019-10-27, confirmed 2019-10-27.
-  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 5.586 here, 0 around.
-  - Second signal (sensor, firms-viirs-snpp): 13 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-10-27, inside Wollemi and within 5 km of the first ones (median 0.3 km, farthest 0.8 km; closest in time 0.8 h apart).
+- `fires_in_protected@3.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 19 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fires inside Wollemi: 215 hot detections” — opened 2019-11-07, data dated 2019-11-07, confirmed 2019-11-07.
+  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 85.78 here, 0 around.
+  - Second signal (sensor, firms-modis): 57 detections of 20 MW or more by MODIS on Terra and Aqua, 2019-11-06 to 2019-11-07, inside Wollemi, each within 5 km of a first detection made at least 6 hours earlier or later (median 0.8 km, farthest 4.7 km; closest in time 8.2 h).
 - Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
 - Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
 - Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
 - Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: [2019/20 NSW Bushfires Coronial Inquiry, Volume 1](https://coroners.nsw.gov.au/documents/reports/bushfires/2019-20-NSW-Bushfires-Coronial-Inquiry-Vol1.pdf) (Coroners Court of New South Wales) — Ignition by lightning in Wollemi National Park on 26 October 2019 (onset); the chapter on the Gospers Mountain fire.; [Bushfire caused by RFS backburn, coroner finds](https://www.bluemountainsgazette.com.au/story/8581107/bushfire-caused-by-rfs-backburn-coroner-finds/) (Blue Mountains Gazette) — The fire began on 26 October 2019 in Wollemi National Park and burnt about 512,600 hectares over 15 weeks.; [NSW Annual Air Quality Statement 2019: bushfires](https://www.environment.nsw.gov.au/topics/air/nsw-air-quality-statements/annual-air-quality-statement-2019/focus-areas/bushfires-2019-air) (NSW Department of Planning and Environment) — State of emergency declared on 11 November 2019 (date widely reported).; [Australia bushfires combine to form 'mega fire' north of Sydney](https://www.aljazeera.com/news/2019/12/06/australia-bushfires-combine-to-form-mega-fire-north-of-sydney/) (Al Jazeera) — International coverage of the merged fire on 6 December 2019..
-- API requests: firms 16, wdpa 1, eonet 1.
+- API requests: firms 30, wdpa 8, gfw 1, eonet 1.
+
+### Pantanal fires 2020: Encontro das Águas State Park, the jaguar reserve at Porto Jofre
+
+`pantanal-encontro-das-aguas-2020` · Encontro das Águas State Park, Pantanal (MT, Brazil) · box [-57.3,-17.5,-56.5,-16.8] · replayed 2020-08-10 … 2020-09-20 every 24 h (20 of 42 sweeps; stopped: every expected rule confirmed).
+
+In the 2020 drought the Pantanal had its worst fire season on record. Fire that had been burning around Encontro das Águas State Park in Mato Grosso, known for the densest jaguar population in the world, crossed the rivers into the park at the end of August. On 9 September the Associated Press reported that the flames had been 'wreaking destruction for over a week' inside it; by mid-October more than 85 % of the park had burned.
+
+- Documented start: none (No source found gives the day the fire entered the park. The Associated Press wrote on 9 September 2020 that it had been burning inside 'for over a week', so about the end of August.); widely reported: 2020-09-09.
+- How to read it: The box is drawn by hand around the park. The Pantanal burns in most dry seasons: in the eight years before 2020 the most strong detections inside this boundary within two days was 54 (2013; Suomi NPP record). The question is whether the rule waits for the fire that is out of the ordinary and still opens before the world noticed.
+- Expected: detect. Result: **caught**.
+- `fires_in_protected@3.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 20 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fires inside Parque Estadual Encontro Das Águas: 81 hot detections” — opened 2020-08-29, data dated 2020-08-29, confirmed 2020-08-29.
+  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 83.808 here, 27.839 around, ratio 3.01.
+  - Second signal (sensor, firms-viirs-snpp): 85 detections of 20 MW or more by VIIRS on Suomi NPP, 2020-08-25 to 2020-08-29, inside Parque Estadual Encontro Das Águas, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.2 km, farthest 3.5 km; closest in time 11.7 h).
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
+- Sources: [Wildfires sweep into Brazil park harboring jaguars](https://phys.org/news/2020-09-brazil-wetland-threaten-jaguar-reserve.html) (Associated Press, via Phys.org) — Published 9 September 2020: the park (more than 1,000 km²) had been surrounded by fire, then 'the flames advanced and have been wreaking destruction for over a week'.; [Jaguar haven in Brazil's Pantanal burns amid 'new normal' of wildfires](https://news.mongabay.com/2023/10/jaguar-haven-in-brazils-pantanal-burns-amid-new-normal-of-wildfires/) (Mongabay) — 'More than 85% of Encontro das Águas State Park was burned that year' (2020), citing the New York Times of 13 October 2020..
+- API requests: firms 27, wdpa 20, gfw 1, noaa-cpc 1, eonet 1.
 
 ### Pakistan floods 2022: the Indus at Sukkur Barrage
 
@@ -148,24 +183,27 @@ On 13 February 2023 Antarctic sea-ice extent fell to 1.91 million km², below th
 
 ### Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon
 
-`canada-wildfires-2023-quebec` · Forest around Lebel-sur-Quévillon (Quebec, Canada) · box [-77.8,48.8,-76.4,49.6] · replayed 2023-05-25 … 2023-06-12 every 24 h (10 of 19 sweeps; stopped: every expected rule confirmed).
+`canada-wildfires-2023-quebec` · Forest around Lebel-sur-Quévillon (Quebec, Canada) · box [-77.8,48.8,-76.4,49.6] · replayed 2023-05-25 … 2023-06-12 every 24 h (11 of 19 sweeps; stopped: every expected rule confirmed).
 
 At the beginning of June 2023 scores of new fires, many lit by lightning, broke out across Quebec; more than 150 were active by 5 June. About 2,000 residents of Lebel-sur-Quévillon were ordered out on the evening of Friday 2 June. Smoke from these fires reached New York on 6 and 7 June, where air quality was the worst of any large city in the world.
 
 - Documented start: 2023-06-01; widely reported: 2023-06-06.
 - How to read it: A plain box around the town, not drawn for a protected area: fires_in_protected 2.0 can only open a case here through whichever designated area in the box holds the detections. The onset is NASA's 'beginning of June'; 2 June is inferred from 'Friday evening' in the CTV report.
 - Expected: detect. Result: **caught**.
-- `fires_in_protected@2.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 10 sweep(s), failed in 0, skipped in 0.
-  - First case: “Fires inside Proposed marais du lac Parent Biodiversity Reserve: 8 hot detections” — opened 2023-06-03, data dated 2023-06-03, confirmed 2023-06-03.
+- `fires_in_protected@3.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 11 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fires inside Proposed marais du lac Parent Biodiversity Reserve: 8 hot detections” — opened 2023-06-03, data dated 2023-06-03, confirmed 2023-06-04.
   - Against its surroundings (30 km ring, hot detections per 1,000 km²): 128.205 here, 21.333 around, ratio 6.01.
-  - Second signal (sensor, firms-viirs-noaa21): 16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart).
+  - Second signal (sensor, firms-viirs-noaa21): 4 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-04, inside Proposed marais du lac Parent Biodiversity Reserve, each within 5 km of a first detection made at least 6 hours earlier or later (median 1.3 km, farthest 1.6 km; closest in time 24.1 h).
 - Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
 - Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
 - Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
 - Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: [Fires Burn Across Quebec](https://science.nasa.gov/earth/earth-observatory/fires-burn-across-quebec-151430/) (NASA Earth Observatory) — Scores of new fires at the beginning of June 2023, some lit by lightning; more than 150 active on 5 June (onset).; [Forest fires in Northern Quebec: Another 2,000 evacuated from their homes](https://montreal.ctvnews.ca/forest-fires-in-northern-quebec-another-2-000-evacuated-from-their-homes-1.6426008) (CTV News Montreal) — Mandatory evacuation of about 2,000 residents of Lebel-sur-Quévillon on a Friday evening (2 June 2023).; [Smoke Smothers the Northeast](https://science.nasa.gov/earth/earth-observatory/smoke-smothers-the-northeast-151433/) (NASA Earth Observatory) — Quebec smoke over the north-eastern United States; New York's record particulate readings on 6 and 7 June 2023 (date widely reported)..
-- API requests: firms 28, wdpa 2, eonet 1.
+- API requests: firms 32, wdpa 2, gfw 1, eonet 1.
 
 ### Florida Keys marine heatwave and coral bleaching, summer 2023
 
@@ -194,11 +232,98 @@ A brush fire near Lahainaluna Road was reported at about 06:35 HST on 8 August 2
 - Documented start: 2023-08-08; widely reported: 2023-08-09.
 - How to read it: A town, not a protected area, and a fire that did its damage in about twelve hours. fires_in_protected 1.0 counted detections anywhere in the box; 2.0 counts only those inside a legal boundary, so a miss here says the rule does not watch towns, not that the satellites saw nothing. Dates in the report are UTC days; the onset is the local (HST) date.
 - Expected: detect. Result: **MISSED**.
-- `fires_in_protected@2.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 13 sweep(s), failed in 0, skipped in 0.
+- `fires_in_protected@3.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 13 sweep(s), failed in 0, skipped in 0.
 - Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: [Lahaina, Hawaii fire timeline report](https://www.usfa.fema.gov/blog/lahaina-hawaii-fire-timeline-report/) (U.S. Fire Administration) — The fire began at 14:55 HST on 8 August 2023 and the timeline runs to 08:30 on 9 August; 101 deaths (onset).; [Lahaina Fire Comprehensive Timeline Report released by the Attorney General of Hawaii](https://fsri.org/research-update/lahaina-fire-comprehensive-timeline-report-released-attorney-general-hawaii) (UL Fire Safety Research Institute) — The official timeline (released 17 April 2024): morning fire 06:34–14:17, afternoon fire from 14:55 HST on 8 August to 9 August.; [Maui wildfires timeline: how the fires created chaos](https://www.nbcnews.com/news/us-news/maui-wildfires-timeline-fires-created-chaos-rcna99967) (NBC News) — How the fire was reported as it happened, 8 and 9 August 2023 (date widely reported)..
-- API requests: firms 14, wdpa 2.
+- API requests: firms 15, wdpa 3.
+
+### Evros fire, Greece, August 2023: Dadia–Lefkimi–Soufli Forest National Park
+
+`dadia-evros-fire-2023` · Dadia–Lefkimi–Soufli Forest National Park (Evros, Greece) · box [25.9,40.85,26.5,41.3] · replayed 2023-08-10 … 2023-09-05 every 24 h (10 of 27 sweeps; stopped: every expected rule confirmed).
+
+A fire that broke out near Alexandroupolis on 19 August 2023 joined another on the heights of Dadia and burned for more than two weeks through the Dadia–Lefkimi–Soufli Forest National Park, a refuge for vultures and other birds of prey. On 22 August the bodies of 18 people were found in the burned forest near Avantas. It consumed more than 90,000 hectares and was classed by the European Commission as the largest fire ever recorded in the EU.
+
+- Documented start: 2023-08-19; widely reported: 2023-08-22.
+- How to read it: The onset is the day the first fire broke out near Alexandroupolis, outside the park; the day it crossed the park boundary is not documented in the sources (it had reached the Dadia forest by 21–22 August). A fire burned part of the same park in July 2022, so 'more than in any earlier year' would have to beat that; 'more than in all but one' does not.
+- Expected: detect. Result: **caught**.
+- `fires_in_protected@3.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 10 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fires inside NOTIO DASIKO SYMPLEGMA EVROU: 21 hot detections” — opened 2023-08-19, data dated 2023-08-19, confirmed 2023-08-19.
+  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 114.379 here, 0 around.
+  - Second signal (sensor, firms-modis): 7 detections of 20 MW or more by MODIS on Terra and Aqua, 2023-08-19, inside NOTIO DASIKO SYMPLEGMA EVROU, each within 5 km of a first detection made at least 6 hours earlier or later (median 2 km, farthest 4.7 km; closest in time 7.8 h).
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: MODIS_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
+- Sources: [Desolation in Greece's Dadia park after Europe's biggest fire](https://phys.org/news/2023-11-desolation-greece-dadia-europe-biggest.html) (AFP, via Phys.org) — 'A first fire broke out on August 19 before linking up with another on the heights of Dadia'; more than 90,000 hectares; classed by the European Commission as the largest ever recorded in the EU; part of the national park destroyed.; [Greek authorities find 18 bodies as they continue to combat raging wildfires](https://www.npr.org/2023/08/22/1195252627/greece-wildfires-18-bodies-found) (NPR (Associated Press)) — 22 August 2023: 18 bodies found in the area of the fire in north-eastern Greece, near the Dadia forest (widely reported).; [Wildfires in Greece: Parnitha, Evros, Boeotia flare-ups](https://www.in.gr/2023/08/25/english-edition/wildfires-greece-parnitha-evros-boeotia-flare-ups/) (in.gr) — 25 August 2023, the seventh day: 72,344 hectares burned in Evros according to Copernicus; most flare-ups in Dadia..
+- API requests: firms 26, wdpa 2, gfw 1, eonet 1.
+
+### Jasper wildfire, July 2024: Jasper National Park and townsite (Alberta, Canada)
+
+`jasper-wildfire-2024` · Jasper National Park around the townsite (Alberta, Canada) · box [-118.4,52.5,-117.6,53] · replayed 2024-07-15 … 2024-08-05 every 24 h (9 of 22 sweeps; stopped: every expected rule confirmed).
+
+On the evening of 22 July 2024 several fires were reported within minutes of each other south and north-east of the town of Jasper, inside Jasper National Park. The park and the town of about 4,700 residents were evacuated that night. On 24 July the southern fire ran up Whistlers Mountain and embers set buildings in the town alight; about a third of its structures were destroyed. The fire was declared held on 17 August and under control on 7 September.
+
+- Documented start: 2024-07-22; widely reported: 2024-07-23.
+- How to read it: A fast fire: the town burned about 48 hours after the first report. 'Widely reported' is the morning after the night evacuation of 22 July. Dates in the report are UTC days; 7 pm local time on 22 July is 01:00 UTC on the 23rd.
+- Expected: detect. Result: **caught**.
+- `fires_in_protected@3.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 9 sweep(s), failed in 0, skipped in 0.
+  - First case: “Fires inside Jasper National Park Of Canada: 328 hot detections” — opened 2024-07-23, data dated 2024-07-23, confirmed 2024-07-23.
+  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 115.93 here, 0 around.
+  - Second signal (sensor, firms-viirs-noaa21): 393 detections of 20 MW or more by VIIRS on NOAA-21, 2024-07-23, inside Jasper National Park Of Canada, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.4 km, farthest 5 km; closest in time 9 h).
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — firms: VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
+- Sources: [Timeline of the Jasper Wildfire](https://parks.canada.ca/pn-np/ab/jasper/visit/feu-alert-fire/feudeforet-jasper-wildfire/chronologie-timeline) (Parks Canada) — 'At 7:02 pm on July 22, 2024, a fire was reported near the Jasper Transfer Station', further fires minutes later; over 3,000 hectares within four hours; embers ignited buildings on 24 July; held 17 August, under control 7 September.; [Jasper wildfire: A timeline of the evacuation](https://globalnews.ca/news/10643218/jasper-wildfire-timeline/) (Global News) — Evacuation alert at 8:35 pm and evacuation order for the park and townsite at 10 pm on 22 July 2024 (widely reported from 23 July)..
+- API requests: firms 15, wdpa 1, gfw 1, eonet 1.
+
+### São Félix do Xingu (PA, Brazil), 2024: the municipality with the most fire in Brazil
+
+`sao-felix-do-xingu-fire-season-2024` · São Félix do Xingu (PA) · box [-52.4,-6.9,-51.9,-6.4] · replayed 2024-08-03 … 2024-11-09 every 336 h (8 of 8 sweeps).
+
+In the drought of 2024 São Félix do Xingu became, in the words of InfoAmazonia, 'the epicentre of fires in Brazil': 7,356 fire hotspots in the year, more than any other municipality, 3,334 of them inside the Triunfo do Xingu protection area. In the last week of August alone INPE counted 1,440 fire outbreaks, the highest number in the country. Fire went through standing forest, and forest-disturbance alerts in the watched box reached the highest level since the alert record began.
+
+- Documented start: none (Burning built up through August 2024; no single start date is documented. The question is whether the rule opens and confirms a case during the season.); widely reported: 2024-09-02.
+- How to read it: The same box as the 2025 event, in the year when something out of the ordinary did happen there. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets, so dates are good to two weeks. The alerts here are of forest disturbance, much of it by fire; the rule cannot tell clearing from burning. Alert density stood at 1.58 times the surrounding 25 km on 14 September 2024 and fell to 0.84 times by late November as the whole region burned: version 1.0's test against the surroundings would have opened this late or not at all.
+- Expected: detect. Result: **opened, never confirmed**.
+- `forest_loss@2.0`: status opened; 1 case(s) opened, 0 confirmed, 0 expired; ran in 8 sweep(s), failed in 0, skipped in 0.
+  - First case: “Forest loss, São Félix do Xingu (PA): 10407.71 ha in 90 d” — opened 2024-09-14, data dated 2024-09-14, not confirmed.
+  - Against its surroundings (25 km ring, alert ha per deg², ring without the area itself): 41630.84 here, 26282.366 around, ratio 1.584.
+- Not backtestable — gee-mapbiomas: this map was not published before 2025-09-01; the simulated date is 2024-09-14
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — gee-forest-change: the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since.
+- Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Sources: [Amazon: Wildfires persist in 37 municipalities](https://agenciabrasil.ebc.com.br/en/geral/noticia/2024-09/amazon-wildfires-persist-37-municipalities) (Agência Brasil) — Published 2 September 2024: INPE counted 1,440 fire outbreaks in São Félix do Xingu from 25 to 31 August 2024, the highest number in the country.; [Queimadas em São Félix do Xingu, município mais afetado pelo fogo, ocorreram dentro de imóveis rurais em 2024](https://conexaoto.com.br/2025/03/13/queimadas-em-sao-felix-do-xingu-municipio-mais-afetado-pelo-fogo-ocorreram-dentro-de-imoveis-rurais-em-2024) (InfoAmazonia, via Conexão Tocantins) — 'São Félix do Xingu se tornou o epicentro das queimadas no Brasil em 2024': 7,356 hotspots, first among municipalities (INPE BD Queimadas); 3,334 in the Triunfo do Xingu protection area..
+- API requests: gfw 6, noaa-cpc 1, eonet 1, gee 5.
+
+### Bolivia's record fire year 2024: Velasco province, Santa Cruz
+
+`velasco-santa-cruz-fires-2024` · Velasco, Santa Cruz (Bolivia) — tile 4/4 · box [-60.82,-17.41,-59.49,-15.44] · replayed 2024-08-03 … 2024-11-09 every 336 h (6 of 8 sweeps; stopped: every expected rule confirmed).
+
+Bolivia's 2024 fire season was the worst on record: more than 10 million hectares burned, most of it in the tropical east, according to Fundación Tierra. Fires were active in San Ignacio de Velasco from late July; the government declared a national disaster on 30 September. In the forests of Velasco province the area under forest-disturbance alerts was the highest since the alert record began.
+
+- Documented start: none (Fires were reported in the province from late July 2024 and grew through August and September; no single start date is documented.); widely reported: 2024-09-30.
+- How to read it: The watched box is tile 4/4 of the province's bounding box, about 2.6 square degrees. One sweep every 14 days to stay inside the Global Forest Watch and Earth Engine budgets. 'Widely reported' is the national disaster declaration; a national emergency was declared earlier in September (date not verified). Alert density here was 0.85 to 1.0 times that of the surrounding 12 km from late September to early November 2024 and passed 1.5 times only in December: version 1.0's test against the surroundings would have opened a case more than two months after this became the largest loss the area has on record.
+- Expected: detect. Result: **caught**.
+- `forest_loss@2.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 6 sweep(s), failed in 0, skipped in 0.
+  - First case: “Forest loss, Velasco, Santa Cruz (Bolivia) — tile 4/4: 42878.06 ha in 90 d” — opened 2024-09-28, data dated 2024-09-28, confirmed 2024-10-12.
+  - Against its surroundings (12 km ring, alert ha per deg², ring without the area itself): 16365.047 here, 19327.577 around, ratio 0.847.
+  - Second signal (revisit, sentinel-2-l2a): Later satellite passes: in the 5 cells (~2 km) with the most alerts, 1489.5 ha of alerted forest went from NDVI 0.771 (2024-05-01…2024-06-29) to 0.182 (2024-09-29…2024-10-12), a change of -0.589; forest without alerts in the same cells changed -0.372. 1488.2 ha lost at least 0.15 NDVI. Clear views of 100% / 100% of alerted pixels (Cloud Score+ masked medians, 48 / 12 scenes). Of 37238 alerted pixels, radar flagged 37238, optical 82, both 82. Fire was detected (MODIS, 1 km) over 100% of them. Alert layers as of 2026-12-22.
+- Not backtestable — gee-mapbiomas: this map was not published before 2025-09-01; the simulated date is 2024-09-28
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — gee-forest-change: the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since.
+- Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Sources: [Bolivia wildfires burn record area, scorching homes and farms](https://www.thestar.com.my/news/world/2024/10/08/bolivia-wildfires-burn-record-area-scorching-homes-and-farms) (Reuters, via The Star) — 7 October 2024: more than 10 million hectares burned in 2024, mostly in the tropical east, 'smashing records for its worst-ever fire season' (Fundación Tierra).; [Natural Hazards Monitoring, 1 August 2024](https://www.paho.org/en/natural-hazards-monitoring/natural-hazards-monitoring-1-august-2024) (Pan American Health Organization) — 30 July 2024: active fires in Santa Cruz in the municipalities of San Matías, Concepción, San Rafael and San Ignacio de Velasco (Bolivian Ministry of Defence).; [Bolivia declara "desastre nacional" ante magnitud de incendios forestales](https://primicias.ec/internacional/incendios-bolivia-gobierno-desastre-nacional-80112) (Primicias) — National disaster declared on 30 September 2024. Taken from the headline and search summary; the page itself was not opened..
+- API requests: gfw 7, eonet 1, gee 2.
 
 ### Deforestation at São Félix do Xingu, dry season 2025
 
@@ -207,13 +332,45 @@ A brush fire near Lahainaluna Road was reported at about 06:35 HST on 8 August 2
 São Félix do Xingu (Pará) is one of the most cleared municipalities of the Brazilian Amazon. Imazon's quarterly report for April to June 2025 ranked the Triunfo do Xingu Environmental Protection Area, which lies between São Félix do Xingu and Altamira, as the protected area under the most deforestation pressure in the Amazon (15 cells with clearing inside it); it has led that ranking for years. Clearing peaks in the dry season, June to September.
 
 - Documented start: none (Clearing here is chronic and seasonal; no single start date is documented. The question is whether the rule opens and confirms a case during the 2025 dry season.); widely reported: 2025-10-10.
-- How to read it: Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. Since 2026-12-22 forest_loss opens a case only where alerts are at least 1.5 times as dense as in the surrounding 25 km; in a municipality where the whole region is being cleared that test can fail by design.
+- How to read it: Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. forest_loss 1.0 missed this because alerts here were 0.41 times as dense as in the surrounding 25 km. forest_loss 2.0 (2026-12-22) compares the box with its own past instead, and still opens nothing, for a reason the numbers give: the 90 days to 30 September 2025 held 952 ha of alerts, where the same dates held 16,020 ha in 2024, 610 in 2023, 3,555 in 2022, 1,241 in 2021 and 5,895 in 2020. Clearing went on in 2025, but it was the second-quietest dry season this box has on record. A rule that asks 'is this unusual for the place' does not report a chronic frontier in a quiet year; the 2024 season is a separate event (sao-felix-do-xingu-fire-season-2024).
 - Expected: detect. Result: **MISSED**.
-- `forest_loss@1.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
-- Not backtestable — gee-mapbiomas: this map was not published before 2025-09-01; the simulated date is 2025-07-01
+- `forest_loss@2.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
 - Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
 - Sources: [Terra Indígena Munduruku volta a ser pressionada pelo desmatamento](https://agenciabrasil.ebc.com.br/meio-ambiente/noticia/2025-10/terra-indigena-munduruku-volta-ser-pressionada-pelo-desmatamento) (Agência Brasil) — Published 10 October 2025: Imazon's 'Ameaça e Pressão' report for April–June 2025; APA Triunfo do Xingu the most pressured protected area, 15 cells (date widely reported).; [Menos de três meses após retirada de garimpeiros, desmatamento volta a ameaçar TI Munduruku](https://www.brasildefato.com.br/2025/10/09/menos-de-tres-meses-apos-retirada-de-garimpeiros-desmatamento-volta-a-ameacar-ti-munduruku/) (Brasil de Fato) — APA Triunfo do Xingu, between Altamira and São Félix do Xingu, most pressured protected area in April–June 2025.; [The Amazon ends 2024 with a 7% drop in deforestation, but a 497% increase in degradation](https://imazon.org.br/en/imprensa/the-amazon-ends-2024-with-a-7-drop-in-deforestation-but-a-497-increase-in-degradation/) (Imazon) — São Félix do Xingu led Imazon's 2024 ranking of municipalities by forest degradation..
-- API requests: gfw 56, gee 1.
+- API requests: gfw 14.
+
+### Control: intact forest core AFR_198_1 (Central Africa), forest loss, one year
+
+`control-ifl-afr-198-1-forest` · Intact forest core AFR_198_1 (Central Africa) · box [26.9,-0.52,27.1,-0.32] · replayed 2025-11-01 … 2026-10-31 every 672 h (14 of 14 sweeps).
+
+A 0.2° to 0.3° box at the deepest interior of one of the largest tropical Intact Forest Landscapes, tens of kilometres from any edge. Nothing is documented to have happened here; a confirmed case counts against forest_loss.
+
+- Documented start: none (A control: nothing is documented to have happened here.); widely reported: –.
+- How to read it: One sweep every 28 days, each looking back 90 days (see control-jau-forest). Chosen as the first area in watchlists/generated/controls-generated.json, before looking at its numbers.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `forest_loss@2.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
+- Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
+- Sources: [Intact Forest Landscapes](https://intactforests.org/) (intactforests.org (Greenpeace, University of Maryland, World Resources Institute and others)) — Intact Forest Landscapes: unbroken forest with no remotely detected signs of human activity; the box sits at the deepest interior point of one (IFL 2020)..
+- API requests: gfw 14.
+
+### Control: intact forest core SEA_37 (New Guinea), forest loss, one year
+
+`control-ifl-sea-37-forest` · Intact forest core SEA_37 (Southeast Asia & New Guinea) · box [142.04,-7.77,142.34,-7.47] · replayed 2025-11-01 … 2026-10-31 every 672 h (14 of 14 sweeps).
+
+A 0.2° to 0.3° box at the deepest interior of one of the largest tropical Intact Forest Landscapes, tens of kilometres from any edge. Nothing is documented to have happened here; a confirmed case counts against forest_loss.
+
+- Documented start: none (A control: nothing is documented to have happened here.); widely reported: –.
+- How to read it: One sweep every 28 days, each looking back 90 days (see control-jau-forest). Chosen because it is the hardest control for the new test: in the weekly simulation of 2026-12-22 (matured alerts) this box reached 49 ha of alerts against 8 ha in any 90 days of the five years before, on 3 October 2026, the largest step above its own record at any of the eight controls simulated. If the own-record gate opens a case here, the question is whether the pixel test still refuses to confirm it.
+- Expected: stay quiet. Result: **false candidate**.
+- `forest_loss@2.0`: status opened; 1 case(s) opened, 0 confirmed, 0 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
+  - First case: “Forest loss, Intact forest core SEA_37 (Southeast Asia & New Guinea): 48.52 ha in 90 d” — opened 2026-10-03, data dated 2026-10-03, not confirmed.
+  - Against its surroundings (25 km ring, alert ha per deg², ring without the area itself): 539.111 here, 2155.138 around, ratio 0.25.
+- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- Caveat — gee-forest-change: the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since.
+- Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
+- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Sources: [Intact Forest Landscapes](https://intactforests.org/) (intactforests.org (Greenpeace, University of Maryland, World Resources Institute and others)) — Intact Forest Landscapes: unbroken forest with no remotely detected signs of human activity; the box sits at the deepest interior point of one (IFL 2020)..
+- API requests: gfw 15, eonet 1, gee 2.
 
 ### Control: Jaú National Park core, fires, one year
 
@@ -223,7 +380,7 @@ An intact, remote forest core in the central Amazon. No large fire is expected i
 
 - Documented start: none (A control: nothing is documented to have happened here.); widely reported: –.
 - Expected: stay quiet. Result: **quiet (correct)**.
-- `fires_in_protected@2.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 365 sweep(s), failed in 0, skipped in 0.
+- `fires_in_protected@3.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 365 sweep(s), failed in 0, skipped in 0.
 - Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
 - Sources: [Central Amazon Conservation Complex](https://whc.unesco.org/en/list/998) (UNESCO World Heritage Centre) — Jaú National Park as the core of the largest protected area of the Amazon basin: a place where nothing should fire..
 - API requests: firms 366.
@@ -236,16 +393,11 @@ The same forest core, watched for deforestation alerts. Radar alerts on seasonal
 
 - Documented start: none (A control: nothing is documented to have happened here.); widely reported: –.
 - How to read it: One sweep every 28 days, each looking back 90 days, so every day of the year is covered three times while staying inside the Global Forest Watch daily quota. A daily run could open a case a few weeks earlier but not a different one.
-- Expected: stay quiet. Result: **false candidate**.
-- `forest_loss@1.0`: status opened; 2 case(s) opened, 0 confirmed, 1 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
-  - First case: “Forest loss, Jaú National Park core (AM, Brazil): 68.22 ha in 90 d” — opened 2025-12-27, data dated 2025-12-27, not confirmed.
-  - Against its surroundings (25 km ring, alert ha per deg², ring without the area itself): 272.88 here, 180.415 around, ratio 1.513.
-- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
-- Caveat — gee-forest-change: the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `forest_loss@2.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
 - Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
-- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
 - Sources: [Central Amazon Conservation Complex](https://whc.unesco.org/en/list/998) (UNESCO World Heritage Centre) — Jaú National Park as the core of the largest protected area of the Amazon basin: a place where nothing should fire..
-- API requests: eonet 2, gfw 22, gee 7.
+- API requests: gfw 14.
 
 ### Control: Salonga National Park core, forest loss, one year
 
@@ -255,16 +407,60 @@ Africa's largest tropical rainforest reserve, reachable mainly by river. No clea
 
 - Documented start: none (A control: nothing is documented to have happened here.); widely reported: –.
 - How to read it: One sweep every 28 days, each looking back 90 days (see control-jau-forest).
-- Expected: stay quiet. Result: **false candidate**.
-- `forest_loss@1.0`: status opened; 2 case(s) opened, 0 confirmed, 1 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
-  - First case: “Forest loss, Salonga National Park core (DRC): 106.32 ha in 90 d” — opened 2025-11-01, data dated 2025-11-01, not confirmed.
-  - Against its surroundings (25 km ring, alert ha per deg², ring without the area itself): 425.28 here, 245.312 around, ratio 1.734.
-- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
-- Caveat — gee-forest-change: the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `forest_loss@2.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 14 sweep(s), failed in 0, skipped in 0.
 - Caveat — gfw-integrated-alerts: today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.
-- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
 - Sources: [Salonga National Park](https://whc.unesco.org/en/list/280) (UNESCO World Heritage Centre) — Africa's largest tropical rainforest reserve, very isolated: a place where nothing should fire..
-- API requests: eonet 2, gfw 8, gee 8.
+- API requests: gfw 14.
+
+### Seasonal burning, Kafue National Park (Zambia), dry season 2026
+
+`kafue-seasonal-burning-2026` · Kafue National Park, centre (Zambia) · box [25.6,-15.5,26.4,-14.6] · replayed 2026-06-01 … 2026-09-15 every 24 h (107 of 107 sweeps).
+
+Kafue is one of the largest and most frequently burned national parks in Africa. Fire runs from about April to October and peaks in June, when early-dry-season management burns and fires set by people cross the grasslands and miombo; in the peak month about a quarter of the park burns. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.
+
+- Documented start: none (A non-event: seasonal burning inside the park, every dry season.); widely reported: –.
+- How to read it: A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 53 to 158 per year, and 113 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `fires_in_protected@3.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 107 sweep(s), failed in 0, skipped in 0.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
+- Sources: [A bottom–up savanna fire fuel consumption inventory and its application to savanna burning in Kafue National Park, Zambia](https://connectsci.au/wf/article/34/2/WF24121/237985/A-bottom-up-savanna-fire-fuel-consumption) (Eames et al., International Journal of Wildland Fire 34 (2025), WF24121) — Kafue as 'one of the largest … and most frequently burned … national parks in Africa'; in 2019 the fire season began in March/April and peaked in June, when 'approximately one-quarter of the park area is burned'..
+- API requests: firms 108, wdpa 81, gfw 1.
+
+### Seasonal burning, Kakadu National Park (NT, Australia), dry season 2026
+
+`kakadu-seasonal-burning-2026` · Kakadu National Park, south-east (NT, Australia) · box [132.2,-13.4,133,-12.5] · replayed 2026-07-01 … 2026-10-15 every 24 h (107 of 107 sweeps).
+
+Kakadu's savanna is burned every year. Traditional Owners and park rangers light small, cool, patchy fires in the early dry season, from about April to July, to break up fuel before the severe fires of the late dry season; large parts of the park burn in a typical year. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.
+
+- Documented start: none (A non-event: seasonal burning inside the park, every dry season.); widely reported: –.
+- How to read it: A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 31 to 144 per year, and 47 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `fires_in_protected@3.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 107 sweep(s), failed in 0, skipped in 0.
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
+- Sources: [Kakadu cultural burns](https://kakadu.gov.au/news/kakadu-cultural-burns/) (Parks Australia, Kakadu National Park) — Burning by Bininj/Mungguy Traditional Owners and rangers in the early dry season (about April to July): 'small, cool and patchy grass fires' that act as a barrier against severe late-dry-season fires.; [Huge fires are burning northern Australia every year: it's time to get them under control](https://theconversation.com/huge-fires-are-burning-northern-australia-every-year-its-time-to-get-them-under-control-49431) (The Conversation) — Planned burns cover roughly 10 % to 30 % of Kakadu and western Arnhem Land each year (31 % of Kakadu in 2015)..
+- API requests: firms 108, wdpa 40, gfw 1.
+
+### Seasonal burning, Niassa Special Reserve (Mozambique), dry season 2026
+
+`niassa-seasonal-burning-2026` · Niassa Special Reserve, centre (Mozambique) · box [37.2,-12.6,38.1,-11.8] · replayed 2026-07-15 … 2026-10-31 every 24 h (109 of 109 sweeps).
+
+Niassa's miombo woodland burns year after year: satellite records for 2000 to 2012 show about 45 % of the reserve burning every year or every second year, with fire starting around April and peaking from August to October, mostly set by people for farming, honey gathering and hunting. Nothing out of the ordinary is documented for 2026. A correct rule stays quiet.
+
+- Documented start: none (A non-event: seasonal burning inside the park, every dry season.); widely reported: –.
+- How to read it: A look-alike, not an event: this park burns every dry season, much of it lit on purpose. Fire inside the boundary is real here and is what version 2.0 opened cases on; the question for version 3.0 is whether an ordinary season stays quiet. Measured on 2026-12-22 from the Suomi NPP record (2012 to 2025) for this box and boundary: the most strong detections within two days was 39 to 158 per year, and 108 in 2026. The window covers the months in which those peaks fall, to stay inside the FIRMS request budget; the rest of the year lies below them.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `fires_in_protected@3.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 108 sweep(s), failed in 1, skipped in 0.
+  - Failed in 1 sweep(s): fire_history: GFW query failed (502)
+- Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
+- Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
+- Sources: [Fire regime in the Niassa Reserve, northern Mozambique (Ribeiro et al., International Journal of Wildland Fire, 2017)](https://doi.org/10.1071/WF17085) (CSIRO Publishing) — MODIS 2000 to 2012: about 45 % of the reserve burned annually or every two years; mean fire return interval 3.29 years; fire activity from April, peaking August to October. Read from the abstract as quoted by search results and by later papers; the full text was not opened..
+- API requests: firms 110, wdpa 69, gfw 1.
 
 ### Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous
 
@@ -273,21 +469,18 @@ Africa's largest tropical rainforest reserve, reachable mainly by river. No clea
 The Kilombero floodplain in Tanzania dries out every year and its grass and bush are burned by farmers and herders; the Ramsar site description calls this 'extensive annual burnings'. The valley lies inside the watch box of 'Selous G.R tile 1/4' but outside the reserve. On 28 September 2026 the live system opened and confirmed a case there headed as fires inside the protected area; the audit of 22 December 2026 found that none of the 13 detections was inside the legal boundary (the box is 22 % park). A correct rule stays quiet here.
 
 - Documented start: none (A non-event: seasonal burning outside the park, every dry season. The window is the weeks around the live system's false case of 28 September 2026.); widely reported: –.
-- How to read it: The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counts only detections inside the legal boundary, so the audited case (detections of 19–28 September, all outside the reserve) should no longer appear. The window runs a week past it; a case opened there on detections inside the boundary is a different question — whether late dry-season fire inside the reserve is unusual — which the sources cited here do not settle. It is still counted against the rule, because nothing documented happened.
-- Expected: stay quiet. Result: **FALSE CONFIRMATION**.
-- `fires_in_protected@2.0`: status confirmed; 1 case(s) opened, 1 confirmed, 0 expired; ran in 21 sweep(s), failed in 0, skipped in 0.
-  - First case: “Fires inside Selous G.R: 18 hot detections” — opened 2026-10-03, data dated 2026-10-03, confirmed 2026-10-03.
-  - Against its surroundings (30 km ring, hot detections per 1,000 km²): 3.265 here, 0.777 around, ratio 4.2.
-  - Second signal (sensor, firms-viirs-noaa21): 22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart).
-- Caveat — eonet: EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled.
+- How to read it: The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counted only detections inside the legal boundary and no longer opened that case, but on 3 October 2026 it opened and confirmed another: 18 detections inside the reserve, 4.2 times the density of its surroundings, seen again the same day by a second VIIRS satellite. Late dry-season fire inside Selous is real and happens every year: the most strong detections inside this boundary and box within two days was 27 to 112 in each year from 2012 to 2025 (Suomi NPP record), and 43 in 2026. Version 3.0 (2026-12-22) opens a case only above the level all but one of those years stayed under, so this must stay quiet.
+- Expected: stay quiet. Result: **quiet (correct)**.
+- `fires_in_protected@3.0`: status quiet; 0 case(s) opened, 0 confirmed, 0 expired; ran in 21 sweep(s), failed in 0, skipped in 0.
 - Caveat — firms: VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.
-- Caveat — noaa-oni: the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.
+- Caveat — gfw-viirs-fires: earlier years are read from today's copy of the archive; past fire detections do not change, but boundaries are today's.
 - Caveat — wdpa: boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.
 - Sources: [Information Sheet on Ramsar Wetlands: Kilombero Valley Floodplain (site 1173)](https://rsisd10.unepgrid.ch/RISapp/files/RISrep/TZ1173RIS.pdf) (Ramsar Convention) — The floodplain dries in the dry season, 'accompanied by extensive annual burnings of grass and bush land'.; [Kilombero Valley Important Bird Area factsheet](https://datazone.birdlife.org/site/factsheet/kilombero-valley-iba-tanzania) (BirdLife International) — The valley as a separate site outside the game reserve..
-- API requests: firms 42, eonet 1.
+- API requests: firms 23, wdpa 1, gfw 1.
 
 ## What could not be replayed
 
 - **eog-flare-registry** — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20 (rumaila-flaring-2022)
-- **gee-mapbiomas** — this map was not published before 2025-09-01; the simulated date is 2025-07-01 (sao-felix-do-xingu-deforestation-2025)
+- **gee-mapbiomas** — this map was not published before 2025-09-01; the simulated date is 2024-09-14 (sao-felix-do-xingu-fire-season-2024)
+- **gee-mapbiomas** — this map was not published before 2025-09-01; the simulated date is 2024-09-28 (velasco-santa-cruz-fires-2024)
 

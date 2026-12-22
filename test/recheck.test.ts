@@ -21,8 +21,8 @@ const id = (n: number) => `01923e5a-0000-7000-8000-00000000000${n}`;
 const alert = (n: number, datetime = "2026-09-26T00:00:00Z"): Evidence => ({ id: `gfw-${n}`, kind: "alert", source: "gfw-integrated-alerts", datetime, method: { name: "forest_alerts", version: "1.0" }, summary: "412 alerts, 120 ha.", values: { alerts: 412, ha: 120 } });
 const signal: Evidence = { id: "s2-old", kind: "scene", source: "sentinel-2-l2a", datetime: "2026-09-27T00:00:00Z", method: { name: "eo_compare", version: "1.0" }, values: { deltaNdvi: -0.13 } };
 
-/** A forest case: `ratio` is its alert density against the ring's (ring measured without the area itself). */
-function open(l: Ledger, n: number, o: { rule?: string; ratio?: number; publish?: boolean; confirm?: boolean } = {}): string {
+/** A forest case as rule version 1.0 opened it. */
+function open(l: Ledger, n: number, o: { rule?: string; publish?: boolean; confirm?: boolean } = {}): string {
   const findingId = id(n);
   const rule = o.rule ?? "forest_loss";
   l.append({
@@ -38,7 +38,6 @@ function open(l: Ledger, n: number, o: { rule?: string; ratio?: number; publish?
     aoi: { id: `aoi-${n}`, name: `Place ${n}`, tags: ["amazon"] },
     observedAt: "2026-09-26T00:00:00Z",
     evidence: [alert(n)],
-    ...(o.ratio !== undefined ? { context: { baseline: { metric: "alert ha per deg², ring without the area itself", ringKm: 25, aoiValue: 480 * o.ratio, regionalValue: 480, ratio: o.ratio } } } : {}),
     at: "2026-09-26T06:00:00Z",
   } as EventInput);
   if (o.confirm || o.publish) l.append({ kind: "confirmed", findingId, actor: `system:${rule}@1.0`, signal: { ...signal, id: `s2-old-${n}` }, independence: "sensor", at: "2026-09-27T06:00:00Z" });
@@ -175,17 +174,23 @@ const forestChange = (delta: number, refDelta: number, droppedHa = 100) => ({
   source: "ee",
 });
 
-test("forest_loss: 'real loss, but not above the regional rate' and 'no loss on the alerted pixels' are told apart", async () => {
+test("forest_loss: 'real loss, but not above the place's own record' and 'no loss on the alerted pixels' are told apart", async () => {
   const l = ledger();
-  const both = open(l, 1, { ratio: 2, publish: true }); // hotspot, real loss
-  const regional = open(l, 2, { ratio: 1.2, publish: true }); // real loss, regional rate
-  const noLoss = open(l, 3, { ratio: 2, publish: true }); // hotspot, no loss on the pixels
-  const neither = open(l, 4, { ratio: 0.6, confirm: true });
-  const small = open(l, 5, { ratio: 2, publish: true }); // loss on too small an area
+  // These cases were opened under 1.0, so the rule asks for each place's own record: its 120 ha against the most it had before.
+  const record: Record<string, number> = { "aoi-1": 60, "aoi-2": 100, "aoi-3": 60, "aoi-4": 200, "aoi-5": 60 };
+  const both = open(l, 1, { publish: true }); // twice its record, real loss
+  const regional = open(l, 2, { publish: true }); // real loss, 1.2 times its record
+  const noLoss = open(l, 3, { publish: true }); // twice its record, no loss on the pixels
+  const neither = open(l, 4, { confirm: true });
+  const small = open(l, 5, { publish: true }); // loss on too small an area
   const answers: Record<string, unknown> = { "aoi-1": forestChange(-0.5, -0.05), "aoi-2": forestChange(-0.4, -0.18), "aoi-3": forestChange(-0.17, -0.07), "aoi-4": forestChange(-0.17, -0.07), "aoi-5": forestChange(-0.31, -0.03, 28.4) };
   let current = "";
   const calls: string[] = [];
   const call: ToolCall = async (tool, args) => {
+    if (tool === "forest_alerts") {
+      assert.deepEqual([args.days, args.endDate, args.historyYears], [90, "2026-09-26", 5], "the original observation window and the years before it");
+      return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 412, areaHa: 120, history: { from: "2021-06-28", to: "2026-06-27", years: 5, record: { areaHa: record[current], from: "2024-07-03", to: "2024-10-01" }, sameSeason: [] } };
+    }
     calls.push(`${current}:${tool}:${String(args.query)}`);
     assert.deepEqual([args.dateFrom, args.dateTo, args.asOf], ["2026-06-28", "2026-09-26", "2026-12-22"], "the original observation window, as of today");
     return answers[current];
@@ -199,15 +204,16 @@ test("forest_loss: 'real loss, but not above the regional rate' and 'no loss on 
   assert.equal(by(both).proposal, undefined);
 
   assert.equal(by(regional).verdict, "no_longer_confirms");
-  assert.match(by(regional).why, /^Forest alerts here were not clearly denser than in the surrounding 25 km: 1\.2 times the regional rate, where at least 1\.5 times is required\. That is the regional rate of forest loss, not a hotspot\. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 100 hectares/);
+  assert.match(by(regional).why, /^120 hectares of forest alerts in the 90 days to 2026-09-26\. That is above the most this area had in any period of the same length in the 5 years before \(2021-06-28 to 2026-06-27\), 100 ha, from 2024-07-03 to 2024-10-01, but not clearly: a case needs at least 140 ha here, 1\.25 times that record and 40 ha more than it\. What still holds: Later satellite passes show real loss of canopy on the alerted pixels: 100 hectares/);
   assert.equal(by(regional).proposal?.action, "retract");
 
-  assert.match(by(noLoss).why, /^Later satellite passes show no clear loss of canopy on the alerted pixels\. .*a net change of -0\.1\. A net drop of at least 0\.2 is required.* What still holds: Forest alerts here were 2 times as dense/);
-  assert.deepEqual(by(neither).checks.map((c) => [c.check, c.outcome]), [["hotspot", "fail"], ["alerted pixels", "fail"]]);
+  assert.match(by(noLoss).why, /^Later satellite passes show no clear loss of canopy on the alerted pixels\. .*a net change of -0\.1\. A net drop of at least 0\.2 is required.* What still holds: 120 hectares of forest alerts in the 90 days to 2026-09-26\. That is 2 times the most this area had/);
+  assert.deepEqual(by(neither).checks.map((c) => [c.check, c.outcome]), [["own record", "fail"], ["alerted pixels", "fail"]]);
+  assert.match(by(neither).why, /^120 hectares of forest alerts in the 90 days to 2026-09-26\. That is not unusual for this area: it had 200 ha, from 2024-07-03 to 2024-10-01, the most in any period of the same length/);
   assert.equal(by(neither).proposal?.action, "expire");
   assert.match(by(small).why, /too small an area to count: 28\.4 hectares, where at least 40 are required/);
-  assert.equal(calls.length, 5, "thorough: the pixel test runs for every case, hotspot or not");
-  for (const r of rows) if (r.proposal) assert.ok(!/NDVI|AOI|bbox|minHotspotRatio|netDelta/.test(r.proposal.reason), r.proposal.reason);
+  assert.equal(calls.length, 5, "thorough: the pixel test runs for every case, above its record or not");
+  for (const r of rows) if (r.proposal) assert.ok(!/NDVI|AOI|bbox|recordFactor|netDelta/.test(r.proposal.reason), r.proposal.reason);
 
   // Without --thorough the rule stops at the first failed test (as in a sweep): fewer data calls, same verdicts.
   calls.length = 0;
