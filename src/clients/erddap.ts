@@ -2,6 +2,7 @@
 // from 1981-09-01 to ~2 weeks ago. Free, no key. Used for long ocean-temperature series
 // (El Niño-grade history) that Open-Meteo's marine archive can't reach.
 
+import { asOfCaveat, asOfDay } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import { decimate, type SeriesPoint } from "../series.js";
@@ -39,6 +40,13 @@ let cachedLatest: string | null = null;
 
 /** Latest available OISST date (cached per process — the dataset updates daily). */
 export async function oisstLatestDate(): Promise<string> {
+  const pinned = asOfDay();
+  if (pinned) {
+    asOfCaveat("noaa-oisst", "the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree.");
+    const d = new Date(`${pinned}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1); // preliminary OISST is out the next day
+    return d.toISOString().slice(0, 10);
+  }
   if (cachedLatest) return cachedLatest;
   const url = `${ERDDAP_BASE}.json?sst%5B(last)%5D%5B(0.0)%5D%5B(0.125)%5D%5B(0.125)%5D`;
   const res = await fetch(url, { headers: { "user-agent": USER_AGENT } });

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "control-jau-fires",
+  "kind": "control",
+  "title": "Control: Jaú National Park core, fires, one year",
+  "summary": "An intact, remote forest core in the central Amazon. No large fire is expected inside it; a case here counts against fires_in_protected.",
+  "citations": [
+    {
+      "title": "Central Amazon Conservation Complex",
+      "publisher": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/998",
+      "supports": "Jaú National Park as the core of the largest protected area of the Amazon basin: a place where nothing should fire."
+    }
+  ],
+  "place": {
+    "watchlist": "controls.json",
+    "aoi": "ctl-br-jau-core"
+  },
+  "onset": null,
+  "onsetNote": "A control: nothing is documented to have happened here.",
+  "widelyReported": null,
+  "window": {
+    "from": "2025-11-01",
+    "to": "2026-10-31",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "fires_in_protected",
+      "params": {}
+    }
+  ],
+  "expected": "should_not_detect"
+}

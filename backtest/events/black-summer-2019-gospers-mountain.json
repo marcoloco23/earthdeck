@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "black-summer-2019-gospers-mountain",
+  "kind": "event",
+  "title": "Australian Black Summer: the Gospers Mountain fire, Wollemi National Park",
+  "summary": "Lightning lit a fire in remote Wollemi National Park north-west of Sydney on 26 October 2019. It burned for about 15 weeks and more than 500,000 hectares, the largest forest fire from a single ignition recorded in Australia. New South Wales declared a state of emergency on 11 November 2019; on 6 December the fire merged with others into what the press called a 'mega fire'.",
+  "citations": [
+    {
+      "title": "2019/20 NSW Bushfires Coronial Inquiry, Volume 1",
+      "publisher": "Coroners Court of New South Wales",
+      "url": "https://coroners.nsw.gov.au/documents/reports/bushfires/2019-20-NSW-Bushfires-Coronial-Inquiry-Vol1.pdf",
+      "supports": "Ignition by lightning in Wollemi National Park on 26 October 2019 (onset); the chapter on the Gospers Mountain fire."
+    },
+    {
+      "title": "Bushfire caused by RFS backburn, coroner finds",
+      "publisher": "Blue Mountains Gazette",
+      "url": "https://www.bluemountainsgazette.com.au/story/8581107/bushfire-caused-by-rfs-backburn-coroner-finds/",
+      "supports": "The fire began on 26 October 2019 in Wollemi National Park and burnt about 512,600 hectares over 15 weeks."
+    },
+    {
+      "title": "NSW Annual Air Quality Statement 2019: bushfires",
+      "publisher": "NSW Department of Planning and Environment",
+      "url": "https://www.environment.nsw.gov.au/topics/air/nsw-air-quality-statements/annual-air-quality-statement-2019/focus-areas/bushfires-2019-air",
+      "supports": "State of emergency declared on 11 November 2019 (date widely reported)."
+    },
+    {
+      "title": "Australia bushfires combine to form 'mega fire' north of Sydney",
+      "publisher": "Al Jazeera",
+      "url": "https://www.aljazeera.com/news/2019/12/06/australia-bushfires-combine-to-form-mega-fire-north-of-sydney/",
+      "supports": "International coverage of the merged fire on 6 December 2019."
+    }
+  ],
+  "place": {
+    "name": "Gospers Mountain, Wollemi National Park (NSW, Australia)",
+    "bbox": [
+      150.1,
+      -33.4,
+      150.9,
+      -32.8
+    ]
+  },
+  "onset": "2019-10-26",
+  "widelyReported": "2019-11-11",
+  "window": {
+    "from": "2019-10-20",
+    "to": "2019-11-20",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "fires_in_protected",
+      "params": {
+        "dayRange": 2,
+        "minFrp": 20,
+        "minDetections": 5
+      }
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "'Widely reported' is the state-wide emergency declaration, not a story about this one fire; the fire itself made international headlines on 6 December."
+}

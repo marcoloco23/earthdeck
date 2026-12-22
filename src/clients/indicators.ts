@@ -2,6 +2,7 @@
 // (NASA GISTEMP), and sea ice (NSIDC). All free, no keys — plain text/CSV files parsed
 // by pure, exported functions so they're offline-testable.
 
+import { asOfCaveat, asOfDay } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import { round, type SeriesPoint } from "../series.js";
@@ -91,8 +92,21 @@ export function oniSeries(rows: OniRow[]): SeriesPoint[] {
     .map((r) => ({ t: `${r.year}-${String(MID[r.season]).padStart(2, "0")}`, v: r.anom }));
 }
 
+/** Season label → middle month (DJF → Jan of the *listed* year, per CPC convention). */
+const ONI_MID: Record<string, number> = { DJF: 1, JFM: 2, FMA: 3, MAM: 4, AMJ: 5, MJJ: 6, JJA: 7, JAS: 8, ASO: 9, SON: 10, OND: 11, NDJ: 12 };
+
+/** Pure: the day CPC had a season's value out — taken as the 10th of the month after the season ends. */
+export function oniPublished(r: Pick<OniRow, "season" | "year">): string {
+  const mid = ONI_MID[r.season] ?? 12;
+  return new Date(Date.UTC(r.year, mid + 1, 10)).toISOString().slice(0, 10); // month index mid+1 = two months after the middle one
+}
+
 export async function fetchOni(): Promise<OniRow[]> {
-  return parseOni(await fetchText(ONI_URL, "NOAA CPC ONI"));
+  const rows = parseOni(await fetchText(ONI_URL, "NOAA CPC ONI"));
+  const pinned = asOfDay();
+  if (!pinned) return rows;
+  asOfCaveat("noaa-oni", "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number.");
+  return rows.filter((r) => oniPublished(r) <= pinned);
 }
 
 // ---- CO₂ (Mauna Loa) --------------------------------------------------------------------
@@ -128,7 +142,15 @@ export function co2Series(rows: Co2Row[]): SeriesPoint[] {
 }
 
 export async function fetchCo2(): Promise<Co2Row[]> {
-  return parseCo2(await fetchText(CO2_MLO_URL, "NOAA GML CO₂"));
+  const rows = parseCo2(await fetchText(CO2_MLO_URL, "NOAA GML CO₂"));
+  const pinned = asOfDay();
+  // A month's mean is out early the next month.
+  return pinned ? rows.filter((r) => monthEnd(r.year, r.month) < pinned) : rows;
+}
+
+/** Last day (YYYY-MM-DD) of a calendar month. */
+function monthEnd(year: number, month: number): string {
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 }
 
 // ---- Global temperature (NASA GISTEMP v4) -----------------------------------------------
@@ -165,7 +187,13 @@ export function parseGistemp(csv: string): GistempData {
 }
 
 export async function fetchGistemp(): Promise<GistempData> {
-  return parseGistemp(await fetchText(GISTEMP_URL, "NASA GISTEMP"));
+  const data = parseGistemp(await fetchText(GISTEMP_URL, "NASA GISTEMP"));
+  const pinned = asOfDay();
+  if (!pinned) return data;
+  return {
+    monthly: data.monthly.filter((p) => monthEnd(Number(p.t.slice(0, 4)), Number(p.t.slice(5, 7))) < pinned),
+    annual: data.annual.filter((p) => `${p.t}-12-31` < pinned),
+  };
 }
 
 // ---- Sea ice (NSIDC Sea Ice Index v4, G02135) --------------------------------------------
@@ -251,7 +279,11 @@ export function seaIceStatus(
 
 export async function fetchSeaIce(pole: Pole): Promise<SeriesPoint[]> {
   const url = `${NSIDC_BASE}/${pole}/daily/data/${pole === "north" ? "N" : "S"}_seaice_extent_daily_v4.0.csv`;
-  return parseSeaIce(await fetchText(url, "NSIDC sea ice"));
+  const daily = parseSeaIce(await fetchText(url, "NSIDC sea ice"));
+  const pinned = asOfDay();
+  if (!pinned) return daily;
+  asOfCaveat("nsidc-sea-ice", "the file holds today's (final, reprocessed) extents; the near-real-time value published on the day can differ in the second decimal.");
+  return daily.filter((p) => p.t < pinned); // a day's extent is published the next day
 }
 
 export async function fetchSeaIceClimatology(pole: Pole): Promise<SeaIceClimatologyRow[]> {

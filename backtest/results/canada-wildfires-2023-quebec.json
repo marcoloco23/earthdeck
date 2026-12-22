@@ -1,0 +1,160 @@
+{
+  "id": "canada-wildfires-2023-quebec",
+  "title": "Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "At the beginning of June 2023 scores of new fires, many lit by lightning, broke out across Quebec; more than 150 were active by 5 June. About 2,000 residents of Lebel-sur-Quévillon were ordered out on the evening of Friday 2 June. Smoke from these fires reached New York on 6 and 7 June, where air quality was the worst of any large city in the world.",
+  "citations": [
+    {
+      "title": "Fires Burn Across Quebec",
+      "url": "https://science.nasa.gov/earth/earth-observatory/fires-burn-across-quebec-151430/",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Scores of new fires at the beginning of June 2023, some lit by lightning; more than 150 active on 5 June (onset)."
+    },
+    {
+      "title": "Forest fires in Northern Quebec: Another 2,000 evacuated from their homes",
+      "url": "https://montreal.ctvnews.ca/forest-fires-in-northern-quebec-another-2-000-evacuated-from-their-homes-1.6426008",
+      "publisher": "CTV News Montreal",
+      "supports": "Mandatory evacuation of about 2,000 residents of Lebel-sur-Quévillon on a Friday evening (2 June 2023)."
+    },
+    {
+      "title": "Smoke Smothers the Northeast",
+      "url": "https://science.nasa.gov/earth/earth-observatory/smoke-smothers-the-northeast-151433/",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Quebec smoke over the north-eastern United States; New York's record particulate readings on 6 and 7 June 2023 (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Forest around Lebel-sur-Quévillon (Quebec, Canada)",
+    "bbox": [
+      -77.8,
+      48.8,
+      -76.4,
+      49.6
+    ]
+  },
+  "onset": "2023-06-01",
+  "onsetNote": null,
+  "notes": "A plain box around the town, not drawn for a protected area: fires_in_protected 2.0 can only open a case here through whichever designated area in the box holds the detections. The onset is NASA's 'beginning of June'; 2 June is inferred from 'Friday evening' in the CTV report.",
+  "widelyReported": "2023-06-06",
+  "window": {
+    "from": "2023-05-25",
+    "to": "2023-06-12",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2023-06-03",
+  "firstConfirmed": "2023-06-03",
+  "lagDays": {
+    "openedVsOnset": 2,
+    "confirmedVsOnset": 2,
+    "openedVsReported": -3,
+    "confirmedVsReported": -3
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-noaa21",
+    "datetime": "2023-06-03T18:08:00Z",
+    "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "2.0",
+      "status": "confirmed",
+      "firstOpened": "2023-06-03",
+      "firstConfirmed": "2023-06-03",
+      "firstObservedAt": "2023-06-03",
+      "title": "Fires inside Proposed marais du lac Parent Biodiversity Reserve: 8 hot detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2023-06-03T18:08:00Z",
+        "summary": "16 detections of 20 MW or more by VIIRS on NOAA-21, 2023-06-03, inside Proposed marais du lac Parent Biodiversity Reserve and within 5 km of the first ones (median 0.4 km, farthest 1 km; closest in time 0.4 h apart)."
+      },
+      "baseline": {
+        "metric": "hot detections per 1,000 km²",
+        "ringKm": 30,
+        "aoiValue": 128.205,
+        "regionalValue": 21.333,
+        "ratio": 6.01
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 10,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA21_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 37,
+      "distinct": 28
+    },
+    "wdpa": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 19,
+    "run": 10,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2023-06-03",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2023-06-03",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T17:16:40.454Z"
+}

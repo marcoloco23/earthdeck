@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "antarctic-sea-ice-record-2023",
+  "kind": "event",
+  "title": "Antarctic sea ice record low, February 2023",
+  "summary": "On 13 February 2023 Antarctic sea-ice extent fell to 1.91 million km², below the previous satellite-era record low of 1.92 million km² set on 25 February 2022. It reached its minimum of 1.79 million km² on 21 February 2023.",
+  "citations": [
+    {
+      "title": "Antarctic sea ice extent sets a new record low",
+      "publisher": "National Snow and Ice Data Center",
+      "url": "https://nsidc.org/sea-ice-today/analyses/antarctic-sea-ice-extent-sets-new-record-low",
+      "supports": "Published 14 February 2023: extent fell to 1.91 million km² on 13 February, below the 2022 record (onset and date widely reported)."
+    },
+    {
+      "title": "Antarctic Sea Ice Reaches Another Record Low",
+      "publisher": "NASA Earth Observatory",
+      "url": "https://science.nasa.gov/earth/earth-observatory/antarctic-sea-ice-reaches-another-record-low-151093/",
+      "supports": "Minimum of 1.79 million km² on 21 February 2023."
+    }
+  ],
+  "place": {
+    "watchlist": "indicators.json",
+    "aoi": "seaice-antarctic"
+  },
+  "onset": "2023-02-13",
+  "widelyReported": "2023-02-14",
+  "window": {
+    "from": "2023-01-15",
+    "to": "2023-02-28",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "indicator_threshold",
+      "params": {}
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "The rule's test is 'below the lowest tenth of 1981–2010 for this day', not 'a new record'. Extent had been below that line for months, so the rule is expected to fire at the start of the window: a negative lag here means the rule flags a weaker, longer-lasting condition than the record itself."
+}

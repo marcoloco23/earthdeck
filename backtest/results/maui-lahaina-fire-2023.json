@@ -1,0 +1,111 @@
+{
+  "id": "maui-lahaina-fire-2023",
+  "title": "Maui 2023: the Lahaina fire",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "A brush fire near Lahainaluna Road was reported at about 06:35 HST on 8 August 2023 and declared contained that morning. At 14:55 HST a fire broke out again in the same area and, driven by strong winds, burned through the town of Lahaina that afternoon and night. 101 people died. In UTC the afternoon fire began at 00:55 on 9 August.",
+  "citations": [
+    {
+      "title": "Lahaina, Hawaii fire timeline report",
+      "url": "https://www.usfa.fema.gov/blog/lahaina-hawaii-fire-timeline-report/",
+      "publisher": "U.S. Fire Administration",
+      "supports": "The fire began at 14:55 HST on 8 August 2023 and the timeline runs to 08:30 on 9 August; 101 deaths (onset)."
+    },
+    {
+      "title": "Lahaina Fire Comprehensive Timeline Report released by the Attorney General of Hawaii",
+      "url": "https://fsri.org/research-update/lahaina-fire-comprehensive-timeline-report-released-attorney-general-hawaii",
+      "publisher": "UL Fire Safety Research Institute",
+      "supports": "The official timeline (released 17 April 2024): morning fire 06:34–14:17, afternoon fire from 14:55 HST on 8 August to 9 August."
+    },
+    {
+      "title": "Maui wildfires timeline: how the fires created chaos",
+      "url": "https://www.nbcnews.com/news/us-news/maui-wildfires-timeline-fires-created-chaos-rcna99967",
+      "publisher": "NBC News",
+      "supports": "How the fire was reported as it happened, 8 and 9 August 2023 (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Lahaina, West Maui (Hawaii, USA)",
+    "bbox": [
+      -156.75,
+      20.8,
+      -156.55,
+      21
+    ]
+  },
+  "onset": "2023-08-08",
+  "onsetNote": null,
+  "notes": "A town, not a protected area, and a fire that did its damage in about twelve hours. fires_in_protected 1.0 counted detections anywhere in the box; 2.0 counts only those inside a legal boundary, so a miss here says the rule does not watch towns, not that the satellites saw nothing. Dates in the report are UTC days; the onset is the local (HST) date.",
+  "widelyReported": "2023-08-09",
+  "window": {
+    "from": "2023-08-04",
+    "to": "2023-08-16",
+    "stepHours": 24
+  },
+  "outcome": "missed",
+  "pass": false,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "2.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 13,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 26,
+      "distinct": 14
+    },
+    "wdpa": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    }
+  },
+  "sweeps": {
+    "planned": 13,
+    "run": 13,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T17:16:41.451Z"
+}

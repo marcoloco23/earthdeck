@@ -22,10 +22,11 @@
 // Reducer.frequencyHistogram/mean/sum, GeometryConstructors.Rectangle).
 
 import { createSign } from "node:crypto";
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { geeApiBase, geeCreds, USER_AGENT, type GeeCreds } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox } from "../types.js";
-import { assertBBox } from "../util.js";
+import { assertBBox, isoDate } from "../util.js";
 import { bboxAreaKm2 } from "./protected.js";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -245,7 +246,7 @@ export function landCoverExpression(bbox: BBox, dataset: LandCoverDataset, opts:
   const geom = ee.rect(bbox);
   let img: ValueNode;
   if (dataset === "dynamic-world") {
-    const to = opts.dateTo ?? new Date().toISOString().slice(0, 10);
+    const to = opts.dateTo ?? isoDate(0);
     const from = opts.dateFrom ?? new Date(Date.parse(to) - 90 * 86_400_000).toISOString().slice(0, 10);
     const coll = ee.filter(ee.filter(ee.collection("GOOGLE/DYNAMICWORLD/V1"), ee.boundsFilter(geom)), ee.dateFilter(from, to));
     // Per-pixel most-common label over the window (standard DW compositing).
@@ -310,6 +311,13 @@ export interface LandCoverMix {
 
 export async function landCoverMix(bbox: BBox, dataset: LandCoverDataset, opts: LandCoverOpts = {}, client = geeClient()): Promise<LandCoverMix> {
   assertBBox(bbox);
+  const pinned = asOfDay();
+  if (pinned) {
+    // An annual map exists only after its year: MapBiomas publishes year Y around August of Y+1; WorldCover 2021 came out 2022-10-28.
+    const known = dataset === "mapbiomas" ? `${(opts.year ?? 2024) + 1}-09-01` : dataset === "worldcover" ? "2022-10-28" : null;
+    if (known && pinned < known) throw new NotBacktestable(`gee-${dataset}`, `this map was not published before ${known}; the simulated date is ${pinned}`);
+    if (dataset === "dynamic-world" && (opts.dateTo ?? pinned) > pinned) opts = { ...opts, dateTo: pinned };
+  }
   const scaleM = pickScale(bbox, NATIVE_SCALE[dataset]);
   const result = await client.computeValue(landCoverExpression(bbox, dataset, opts, scaleM));
   const classes = classShares(result, BAND[dataset], CLASSES[dataset]);

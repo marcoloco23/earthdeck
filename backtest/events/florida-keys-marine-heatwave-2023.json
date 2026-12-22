@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "florida-keys-marine-heatwave-2023",
+  "kind": "event",
+  "title": "Florida Keys marine heatwave and coral bleaching, summer 2023",
+  "summary": "Sea-surface temperature in the Florida Keys crossed the bleaching threshold in mid-June 2023, weeks earlier than in past bleaching years. NOAA Coral Reef Watch issued a bleaching warning on 14 June, Alert Level 1 on 6 July and Alert Level 2, its highest, on 16 July; alerts stayed active through September. Corals were bleaching and dying by mid-July, in the hottest water of the satellite record.",
+  "citations": [
+    {
+      "title": "Too hot to handle? The impact of the 2023 marine heatwave on Florida Keys coral",
+      "publisher": "Frontiers in Marine Science (Neely et al., 2024)",
+      "url": "https://www.frontiersin.org/articles/10.3389/fmars.2024.1489273/full",
+      "supports": "Bleaching warning 14 June 2023, Alert Level 1 on 6 July, Alert Level 2 on 16 July (onset = the warning)."
+    },
+    {
+      "title": "Florida Keys coral reefs are already bleaching as water temperatures hit record highs, scientists say",
+      "publisher": "Associated Press via NBC News",
+      "url": "https://www.nbcnews.com/science/environment/florida-keys-coral-reefs-are-already-bleaching-water-temperatures-hit-rcna95619",
+      "supports": "Published 21 July 2023: bleaching weeks earlier than normal, surface water about 91 °F (date widely reported)."
+    },
+    {
+      "title": "Extreme ocean temperatures are affecting Florida's coral reef",
+      "publisher": "NOAA NESDIS",
+      "url": "https://nesdis.noaa.gov/news/extreme-ocean-temperatures-are-affecting-floridas-coral-reef",
+      "supports": "All of the Florida Keys at Alert Level 2 in August 2023; record satellite sea-surface temperatures."
+    }
+  ],
+  "place": {
+    "watchlist": "indicators.json",
+    "aoi": "mhw-florida-keys"
+  },
+  "onset": "2023-06-14",
+  "widelyReported": "2023-07-21",
+  "window": {
+    "from": "2023-06-01",
+    "to": "2023-07-31",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "indicator_threshold",
+      "params": {}
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "The onset is NOAA's first bleaching warning. The rule asks a different question (1.5 °C above the last ten years for five days), so some lag against a warning based on accumulated heat stress is expected."
+}

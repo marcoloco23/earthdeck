@@ -5,7 +5,7 @@ import { pushCard } from "../dashboard/push.js";
 import { OverviewError } from "../errors.js";
 import { safe } from "../result.js";
 import type { BBox } from "../types.js";
-import { addDays, assertBBox, newId, nowIso } from "../util.js";
+import { addDays, assertBBox, isoDate, newId, nowIso } from "../util.js";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const bboxSchema = z.tuple([z.number(), z.number(), z.number(), z.number()]);
@@ -32,7 +32,7 @@ export async function fishingActivity(a: FishingActivityArgs, env: NodeJS.Proces
     if ((a.bbox[2] - a.bbox[0]) * (a.bbox[3] - a.bbox[1]) > 2500) throw new OverviewError("bbox too large (> 2500 deg²) — split it, or query an MPA by mpaId");
   }
   if (a.clipBBox) assertBBox(a.clipBBox);
-  const to = a.to ?? new Date().toISOString().slice(0, 10);
+  const to = a.to ?? isoDate(0);
   const from = a.from ?? addDays(to, -(a.days ?? 30));
   if (!DATE.test(from) || !DATE.test(to) || from >= to) throw new OverviewError(`bad date range ${from}..${to}`);
   if (Date.parse(to) - Date.parse(from) > 366 * 86_400_000) throw new OverviewError("date range longer than 366 days");

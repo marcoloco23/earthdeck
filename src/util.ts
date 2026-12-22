@@ -1,17 +1,19 @@
 import { randomFillSync, randomUUID } from "node:crypto";
+import { nowMs } from "./clock.js";
 import type { BBox } from "./types.js";
 
 export function newId(): string {
   return randomUUID();
 }
 
+/** Now, RFC 3339 — the pinned instant during a backtest (see clock.ts). */
 export function nowIso(): string {
-  return new Date().toISOString();
+  return new Date(nowMs()).toISOString();
 }
 
 /** YYYY-MM-DD for `daysAgo` days before now (UTC). 0 = today, 1 = yesterday. */
 export function isoDate(daysAgo = 0): string {
-  const d = new Date(Date.now() - daysAgo * 86_400_000);
+  const d = new Date(nowMs() - daysAgo * 86_400_000);
   return d.toISOString().slice(0, 10);
 }
 

@@ -1,0 +1,145 @@
+{
+  "id": "kilombero-seasonal-burning-2026",
+  "title": "Not a park fire: dry-season burning in the Kilombero Valley read as fires in Selous",
+  "kind": "non_event",
+  "expected": "should_not_detect",
+  "summary": "The Kilombero floodplain in Tanzania dries out every year and its grass and bush are burned by farmers and herders; the Ramsar site description calls this 'extensive annual burnings'. The valley lies inside the watch box of 'Selous G.R tile 1/4' but outside the reserve. On 28 September 2026 the live system opened and confirmed a case there headed as fires inside the protected area; the audit of 22 December 2026 found that none of the 13 detections was inside the legal boundary (the box is 22 % park). A correct rule stays quiet here.",
+  "citations": [
+    {
+      "title": "Information Sheet on Ramsar Wetlands: Kilombero Valley Floodplain (site 1173)",
+      "url": "https://rsisd10.unepgrid.ch/RISapp/files/RISrep/TZ1173RIS.pdf",
+      "publisher": "Ramsar Convention",
+      "supports": "The floodplain dries in the dry season, 'accompanied by extensive annual burnings of grass and bush land'."
+    },
+    {
+      "title": "Kilombero Valley Important Bird Area factsheet",
+      "url": "https://datazone.birdlife.org/site/factsheet/kilombero-valley-iba-tanzania",
+      "publisher": "BirdLife International",
+      "supports": "The valley as a separate site outside the game reserve."
+    }
+  ],
+  "place": {
+    "name": "Selous G.R (TZA) — tile 1/4",
+    "bbox": [
+      36.09,
+      -8.865,
+      37.415,
+      -7.29
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A non-event: seasonal burning outside the park, every dry season. The window is the weeks around the live system's false case of 28 September 2026.",
+  "notes": "The false case is documented in docs/audits/2026-12-22_published-cases.md (case 01a0e96e): fires_in_protected 1.0 tested the box, not the boundary. Version 2.0 counts only detections inside the legal boundary, so the audited case (detections of 19–28 September, all outside the reserve) should no longer appear. The window runs a week past it; a case opened there on detections inside the boundary is a different question — whether late dry-season fire inside the reserve is unusual — which the sources cited here do not settle. It is still counted against the rule, because nothing documented happened.",
+  "widelyReported": null,
+  "window": {
+    "from": "2026-09-15",
+    "to": "2026-10-05",
+    "stepHours": 24
+  },
+  "outcome": "false_confirmation",
+  "pass": false,
+  "detected": true,
+  "firstOpened": "2026-10-03",
+  "firstConfirmed": "2026-10-03",
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-noaa21",
+    "datetime": "2026-10-03T10:32:00Z",
+    "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "2.0",
+      "status": "confirmed",
+      "firstOpened": "2026-10-03",
+      "firstConfirmed": "2026-10-03",
+      "firstObservedAt": "2026-10-03",
+      "title": "Fires inside Selous G.R: 18 hot detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-noaa21",
+        "datetime": "2026-10-03T10:32:00Z",
+        "summary": "22 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-03, inside Selous G.R and within 5 km of the first ones (median 1.3 km, farthest 3.2 km; closest in time 0.9 h apart)."
+      },
+      "baseline": {
+        "metric": "hot detections per 1,000 km²",
+        "ringKm": 30,
+        "aoiValue": 3.265,
+        "regionalValue": 0.777,
+        "ratio": 4.2
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 21,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 74,
+      "distinct": 42
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 21,
+    "run": 21,
+    "stoppedEarly": null
+  },
+  "timeline": [
+    {
+      "day": "2026-10-03",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2026-10-03",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T17:16:41.425Z"
+}
