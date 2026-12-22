@@ -32,6 +32,7 @@ import {
   type RunnerDeps,
   sitePruneKeys,
 } from "../src/runner/core.js";
+import { metricsFor, type Metric } from "../src/runner/metrics.js";
 
 test("parsePayload accepts the scheduled shapes (object or JSON string)", () => {
   assert.deepEqual(parsePayload({ job: "sweep", watchlist: "amazon" }), { job: "sweep", watchlist: "amazon" });
@@ -72,8 +73,8 @@ test("stepsFor + cliArgs map payloads to CLI invocations", () => {
 });
 
 test("availableJobs probes --help for optional subcommands", () => {
-  assert.deepEqual(availableJobs("earthdeck watch --once    sweep"), { sweep: true, analyst: false, export: false });
-  assert.deepEqual(availableJobs("earthdeck analyst --once\nearthdeck watch export --out DIR"), { sweep: true, analyst: true, export: true });
+  assert.deepEqual(availableJobs("earthdeck watch --once    sweep"), { sweep: true, analyst: false, export: false, digest: true });
+  assert.deepEqual(availableJobs("earthdeck analyst --once\nearthdeck watch export --out DIR"), { sweep: true, analyst: true, export: true, digest: true });
 });
 
 test("envFromParameters maps /earthdeck/* to env names and ignores the rest", () => {
@@ -169,7 +170,8 @@ function harness(cli: FakeCli, env: NodeJS.ProcessEnv = { EARTHDECK_LEDGER_KEY: 
   const store = new MemStore();
   const calls: string[][] = [];
   let invalidations = 0;
-  let metrics = 0;
+  const sent: Metric[] = [];
+  const mails: { subject: string; message: string }[] = [];
   const cfg: RunnerConfig = {
     stateBucket: "state",
     siteBucket: "site",
@@ -189,12 +191,14 @@ function harness(cli: FakeCli, env: NodeJS.ProcessEnv = { EARTHDECK_LEDGER_KEY: 
   const deps: RunnerDeps = {
     store,
     invalidateAll: async () => void invalidations++,
-    jobSuccess: async () => void metrics++,
+    putMetrics: async (data) => void sent.push(...data),
+    sumMetric: async (name, dims) => (name === "JobFailure" && dims.Job === "analyst" ? 7 : 0),
+    notify: async (subject, message) => void mails.push({ subject, message }),
     exec,
     log: () => {},
     now: () => new Date("2026-09-26T06:00:00Z"),
   };
-  return { cfg, deps, store, calls, counts: () => ({ invalidations, metrics }), cleanup: () => rmSync(root, { recursive: true, force: true }) };
+  return { cfg, deps, store, calls, sent, mails, counts: () => ({ invalidations, metrics: sent.filter((m) => m.name === "JobSuccess" && !m.dims).length }), cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 const appendEntry = (dir: string, line: string) => {
@@ -381,7 +385,7 @@ test("runStep: in Lambda (remainingMs) a sweep gets --time-budget from the remai
   h.cleanup();
 });
 
-test("infra: every schedule Input is a valid payload; 8 shards + hand-written + analyst + export", () => {
+test("infra: every schedule Input is a valid payload; 8 shards + hand-written + analyst + export + digest", () => {
   const yaml = readFileSync("infra/earthdeck.yaml", "utf8");
   const inputs = [...yaml.matchAll(/^\s+Input: '(.+)'$/gm)].map((m) => parsePayload(m[1]!));
   const shards = inputs.filter((p) => p.watchlist === "all-generated").map((p) => p.shard).sort();
@@ -389,7 +393,8 @@ test("infra: every schedule Input is a valid payload; 8 shards + hand-written + 
   assert.equal(inputs.filter((p) => p.watchlist === "all-handwritten").length, 1);
   assert.equal(inputs.filter((p) => p.job === "analyst").length, 1);
   assert.equal(inputs.filter((p) => p.job === "export").length, 1);
-  assert.equal(inputs.length, 11);
+  assert.equal(inputs.filter((p) => p.job === "digest").length, 1);
+  assert.equal(inputs.length, 12);
   assert.match(yaml, /EARTHDECK_MAX_ANALYST_CASES: "10"/);
 });
 
@@ -481,4 +486,59 @@ test("export: deletes stale api/ and watch/ objects, never ledger/, other prefix
   assert.equal(h.counts().invalidations, 1);
   assert.deepEqual(sitePruneKeys(["api/a", "apix/b", "watch/../ledger/x", "ledger/y"], new Set()), ["api/a"]);
   h.cleanup();
+});
+
+// ── metrics + weekly digest through the runner ──────────────────────────────────────────
+
+test("a failed job sends JobFailure 1; a dry run sends nothing; a metrics outage does not fail the job", async () => {
+  const failing = harness({ help: "earthdeck analyst --once", job: () => 1 });
+  await runPayload({ job: "analyst" }, failing.cfg, failing.deps);
+  assert.deepEqual(failing.sent.filter((m) => m.name.startsWith("Job")), [
+    { name: "JobSuccess", value: 0, unit: "Count", dims: { Job: "analyst" } },
+    { name: "JobFailure", value: 1, unit: "Count", dims: { Job: "analyst" } },
+  ]);
+  failing.cleanup();
+  const dry = harness({});
+  await runPayload({ job: "sweep", dryRun: true }, dry.cfg, dry.deps);
+  assert.equal(dry.sent.length, 0);
+  dry.cleanup();
+  const outage = harness({});
+  outage.deps.putMetrics = async () => { throw new Error("throttled"); };
+  assert.equal((await runPayload({ job: "sweep" }, outage.cfg, outage.deps)).ok, true);
+  outage.cleanup();
+});
+
+test("digest: verifies, mails one summary, writes nothing, leaves the heartbeat alone", async () => {
+  assert.deepEqual(parsePayload({ job: "digest" }), { job: "digest" });
+  const h = harness({ verifyExit: 1 }, {}); // read-only: needs no ledger key, and a broken ledger is news, not a crash
+  await h.store.put("state", "ledger/entries.jsonl", Buffer.from("e1\n"));
+  await h.store.put("site", "api/stats.json", Buffer.from('{"generatedAt":"2026-09-26T01:30:00.000Z"}'));
+  const r = await runPayload({ job: "digest" }, h.cfg, h.deps);
+  assert.equal(r.ok, true);
+  assert.deepEqual(h.calls, [["--help"], ["ledger", "verify"]]);
+  assert.equal(h.mails.length, 1);
+  assert.match(h.mails[0]!.subject, /LEDGER VERIFY FAILED, 7 failed jobs/);
+  assert.match(h.mails[0]!.message, /2026-09-26 01:30 UTC \(4\.5 h ago\)/);
+  assert.equal(h.store.objects.size, 2);
+  assert.equal(h.counts().metrics, 0);
+  h.cleanup();
+});
+
+test("infra: every alarm mails the alert topic, watches a metric the runner sends, and sets TreatMissingData", () => {
+  const yaml = readFileSync("infra/earthdeck.yaml", "utf8");
+  const alarms = yaml.split(/^  (?=\w+:$)/m).filter((b) => b.includes("AWS::CloudWatch::Alarm"));
+  assert.equal(alarms.length, 6);
+  const outcome = { opened: 0, confirmed: 0, published: 0, modelSpendUsd: 0, refused: { cdse: 1 } };
+  const sent = new Set(metricsFor({ job: "analyst", status: "ok", outcome }).map((m) => m.name));
+  for (const a of alarms) {
+    assert.match(a, /AlarmActions: \[!Ref AlertTopic\]/);
+    assert.match(a, /TreatMissingData: (breaching|notBreaching)/);
+    assert.ok(sent.has(/MetricName: (\w+)/.exec(a)![1]!), a);
+  }
+});
+
+test("infra: the alert address is a deploy parameter, never in the repo", () => {
+  for (const f of ["infra/earthdeck.yaml", "infra/README.md", "scripts/deploy.sh", "scripts/status.ts", "docs/runbook.md"]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, f);
+  }
 });
