@@ -37,7 +37,7 @@ import {
 } from "./checks.js";
 import { ProviderError, type Provider, type ProviderCall, type ProviderFailure } from "./providers.js";
 import { runSituation } from "./situation.js";
-import { TEMPLATE_VERSION, templateActor, templateNarration } from "./template.js";
+import { templateActor, templateNarration, templateVersion } from "./template.js";
 import type { IndicatorInputs } from "../watch/situation.js";
 
 export type AnalystLedger = Pick<Ledger, "list" | "get" | "append">;
@@ -264,7 +264,7 @@ export async function runAnalyst(o: AnalystOptions): Promise<AnalystReport> {
           }
           n = checked.narration!;
           narratorActor = templateActor(f.rule.name);
-          event = { template: { name: f.rule.name, version: TEMPLATE_VERSION }, promptSha256: sha256(facts) };
+          event = { template: { name: f.rule.name, version: templateVersion(f.rule.name) }, promptSha256: sha256(facts) };
           taken++;
         } else {
           taken++;

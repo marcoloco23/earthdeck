@@ -34,6 +34,11 @@ export interface RuleContext {
   open?: Finding;
   /** This rule's cases that are still open, on every AOI (its own included). */
   cases?: readonly Finding[];
+  /** Set when an open case of a replaced version is judged again: the params it was opened with. */
+  claim?: Record<string, unknown>;
+  /** Say in plain words why there is no case or no second signal (sweep log; public reason on a case that is
+   *  closed). `refuted`: the evidence contradicts what `claim` said, rather than falling short of a stricter bar. */
+  note?(why: string, refuted?: boolean): void;
 }
 
 export interface Candidate {
@@ -69,7 +74,7 @@ export interface Rule {
   version: string;
   /**
    * Earlier versions whose checks no longer count. Their unpublished cases are closed at the next
-   * sweep and the places judged afresh under this version; a published one stays the AOI's open case.
+   * sweep (or judged again, see `rechecksSuperseded`) and the places judged afresh under this version; a published one stays the AOI's open case.
    */
   supersedes?: string[];
   tier: 0 | 1 | 2 | 3;
@@ -88,6 +93,13 @@ export interface Rule {
   confirmAnyOf?: string[][];
   /** Days before an open candidate's confirmation is worth retrying (default: every sweep). */
   recheckDays?(observedAt: string, now: string): number;
+  /** Days after `observedAt` when a second signal can no longer count: a candidate that was
+   *  checked and not confirmed by then expires, instead of waiting out the general TTL. Not for rules
+   *  with `confirmRequires`/`confirmAnyOf`: a check put off for quota would look like a failed one. */
+  confirmWithinDays?: number;
+  /** With `supersedes`: instead of being closed unread, each unpublished case is judged again on its original
+   *  dates when its pair comes up, then closed with what was found, or re-issued. `detect` must work for any past `now`. */
+  rechecksSuperseded?: boolean;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;

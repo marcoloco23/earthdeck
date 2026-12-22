@@ -23,6 +23,8 @@ interface Signal {
   source: string;
   datetime?: string;
   values: Values;
+  summary?: string;
+  method?: Record<string, unknown>;
 }
 interface Spec {
   rule: string;
@@ -52,7 +54,9 @@ function finding(s: Spec): Finding {
   const findingId = uuidv7();
   const version = s.version ?? "1.0";
   const actor = `system:${s.rule}@${version}`;
-  const ev = (id: string, source: string, datetime: string, values: Values) => ({ id, kind: "series" as const, source, datetime, method: { name: s.rule, version, ...(id === "ev-open" && s.evidenceParams ? { params: s.evidenceParams } : {}) }, summary: id === "ev-open" && s.summary ? s.summary : "Synthetic reading.", values });
+  const ev = (id: string, source: string, datetime: string, values: Values, from: { summary?: string; method?: Record<string, unknown> } = {}) => {
+    return { id, kind: "series" as const, source, datetime, method: { name: s.rule, version, ...(from.method ? { params: from.method } : {}) }, summary: from.summary ?? "Synthetic reading.", values };
+  };
   const fold = (cur: Finding | null, input: Record<string, unknown>) => applyEvent(cur, { v: 1, eventId: uuidv7(), prev: cur?.lastEventHash ?? null, findingId, actor, ...input } as unknown as FindingEvent);
   let f = fold(null, {
     kind: "created",
@@ -64,12 +68,12 @@ function finding(s: Spec): Finding {
     bbox: [9, 9, 11, 11],
     aoi: { id: "test-aoi", name: s.place ?? "Test Valley", tags: s.tags ?? [] },
     observedAt: OPENED,
-    evidence: [ev("ev-open", s.source ?? "test-source", OPENED, s.values), ...(s.also ?? []).map((v, i) => ev(`ev-also-${i}`, "test-source-b", OPENED, v))],
+    evidence: [ev("ev-open", s.source ?? "test-source", OPENED, s.values, { summary: s.summary, method: s.evidenceParams }), ...(s.also ?? []).map((v, i) => ev(`ev-also-${i}`, "test-source-b", OPENED, v))],
     context: s.context ?? {},
     blindSpots: ["Synthetic blind spot."],
     at: "2026-09-26T12:00:00Z",
   });
-  if (s.confirm) f = fold(f, { kind: "confirmed", independence: s.confirm.independence, signal: ev("ev-second", s.confirm.source, s.confirm.datetime ?? LATER, s.confirm.values), at: "2026-10-03T12:00:00Z" });
+  if (s.confirm) f = fold(f, { kind: "confirmed", independence: s.confirm.independence, signal: ev("ev-second", s.confirm.source, s.confirm.datetime ?? LATER, s.confirm.values, s.confirm), at: "2026-10-03T12:00:00Z" });
   return f;
 }
 
@@ -93,6 +97,14 @@ const ring = (metric: string, ratio: number) => ({ baseline: { metric, ringKm: 2
 const REGISTRY_FILES = { registryFiles: [{ year: 2023 }, { year: 2024 }, { years: "2012–2025" }] };
 const EL_NINO = { enso: { phase: "El Niño", oni: 1.8 } };
 
+const FIRES = {
+  rule: "fires_in_protected",
+  params: { dayRange: 2, minFrp: 20, confirmKm: 5, source: "VIIRS_NOAA20" },
+  place: "Reserva Teste",
+  evidenceParams: { boundary: { wdpaId: "1", name: "Reserva Teste" } },
+  summary: "23 detections by VIIRS on NOAA-20 inside the legal boundary of Reserva Teste, simplified to about 330 m.",
+};
+
 /** One spec per rule variant and per shape of second signal, each with the sentence it must produce. */
 const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   [
@@ -109,15 +121,15 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   ],
   [
     "fires_in_protected / later pass",
-    { rule: "fires_in_protected", params: { dayRange: 7, minFrp: 10 }, values: { detections: 23, maxFrp: 85.4 }, confirm: { independence: "revisit", source: "firms-viirs", values: { detections: 4 } } },
-    /\(VIIRS\) recorded 23 strong heat detections inside the watch area at Test Valley in the 7 days to 26 September 2026\. Each gave off at least 10 megawatts of radiant heat; the strongest reached 85\.4 megawatts\./,
-    /same sensor on a later pass: on 3 October 2026 it again recorded 4 strong heat detections there\./,
+    { ...FIRES, values: { detections: 23, maxFrp: 85.4, watchBoxDetections: 30, densityRatio: 4.31, earlierYearsDetections: 3.4, earlierYears: 3 }, confirm: { independence: "revisit", source: "firms-viirs-noaa20", values: { detections: 4, maxKm: 3.9 } } },
+    /\(VIIRS on the NOAA-20 satellite\) recorded 23 strong heat detections inside the legal boundary of Reserva Teste in the 2 days to 26 September 2026\. Each gave off at least 20 megawatts of radiant heat; the strongest reached 85\.4 megawatts\. Around the same date in the last 3 years the same sensor recorded 3\.4 on average there over as many days\. Per unit area that is 4\.31 times the level just outside it\./,
+    /same satellite on a later pass: it recorded 4 strong heat detections inside the same boundary, all within 5 kilometres of the first ones, starting on 3 October 2026\./,
   ],
   [
-    "fires_in_protected / EONET event",
-    { rule: "fires_in_protected", params: { dayRange: 7 }, values: { detections: 23, maxFrp: 85.4 }, confirm: { independence: "provider", source: "nasa-eonet", values: { events: 1 } } },
-    /23 strong heat detections/,
-    /NASA's natural-event tracker \(EONET\) lists an open wildfire event at this place\./,
+    "fires_in_protected / another satellite, usual for the season",
+    { ...FIRES, values: { detections: 23, maxFrp: 85.4, densityRatio: 4.31, earlierYearsDetections: 22, earlierYears: 3 }, confirm: { independence: "sensor", source: "firms-modis", values: { detections: 4, maxKm: 3.9 }, method: { platform: "MODIS" } } },
+    /recorded 22 on average there over as many days, so burning like this is usual for the season\./,
+    /another satellite: a different sensor \(MODIS, on the Terra and Aqua satellites\) recorded 4 strong heat detections inside the same boundary/,
   ],
   [
     "flaring / flare survey",

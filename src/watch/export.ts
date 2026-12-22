@@ -52,7 +52,8 @@ const LIVING_OPEN: readonly Status[] = ["confirmed", "published", "notified", "r
 export const FP_DEFINITION =
   "False-positive rate = false_positive ÷ (false_positive + findings that passed independent confirmation: " +
   "confirmed, published, notified, replied, no_response, resolved, ignored, retracted). Open candidates " +
-  "(still waiting for a second signal) and expired candidates are undecided and excluded. Nothing is ever " +
+  "(still waiting for a second signal) and expired cases (never confirmed, or not up to a rule's current, " +
+  "stricter standard) are excluded. Nothing is ever " +
   "deleted from the ledger, so this rate can only be improved by better rules, not by hiding rows.";
 
 export const LIVING_VALUE_DEFINITION =

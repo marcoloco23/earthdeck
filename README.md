@@ -46,6 +46,7 @@ Then just ask: *"What's the state of the planet right now?"* · *"Is El Niño co
 | `narrate` | Stream rich text notes/interpretations to the dashboard alongside the data — update one note in place as the story develops | — |
 | `eo_similar` | "Find everywhere that looks like this": AlphaEarth 64-d embedding similarity over a search area (2017–2025, 10 m source) | — |
 | `protected_areas` | Protected areas + Indigenous/community lands intersecting a bbox (or point + radius): name, designation, licence, id, approx. area, coarse (0.1°) centroid, and whether each contains the AOI centre. OSM Overpass (ODbL) + LandMark (CC BY-SA 4.0) and WDPA (IDs + stats only) when `GFW_API_KEY` is set. No geometry | — (LandMark/WDPA: `GFW_API_KEY`) |
+| `points_in_protected_areas` | Which of up to 5,000 points lie inside a protected area's legal boundary (WDPA via UNEP-WCMC, simplified to ~330 m), and how much of a box it covers. Returns indices and areas, never the geometry (WDPA licence) | — |
 | `emitters` | Emitting assets in a bbox (or point + radius) from Climate TRACE v7 (CC BY 4.0): name, sector, country, lat/lon, latest annual t CO2e + CH4, source id; plus area-wide aggregates for the municipalities touched. Optional sector filter | — |
 | `fires_in` | Active fire / thermal-anomaly detections (NASA FIRMS), near-real-time | `FIRMS_MAP_KEY` |
 | `flaring` | Gas flaring: night-time VIIRS heat clusters (~1 km) persisting across nights (NOAA-20/21 via FIRMS), judged against the EOG flare registry (annual surveys + 2012–2025 site catalogue; files pinned by SHA-256, zero-key) | `FIRMS_MAP_KEY` |
@@ -173,7 +174,8 @@ earthdeck dashboard        # → open the Watch tab
 AOI × rule in `watchlists/*.json`, journals every tool call, opens a *candidate* with the
 primary signal, and marks it *confirmed* only when the rule's **independent second signal**
 agrees (`forest_loss`: GFW alerts → NDVI drop in a Sentinel-2 median composite;
-`fires_in_protected`: VIIRS cluster → EONET event or re-detection on a later pass;
+`fires_in_protected`: VIIRS detections inside the legal boundary, ≥ 1.5× as dense as around it → another satellite,
+or a later pass, within 5 km (recompute any such case from its JSON: `node scripts/check-fire-case.mjs <case.json>`);
 `flaring`: night-time heat on ≥ 7 of 30 nights, or ≥ 5 when it peaks at ≥ 20 MW → a typed, flame-hot record of the EOG annual flare survey, or a later pass).
 `methane_anomaly` (tier 2): Sentinel-5P CH₄ anomaly vs 90 days → EMIT plume in the AOI;
 `weather_extreme` (tier 0, `watchlists/weather.json`): heat over a city's bar for ≥ 2 days → ERA5 agrees or it

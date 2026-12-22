@@ -17,8 +17,12 @@ import { isControl, narrationSchema, type Narration } from "./checks.js";
 /** Bump on any wording change: the version is part of the writer's identity in the ledger. */
 export const TEMPLATE_VERSION = "1.0";
 
+/** Templates reworded on their own since then. */
+const REWORDED: Record<string, string> = { fires_in_protected: "2.0" };
+export const templateVersion = (rule: string) => REWORDED[rule] ?? TEMPLATE_VERSION;
+
 /** The ledger actor of a template narration: `template:<rule>@<version>`. */
-export const templateActor = (rule: string) => `template:${rule}@${TEMPLATE_VERSION}`;
+export const templateActor = (rule: string) => `template:${rule}@${templateVersion(rule)}`;
 
 /** A case the templates cannot write about — never papered over with generic text. */
 export class TemplateError extends Error {}
@@ -150,27 +154,52 @@ function forestLoss(k: Case): Draft {
   };
 }
 
+const FIRE_SENSOR: Record<string, string> = {
+  VIIRS_NOAA20: "VIIRS on the NOAA-20 satellite",
+  VIIRS_NOAA21: "VIIRS on the NOAA-21 satellite",
+  VIIRS_SNPP: "VIIRS on the Suomi NPP satellite",
+  MODIS: "a different sensor (MODIS, on the Terra and Aqua satellites)",
+};
+
 function firesInProtected(k: Case): Draft {
-  const { v, c, e, p, place } = k;
+  const { v, c, e, p, ind, sig } = k;
+  // Cases opened before rule version 2.0 were counted in a box, not inside the boundary: no text for those.
+  const area = (e.method.params?.boundary as { name?: string } | undefined)?.name;
+  if (!area) throw new TemplateError("fires_in_protected: the evidence does not say which legal boundary the detections are inside");
   const days = numParam(p, "dayRange");
   const minFrp = numParam(p, "minFrp");
+  const km = numParam(p, "confirmKm");
+  const count = `${n(v.detections, 0)} strong heat detection${s(v.detections)}`;
+  const again = `${n(c.detections ?? 0, 0)} strong heat detection${s(c.detections)} inside the same boundary, ${km ? `all within ${n(km)} kilometres of the first ones` : "near the first ones"}`;
+  const usual = v.earlierYearsDetections;
+  const season =
+    usual !== undefined && v.earlierYears
+      ? `Around the same date in the last ${n(v.earlierYears, 0)} years the same sensor recorded ${usual === 0 ? "none there" : `${n(usual, 1)} on average there over as many days`}` +
+        `${v.detections !== undefined && v.detections <= 1.5 * usual ? ", so burning like this is usual for the season." : "."}`
+      : null;
   return {
-    headline: [`Fires inside ${place}: ${n(v.detections, 0)} strong heat detections${days ? ` in ${n(days, 0)} days` : ""}`, `Fires inside ${place}`],
+    headline: [`Fires inside ${area}: ${count}${days ? ` in ${n(days, 0)} days` : ""}`, `Fires inside ${area}`],
     seen:
-      `A NASA fire-detecting satellite sensor (VIIRS) recorded ${n(v.detections, 0)} strong heat detections inside the watch area at ${place} ` +
+      `A NASA fire-detecting sensor (${FIRE_SENSOR[String(p.source)] ?? "VIIRS"}) recorded ${count} inside the legal boundary of ${area} ` +
       `${days ? `in the ${n(days, 0)} days to` : "up to"} ${day(e.datetime)}. ` +
       `${minFrp ? `Each gave off at least ${n(minFrp)} megawatts of radiant heat; the` : "The"} strongest reached ${n(v.maxFrp)} megawatts.`,
-    extra: [baseline(k.f)],
+    extra: [season, v.densityRatio !== undefined && `Per unit area that is ${n(v.densityRatio)} times the level just outside it.`],
     second:
-      k.ind === "revisit" && c.detections !== undefined
-        ? `The second signal is the same sensor on a later pass: on ${day(k.sig!.datetime)} it again recorded ${n(c.detections, 0)} strong heat detection${s(c.detections)} there.`
-        : k.sig?.source === "nasa-eonet"
-          ? "The second signal comes from a different source: NASA's natural-event tracker (EONET) lists an open wildfire event at this place."
+      sig && ind === "sensor"
+        ? `The second signal is another satellite: ${FIRE_SENSOR[String(sig.method.params?.platform)] ?? "a second sensor"} recorded ${again}, starting on ${day(sig.datetime)}.`
+        : sig && ind === "revisit"
+          ? `The second signal is the same satellite on a later pass: it recorded ${again}, starting on ${day(sig.datetime)}.`
           : null,
     limits:
-      "This shows that something was burning inside the watch area. It does not show whether it was a wildfire, a managed burn or a farm fire, or who lit it. " +
-      "Small or short fires, and fires under cloud or smoke, are missed. The watch area is a box around the park, not its legal boundary.",
-    numbers: [["Strong heat detections (count)", v.detections, e], ["Strongest detection (megawatts)", v.maxFrp, e], ...(k.sig ? ([["Detections on the later pass (count)", c.detections, k.sig]] as KeyNumber[]) : [])],
+      "This shows that something was burning inside the boundary. It does not show whether it was a wildfire, a managed burn or a farm fire, or who lit it. " +
+      "Small or short fires, and fires under cloud or smoke, are missed. The boundary comes from the World Database on Protected Areas, simplified to about 330 metres; a fire that close to the line could be just outside it.",
+    numbers: [
+      ["Strong heat detections inside the boundary (count)", v.detections, e],
+      ["Strongest detection (megawatts)", v.maxFrp, e],
+      ["Density compared with the land around it (times)", v.densityRatio, e],
+      ["Average around this date in earlier years (count)", v.earlierYearsDetections, e],
+      ...(sig ? ([["Detections in the second signal (count)", c.detections, sig], ["Farthest of those from a first detection (km)", c.maxKm, sig]] as KeyNumber[]) : []),
+    ],
   };
 }
 

@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { fires, FIRMS_SOURCES } from "../clients/nasa.js";
+import { fires, firesOn, FIRMS_PLATFORMS, FIRMS_SOURCES, type FirmsPlatform } from "../clients/nasa.js";
 import { firmsMapKey } from "../config.js";
 import { pushCard } from "../dashboard/push.js";
 import { OverviewError } from "../errors.js";
@@ -26,9 +26,9 @@ export function registerFireTools(server: McpServer): void {
           .describe("Bounding box [west, south, east, north] in degrees"),
         dayRange: z.number().int().min(1).max(5).optional().describe("Look back N days (default 1; FIRMS allows at most 5 — use `flaring` for longer windows)."),
         source: z
-          .enum(FIRMS_SOURCES)
+          .enum([...FIRMS_SOURCES, ...FIRMS_PLATFORMS])
           .optional()
-          .describe("Sensor source (default VIIRS_SNPP_NRT)."),
+          .describe("Sensor source (default VIIRS_SNPP_NRT). A bare satellite name (e.g. VIIRS_NOAA20; needs `date`) covers any age: archive or live feed, picked by date."),
         date: z
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -46,7 +46,10 @@ export function registerFireTools(server: McpServer): void {
           );
         }
         const box = bbox as BBox;
-        const list = await fires(key, box, { dayRange, source, date });
+        const platform = FIRMS_PLATFORMS.find((p) => p === source) as FirmsPlatform | undefined;
+        if (platform && !date) throw new OverviewError(`source ${platform} needs a start date`);
+        const served = platform ? await firesOn(key, platform, box, date!, dayRange ?? 1) : null;
+        const list = served ? served.fires : await fires(key, box, { dayRange, source, date });
 
         const pushed = await pushCard({
           id: newId(),
@@ -72,6 +75,7 @@ export function registerFireTools(server: McpServer): void {
           count: list.length,
           dashboard: pushed ? "pushed" : "dashboard offline",
           source: source ?? "VIIRS_SNPP_NRT",
+          ...(served ? { sources: served.sources } : {}),
           fires: list,
         };
       }),
