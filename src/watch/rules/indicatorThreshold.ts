@@ -280,6 +280,8 @@ export interface SstAnomaly {
   window: { from: string; to: string };
   baseline: { from: string; to: string; points: number };
   source: string;
+  /** The recent days as the source returned them. */
+  days: { t: string; v: number | null }[];
 }
 
 function doy(date: string): number {
@@ -330,7 +332,7 @@ async function sstAnomaly(ctx: RuleContext, pt: { lat: number; lon: number }, re
   ])) as [OceanTempResult, OceanTempResult];
   const a = sstAnomalies(recent.series, base.series, threshold);
   if (!a) throw new Error(`ocean_temp: baseline too thin for a climatology at ${pt.lat}, ${pt.lon}`);
-  return { ...a, gridCell: recent.gridCell, window: { from: recent.window.from, to: recent.window.to }, baseline: { from: base.window.from, to: base.window.to, points: base.series.length }, source: recent.source };
+  return { ...a, days: recent.series, gridCell: recent.gridCell, window: { from: recent.window.from, to: recent.window.to }, baseline: { from: base.window.from, to: base.window.to, points: base.series.length }, source: recent.source };
 }
 
 /**
@@ -710,8 +712,9 @@ async function confirmEnso(ctx: RuleContext, p: P, c0: Pick<Candidate, "values" 
       source: "noaa-oisst-v2.1",
       datetime: dayStart(a.window.to),
       href: "https://www.ncei.noaa.gov/products/optimum-interpolation-sst",
-      query: { tool: "ocean_temp", args: { ...NINO34, start: a.window.from }, recordsPath: "series" },
+      query: { tool: "ocean_temp", args: { ...NINO34, start: a.window.from, end: a.window.to }, recordsPath: "series" },
       asOf: ctx.now,
+      records: a.days.map((d) => ({ t: d.t, v: d.v })),
       method: method("enso", { confirmAnomalyC: need, lat: NINO34.lat, lon: NINO34.lon }),
       summary: `OISST at the Niño3.4 centre (${a.gridCell.lat}, ${a.gridCell.lon}) averaged ${a.meanAnomaly} °C vs the same season of ${a.baseline.from.slice(0, 4)}–${a.baseline.to.slice(0, 4)}, ${a.window.from}…${a.window.to}.`,
       values: { nino34_point_anomaly_c: a.meanAnomaly },

@@ -337,7 +337,7 @@ test("template: every OWID indicator the trend rule tracks reads correctly, in b
       const improving = down === (ind.betterWhen === "down");
       assert.ok(seen!.startsWith(`${ind.label} stood at 34.2 (1970 = 1) in 2023. In 2013 it was ${before}, so it has ${improving ? "improved" : "worsened"} over that time. In 2022 it was 35.1`), `${ind.slug}: ${seen}`);
       assert.equal(/the latest step went the other way/.test(seen!), !down, ind.slug);
-      assert.ok(seen!.endsWith(`The figure is published by ${ind.upstream}; we read it through Our World in Data, which last updated the series on 30 September 2026.`), ind.slug);
+      assert.ok(seen!.endsWith(`The source is ${ind.upstream}; we read it through Our World in Data, which last updated the series on 30 September 2026.`), ind.slug);
       assert.match(second!, /^This is a published statistic, not something we detected, and there is no second measurement of it\./);
       assert.equal(n.confidence, "low");
       assert.ok(!/confirmed|per decade|revised it/.test(n.narrative), ind.slug);
@@ -347,6 +347,11 @@ test("template: every OWID indicator the trend rule tracks reads correctly, in b
   const rli = { rule: "indicator_trend", version: "2.0", params: { indicator: "red-list-index" }, evidenceParams: { unit: "index", released: "2026-07-31" }, summary: "Published by IUCN / BirdLife via UN SDG 15.5.1.", place: "World", values: { value: 0.74, year: 2025, previous: 0.75, previousYear: 2024, tenYearsAgo: 0.77, tenYearsAgoYear: 2015, step: 0.01 } };
   assert.match(narrate(rli).seen!, /stood at 0\.74 in 2025\. .* The difference to 2024 \(0\.75\) is no larger than the rounding of the series/);
   assert.throws(() => templateNarration(finding({ ...rli, version: "1.0" })), /superseded/);
+});
+
+test("template: monitors on the ground are never called a satellite", () => {
+  const air = CASES.find(([, x]) => x.confirm?.source === "openaq-archive")![1];
+  assert.ok(!/satellite/.test(narrate(air).n.caveats.join(" ")));
 });
 
 test("template: an unconfirmed case says so; an unknown shape of second signal gets a true generic sentence", () => {

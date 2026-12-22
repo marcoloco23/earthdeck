@@ -747,13 +747,15 @@ function indicatorTrend(k: Case): Draft {
     headline: [`${ind.label}: ${full(v.value)} in ${v.year}, ${up ? "up" : "down"} from ${fmt(v.tenYearsAgo)} in ${v.tenYearsAgoYear}`, `${ind.label}: ${full(v.value)} in ${v.year}`],
     seen:
       `${ind.label} stood at ${full(v.value)} in ${v.year}. In ${v.tenYearsAgoYear} it was ${fmt(v.tenYearsAgo)}, so it has ${better ? "improved" : "worsened"} over that time.${lastStep} ` +
-      `The figure is published by ${ind.upstream}; we read it through Our World in Data${said.released ? `, which last updated the series on ${day(said.released)}` : ""}.`,
+      `The source is ${ind.upstream}; we read it through Our World in Data${said.released ? `, which last updated the series on ${day(said.released)}` : ""}.`,
     second:
       k.ind === "statistic"
         ? "This is a published statistic, not something we detected, and there is no second measurement of it. What we checked is the source's own release record: the value, its unit and its date."
         : null,
     limits:
-      "This compares two years of one world figure. It does not show where change happens: a steady figure can mask collapse in one region and recovery in another. " +
+      (ind.entity
+        ? "This compares two years at one measuring station, not the whole ocean. "
+        : "This compares two years of one world figure. It does not show where change happens: a steady figure can mask collapse in one region and recovery in another. ") +
       "Figures like this run years behind, and publishers revise them. It is not a forecast.",
     numbers: [
       [`${ind.label}${unitText(said.unit)}`.slice(0, 120), v.value, e],
@@ -821,7 +823,7 @@ export function templateNarration(f: Finding): Narration {
   const ring = f.context?.baseline;
   const caveats = [
     ...(d.caveats ?? []),
-    k.ind ? CAVEAT[k.ind] : "No second signal has confirmed this yet.",
+    k.ind === "sensor" && f.rule.name === "indicator_threshold" ? "The second signal comes from other instruments that measure the same thing. Neither shows conditions at any one spot." : k.ind ? CAVEAT[k.ind] : "No second signal has confirmed this yet.",
     ring && typeof ring.ratio === "number" && ring.ratio < 1 && PER_AREA.test(ring.metric) && "The surroundings show more of this per unit area than the watch area itself, so it is part of a wider pattern, not a local spike.",
     later && "The numbers are from when the case was opened. Later readings are listed with the evidence and can differ.",
   ].filter((x): x is string => Boolean(x));

@@ -889,7 +889,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     ["Opened", `${plainDay(f.createdAt)} by ${plainActor(f.createdBy)}`],
   ];
   const techGroups = collapseEvidence(account.evidence);
-  const ev = [...techGroups.map((g) => evidenceHtml(g.first, false, g.count)), ...(account.signal ? [evidenceHtml(account.signal, true, 1)] : [])];
+  const ev = [...techGroups.map((g) => evidenceHtml(g.first, false, g.count)), ...(account.signal ? [evidenceHtml(account.signal, true, 1, indep === "statistic" ? "Release record" : "Second check")] : [])];
   const evSince = sinceGroups.map((g) => evidenceHtml(g.latest, false, g.count));
   const ctxHtml = contextHtml(f, doubts);
   const hist = [...f.history].reverse().map((h) => tl(h.at, `${words(h.kind)} → ${words(h.status)}`, plainActor(h.actor))).join("");
@@ -1035,14 +1035,14 @@ function stepperHtml(f: Finding): string {
   return `<ol class="steps" aria-label="Case lifecycle">${taken.map((st, i) => li(st, i === taken.length - 1 ? "current" : "done")).join("")}${future.map((st) => li(st, "future")).join("")}</ol>`;
 }
 
-function evidenceHtml(e: Evidence, confirming: boolean, count: number): string {
+function evidenceHtml(e: Evidence, confirming: boolean, count: number, role = "Second check"): string {
   const vals = e.values && Object.keys(e.values).length
     ? `<div class="chips">${Object.entries(e.values).map(([k, v]) => `<span class="chip chip--num"><span class="chip-k">${esc(humanKey(k))}</span> ${esc(plainNumber(v))}</span>`).join("")}</div>`
     : "";
   const href = safeUrl(e.href);
   const similar = count > 1 ? `<span class="evidence-flag">${esc(`1 of ${count} readings of this kind — all are in the case JSON`)}</span>` : "";
   const asked = e.asOf ? ` · source asked ${esc(plainDay(e.asOf))}` : "";
-  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? '<span class="evidence-flag">Second check</span>' : ""}${similar}</div>${e.summary ? `<p class="evidence-sum">${esc(plainText(e.summary))}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime, plainDay(e.datetime))}${asked} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
+  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? `<span class="evidence-flag">${role}</span>` : ""}${similar}</div>${e.summary ? `<p class="evidence-sum">${esc(plainText(e.summary))}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime, plainDay(e.datetime))}${asked} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
 }
 
 /** Baseline, climate and event context. Notes already said in the caveat list (`said`) are not repeated. */

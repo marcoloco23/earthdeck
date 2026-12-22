@@ -152,7 +152,9 @@ export const indicatorTrend = defineRule({
         datetime: dayStart(x.lastUpdated),
         href: x.metadataUrl,
         method: { name: "release_record", version: "1.0", params: { unit: x.unit, citation: x.citation, nextUpdate: x.nextUpdate } },
+        query: { tool: "owid_statistic", args: { slug: x.slug }, valuePaths: { value: `series.[year=${last.year}].v` } },
         asOf: ctx.now,
+        values: { value: last.v, year: last.year },
         summary: `Release record: series last updated ${x.lastUpdated}${x.unit ? `, unit "${x.unit}"` : ""}. Citation: ${x.citation}. A record of who published the number and when, not a second measurement.`.slice(0, 2000),
       },
     };

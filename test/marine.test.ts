@@ -10,6 +10,7 @@ import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AisAggregator, AIS_REGIONS, sampleAis, shipClass, subscription } from "../src/clients/ais.js";
+import { templateNarration } from "../src/analyst/template.js";
 import { effortGrid, parseReport, reportBody, reportUrl, summarize } from "../src/clients/gfwfishing.js";
 import { Ledger } from "../src/ledger/store.js";
 import { fishingActivity } from "../src/tools/marine.js";
@@ -245,6 +246,8 @@ test("mpa_fishing: settled hours above every earlier year open one case, confirm
   assert.match(f.title, /^Fishing activity inside Aldabra Group Marine National Park, closed to commercial fishing: \d+ hours in 30 days$/);
   assert.match(f.evidence[0]!.summary!, /as of 2026-11-04; by flag state: CHN 100 h\. Same days in earlier years: 2025 7\.2 h, 2024 0 h, 2023 0 h\./);
   assert.equal(f.evidence[0]!.asOf?.slice(0, 10), "2026-11-04");
+  assert.equal(f.evidence[1]!.datetime, f.evidence[0]!.datetime, "the law is no later reading");
+  assert.doesNotMatch(templateNarration(f).narrative, /kept measuring/);
   const law = f.evidence[1]!;
   assert.match(law.href!, /^https:\/\/www\.gazette\.sc\//);
   assert.match(law.summary!, /S\.I\. 18 of 2025, regulation 5.*Read on 2026-12-22/);

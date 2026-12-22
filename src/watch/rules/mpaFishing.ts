@@ -119,7 +119,9 @@ export const mpaFishing = defineRule({
         id: `closure-${ctx.aoi.id}-${closure.checked}`,
         kind: "record",
         source: "legal-text",
-        datetime: dayStart(closure.checked),
+        // Dated like the reading it applies to; `asOf` is the day the text was read.
+        datetime: dayStart(r.lastDataDate),
+        asOf: dayStart(closure.checked),
         href: closure.url,
         method: { name: "closure_check", version: "1.0", params: { ...closure } },
         summary: `${closure.law}${closure.except ? ` Exception: ${closure.except}` : ""} (Read on ${closure.checked}.)`,
@@ -171,7 +173,7 @@ export const mpaFishing = defineRule({
   async review(ctx, f): Promise<CaseReview | null> {
     const isPublic = PUBLIC_STATUSES.includes(f.status);
     if (f.rule.version !== mpaFishing.version) return null; // a public case of the first version is a person's to correct
-    const newest = Math.max(...f.evidence.filter((e) => e.source !== "legal-text").map((e) => Date.parse(e.datetime)));
+    const newest = Math.max(...f.evidence.map((e) => Date.parse(e.datetime)));
     const maxAge = num(ctx.params.maxAgeDays, 100);
     if ((Date.parse(ctx.now) - newest) / 86_400_000 <= maxAge) return null;
     return isPublic
