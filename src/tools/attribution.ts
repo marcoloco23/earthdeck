@@ -10,6 +10,7 @@ import {
   type CtSource,
 } from "../clients/climatetrace.js";
 import { landmarkLands, overpassProtectedAreas, wdpaAreas, type ProtectedArea } from "../clients/protected.js";
+import { pointsInAreas } from "../clients/wdpa.js";
 import { gfwApiKey } from "../config.js";
 import { pushCard } from "../dashboard/push.js";
 import { OverviewError } from "../errors.js";
@@ -136,6 +137,34 @@ export function registerAttributionTools(server: McpServer): void {
           ],
           dashboard: pushed ? "pushed" : "dashboard offline",
         };
+      }),
+  );
+
+  server.registerTool(
+    "points_in_protected_areas",
+    {
+      title: "Which points lie inside a protected area's legal boundary",
+      description:
+        "Point-in-polygon against the World Database on Protected Areas (UNEP-WCMC's public service; no key), " +
+        "boundaries simplified to about 330 m. Give points [lon, lat] and either a WDPA site id (is each point " +
+        "inside that site?) or none (which nationally designated areas hold the points?). Returns, per area: name, " +
+        "designation, IUCN category, the indices of the points inside, and the area's km² inside each of `boxes`. " +
+        "No geometry is returned (WDPA licence).",
+      inputSchema: {
+        points: z.array(z.tuple([z.number(), z.number()])).max(5000).describe("Points [lon, lat] in degrees."),
+        wdpaId: z.string().regex(/^\d+$/).optional().describe("WDPA site id, e.g. 58 (protectedplanet.net/58)."),
+        boxes: z
+          .array(z.tuple([z.number(), z.number(), z.number(), z.number()]))
+          .max(4)
+          .optional()
+          .describe("Boxes [west, south, east, north] to measure the area's km² in."),
+      },
+    },
+    async ({ points, wdpaId, boxes }) =>
+      safe(async () => {
+        const bb = (boxes ?? []) as BBox[];
+        bb.forEach(assertBBox);
+        return pointsInAreas({ points: points as [number, number][], boxes: bb, wdpaId });
       }),
   );
 

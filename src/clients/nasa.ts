@@ -1,11 +1,13 @@
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox, EonetEvent, FireDetection } from "../types.js";
-import { assertBBox, clampWidth, heightFor } from "../util.js";
+import { addDays, assertBBox, clampWidth, heightFor } from "../util.js";
 
 const WORLDVIEW_SNAPSHOT = "https://wvs.earthdata.nasa.gov/api/v1/snapshot";
 const EONET_EVENTS = "https://eonet.gsfc.nasa.gov/api/v3/events";
 const FIRMS_AREA = "https://firms.modaps.eosdis.nasa.gov/api/area/csv";
+
+const FIRMS_AVAILABILITY = "https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv";
 
 /** NASA FIRMS data sources (near-real-time). */
 export const FIRMS_SOURCES = [
@@ -14,6 +16,10 @@ export const FIRMS_SOURCES = [
   "VIIRS_NOAA21_NRT",
   "MODIS_NRT",
 ] as const;
+
+/** A satellite's whole record: `firesOn` picks the archive (`_SP`) or live (`_NRT`) feed by date. */
+export const FIRMS_PLATFORMS = ["VIIRS_NOAA20", "VIIRS_NOAA21", "VIIRS_SNPP", "MODIS"] as const;
+export type FirmsPlatform = (typeof FIRMS_PLATFORMS)[number];
 
 /**
  * Friendly view name → ordered GIBS layer ids (first = bottom). No API key needed.
@@ -177,6 +183,50 @@ export async function fires(
     throw new OverviewError(`FIRMS request failed (${res.status})`, res.status, text.slice(0, 300));
   }
   return parseFiresCsv(text);
+}
+
+let availability: { day: string; ranges: Map<string, [from: string, to: string]> } | null = null;
+
+/** First and last day each FIRMS source serves; fetched once per process and UTC day. */
+async function firmsAvailability(mapKey: string): Promise<Map<string, [string, string]>> {
+  const day = new Date().toISOString().slice(0, 10);
+  if (availability?.day === day) return availability.ranges;
+  const res = await fetch(`${FIRMS_AVAILABILITY}/${mapKey}/all`, { headers: { "user-agent": USER_AGENT } });
+  const text = await res.text();
+  if (!res.ok || !text.startsWith("data_id")) throw new OverviewError(`FIRMS data availability failed (${res.status})`, res.status, text.slice(0, 300));
+  const ranges = new Map(text.trim().split(/\r?\n/).slice(1).map((l) => l.split(",")).map(([id, from, to]) => [id!, [from!, to!]] as [string, [string, string]]));
+  availability = { day, ranges };
+  return ranges;
+}
+
+/** Test hook: forget the cached availability table. */
+export function resetFirmsAvailability(): void {
+  availability = null;
+}
+
+/**
+ * One satellite's detections for `dayRange` days from `date`, whatever their age: the live feed
+ * only goes back a couple of months, older days come from the reprocessed archive. `sources`
+ * says which feeds were asked, for which days; empty = FIRMS has no data for that satellite
+ * then, which is not the same as "no fire".
+ */
+export async function firesOn(mapKey: string, platform: FirmsPlatform, bbox: BBox, date: string, dayRange: number): Promise<{ sources: { source: string; date: string; dayRange: number }[]; fires: FireDetection[] }> {
+  const ranges = await firmsAvailability(mapKey);
+  const sources: { source: string; date: string; dayRange: number }[] = [];
+  const out: FireDetection[] = [];
+  let from = date;
+  const last = addDays(date, dayRange - 1);
+  for (const source of [`${platform}_SP`, `${platform}_NRT`]) {
+    const [min, max] = ranges.get(source) ?? ["9999", "0000"];
+    const a = from > min ? from : min;
+    const b = last < max ? last : max;
+    if (a > b) continue;
+    const days = Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1;
+    sources.push({ source, date: a, dayRange: days });
+    out.push(...(await fires(mapKey, bbox, { source, date: a, dayRange: days })));
+    from = addDays(b, 1);
+  }
+  return { sources, fires: out };
 }
 
 function toNum(s: string | undefined): number | null {

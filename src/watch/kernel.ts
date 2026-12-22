@@ -11,7 +11,7 @@ import { uuidv7 } from "../util.js";
 import { createHash } from "node:crypto";
 import { Journal } from "./journal.js";
 import { costOf, providersForRequires, PROVIDERS, QuotaExceeded, type QuotaGovernor } from "./quota.js";
-import { bboxPolygon, ringBBox, ToolError, type Confirmation, type Rule, type RuleContext, type ToolCall } from "./rules/types.js";
+import { bboxPolygon, ringBBox, ToolError, type Candidate, type Confirmation, type Rule, type RuleContext, type ToolCall } from "./rules/types.js";
 import type { WatchAoi, Watchlist } from "./watchlist.js";
 
 export interface SweepOptions {
@@ -69,6 +69,8 @@ export interface SweepReport {
   confirmed: string[];
   evidenceAdded: string[];
   expired: string[];
+  /** Open cases of a replaced rule version that fail the current one (closed as false positives). */
+  rejected: string[];
   gaps: { aoi: string; rule: string; message: string }[];
   skipped: { aoi: string; rule: string; reason: string }[];
   dryRun: boolean;
@@ -81,7 +83,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
   const sweepId = uuidv7();
   const log = o.log ?? (() => {});
   const hasKey = o.hasKey ?? ((n) => Boolean(process.env[n]));
-  const report: SweepReport = { sweepId, startedAt: now, finishedAt: now, pairs: 0, created: [], confirmed: [], evidenceAdded: [], expired: [], gaps: [], skipped: [], dryRun: Boolean(o.dryRun) };
+  const report: SweepReport = { sweepId, startedAt: now, finishedAt: now, pairs: 0, created: [], confirmed: [], evidenceAdded: [], expired: [], rejected: [], gaps: [], skipped: [], dryRun: Boolean(o.dryRun) };
   o.journal.append({ t: now, sweepId, kind: "sweep_start", dryRun: report.dryRun });
 
   // Memoize per-sweep context that doesn't depend on the AOI (ENSO is global).
@@ -220,6 +222,84 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     }
   }
 
+  /** Open cases on the AOI made by a version of the rule that this one replaces. */
+  function superseded(rule: Rule, aoiId: string): Finding[] {
+    if (!rule.supersedes) return [];
+    return o.ledger.list({ status: ["candidate", "confirmed"] }).filter((f) => f.rule.name === rule.name && rule.supersedes!.includes(f.rule.version) && f.aoi?.id === aoiId);
+  }
+
+  /** Is the rule's window for a second signal over? */
+  function tooLate(rule: Rule, observedAt: string): boolean {
+    return rule.confirmWithinDays !== undefined && Date.parse(now) - Date.parse(observedAt) > rule.confirmWithinDays * 86_400_000;
+  }
+
+  function close(rule: Rule, aoiId: string, f: Finding, to: "expired" | "false_positive", reason: string): void {
+    if (!report.dryRun) o.ledger.append({ kind: "status_changed", findingId: f.findingId, actor: `system:${rule.name}@${rule.version}`, from: f.status, to, reason: reason.slice(0, 2000), at: now });
+    report[to === "expired" ? "expired" : "rejected"].push(f.findingId);
+    o.journal.append({ t: now, sweepId, kind: "expired", aoi: aoiId, rule: rule.name, findingId: f.findingId, to, message: reason });
+    log(`− ${rule.name} @ ${aoiId}: ${f.status} case closed as ${to} — ${reason}`);
+  }
+
+  /**
+   * Judge an open case of a replaced rule version by the current one, on its original dates: it is
+   * closed, and re-issued with the new evidence if it passes every test. False = still waiting for
+   * a second signal. A failed call throws: the case stays open and is tried again next sweep.
+   */
+  async function recheckSuperseded(rule: Rule, ctx: RuleContext, old: Finding, why: () => string): Promise<boolean> {
+    const version = `${rule.name}@${rule.version}`;
+    const day = old.observedAt.slice(0, 10);
+    const candidate = await rule.detect({ ...ctx, now: `${day}T23:59:59Z` });
+    if (!candidate) {
+      close(rule, ctx.aoi.id, old, "false_positive", `checked again for ${day} under ${version}: ${why() || "it does not meet the rule"}`);
+      return true;
+    }
+    const conf = await rule.confirm(ctx, candidate);
+    if (!conf) {
+      if (!tooLate(rule, candidate.observedAt)) {
+        log(`· ${rule.name} @ ${ctx.aoi.id}: ${old.rule.version} case passes ${version}, no second signal yet`);
+        return false;
+      }
+      close(rule, ctx.aoi.id, old, "expired", `checked again for ${day} under ${version}: no valid second signal`);
+      return true;
+    }
+    const findingId = uuidv7();
+    // The wider picture belongs to the original dates; the regional baseline is the new measurement.
+    const context: Context = { ...old.context, baseline: candidate.baseline, notes: [...(old.context?.notes ?? []).slice(0, 18), `Re-issue of case ${old.findingId}, checked again under ${version}`] };
+    const created = createdEvent(rule, ctx, findingId, candidate, context);
+    if (report.dryRun) eventPayload.parse({ ...created, v: 1, eventId: uuidv7(), prev: null });
+    else {
+      o.ledger.append(created);
+      o.ledger.append({ kind: "confirmed", findingId, actor: created.actor, signal: conf.signal, independence: conf.independence, at: now });
+    }
+    report.created.push(findingId);
+    report.confirmed.push(findingId);
+    o.journal.append({ t: now, sweepId, kind: "created", aoi: ctx.aoi.id, rule: rule.name, findingId, reissueOf: old.findingId });
+    o.journal.append({ t: now, sweepId, kind: "confirmed", aoi: ctx.aoi.id, rule: rule.name, findingId });
+    close(rule, ctx.aoi.id, old, "expired", `checked again for ${day} under ${version}: it holds, re-issued as case ${findingId} with evidence anyone can fetch again`);
+    return true;
+  }
+
+  function createdEvent(rule: Rule, { aoi, params }: RuleContext, findingId: string, candidate: Candidate, context: Context) {
+    return {
+      kind: "created" as const,
+      findingId,
+      actor: `system:${rule.name}@${rule.version}`,
+      rule: { name: rule.name, version: rule.version, params: { ...rule.defaults, ...params } },
+      title: candidate.title,
+      summary: candidate.summary,
+      tier: rule.tier,
+      geometry: candidate.geometry ?? bboxPolygon(aoi.bbox),
+      bbox: aoi.bbox,
+      // Case tags = the AOI tags + what the rule learned about this candidate (e.g. new-flare, improvement).
+      aoi: { id: aoi.id, name: aoi.name, tags: [...(aoi.control ? [...aoi.tags, "control"] : aoi.tags), ...(candidate.tags ?? [])] },
+      observedAt: candidate.observedAt,
+      evidence: candidate.evidence,
+      context,
+      blindSpots: rule.blindSpotsFor?.({ ...rule.defaults, ...params }) ?? rule.blindSpots,
+      at: now,
+    };
+  }
+
   async function runPair(aoi: WatchAoi, ruleName: string, params: Record<string, unknown>): Promise<void> {
     const rule = o.rules.get(ruleName);
     if (!rule) {
@@ -245,11 +325,21 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       return;
     }
     const call = callFor(rule.name);
-    const ctx: RuleContext = { aoi, params, now, since: o.journal.watermark(aoi.id, rule.name), call };
+    let why = "";
+    const ctx: RuleContext = { aoi, params, now, since: o.journal.watermark(aoi.id, rule.name), call, note: (w) => void (why = w) };
     const key = Journal.findingKey(rule.name, rule.version, aoi.id);
     const actor = `system:${rule.name}@${rule.version}`;
 
     try {
+      for (const old of superseded(rule, aoi.id)) {
+        // One open case at a time: a case still inside its confirmation window is settled before looking for a new one.
+        why = "";
+        if (await recheckSuperseded(rule, ctx, old, () => why)) continue;
+        o.journal.setWatermark(aoi.id, rule.name, now);
+        return;
+      }
+      why = "";
+
       if (open?.status === "candidate") {
         // An unconfirmed candidate: try the independent signal again.
         const lastCheck = o.journal.watermark(aoi.id, confirmKey(rule.name));
@@ -266,6 +356,8 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
           o.journal.append({ t: now, sweepId, kind: "confirmed", aoi: aoi.id, rule: rule.name, findingId: open.findingId });
           log(`✓ confirmed ${rule.name} @ ${aoi.id} (${conf.independence})`);
           await card(open.findingId, o.ledger, report.dryRun);
+        } else if (tooLate(rule, open.observedAt)) {
+          close(rule, aoi.id, open, "expired", `no second signal within ${rule.confirmWithinDays} days`);
         } else log(`· ${rule.name} @ ${aoi.id}: candidate, no independent signal yet`);
         o.journal.setWatermark(aoi.id, rule.name, now);
         return;
@@ -273,7 +365,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
 
       const candidate = await rule.detect(ctx);
       if (!candidate) {
-        log(`· ${rule.name} @ ${aoi.id}: quiet`);
+        log(`· ${rule.name} @ ${aoi.id}: quiet${why ? ` (${why})` : ""}`);
         o.journal.setWatermark(aoi.id, rule.name, now);
         return;
       }
@@ -316,24 +408,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       if (context.notes!.length === 0) delete context.notes;
 
       const findingId = uuidv7();
-      const created = {
-        kind: "created" as const,
-        findingId,
-        actor,
-        rule: { name: rule.name, version: rule.version, params: { ...rule.defaults, ...params } },
-        title: candidate.title,
-        summary: candidate.summary,
-        tier: rule.tier,
-        geometry: candidate.geometry ?? bboxPolygon(aoi.bbox),
-        bbox: aoi.bbox,
-        // Case tags = the AOI tags + what the rule learned about this candidate (e.g. new-flare, improvement).
-        aoi: { id: aoi.id, name: aoi.name, tags: [...(aoi.control ? [...aoi.tags, "control"] : aoi.tags), ...(candidate.tags ?? [])] },
-        observedAt: candidate.observedAt,
-        evidence: candidate.evidence,
-        context,
-        blindSpots: rule.blindSpotsFor?.({ ...rule.defaults, ...params }) ?? rule.blindSpots,
-        at: now,
-      };
+      const created = createdEvent(rule, ctx, findingId, candidate, context);
       if (report.dryRun) {
         // A dry run must still fail where the real run would: validate against the contract
         // (with the envelope fields Ledger.append would add).
@@ -382,7 +457,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
 const confirmKey = (rule: string): string => `${rule}#confirm`;
 
 function summary(r: SweepReport): Record<string, unknown> {
-  return { pairs: r.pairs, created: r.created.length, confirmed: r.confirmed.length, evidenceAdded: r.evidenceAdded.length, expired: r.expired.length, gaps: r.gaps.length, skipped: r.skipped.length, dryRun: r.dryRun, ...(r.budgetExhausted ? { budgetExhausted: r.budgetExhausted } : {}) };
+  return { pairs: r.pairs, created: r.created.length, confirmed: r.confirmed.length, evidenceAdded: r.evidenceAdded.length, expired: r.expired.length, rejected: r.rejected.length, gaps: r.gaps.length, skipped: r.skipped.length, dryRun: r.dryRun, ...(r.budgetExhausted ? { budgetExhausted: r.budgetExhausted } : {}) };
 }
 
 function valuesOf(f: Finding): Record<string, number> {

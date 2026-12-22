@@ -30,6 +30,8 @@ export interface RuleContext {
   /** Last time this AOI×rule was swept successfully, or null. */
   since: string | null;
   call: ToolCall;
+  /** Say in one line why nothing was opened (sweep log; reason on a superseded case that is closed). */
+  note?(why: string): void;
 }
 
 export interface Candidate {
@@ -73,6 +75,13 @@ export interface Rule {
   confirmAnyOf?: string[][];
   /** Days before an open candidate's confirmation is worth retrying (default: every sweep). */
   recheckDays?(observedAt: string, now: string): number;
+  /** Days after `observedAt` when a second signal can no longer count: a candidate that was
+   *  checked and not confirmed by then expires, instead of waiting out the general TTL. Not for rules
+   *  with `confirmRequires`/`confirmAnyOf`: a check put off for quota would look like a failed one. */
+  confirmWithinDays?: number;
+  /** Earlier versions this one replaces. `detect` must then work for any past `now`: the kernel
+   *  re-runs it on the original dates of their open cases, and closes or re-issues each one. */
+  supersedes?: string[];
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;

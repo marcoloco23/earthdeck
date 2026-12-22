@@ -131,7 +131,9 @@ test("kernel: fires stay candidate without a second signal, then confirm on revi
   t.after(s.restore);
   let day = "2026-09-26";
   const { call } = fakeCall({
-    fires_in: (a) => ((a.bbox as number[])[0]! < -53.2 ? fires(6) : fires(7, 40, day)),
+    // Only NOAA-20 sees it, this year only; every point is inside the territory.
+    fires_in: (a) => fires(a.source === "VIIRS_NOAA20" && String(a.date) > "2026" ? 7 : 0, 40, day),
+    points_in_protected_areas: (a) => ({ areas: [{ wdpaId: "1", name: "TI Kayapó", designation: "Indigenous Area", iucn: "", iso3: "BRA", indigenous: true, url: "https://www.protectedplanet.net/1", inside: (a.points as unknown[]).map((_, i) => i), areaKm2: [2500, 2500] }], source: { service: "https://example.test", release: null, generalisedDeg: 0.003 } }),
     events: () => ({ events: [] }),
     enso: () => ({ phase: "Neutral", latest: { oni: 0.1 } }),
   });

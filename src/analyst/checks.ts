@@ -75,7 +75,9 @@ export const REVIEW_JSON_SCHEMA = {
 // *context* one day. They must never reach the reviewer's checks or count as confirmation —
 // GDELT matches by place name and keyword, not by location, and is noisy.
 export function dossier(f: Finding) {
-  const ev = (e: Evidence) => ({ id: e.id, kind: e.kind, source: e.source, datetime: e.datetime, method: e.method, summary: e.summary, values: e.values, href: e.href });
+  // Raw detection rows stay out: hundreds of coordinates would let almost any number pass as "in the evidence".
+  const method = ({ params, ...m }: Evidence["method"]) => (params ? { ...m, params: { ...params, detections: undefined } } : m);
+  const ev = (e: Evidence) => ({ id: e.id, kind: e.kind, source: e.source, datetime: e.datetime, method: method(e.method), summary: e.summary, values: e.values, href: e.href });
   return {
     findingId: f.findingId,
     title: f.title,
