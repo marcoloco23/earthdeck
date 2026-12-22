@@ -214,6 +214,13 @@ const reserve = (id: string) => {
   return { ...wl!, aois: wl!.aois.filter((a) => a.id === id) };
 };
 
+/** The watchlist does not judge Aldabra (its ban is not confirmed as in force): the rule is tested as if it were closed. */
+const aldabraClosed = () => {
+  const wl = reserve("mpa-aldabra");
+  const closure = { law: "Seychelles regulations of March 2025 (S.I. 18 of 2025, regulation 5) prohibit industrial longline and purse-seine fishing, artisanal fishing and sport fishing in this park.", url: "https://www.gazette.sc/si-18-2025.pdf", checked: "2026-12-22" };
+  return { ...wl, aois: wl.aois.map((a) => ({ ...a, rules: [{ name: "mpa_fishing", params: { mpaId: "555643548", mpaName: "Aldabra Group Marine National Park", closure } }] })) };
+};
+
 /** Aldabra's real daily totals, summed over whatever window the rule asks for (`to` is exclusive, as in the API). */
 const ALDABRA = fixture("gfw-fishing-aldabra-daily-2026-12-22.json").daily as Record<string, number>;
 function aldabra(edit: (day: string, h: number) => number = (_, h) => h) {
@@ -236,7 +243,7 @@ function setup() {
 test("mpa_fishing: settled hours above every earlier year open one case, confirmed by the next 30 days", async () => {
   const s = setup();
   const { call, calls } = aldabra();
-  const r = await s.run(reserve("mpa-aldabra"), call, "2026-11-04T06:00:00Z");
+  const r = await s.run(aldabraClosed(), call, "2026-11-04T06:00:00Z");
   assert.deepEqual([r.gaps, r.created.length, r.confirmed.length], [[], 1, 1]);
   const asked = calls.filter((c) => c.tool === "fishing_activity").map((c) => `${c.args.from}..${c.args.to}`);
   assert.deepEqual(asked, ["2026-09-05..2026-10-05", "2025-09-05..2025-10-05", "2024-09-05..2024-10-05", "2023-09-05..2023-10-05", "2026-10-05..2026-11-04"], "read 30 days late; the second period shares no day with the first");
@@ -259,15 +266,15 @@ test("mpa_fishing: settled hours above every earlier year open one case, confirm
 test("mpa_fishing: no second period, no confirmation; a season as busy as before is not news", async () => {
   const s = setup();
   const once = aldabra((d, h) => (d >= "2026-10-05" ? h * 0.01 : h));
-  const r = await s.run(reserve("mpa-aldabra"), once.call, "2026-11-04T06:00:00Z");
+  const r = await s.run(aldabraClosed(), once.call, "2026-11-04T06:00:00Z");
   assert.deepEqual([r.created.length, r.confirmed.length], [1, 0]);
 
   const q = setup();
   const usual = aldabra();
-  const r2 = await q.run(reserve("mpa-aldabra"), usual.call, "2026-12-22T06:00:00Z");
+  const r2 = await q.run(aldabraClosed(), usual.call, "2026-12-22T06:00:00Z");
   assert.equal(r2.created.length, 0, "October 2026 had 971 h, October 2025 had 7,701 h");
   const quiet = aldabra(() => 0.1);
-  await q.run(reserve("mpa-aldabra"), quiet.call, "2026-12-22T07:00:00Z");
+  await q.run(aldabraClosed(), quiet.call, "2026-12-22T07:00:00Z");
   assert.equal(quiet.calls.length, 1, "under the bar: earlier years are not even asked for");
 });
 
@@ -302,9 +309,9 @@ test("mpa_fishing review: version 1.0 cases close unless public; old current one
   const [v1, v1pub, v2, v2pub] = [open("1.0", false), open("1.0", true), open("2.0", false), open("2.0", true)];
   const status = () => [v1, v1pub, v2, v2pub].map((id) => s.ledger.get(id)!.status);
   const nothing = aldabra(() => 0);
-  await s.run(reserve("mpa-aldabra"), nothing.call, "2026-11-04T06:00:00Z");
+  await s.run(aldabraClosed(), nothing.call, "2026-11-04T06:00:00Z");
   assert.deepEqual(status(), ["expired", "published", "confirmed", "published"]);
-  await s.run(reserve("mpa-aldabra"), nothing.call, "2027-01-15T06:00:00Z");
+  await s.run(aldabraClosed(), nothing.call, "2027-01-15T06:00:00Z");
   assert.deepEqual(status(), ["expired", "published", "expired", "resolved"]);
 });
 
@@ -346,8 +353,8 @@ test("watchlists/marine.json: one entry per reserve; each names the law that clo
     assert.ok(c.law.length + (c.except?.length ?? 0) <= 320, `${a.id}: must fit the narrative`);
   }
   assert.equal(ids.size, 16);
-  assert.equal(closed.length, 12);
-  assert.equal(new Set(closed).size, 12, "one reserve, one case");
+  assert.equal(closed.length, 11);
+  assert.equal(new Set(closed).size, 11, "one reserve, one case");
   // One export query per reserve and side of the antimeridian (Papahānaumokuākea straddles it).
   const areas = fishingAreas(new URL("../watchlists/marine.json", import.meta.url).pathname);
   assert.equal(areas.filter((a) => a.mpaId === "220201").length, 2);

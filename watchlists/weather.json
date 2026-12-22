@@ -141,11 +141,11 @@
     {
       "id": "cyc-philippines",
       "name": "Philippines",
-      "bbox": [116, 4, 128, 21],
+      "bbox": [117, 5, 126.6, 18.7],
       "tags": ["weather", "cyclone"],
       "cooldownDays": 7,
-      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["cyclone"], "minCategory": 3 } }],
-      "notes": "About seven typhoons a year pass here, so only category 3 and up. Northwest Pacific typhoons (GDACS; JMA/JTWC upstream)."
+      "rules": [{ "name": "weather_extreme", "params": { "hazards": ["cyclone"], "minCategory": 4 } }],
+      "notes": "About seven typhoons a year pass here, so only category 4 and up, and only when the forecast cone reaches the main islands (the box leaves out the open sea around them). On the recorded tracks of December 2023 to December 2026 that is 4.3 to 4.9 % of days, depending on how wide the cone is taken; category 3 with the wider box gave 6.3 to 6.6 %. Northwest Pacific typhoons (GDACS; JMA/JTWC upstream)."
     },
     {
       "id": "cyc-madagascar-mozambique",

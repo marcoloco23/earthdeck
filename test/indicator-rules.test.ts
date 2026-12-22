@@ -83,6 +83,12 @@ const aoiFrom = (id: string) => {
   return { ...wl!, aois: wl!.aois.filter((a) => a.id === id) };
 };
 
+/** Real days west of the Galápagos (not on the watchlist: El Niño, which is, drives the heat there). */
+const galapagos = () => {
+  const wl = aoiFrom("mhw-tasman-sea");
+  return { ...wl, aois: wl.aois.map((a) => ({ ...a, id: "mhw-galapagos", name: "Galápagos (west of Isabela, Ecuador)", bbox: [-92.5, -1.5, -91.5, -0.5] as [number, number, number, number], rules: [{ name: "indicator_threshold", params: { indicator: "marine_heatwave", lat: -1.0, lon: -92.0, minAnomalyC: 1.5, minDays: 5 } }] })) };
+};
+
 // ---- the shared comparison ----------------------------------------------------------------
 
 test("sameSeason: only earlier years, ± the half window, across New Year and 29 February", () => {
@@ -188,7 +194,7 @@ function sstScript(pair: { recent: Json; base: Json }) {
 test("marine_heatwave: the Galápagos case holds, now confirmed by a second analysis for the same days", async () => {
   const s = setup();
   const { call } = replaying("galapagos");
-  const r = await run(s, aoiFrom("mhw-galapagos"), call, "2026-09-13T06:00:00Z");
+  const r = await run(s, galapagos(), call, "2026-09-13T06:00:00Z");
   assert.equal(r.confirmed.length, 1);
   const f = s.ledger.get(r.created[0]!)!;
   assert.deepEqual(f.evidence[0]!.values, { sst_c: 26.32, climatology_c: 18.76, anomaly_c: 7.56, days_over: 14, max_anomaly_c: 7.67, threshold_c: 2.88 });
@@ -211,7 +217,7 @@ test("marine_heatwave: an ordinary warm spell is under the strong line; a quiet 
 test("marine_heatwave: a second analysis that is not hot on every shared day, or has too few, does not confirm", async () => {
   for (const patch of [(r: Record<string, Json>) => (r["oisst-sst"].recent.at(-1).v = 19), (r: Record<string, Json>) => (r["oisst-sst"].recent = r["oisst-sst"].recent.slice(0, 2))]) {
     const s = setup();
-    const r = await run(s, aoiFrom("mhw-galapagos"), replaying("galapagos", patch).call, "2026-09-13T06:00:00Z");
+    const r = await run(s, galapagos(), replaying("galapagos", patch).call, "2026-09-13T06:00:00Z");
     assert.deepEqual([r.created.length, r.confirmed.length], [1, 0]);
   }
 });
@@ -623,7 +629,7 @@ test("watchlists/indicators.json: valid, ~30 AOIs, every rule known, every indic
         kinds.trend = (kinds.trend ?? 0) + 1;
       }
     }
-  assert.deepEqual(kinds, { sea_ice: 2, marine_heatwave: 6, river_discharge: 5, air_quality: 6, enso: 1, quake: 4, trend: 6 });
+  assert.deepEqual(kinds, { sea_ice: 2, marine_heatwave: 5, river_discharge: 5, air_quality: 6, enso: 1, quake: 4, trend: 6 });
 });
 
 test("indicator rules: registered, tier 1, zero-key, blind spots fit the ledger contract; their tools are not quota-governed", () => {

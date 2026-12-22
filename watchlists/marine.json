@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Marine reserves — fishing where commercial fishing is banned",
-  "description": "16 large marine reserves, one entry each (WDPA ids from WDPA v202512 via the GFW data API; boxes are the extent of the GFW public-mpa-all polygons, split only at the antimeridian). Rule mpa_fishing@2.0 opens a case only where `closure` names the law that bans commercial fishing, with a link and the day it was read: ≥ 50 h of Global Fishing Watch apparent fishing inside the polygon in 30 days, read 30 days late, and well above the same days of earlier years; confirmed when the next 30 days pass the bar too. Four reserves carry `notClosed` instead (fishing is lawful in all or part of the mapped area): they stay on the map and open no case. Legal status was checked on 2026-12-22 and can change; check it again before relying on it. Left out: Chagos/BIOT (not in the current WDPA/GFW MPA list), Ross Sea (circumpolar extent), Natural Park of the Coral Sea (IUCN VI, < 1% no-take).",
+  "description": "16 large marine reserves, one entry each (WDPA ids from WDPA v202512 via the GFW data API; boxes are the extent of the GFW public-mpa-all polygons, split only at the antimeridian). Rule mpa_fishing@2.0 opens a case only where `closure` names the law that bans commercial fishing, with a link and the day it was read: ≥ 50 h of Global Fishing Watch apparent fishing inside the polygon in 30 days, read 30 days late, and well above the same days of earlier years; confirmed when the next 30 days pass the bar too. Five reserves carry `notClosed` instead (fishing is lawful in all or part of the mapped area, or the ban could not be confirmed as in force): they stay on the map and open no case. Legal status was checked on 2026-12-22 and can change; check it again before relying on it. Left out: Chagos/BIOT (not in the current WDPA/GFW MPA list), Ross Sea (circumpolar extent), Natural Park of the Coral Sea (IUCN VI, < 1% no-take).",
   "aois": [
     {
       "id": "mpa-papahanaumokuakea-east",
@@ -540,12 +540,7 @@
           "params": {
             "mpaId": "555643548",
             "mpaName": "Aldabra Group Marine National Park",
-            "closure": {
-              "law": "Seychelles regulations of March 2025 (S.I. 18 of 2025, regulation 5) prohibit industrial longline and purse-seine fishing, artisanal fishing and sport fishing in this park.",
-              "except": "some subsistence fishing, under conditions.",
-              "url": "https://www.gazette.sc/sites/default/files/2025-03/SI%2018%202025%20-%20Nature%20Reserves%20and%20Conservancy%20%28Seychelles%20Marine%20Spatial%20Plan%29%20Regulations%202025.pdf",
-              "checked": "2026-12-22"
-            }
+            "notClosed": "the ban could not be confirmed as in force: S.I. 18 of 2025 (March 2025, regulation 5) prohibits industrial, artisanal and sport fishing here, but its effective date and enforcement are unconfirmed, and Global Fishing Watch shows about 20,000 hours of apparent longlining in 2025 (https://www.gazette.sc/sites/default/files/2025-03/SI%2018%202025%20-%20Nature%20Reserves%20and%20Conservancy%20%28Seychelles%20Marine%20Spatial%20Plan%29%20Regulations%202025.pdf, checked 2026-12-22)"
           }
         }
       ],

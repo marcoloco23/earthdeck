@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "source": "Case-by-case audit of 2026-12-22 (docs/audits/2026-12-22_published-cases.md), four rules now at version 2.0. PROPOSED, not decided: review each line before applying. Left out, for review: sea ice 01a0e1ef-d7fe and 01a0ff6d-b404, sea heat 01a0e1f0-5cb8 and 01a0e1f0-8335, protected seas 01a0e1f1-3362 (facts hold); storm 01a11934-2f07 (a 2.0 sweep closes it with its outcome).",
+  "corrections": [
+    {
+      "findingId": "01a0e1f0-cb56-7951-b3df-e78fac040eaf",
+      "action": "retract",
+      "reason": "The number was read correctly (73.9 µg/m³, from a computer model of the air), but it is not an event. The model puts this city above the World Health Organization's daily limit of 15 µg/m³ on 100 % of days in the year to 15 October 2026, with a yearly average of 74.0 µg/m³. The headline 'above the WHO limit 7 days running' describes the normal state of the air as if it were an episode, and the second reading was the same model one day later. The current method opens a case only when the air is clearly worse than on 95 of 100 days of the same season in earlier years, and confirms it only when monitors on the ground measured the rise too."
+    },
+    {
+      "findingId": "01a0e5b2-06f0-736c-b118-19a24096e3b1",
+      "action": "retract",
+      "reason": "The number was read correctly (24.9 µg/m³, from a computer model of the air), but it is not an event. The model puts this city above the World Health Organization's daily limit of 15 µg/m³ on 100 % of days in the year to 15 October 2026, with a yearly average of 88.0 µg/m³. The headline 'above the WHO limit 7 days running' describes the normal state of the air as if it were an episode, and the second reading was the same model one day later. By this city's own standard, 24.9 was a clean day. The current method opens a case only when the air is clearly worse than on 95 of 100 days of the same season in earlier years, and confirms it only when monitors on the ground measured the rise too."
+    },
+    {
+      "findingId": "01a0e1f0-d1c6-75a9-a7ec-2cdbd2279c64",
+      "action": "retract",
+      "reason": "The number was read correctly (47.8 µg/m³, from a computer model of the air), but it is not an event. The model puts this city above the World Health Organization's daily limit of 15 µg/m³ on 98 % of days in the year to 15 October 2026, with a yearly average of 45.2 µg/m³. The headline 'above the WHO limit 7 days running' describes the normal state of the air as if it were an episode, and the second reading was the same model one day later. The current method opens a case only when the air is clearly worse than on 95 of 100 days of the same season in earlier years, and confirms it only when monitors on the ground measured the rise too."
+    },
+    {
+      "findingId": "01a0e1f0-e4c4-7e65-9a19-65c751ff0afd",
+      "action": "retract",
+      "reason": "The number was read correctly (68.7 µg/m³, from a computer model of the air), but it is not an event. The model puts this city above the World Health Organization's daily limit of 15 µg/m³ on 89 % of days in the year to 15 October 2026, with a yearly average of 41.1 µg/m³. The headline 'above the WHO limit 7 days running' describes the normal state of the air as if it were an episode, and the second reading was the same model one day later. The current method opens a case only when the air is clearly worse than on 95 of 100 days of the same season in earlier years, and confirms it only when monitors on the ground measured the rise too."
+    },
+    {
+      "findingId": "01a136c9-b25c-777c-a770-bc0cf98a0623",
+      "action": "retract",
+      "reason": "The number was read correctly (32.1 µg/m³, from a computer model of the air), but it is not an event. The model puts this city above the World Health Organization's daily limit of 15 µg/m³ on 87 % of days in the year to 15 October 2026, with a yearly average of 26.2 µg/m³. The headline 'above the WHO limit 3 days running' describes the normal state of the air as if it were an episode, and the second reading was the same model one day later. The current method opens a case only when the air is clearly worse than on 95 of 100 days of the same season in earlier years, and confirms it only when monitors on the ground measured the rise too."
+    },
+    {
+      "findingId": "01a0f901-2b48-711e-8b7b-6de078755be7",
+      "action": "retract",
+      "reason": "The reading was 17.2 µg/m³ against a limit of 15 µg/m³. That gap is smaller than the error of the computer model it comes from, which averages the air over about 40 km. The same model puts Cairo above the limit on 92 % of days, so this was an ordinary day, and the second reading was the same model one day later. The current method compares with the same season in earlier years and needs monitors on the ground to measure the rise too."
+    },
+    {
+      "findingId": "01a0f000-c8b3-7d3e-ab2a-eebdfc62bc9f",
+      "action": "retract",
+      "reason": "The flow was read correctly (47,423 m³/s, from a river model), but the headline compares the monsoon peak with the average of the whole year (4.86 times). Against the same month in earlier years it was 1.57 times. The model passes 30,000 m³/s here every year, and the 2025 peak of 53,087 m³/s was higher. No river gauge or flood report backed the case. The current method opens a case only when the flow is above every day of the same season in 20 years."
+    },
+    {
+      "findingId": "01a11a78-5a6f-750b-af82-cf1418be00e2",
+      "action": "retract",
+      "reason": "The value is right (0.2677 for 2022) but the unit is wrong: the title and text say 'index, 1970 = 100'. On that scale the value is 26.8; 0.2677 is on a scale where 1970 = 1. The text also gives an El Niño reading (2.16) for 2022 that belongs to October 2026. The current method states the unit correctly and can open a corrected case for the same year. This case was also named as the replacement of the withdrawn case for 2020, so that link will point to a withdrawn case."
+    },
+    {
+      "findingId": "01a0e1f1-15fd-7b59-b85b-24909868428c",
+      "action": "retract",
+      "reason": "The value is right (0.74 in 2025, 0.75 in the years 2021 to 2024), but the source publishes only two decimals. The 'change of −1.33 %' in the text is one rounding step, not a measured fall in one year. The current method judges the index over ten years and can open a corrected case for the same year."
+    },
+    {
+      "findingId": "01a0e1f1-24a8-708c-9ba0-7b0e0d660058",
+      "action": "retract",
+      "reason": "The value is right (pH 8.042 in 2024), but the text says that 2024 sat in an El Niño phase with a reading of 1.8. That reading is from September 2026, when the case was written, not from 2024. The current method adds no such context and can open a corrected case for the same year."
+    },
+    {
+      "findingId": "01a0e1f1-2bce-79d7-8daf-fd43ca7561fe",
+      "action": "retract",
+      "reason": "The value is right (29,559,676 hectares in 2024, after 28,231,408 in 2023), but the text attaches the El Niño reading and the wildfires and storms of September 2026 to the year 2024. The figure was also released on 26 August 2025, more than a year before this case was opened, so it was not news. The current method opens a case only when a new figure is released, so the next one can come with the next release."
+    },
+    {
+      "findingId": "01a0e22b-237e-7e46-be7e-421629825a6c",
+      "action": "retract",
+      "reason": "The case rests on the idea that commercial fishing is banned here. It is not: Kiribati decided in November 2021 to lift the closure of the Phoenix Islands Protected Area, and commercial fishing has resumed. The 1,667 hours of apparent fishing can be entirely lawful. The second signal was the same data cut to a different outline. The current method opens a case only where a law that bans commercial fishing is named, and this area is no longer judged."
+    },
+    {
+      "findingId": "01a0ead8-3141-7832-a91c-0b51b88b7294",
+      "action": "retract",
+      "reason": "This is the second half of the same reserve as case 01a0e22b-237e, split only because the map box was cut in two, so it counted one subject twice. The reason is the same: commercial fishing in the Phoenix Islands Protected Area has been allowed again since the closure was lifted, so the 1,873 hours of apparent fishing can be entirely lawful. This area is no longer judged."
+    },
+    {
+      "findingId": "01a0e22b-31fb-7335-b251-6cda5e7ce2b7",
+      "action": "retract",
+      "reason": "Licensed local small-scale fishing is allowed in this reserve, and the data show only vessels under Ecuador's flag with an unknown type of gear. Nothing separates the activity from lawful fishing. The published figure also no longer matches the source: 187 hours when it was read, 939.5 hours for the same area and days now, because late data were added. The current method waits 30 days for the data to settle, and this area is no longer judged."
+    },
+    {
+      "findingId": "01a1049c-6e0f-744f-b292-3aeba777f0e6",
+      "action": "retract",
+      "reason": "We could not confirm that a fishing ban is in force here. A regulation of March 2025 (S.I. 18 of 2025) bans industrial fishing in this park, but its effective date and enforcement are not confirmed, and the source shows about 20,000 hours of apparent longline fishing in 2025. The published figure is also out of date: 65 hours when it was read, 124.9 hours for the same days now. The 'return a week later' was the end of the same six-day visit. The area is not judged until the legal position is clear."
+    }
+  ]
+}

@@ -29,7 +29,7 @@
   },
   "onset": "2023-02-13",
   "onsetNote": null,
-  "notes": "The rule's test is 'below the lowest tenth of 1981–2010 for this day', not 'a new record'. Extent had been below that line for months, so the rule is expected to fire at the start of the window: a negative lag here means the rule flags a weaker, longer-lasting condition than the record itself.",
+  "notes": "The rule's test is 'the lowest extent on record for this day of the year, by 0.2 million km² or more', confirmed by a second centre's own series. That is not the same as the lowest extent of any day, which is the record reported on 14 February. Extent was at a record low for the date weeks earlier, so a negative lag is expected; the window opens on 15 January, so an earlier first day would not show.",
   "widelyReported": "2023-02-14",
   "window": {
     "from": "2023-01-15",
@@ -40,33 +40,33 @@
   "pass": true,
   "detected": true,
   "firstOpened": "2023-01-15",
-  "firstConfirmed": "2023-01-16",
+  "firstConfirmed": "2023-01-15",
   "lagDays": {
     "openedVsOnset": -29,
-    "confirmedVsOnset": -28,
+    "confirmedVsOnset": -29,
     "openedVsReported": -30,
-    "confirmedVsReported": -29
+    "confirmedVsReported": -30
   },
   "secondSignal": {
-    "independence": "revisit",
-    "source": "nsidc-g02135-v4",
-    "datetime": "2023-01-15T00:00:00Z",
-    "summary": "Antarctic extent still below p10 on a later day: 3.355 M km² vs p10 4.306 M km² (2023-01-15)."
+    "independence": "provider",
+    "source": "osisaf-sea-ice-index-v3",
+    "datetime": "2023-01-14T00:00:00Z",
+    "summary": "EUMETSAT OSI SAF, processed separately from NSIDC, also has a record low for the date: 4.001 M km² against 4.299 in 2019, the lowest of 43 earlier years in its own record."
   },
   "rules": [
     {
       "rule": "indicator_threshold",
-      "version": "1.0",
+      "version": "2.0",
       "status": "confirmed",
       "firstOpened": "2023-01-15",
-      "firstConfirmed": "2023-01-16",
+      "firstConfirmed": "2023-01-15",
       "firstObservedAt": "2023-01-14",
-      "title": "Antarctic sea ice is below the lowest tenth of past years — 3.40 M km², 1.02 M km² under the p10 line",
+      "title": "Antarctic sea ice is at a record low for the date — 3.50 M km², 0.53 M km² under the old record",
       "secondSignal": {
-        "independence": "revisit",
-        "source": "nsidc-g02135-v4",
-        "datetime": "2023-01-15T00:00:00Z",
-        "summary": "Antarctic extent still below p10 on a later day: 3.355 M km² vs p10 4.306 M km² (2023-01-15)."
+        "independence": "provider",
+        "source": "osisaf-sea-ice-index-v3",
+        "datetime": "2023-01-14T00:00:00Z",
+        "summary": "EUMETSAT OSI SAF, processed separately from NSIDC, also has a record low for the date: 4.001 M km² against 4.299 in 2019, the lowest of 43 earlier years in its own record."
       },
       "baseline": null,
       "cases": {
@@ -75,7 +75,7 @@
         "expired": 0
       },
       "sweeps": {
-        "ran": 2,
+        "ran": 1,
         "gaps": 0,
         "skipped": 0
       },
@@ -95,28 +95,37 @@
     {
       "source": "nsidc-sea-ice",
       "reason": "the file holds today's (final, reprocessed) extents; the near-real-time value published on the day can differ in the second decimal."
+    },
+    {
+      "source": "osisaf-sea-ice",
+      "reason": "the file holds today's reprocessed extents, not the first value published."
     }
   ],
   "apiCalls": {
+    "nsidc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
     "noaa-cpc": {
       "network": 0,
       "cached": 1,
-      "distinct": 0
+      "distinct": 1
     },
     "eonet": {
       "network": 0,
       "cached": 1,
       "distinct": 1
     },
-    "nsidc": {
+    "osisaf": {
       "network": 0,
-      "cached": 4,
-      "distinct": 2
+      "cached": 1,
+      "distinct": 1
     }
   },
   "sweeps": {
     "planned": 45,
-    "run": 2,
+    "run": 1,
     "stoppedEarly": "every expected rule confirmed"
   },
   "timeline": [
@@ -126,10 +135,10 @@
       "what": "opened"
     },
     {
-      "day": "2023-01-16",
+      "day": "2023-01-15",
       "rule": "indicator_threshold",
       "what": "confirmed"
     }
   ],
-  "ranAt": "2026-12-22T17:16:40.379Z"
+  "ranAt": "2026-12-22T17:52:50.976Z"
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Planetary indicators",
-  "description": "Zero-key indicators the repo already ingests, watched for days that are unusual for the place and season: record-low polar sea ice for the date (NSIDC, checked by OSI SAF), strong marine heatwaves (Coral Reef Watch, checked by OISST), river flow above every same-season day of 20 years (GloFAS, checked by a gauge or a flood report), city PM2.5 far above its seasonal range (CAMS, checked by OpenAQ ground monitors; Santiago has none and stays single-source), the start of an El Niño or La Niña (ONI, checked by OISST), M7+ earthquakes (USGS, checked by EMSC), and new annual values of world indicators (Our World in Data). Points were checked live to sit on a big-river cell / an ocean cell.",
+  "description": "Zero-key indicators the repo already ingests, watched for days that are unusual for the place and season: record-low polar sea ice for the date (NSIDC, checked by OSI SAF), strong marine heatwaves (Coral Reef Watch, checked by OISST), river flow above every same-season day of 20 years (GloFAS, checked by a gauge or a flood report), city PM2.5 far above its seasonal range (CAMS, checked by OpenAQ ground monitors; Santiago has none and stays single-source), the start of an El Niño or La Niña (ONI, checked by OISST), M7+ earthquakes (USGS, checked by EMSC), and new annual values of world indicators (Our World in Data). Left out: sea heat west of the Galápagos. It rises and falls with El Niño, which has its own entry here, and was over the line for most of May to December 2026. Points were checked live to sit on a big-river cell / an ocean cell.",
   "aois": [
     {
       "id": "seaice-arctic",
@@ -44,13 +44,6 @@
       "bbox": [5.0, 38.0, 6.0, 39.0],
       "tags": ["ocean", "marine-heatwave"],
       "rules": [{ "name": "indicator_threshold", "params": { "indicator": "marine_heatwave", "lat": 38.5, "lon": 5.5, "minAnomalyC": 1.5, "minDays": 5 } }]
-    },
-    {
-      "id": "mhw-galapagos",
-      "name": "Galápagos (west of Isabela, Ecuador)",
-      "bbox": [-92.5, -1.5, -91.5, -0.5],
-      "tags": ["ocean", "marine-heatwave"],
-      "rules": [{ "name": "indicator_threshold", "params": { "indicator": "marine_heatwave", "lat": -1.0, "lon": -92.0, "minAnomalyC": 1.5, "minDays": 5 } }]
     },
     {
       "id": "mhw-tasman-sea",
