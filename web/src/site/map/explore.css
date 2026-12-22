@@ -52,6 +52,13 @@
   width: 2.5rem;
   height: 2.5rem;
 }
+/* The site's focus ring instead of MapLibre's faint glow. */
+.xp .maplibregl-ctrl-group button:focus-visible,
+.xp .maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: none;
+}
 .xp .maplibregl-ctrl-group button + button {
   border-top: 1px solid rgb(127 151 158 / 0.5);
 }

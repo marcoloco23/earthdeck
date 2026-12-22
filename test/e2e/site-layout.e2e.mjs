@@ -55,6 +55,21 @@ test("Live offers only layers whose data this edition carries", { timeout: 240_0
   await page.context().close();
 });
 
+test("without WebGL the cases still open, and Live says why it is empty", { timeout: 240_000 }, async () => {
+  const noGl = await chromium.launch({ args: ["--disable-3d-apis"] });
+  try {
+    const page = await noGl.newPage(DESKTOP);
+    page.setDefaultTimeout(WAIT.timeout);
+    await page.goto(`${BASE}/#map:v=1&m=l`, { waitUntil: "load", timeout: WAIT.timeout });
+    await page.waitForFunction(() => /could not start/.test(document.querySelector("#layer-groups")?.textContent ?? ""), null, WAIT);
+    await page.click('.mode >> text="Cases"');
+    await page.click(".case-row >> nth=0");
+    await page.waitForSelector(".case-view h1, .case-view h2", WAIT);
+  } finally {
+    await noGl.close();
+  }
+});
+
 test("phone: no page is wider than the screen", { timeout: 240_000 }, async () => {
   for (const path of ["", "watch/", `watch/case/${await aCase()}/`, "developers/", "trust.html"]) {
     const page = await open(path, PHONE);
