@@ -2,6 +2,7 @@
 // discharge (1984→now). Free for non-commercial use, no key, CC-BY 4.0 data.
 // https://open-meteo.com/
 
+import { asOf, asOfCaveat, asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { SeriesPoint } from "../series.js";
@@ -83,6 +84,7 @@ export async function archiveDaily(
   end: string,
 ): Promise<ArchiveResult> {
   assertLatLon(lat, lon);
+  end = notAfterAsOf(end);
   const json = await omFetch(ARCHIVE_BASE, {
     latitude: String(lat),
     longitude: String(lon),
@@ -100,6 +102,21 @@ export async function archiveDaily(
   return { series, units };
 }
 
+/** First month Open-Meteo holds CAMS global air quality for (its documentation; Europe goes back further). */
+export const CAMS_GLOBAL_FROM = "2022-08-01";
+
+/** During a backtest, an end date may not lie after the simulated day. */
+function notAfterAsOf(end: string): string {
+  const pinned = asOfDay();
+  return pinned && end > pinned ? pinned : end;
+}
+
+function shiftDay(day: string, delta: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
 export const AIR_VARS = ["pm2_5", "pm10", "ozone", "nitrogen_dioxide", "us_aqi"] as const;
 export type AirVar = (typeof AIR_VARS)[number];
 
@@ -110,18 +127,24 @@ export async function airQuality(
   pastDays = 2,
 ): Promise<ArchiveResult> {
   assertLatLon(lat, lon);
+  const past = Math.max(1, Math.min(16, pastDays));
+  const pinned = asOf();
+  if (pinned && pinned.slice(0, 10) < CAMS_GLOBAL_FROM) throw new NotBacktestable("cams-air-quality", `Open-Meteo serves the CAMS global model from ${CAMS_GLOBAL_FROM}; nothing for ${pinned.slice(0, 10)}`);
   const json = await omFetch(AIR_BASE, {
     latitude: String(lat),
     longitude: String(lon),
     hourly: AIR_VARS.join(","),
-    past_days: String(Math.max(1, Math.min(16, pastDays))),
-    forecast_days: "1",
+    // As of a past date: the same days by date, and no forecast day.
+    ...(pinned ? { start_date: shiftDay(pinned.slice(0, 10), -past), end_date: pinned.slice(0, 10) } : { past_days: String(past), forecast_days: "1" }),
     timezone: "UTC",
   });
+  if (pinned) asOfCaveat("cams-air-quality", "past days come from the archived model runs (each day's first hours), not from the forecast as it was issued on the day.");
   const series: Record<string, SeriesPoint[]> = {};
   const units: Record<string, string> = {};
   for (const v of AIR_VARS) {
-    series[v] = omSeries(json, "hourly", v);
+    const points = omSeries(json, "hourly", v);
+    // Hourly stamps are "YYYY-MM-DDTHH:MM" UTC — same shape as the pinned instant's first 16 characters.
+    series[v] = pinned ? points.filter((p) => p.t <= pinned.slice(0, 16)) : points;
     units[v] = omUnit(json, "hourly", v);
   }
   return { series, units };
@@ -135,6 +158,8 @@ export async function riverDischarge(
   end: string,
 ): Promise<{ points: SeriesPoint[]; unit: string }> {
   assertLatLon(lat, lon);
+  end = notAfterAsOf(end);
+  if (asOfDay()) asOfCaveat("glofas-discharge", "past days are the consolidated GloFAS reanalysis, not the forecast issued on the day.");
   const json = await omFetch(FLOOD_BASE, {
     latitude: String(lat),
     longitude: String(lon),

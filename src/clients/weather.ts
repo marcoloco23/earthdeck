@@ -9,6 +9,7 @@
 // - Open-Meteo counts >2 weeks of data as several calls, so the 30-year normal is fetched as
 //   30 short windows (one per year, ~2 weeks each) instead of one 30-year request.
 
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { OverviewError } from "../errors.js";
 import { round } from "../series.js";
 import { addDays } from "../util.js";
@@ -106,6 +107,7 @@ function col(json: OmDaily, variable: string): (number | null)[] {
 
 /** Forecast API call: current + `pastDays` elapsed days + today + forecast, in local time. */
 export async function forecastPoint(lat: number, lon: number, pastDays = 7, forecastDays = 7) {
+  if (asOfDay()) throw new NotBacktestable("open-meteo-forecast", "the forecast endpoint answers for today only; the forecast as it was issued on a past day is not served");
   const json = (await omFetch(FORECAST_BASE, {
     latitude: String(lat),
     longitude: String(lon),

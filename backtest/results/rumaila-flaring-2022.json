@@ -1,0 +1,171 @@
+{
+  "id": "rumaila-flaring-2022",
+  "title": "Gas flaring at the Rumaila oil field, Basra (BBC investigation, September 2022)",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "Rumaila, Iraq's largest oil field, flares more gas than any other oil site in the world according to satellite data. On 30 September 2022 a BBC News Arabic investigation ('Under Poisoned Skies') reported flares within two miles of homes, measured benzene in nearby communities and described high childhood leukaemia rates in North Rumaila. The flaring is continuous and years old.",
+  "citations": [
+    {
+      "title": "BP in oil field where 'cancer is rife'",
+      "url": "https://www.the-star.co.ke/news/world/2022-09-30-bp-in-oil-field-where-cancer-is-rife/",
+      "publisher": "The Star (Kenya), reprinting BBC News",
+      "supports": "Published 30 September 2022: Rumaila flares more gas than any other oil site; flares less than two miles from towns (date widely reported)."
+    },
+    {
+      "title": "How a BBC investigation exposed the impact of gas flaring on Iraqi communities",
+      "url": "https://gijn.org/stories/how-a-bbc-investigation-exposed-the-impact-of-gas-flaring-on-iraqi-communities/",
+      "publisher": "Global Investigative Journalism Network",
+      "supports": "The investigation's methods: air monitoring near four fields including Rumaila, and the leaked health ministry report."
+    },
+    {
+      "title": "Big Oil in Iraq",
+      "url": "https://projects.unearthed.greenpeace.org/big-oil-iraq/",
+      "publisher": "Unearthed (Greenpeace UK)",
+      "supports": "Flaring at Rumaila and the companies' unreported emissions."
+    }
+  ],
+  "place": {
+    "name": "Rumaila field (Basra, Iraq)",
+    "bbox": [
+      47,
+      30.2,
+      47.6,
+      30.8
+    ]
+  },
+  "onset": null,
+  "onsetNote": "Flaring at Rumaila is chronic: there is no start date. The question is whether the rule sees it at all in the days before the investigation was published.",
+  "notes": "With no onset, the lag against 'widely reported' only reflects where the window starts; read it as 'visible on any day'. flaring 2.0 needs the whole flare registry (annual summaries 2023 and 2024, site catalogue 2012–2025, published 2026-10-01) to call a source known or new, so no date before that can be replayed without reading the future.",
+  "widelyReported": "2022-09-30",
+  "window": {
+    "from": "2022-09-20",
+    "to": "2022-09-30",
+    "stepHours": 24
+  },
+  "outcome": "not_backtestable",
+  "pass": null,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "flaring",
+      "version": "2.0",
+      "status": "not_backtestable",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 0,
+        "gaps": 11,
+        "skipped": 0
+      },
+      "problems": [
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-21): 17 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-22): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-23): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-24): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-25): 17 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-26): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-27): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-28): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-29): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        },
+        {
+          "kind": "gap",
+          "message": "flaring: flare registry unavailable (not backtestable: eog-flare-registry — the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-30): 16 persistent cluster(s) not judged",
+          "sweeps": 1
+        }
+      ]
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-flare-registry",
+      "reason": "the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before 2026-10-01; the simulated date is 2022-09-20"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "no VIIRS_NOAA21 data is served for 2022-08 (sensor not flying yet, or outside the archive); the query returned nothing for it."
+    },
+    {
+      "source": "firms",
+      "reason": "no VIIRS_NOAA21 data is served for 2022-09 (sensor not flying yet, or outside the archive); the query returned nothing for it."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 330,
+      "distinct": 40
+    }
+  },
+  "sweeps": {
+    "planned": 11,
+    "run": 11,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T17:16:41.992Z"
+}

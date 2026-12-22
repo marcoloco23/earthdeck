@@ -1,0 +1,90 @@
+{
+  "id": "control-jau-fires",
+  "title": "Control: Jaú National Park core, fires, one year",
+  "kind": "control",
+  "expected": "should_not_detect",
+  "summary": "An intact, remote forest core in the central Amazon. No large fire is expected inside it; a case here counts against fires_in_protected.",
+  "citations": [
+    {
+      "title": "Central Amazon Conservation Complex",
+      "url": "https://whc.unesco.org/en/list/998",
+      "publisher": "UNESCO World Heritage Centre",
+      "supports": "Jaú National Park as the core of the largest protected area of the Amazon basin: a place where nothing should fire."
+    }
+  ],
+  "place": {
+    "name": "Jaú National Park core (AM, Brazil)",
+    "bbox": [
+      -62.5,
+      -2.2,
+      -62,
+      -1.7
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A control: nothing is documented to have happened here.",
+  "notes": null,
+  "widelyReported": null,
+  "window": {
+    "from": "2025-11-01",
+    "to": "2026-10-31",
+    "stepHours": 24
+  },
+  "outcome": "quiet",
+  "pass": true,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "2.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 365,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 730,
+      "distinct": 366
+    }
+  },
+  "sweeps": {
+    "planned": 365,
+    "run": 365,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T17:16:40.803Z"
+}

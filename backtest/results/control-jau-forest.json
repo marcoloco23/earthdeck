@@ -1,0 +1,139 @@
+{
+  "id": "control-jau-forest",
+  "title": "Control: Jaú National Park core, forest loss, one year",
+  "kind": "control",
+  "expected": "should_not_detect",
+  "summary": "The same forest core, watched for deforestation alerts. Radar alerts on seasonally flooded forest are a known source of noise here; a confirmed case counts against forest_loss.",
+  "citations": [
+    {
+      "title": "Central Amazon Conservation Complex",
+      "url": "https://whc.unesco.org/en/list/998",
+      "publisher": "UNESCO World Heritage Centre",
+      "supports": "Jaú National Park as the core of the largest protected area of the Amazon basin: a place where nothing should fire."
+    }
+  ],
+  "place": {
+    "name": "Jaú National Park core (AM, Brazil)",
+    "bbox": [
+      -62.5,
+      -2.2,
+      -62,
+      -1.7
+    ]
+  },
+  "onset": null,
+  "onsetNote": "A control: nothing is documented to have happened here.",
+  "notes": "One sweep every 28 days, each looking back 90 days, so every day of the year is covered three times while staying inside the Global Forest Watch daily quota. A daily run could open a case a few weeks earlier but not a different one.",
+  "widelyReported": null,
+  "window": {
+    "from": "2025-11-01",
+    "to": "2026-10-31",
+    "stepHours": 672
+  },
+  "outcome": "false_candidate",
+  "pass": false,
+  "detected": true,
+  "firstOpened": "2025-12-27",
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "forest_loss",
+      "version": "1.0",
+      "status": "opened",
+      "firstOpened": "2025-12-27",
+      "firstConfirmed": null,
+      "firstObservedAt": "2025-12-27",
+      "title": "Forest loss, Jaú National Park core (AM, Brazil): 68.22 ha in 90 d",
+      "secondSignal": null,
+      "baseline": {
+        "metric": "alert ha per deg², ring without the area itself",
+        "ringKm": 25,
+        "aoiValue": 272.88,
+        "regionalValue": 180.415,
+        "ratio": 1.513
+      },
+      "cases": {
+        "opened": 2,
+        "confirmed": 0,
+        "expired": 1
+      },
+      "sweeps": {
+        "ran": 14,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "gee-forest-change",
+      "reason": "the alert layers are today's (alert dates are honoured, later confidence upgrades are not undone; GLAD-S2 keeps about two years), on the Sentinel-2 archive as reprocessed since."
+    },
+    {
+      "source": "gfw-integrated-alerts",
+      "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 22,
+      "distinct": 22
+    },
+    "gee": {
+      "network": 0,
+      "cached": 14,
+      "distinct": 7
+    }
+  },
+  "sweeps": {
+    "planned": 14,
+    "run": 14,
+    "stoppedEarly": null
+  },
+  "timeline": [
+    {
+      "day": "2025-12-27",
+      "rule": "forest_loss",
+      "what": "opened"
+    },
+    {
+      "day": "2026-07-11",
+      "rule": "forest_loss",
+      "what": "expired"
+    },
+    {
+      "day": "2026-10-03",
+      "rule": "forest_loss",
+      "what": "opened"
+    }
+  ],
+  "ranAt": "2026-12-22T17:16:40.846Z"
+}

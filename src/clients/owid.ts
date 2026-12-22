@@ -6,6 +6,7 @@
 // Every indicator declares `betterWhen`, so the pulse can say "improving" / "worsening"
 // honestly instead of leaving the reader to guess which direction is good.
 
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import { linearTrend, round, summarize, type SeriesPoint, type Trend } from "../series.js";
@@ -198,6 +199,7 @@ export function assess(points: SeriesPoint[], betterWhen: "up" | "down", flatPct
 }
 
 export async function fetchIndicator(ind: Indicator): Promise<SeriesPoint[]> {
+  if (asOfDay()) throw new NotBacktestable("owid", "Our World in Data serves each annual series as revised today, with no publication dates: what was known on a past day cannot be reconstructed");
   const opts = { entity: ind.entity, column: ind.column };
   try {
     return parseOwidCsv(await getCsv(ind, "filtered"), opts);

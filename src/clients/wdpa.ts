@@ -10,6 +10,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { asOf, asOfCaveat } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox } from "../types.js";
@@ -186,6 +187,9 @@ export async function pointsInAreas(q: { points: [number, number][]; boxes: BBox
           inSR: "4326",
           spatialRel: "esriSpatialRelIntersects",
         });
+  // Replaying a past date: the lines are today's. The database's status year is no first-designation
+  // date (Wollemi National Park, gazetted 1979, carries 2022), so nothing can be filtered on it.
+  if (asOf()) asOfCaveat("wdpa", "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now.");
   const bySite = new Map<string, WdpaFeature[]>();
   for (const f of features) {
     const id = String(f.properties.site_id ?? "");

@@ -65,6 +65,11 @@ function main(): void {
     return;
   }
 
+  if (cmd === "backtest") {
+    void import("./backtest/cli.js").then((m) => m.runBacktestCli(process.argv.slice(3))).catch(fail);
+    return;
+  }
+
   if (cmd === "doctor") {
     void import("./doctor.js").then((m) => m.runDoctor()).catch(fail);
     return;
@@ -91,6 +96,7 @@ function main(): void {
         "  earthdeck corrections apply <file.json> --reviewer <handle> [--dry-run]  retract / supersede / expire / renarrate, signed",
         "  earthdeck recheck --published [--confirmed] [--status s] [--rule x] [--dry-run]  re-run today's confirmation on old cases (reports only)",
         "  earthdeck reproduce <case.json|url|id>  re-fetch what a case's evidence cites and compare",
+        "  earthdeck backtest --all | --event <file.json>  replay the rules over documented past events (backtest/)",
         "  earthdeck ledger verify   re-derive the findings ledger and check its checkpoint",
         "  earthdeck ledger verify --remote <base-url>  the same check on a published site, as a stranger",
         "  earthdeck ledger show [id] list findings (or one finding with its events)",

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "amazon-fires-2019-dia-do-fogo",
+  "kind": "event",
+  "title": "Amazon fires 2019: the \"Day of Fire\" at Novo Progresso and Jamanxim National Forest",
+  "summary": "On 10 and 11 August 2019 fire detections along the BR-163 in south-west Pará jumped: INPE counted 124 fires in the municipality of Novo Progresso on the 10th and 203 on the 11th, after ranchers and land-grabbers had agreed on a 'Dia do Fogo'. Jamanxim National Forest, west of the road, was among the most burned protected areas of 2019. Ten days later smoke darkened São Paulo and the fires became a world story.",
+  "citations": [
+    {
+      "title": "'Dia do fogo' em 2019 gerou poucas multas ambientais",
+      "publisher": "Diário do Nordeste",
+      "url": "https://diariodonordeste.verdesmares.com.br/ultima-hora/pais/dia-do-fogo-em-2019-gerou-poucas-multas-ambientais-1.2975830",
+      "supports": "INPE counts for Novo Progresso: 124 fires on 10 August 2019, 203 on the 11th (onset)."
+    },
+    {
+      "title": "Amazônia: semanas depois de 'dia do fogo', floresta ainda queima no Pará",
+      "publisher": "National Geographic Brasil",
+      "url": "https://www.nationalgeographicbrasil.com/meio-ambiente/2019/08/amazonia-floresta-dia-do-fogo-para-novo-progresso-ibama-queimadas-incendio",
+      "supports": "Jamanxim National Forest (Novo Progresso) among the protected areas most affected by the 2019 fires."
+    },
+    {
+      "title": "Amazon rainforest fires leave São Paulo in the dark",
+      "publisher": "Mongabay",
+      "url": "https://news.mongabay.com/2019/08/amazon-rainforest-fires-leave-sao-paulo-in-the-dark/",
+      "supports": "Smoke darkened São Paulo on the afternoon of 19 August 2019 and drew worldwide attention."
+    },
+    {
+      "title": "Tens Of Thousands Of Fires Ravage Brazilian Amazon, Where Deforestation Has Spiked",
+      "publisher": "NPR",
+      "url": "https://www.npr.org/2019/08/21/753140642/tens-of-thousands-of-fires-ravage-brazilian-amazon-where-deforestation-has-spike",
+      "supports": "Major international coverage on 21 August 2019 (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil)",
+    "bbox": [
+      -56.0,
+      -7.6,
+      -55.2,
+      -6.8
+    ]
+  },
+  "onset": "2019-08-10",
+  "widelyReported": "2019-08-21",
+  "window": {
+    "from": "2019-07-20",
+    "to": "2019-08-25",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "fires_in_protected",
+      "params": {
+        "dayRange": 2,
+        "minFrp": 20,
+        "minDetections": 5
+      }
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "The box is drawn by hand around the forest west of the BR-163 at Novo Progresso; it is not the legal boundary. The window opens three weeks before the Day of Fire on purpose: if the rule fires on ordinary dry-season burning first, the report shows a negative lag."
+}

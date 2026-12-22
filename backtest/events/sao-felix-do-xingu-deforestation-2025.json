@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "sao-felix-do-xingu-deforestation-2025",
+  "kind": "event",
+  "title": "Deforestation at São Félix do Xingu, dry season 2025",
+  "summary": "São Félix do Xingu (Pará) is one of the most cleared municipalities of the Brazilian Amazon. Imazon's quarterly report for April to June 2025 ranked the Triunfo do Xingu Environmental Protection Area, which lies between São Félix do Xingu and Altamira, as the protected area under the most deforestation pressure in the Amazon (15 cells with clearing inside it); it has led that ranking for years. Clearing peaks in the dry season, June to September.",
+  "citations": [
+    {
+      "title": "Terra Indígena Munduruku volta a ser pressionada pelo desmatamento",
+      "publisher": "Agência Brasil",
+      "url": "https://agenciabrasil.ebc.com.br/meio-ambiente/noticia/2025-10/terra-indigena-munduruku-volta-ser-pressionada-pelo-desmatamento",
+      "supports": "Published 10 October 2025: Imazon's 'Ameaça e Pressão' report for April–June 2025; APA Triunfo do Xingu the most pressured protected area, 15 cells (date widely reported)."
+    },
+    {
+      "title": "Menos de três meses após retirada de garimpeiros, desmatamento volta a ameaçar TI Munduruku",
+      "publisher": "Brasil de Fato",
+      "url": "https://www.brasildefato.com.br/2025/10/09/menos-de-tres-meses-apos-retirada-de-garimpeiros-desmatamento-volta-a-ameacar-ti-munduruku/",
+      "supports": "APA Triunfo do Xingu, between Altamira and São Félix do Xingu, most pressured protected area in April–June 2025."
+    },
+    {
+      "title": "The Amazon ends 2024 with a 7% drop in deforestation, but a 497% increase in degradation",
+      "publisher": "Imazon",
+      "url": "https://imazon.org.br/en/imprensa/the-amazon-ends-2024-with-a-7-drop-in-deforestation-but-a-497-increase-in-degradation/",
+      "supports": "São Félix do Xingu led Imazon's 2024 ranking of municipalities by forest degradation."
+    }
+  ],
+  "place": {
+    "watchlist": "amazon.json",
+    "aoi": "br-sao-felix-do-xingu"
+  },
+  "onset": null,
+  "onsetNote": "Clearing here is chronic and seasonal; no single start date is documented. The question is whether the rule opens and confirms a case during the 2025 dry season.",
+  "widelyReported": "2025-10-10",
+  "window": {
+    "from": "2025-07-01",
+    "to": "2025-09-30",
+    "stepHours": 168
+  },
+  "rules": [
+    {
+      "name": "forest_loss",
+      "params": {}
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "Stepped weekly to stay inside the Global Forest Watch and Earth Engine daily quotas. The watched box is the watchlist's (0.5° by the town); how much of it lies inside the Triunfo do Xingu protection area is UNCONFIRMED. Since 2026-12-22 forest_loss opens a case only where alerts are at least 1.5 times as dense as in the surrounding 25 km; in a municipality where the whole region is being cleared that test can fail by design."
+}
