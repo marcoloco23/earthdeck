@@ -8,9 +8,9 @@ The results are in [`results/summary.md`](results/summary.md) (readable) and `re
 
 ```sh
 pnpm build
-node --env-file=.env build/cli.js backtest --all                    # every event in backtest/events
-node --env-file=.env build/cli.js backtest --event maui-lahaina-fire-2023.json
-node build/cli.js backtest --all --offline                          # no network: fails on a cache miss
+node --env-file=.env dist/cli.js backtest --all                    # every event in backtest/events
+node --env-file=.env dist/cli.js backtest --event maui-lahaina-fire-2023.json
+node dist/cli.js backtest --all --offline                          # no network: fails on a cache miss
 ```
 
 | Flag | Meaning |

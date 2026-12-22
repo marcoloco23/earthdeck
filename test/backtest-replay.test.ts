@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { asOf, asOfDay } from "../src/clock.js";
 import { ledgerDir } from "../src/config.js";
+import { runBacktestCli } from "../src/backtest/cli.js";
 import { backtestEvent, eventAoi, loadEvents, parseEvent, type BacktestEvent } from "../src/backtest/event.js";
 import { replayEvent, stepInstants, type EventResult } from "../src/backtest/replay.js";
 import { renderMarkdown, REPORT_SCHEMA, summarize, writeEventResult, writeSummary } from "../src/backtest/report.js";
@@ -277,6 +278,38 @@ test("report: totals, tables, lag columns and the 'could not be replayed' sectio
     writeEventResult(dir, { ...caught, outcome: "missed", pass: false });
     assert.equal(writeSummary(dir, {}).totals.shouldDetect.missed, 1);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---- the command, with the real tools -------------------------------------------------------
+
+test("cli --offline: with an empty cache nothing is sent, the event is 'not run', and the exit code says so", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "bt-cli-"));
+  const realFetch = globalThis.fetch;
+  let sent = 0;
+  globalThis.fetch = (async () => (sent++, new Response("should never be asked", { status: 500 }))) as typeof fetch;
+  const write = process.stdout.write.bind(process.stdout);
+  const lines: string[] = [];
+  process.stdout.write = ((s: string) => (lines.push(String(s)), true)) as typeof process.stdout.write;
+  try {
+    // The real sea-ice event through the real in-process tools: one whole-history file, no key.
+    await runBacktestCli(["--event", "antarctic-sea-ice-record-2023.json", "--out", join(dir, "out"), "--cache", join(dir, "cache"), "--offline"]);
+  } finally {
+    process.stdout.write = write;
+    globalThis.fetch = realFetch;
+  }
+  try {
+    assert.equal(process.exitCode, 1);
+    assert.equal(sent, 0);
+    assert.match(lines.join(""), /offline: \d+ request\(s\) had no cached response/);
+    const r = JSON.parse(readFileSync(join(dir, "out", "antarctic-sea-ice-record-2023.json"), "utf8")) as EventResult;
+    assert.equal(r.outcome, "not_run");
+    assert.equal(r.pass, null);
+    assert.match(r.rules[0]!.problems[0]!.message, /offline: no cached response/);
+    assert.equal(globalThis.fetch, realFetch); // the guarded fetch was uninstalled
+  } finally {
+    process.exitCode = undefined;
     rmSync(dir, { recursive: true, force: true });
   }
 });
