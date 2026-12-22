@@ -6,8 +6,9 @@
 // Not imported by the MCP server / CLI; only Lambda loads this module.
 
 import { fileURLToPath } from "node:url";
-import { cloudFrontInvalidator, jobSuccessMetric, readParameters, s3Store } from "./aws.js";
-import { envFromParameters, parsePayload, runPayload, spawnCli, type RunResult } from "./core.js";
+import { cloudFrontInvalidator, metricsClient, readParameters, s3Store, snsNotifier } from "./aws.js";
+import { envFromParameters, parsePayload, runPayload, spawnCli, stepsFor, type Payload, type RunnerDeps, type RunResult } from "./core.js";
+import { metricsFor } from "./metrics.js";
 
 interface LambdaContext {
   getRemainingTimeInMillis(): number;
@@ -25,6 +26,23 @@ const RESERVE_MS = 120_000;
 export async function handler(event: unknown, context?: LambdaContext): Promise<RunResult> {
   const payload = parsePayload(event);
   const region = process.env.AWS_REGION ?? "us-east-1";
+  const metrics = await metricsClient(region);
+  let result: RunResult;
+  try {
+    result = await run(payload, region, metrics, context);
+  } catch (e) {
+    // Broke before or between steps (SSM, S3, a missing env var): no step reported it, so report it here.
+    const jobs = new Set(stepsFor(payload).map((s) => s.job));
+    await metrics.putMetrics([...jobs].flatMap((job) => metricsFor({ job, status: "failed" }))).catch((m: unknown) => console.log(`[runner] metrics not sent: ${String(m)}`));
+    throw e;
+  }
+  // A thrown error marks the invocation failed (Lambda Errors metric, async retry policy);
+  // "unavailable" steps (subcommand not in this build) are reported but are not failures.
+  if (!result.ok) throw new Error(`earthdeck job failed: ${JSON.stringify(result.steps.map((s) => ({ job: s.job, watchlist: s.watchlist, status: s.status, reason: s.reason, exitCode: s.exitCode })))}`);
+  return result;
+}
+
+async function run(payload: Payload, region: string, metrics: Pick<RunnerDeps, "putMetrics" | "sumMetric">, context?: LambdaContext): Promise<RunResult> {
   const prefix = process.env.EARTHDECK_SSM_PREFIX ?? "/earthdeck";
   const log = (s: string) => console.log(s);
   const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -33,7 +51,7 @@ export async function handler(event: unknown, context?: LambdaContext): Promise<
   const secrets = envFromParameters(prefix, await readParameters(region, prefix));
   log(`[runner] payload ${JSON.stringify(payload)}; secrets loaded: ${Object.keys(secrets).sort().join(", ") || "(none)"}`);
 
-  const result = await runPayload(
+  return runPayload(
     payload,
     {
       stateBucket: need("EARTHDECK_STATE_BUCKET"),
@@ -50,14 +68,11 @@ export async function handler(event: unknown, context?: LambdaContext): Promise<
     {
       store: await s3Store(region),
       invalidateAll: await cloudFrontInvalidator(region),
-      jobSuccess: await jobSuccessMetric(region),
+      ...metrics,
+      notify: await snsNotifier(region, need("EARTHDECK_ALERT_TOPIC_ARN")),
       exec: spawnCli(cliPath, root, log),
       log,
       now: () => new Date(),
     },
   );
-  // A thrown error marks the invocation failed (Lambda Errors metric, async retry policy);
-  // "unavailable" steps (subcommand not in this build) are reported but are not failures.
-  if (!result.ok) throw new Error(`earthdeck job failed: ${JSON.stringify(result.steps.map((s) => ({ job: s.job, watchlist: s.watchlist, status: s.status, reason: s.reason, exitCode: s.exitCode })))}`);
-  return result;
 }

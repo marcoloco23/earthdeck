@@ -11,7 +11,8 @@ import type * as S3 from "@aws-sdk/client-s3";
 import type * as SSM from "@aws-sdk/client-ssm";
 import type * as CloudFront from "@aws-sdk/client-cloudfront";
 import type * as CloudWatch from "@aws-sdk/client-cloudwatch";
-import type { ObjectStore, PutOptions } from "./core.js";
+import type * as SNS from "@aws-sdk/client-sns";
+import type { ObjectStore, PutOptions, RunnerDeps } from "./core.js";
 
 async function load<T>(name: string): Promise<T> {
   try {
@@ -113,10 +114,28 @@ export async function cloudFrontInvalidator(region: string): Promise<(distributi
   };
 }
 
-export async function jobSuccessMetric(region: string): Promise<() => Promise<void>> {
+const NAMESPACE = "earthdeck";
+const dimensions = (dims: Record<string, string> = {}) => Object.entries(dims).map(([Name, Value]) => ({ Name, Value }));
+
+export async function metricsClient(region: string): Promise<Pick<RunnerDeps, "putMetrics" | "sumMetric">> {
   const m = await load<typeof CloudWatch>("@aws-sdk/client-cloudwatch");
   const cw = new m.CloudWatchClient({ region });
-  return async () => {
-    await cw.send(new m.PutMetricDataCommand({ Namespace: "earthdeck", MetricData: [{ MetricName: "JobSuccess", Value: 1, Unit: "Count" }] }));
+  return {
+    async putMetrics(data) {
+      await cw.send(new m.PutMetricDataCommand({ Namespace: NAMESPACE, MetricData: data.map((d) => ({ MetricName: d.name, Value: d.value, Unit: d.unit, Dimensions: dimensions(d.dims) })) }));
+    },
+    async sumMetric(name, dims, since) {
+      const r = await cw.send(new m.GetMetricStatisticsCommand({ Namespace: NAMESPACE, MetricName: name, Dimensions: dimensions(dims), StartTime: since, EndTime: new Date(), Period: 3600, Statistics: ["Sum"] }));
+      return (r.Datapoints ?? []).reduce((sum, d) => sum + (d.Sum ?? 0), 0);
+    },
+  };
+}
+
+/** Publish a plain-text message to an SNS topic. */
+export async function snsNotifier(region: string, topicArn: string): Promise<RunnerDeps["notify"]> {
+  const m = await load<typeof SNS>("@aws-sdk/client-sns");
+  const sns = new m.SNSClient({ region });
+  return async (subject, message) => {
+    await sns.send(new m.PublishCommand({ TopicArn: topicArn, Subject: subject, Message: message }));
   };
 }
