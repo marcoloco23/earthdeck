@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "control-salonga-forest",
+  "kind": "control",
+  "title": "Control: Salonga National Park core, forest loss, one year",
+  "summary": "Africa's largest tropical rainforest reserve, reachable mainly by river. No clearing is expected in its core; a confirmed case counts against forest_loss.",
+  "citations": [
+    {
+      "title": "Salonga National Park",
+      "publisher": "UNESCO World Heritage Centre",
+      "url": "https://whc.unesco.org/en/list/280",
+      "supports": "Africa's largest tropical rainforest reserve, very isolated: a place where nothing should fire."
+    }
+  ],
+  "place": {
+    "watchlist": "controls.json",
+    "aoi": "ctl-cd-salonga-core"
+  },
+  "onset": null,
+  "onsetNote": "A control: nothing is documented to have happened here.",
+  "widelyReported": null,
+  "window": {
+    "from": "2025-11-01",
+    "to": "2026-10-31",
+    "stepHours": 672
+  },
+  "rules": [
+    {
+      "name": "forest_loss",
+      "params": {}
+    }
+  ],
+  "expected": "should_not_detect",
+  "notes": "One sweep every 28 days, each looking back 90 days (see control-jau-forest)."
+}

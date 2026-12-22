@@ -4,6 +4,7 @@
 // pseudo-table `results`, POSTed with a GeoJSON geometry. `latest` 307-redirects to the
 // concrete daily version — fetch follows it, preserving method+body (307/308 semantics).
 
+import { asOfCaveat, asOfDay } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox } from "../types.js";
@@ -176,6 +177,12 @@ export async function integratedAlerts(
 ): Promise<{ summary: GfwAlertsSummary; daily: GfwDailyCount[] }> {
   assertBBox(bbox);
   const geometry = bboxToPolygon(bbox);
+  const pinned = asOfDay();
+  if (pinned) {
+    // "Up to the latest alert" must not reach past a backtest's simulated day.
+    if (!dateTo || dateTo > pinned) dateTo = pinned;
+    asOfCaveat("gfw-integrated-alerts", "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did.");
+  }
   const [summaryRows, dailyRows] = await Promise.all([
     gfwQuery(apiKey, GFW_ALERTS_DATASET, alertsSummarySql(dateFrom, minConfidence, dateTo), geometry),
     gfwQuery(apiKey, GFW_ALERTS_DATASET, alertsDailySql(dateFrom, minConfidence, dateTo), geometry),

@@ -1,0 +1,166 @@
+{
+  "id": "amazon-fires-2019-dia-do-fogo",
+  "title": "Amazon fires 2019: the \"Day of Fire\" at Novo Progresso and Jamanxim National Forest",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "On 10 and 11 August 2019 fire detections along the BR-163 in south-west Pará jumped: INPE counted 124 fires in the municipality of Novo Progresso on the 10th and 203 on the 11th, after ranchers and land-grabbers had agreed on a 'Dia do Fogo'. Jamanxim National Forest, west of the road, was among the most burned protected areas of 2019. Ten days later smoke darkened São Paulo and the fires became a world story.",
+  "citations": [
+    {
+      "title": "'Dia do fogo' em 2019 gerou poucas multas ambientais",
+      "url": "https://diariodonordeste.verdesmares.com.br/ultima-hora/pais/dia-do-fogo-em-2019-gerou-poucas-multas-ambientais-1.2975830",
+      "publisher": "Diário do Nordeste",
+      "supports": "INPE counts for Novo Progresso: 124 fires on 10 August 2019, 203 on the 11th (onset)."
+    },
+    {
+      "title": "Amazônia: semanas depois de 'dia do fogo', floresta ainda queima no Pará",
+      "url": "https://www.nationalgeographicbrasil.com/meio-ambiente/2019/08/amazonia-floresta-dia-do-fogo-para-novo-progresso-ibama-queimadas-incendio",
+      "publisher": "National Geographic Brasil",
+      "supports": "Jamanxim National Forest (Novo Progresso) among the protected areas most affected by the 2019 fires."
+    },
+    {
+      "title": "Amazon rainforest fires leave São Paulo in the dark",
+      "url": "https://news.mongabay.com/2019/08/amazon-rainforest-fires-leave-sao-paulo-in-the-dark/",
+      "publisher": "Mongabay",
+      "supports": "Smoke darkened São Paulo on the afternoon of 19 August 2019 and drew worldwide attention."
+    },
+    {
+      "title": "Tens Of Thousands Of Fires Ravage Brazilian Amazon, Where Deforestation Has Spiked",
+      "url": "https://www.npr.org/2019/08/21/753140642/tens-of-thousands-of-fires-ravage-brazilian-amazon-where-deforestation-has-spike",
+      "publisher": "NPR",
+      "supports": "Major international coverage on 21 August 2019 (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil)",
+    "bbox": [
+      -56,
+      -7.6,
+      -55.2,
+      -6.8
+    ]
+  },
+  "onset": "2019-08-10",
+  "onsetNote": null,
+  "notes": "The box is drawn by hand around the forest west of the BR-163 at Novo Progresso; it is not the legal boundary. The window opens three weeks before the Day of Fire on purpose: if the rule fires on ordinary dry-season burning first, the report shows a negative lag.",
+  "widelyReported": "2019-08-21",
+  "window": {
+    "from": "2019-07-20",
+    "to": "2019-08-25",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2019-07-23",
+  "firstConfirmed": "2019-07-23",
+  "lagDays": {
+    "openedVsOnset": -18,
+    "confirmedVsOnset": -18,
+    "openedVsReported": -29,
+    "confirmedVsReported": -29
+  },
+  "secondSignal": {
+    "independence": "sensor",
+    "source": "firms-viirs-snpp",
+    "datetime": "2019-07-23T17:35:00Z",
+    "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "2.0",
+      "status": "confirmed",
+      "firstOpened": "2019-07-23",
+      "firstConfirmed": "2019-07-23",
+      "firstObservedAt": "2019-07-23",
+      "title": "Fires inside Floresta Nacional Do Jamanxim: 7 hot detections",
+      "secondSignal": {
+        "independence": "sensor",
+        "source": "firms-viirs-snpp",
+        "datetime": "2019-07-23T17:35:00Z",
+        "summary": "3 detections of 20 MW or more by VIIRS on Suomi NPP, 2019-07-23, inside Floresta Nacional Do Jamanxim and within 5 km of the first ones (median 0.2 km, farthest 0.3 km; closest in time 0.9 h apart)."
+      },
+      "baseline": {
+        "metric": "hot detections per 1,000 km²",
+        "ringKm": 30,
+        "aoiValue": 1.668,
+        "regionalValue": 0,
+        "ratio": null
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 4,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_SNPP_SP (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "wdpa",
+      "reason": "boundaries are those of today's World Database on Protected Areas, not those of the simulated date; an area designated or redrawn since counts as it is now."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 16,
+      "distinct": 13
+    },
+    "wdpa": {
+      "network": 0,
+      "cached": 2,
+      "distinct": 2
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 37,
+    "run": 4,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2019-07-23",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2019-07-23",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T17:16:40.340Z"
+}

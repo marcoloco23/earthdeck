@@ -6,6 +6,7 @@
 //      site catalogue 2012–2025, as hash-pinned files (flareRegistry.ts). Nightly VNF
 //      detections sit behind an account + signed licence and are NOT used here.
 
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { OverviewError } from "../errors.js";
 import type { BBox, FireDetection } from "../types.js";
 import { addDays, assertBBox, isoDate } from "../util.js";
@@ -227,8 +228,20 @@ export interface FlareRegistry {
 
 let registry: Promise<FlareRegistry> | null = null;
 
+/** Publication date of the site catalogue (Zenodo record 23091822, MYC25Q4). */
+export const CATALOGUE_PUBLISHED = "2026-10-01";
+
+/** Pure: the day the whole registry existed — the newest `vYYYYMMDD` among its annual files, or the catalogue's. */
+export function registryPublished(files: readonly Pick<RegistryFile, "name">[] = Object.values(VNF_ANNUAL)): string {
+  const days = files.map((f) => /_v(\d{4})(\d{2})(\d{2})[_.]/.exec(f.name)).map((m) => (m ? `${m[1]}-${m[2]}-${m[3]}` : CATALOGUE_PUBLISHED));
+  return [CATALOGUE_PUBLISHED, ...days].sort().pop()!;
+}
+
 /** All registry files or none: a verdict on "known" or "new" needs every one of them. */
 export function flareRegistry(): Promise<FlareRegistry> {
+  const pinned = asOfDay();
+  const published = registryPublished();
+  if (pinned && pinned < published) return Promise.reject(new NotBacktestable("eog-flare-registry", `the flare registry (annual summaries and the 2012–2025 catalogue) did not exist before ${published}; the simulated date is ${pinned}`));
   if (!registry) {
     registry = (async () => {
       // One file at a time, so only one large text is in memory at once.

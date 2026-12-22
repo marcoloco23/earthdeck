@@ -1,3 +1,4 @@
+import { asOf, asOfCaveat } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox } from "../types.js";
@@ -78,6 +79,7 @@ export function parseReverseGeocode(body: unknown): AdminPlace {
 
 /** Reverse-geocode a point to its county/state/country. Nominatim ToS: ≤1 req/s — callers pace. */
 export async function reverseGeocode(lat: number, lon: number, zoom = 8): Promise<AdminPlace> {
+  if (asOf()) asOfCaveat("nominatim", "place names are today's OpenStreetMap names, not those of the simulated date.");
   const res = await fetch(reverseGeocodeUrl(lat, lon, zoom), { headers: { "user-agent": USER_AGENT, "accept-language": "en" } });
   if (!res.ok) throw new OverviewError(`Nominatim reverse geocoding failed (${res.status})`, res.status);
   return parseReverseGeocode(await res.json());

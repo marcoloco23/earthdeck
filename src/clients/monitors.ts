@@ -5,6 +5,7 @@
 // per station and (local) day, a few days behind (https://docs.openaq.org/aws/about).
 
 import { gunzipSync } from "node:zlib";
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import { round } from "../series.js";
@@ -56,9 +57,14 @@ export interface MonitorDay {
   stations: number;
 }
 
+/** Days until a station-day is in the archive (measured 2026-12-22): a backtest sees no younger one. */
+const OPENAQ_LAG_DAYS = 4;
+
 /** Daily PM2.5 across a few stations, `from`…`to` inclusive. Days without a full station-day are absent. */
 export async function monitorDays(stations: number[], from: string, to: string): Promise<MonitorDay[]> {
   const days: string[] = [];
+  const pinned = asOfDay();
+  if (pinned && to > addDays(pinned, -OPENAQ_LAG_DAYS)) to = addDays(pinned, -OPENAQ_LAG_DAYS);
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   const jobs = days.flatMap((d) => stations.map((s) => ({ d, s })));
   const found = new Map<string, number[]>();
@@ -95,6 +101,7 @@ export interface WsvLevel {
 
 /** Current water level at a German federal gauge (WSV Pegelonline), with the operator's own rating. */
 export async function wsvLevel(station: string): Promise<WsvLevel> {
+  if (asOfDay()) throw new NotBacktestable("wsv-pegelonline", "the gauge service answers with the current level; past years are not served");
   if (!/^[A-ZÄÖÜ0-9 -]{2,40}$/.test(station)) throw new OverviewError(`bad Pegelonline station name: ${station}`);
   const url = `https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/${encodeURIComponent(station)}/W.json?includeCurrentMeasurement=true&includeCharacteristicValues=true`;
   const res = await fetch(url, { headers: { "user-agent": USER_AGENT } });

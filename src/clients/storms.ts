@@ -12,6 +12,7 @@
 // the Saffir–Simpson category is derived from them (1-min sustained for NHC/JTWC; other RSMCs
 // use 10-min winds, which reads ~1 category low — a stated blind spot of the rule).
 
+import { asOf, asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox, EonetEvent } from "../types.js";
@@ -317,6 +318,7 @@ export interface StormsResult {
 
 /** NHC first, then GDACS for everything NHC does not already cover (deduped by name). */
 export async function activeStorms(today: string): Promise<StormsResult> {
+  if (asOfDay()) throw new NotBacktestable("nhc-gdacs-storms", "NHC's current-storms feed and GDACS's 'is current' flag describe today; past advisories and cones are not served by these endpoints");
   const sources: StormsResult["sources"] = { nhc: "ok", gdacs: "ok" };
   const [nhc, gd] = await Promise.all([
     nhcStorms().catch((e: unknown) => ((sources.nhc = e instanceof Error ? e.message : String(e)), [] as Storm[])),
@@ -384,8 +386,12 @@ export function pickTrack(events: RawTrackEvent[], q: { name?: string; near?: { 
 }
 
 export async function stormTrack(q: { name?: string; near?: { lat: number; lon: number; t: string }; from: string; to: string }): Promise<StormTrack | null> {
-  const r = await getJson<{ events?: RawTrackEvent[] }>(`https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=all&start=${q.from}&end=${q.to}`);
-  return pickTrack(r.events ?? [], q);
+  const pinned = asOf();
+  const to = pinned && q.to > pinned.slice(0, 10) ? pinned.slice(0, 10) : q.to;
+  const r = await getJson<{ events?: RawTrackEvent[] }>(`https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=all&start=${q.from}&end=${to}`);
+  // As of a past day, the storm's later positions and its end are not known yet.
+  const seen = (e: RawTrackEvent): RawTrackEvent => (pinned ? { ...e, closed: e.closed && Date.parse(e.closed) <= Date.parse(pinned) ? e.closed : null, geometry: e.geometry?.filter((g) => Date.parse(g.date) <= Date.parse(pinned)) } : e);
+  return pickTrack((r.events ?? []).map(seen).filter((e) => !pinned || e.geometry?.length), q);
 }
 
 /** What ECMWF's own model shows around a point at one hour: is there a storm where the advisory puts one? */
@@ -400,6 +406,7 @@ export interface ModelLow {
 const LOW_OFFSETS = [-1.5, -0.75, 0, 0.75, 1.5];
 
 export async function modelLow(lat: number, lon: number, at: string): Promise<ModelLow> {
+  if (asOfDay()) throw new NotBacktestable("open-meteo-forecast", "the forecast endpoint answers for today only; the forecast as it was issued on a past day is not served");
   const points = LOW_OFFSETS.flatMap((dy) => LOW_OFFSETS.map((dx) => ({ lat: Math.max(-90, Math.min(90, lat + dy)), lon: ((lon + dx + 540) % 360) - 180 })));
   const hour = `${new Date(at).toISOString().slice(0, 13)}:00`;
   const url =

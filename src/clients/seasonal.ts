@@ -16,13 +16,14 @@
 //   era5-tmax         ECMWF ERA5 reanalysis daily high via Open-Meteo (1940 →, about 6 days behind)
 //   era5-precip       the same reanalysis, daily rain
 
+import { asOfCaveat, asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import { round, type SeriesPoint } from "../series.js";
 import { addDays } from "../util.js";
 import { parseErddapSeries } from "./erddap.js";
 import { parseSeaIce, type Pole } from "./indicators.js";
-import { omSeries, type OmDaily } from "./openmeteo.js";
+import { CAMS_GLOBAL_FROM, omSeries, type OmDaily } from "./openmeteo.js";
 
 export const SEASONAL_DATASETS = ["nsidc-sea-ice", "osisaf-sea-ice", "glofas-discharge", "usgs-discharge", "cams-pm25", "crw-sst", "crw-sst-anomaly", "oisst-sst", "cpc-tmax", "cpc-precip", "era5-tmax", "era5-precip"] as const;
 export type SeasonalDataset = (typeof SEASONAL_DATASETS)[number];
@@ -72,6 +73,25 @@ export const SEASONAL_SOURCE: Record<SeasonalDataset, string> = {
   "cpc-precip": "NOAA CPC Global Unified Gauge-Based Precipitation (0.5°, rain gauges) via NOAA PSL",
   "era5-tmax": "ECMWF ERA5 daily maximum temperature (0.25°) via Open-Meteo.com (CC-BY 4.0)",
   "era5-precip": "ECMWF ERA5 daily precipitation (0.25°) via Open-Meteo.com (CC-BY 4.0)",
+};
+
+/**
+ * How a backtest replays each dataset: whole days until a day's value was out (measured 2026-12-22),
+ * and how today's archive differs from what was served on the day.
+ */
+const REPLAY: Record<SeasonalDataset, { lagDays: number; caveat: string }> = {
+  "nsidc-sea-ice": { lagDays: 1, caveat: "the file holds today's (final, reprocessed) extents; the near-real-time value published on the day can differ in the second decimal." },
+  "osisaf-sea-ice": { lagDays: 1, caveat: "the file holds today's reprocessed extents, not the first value published." },
+  "glofas-discharge": { lagDays: 0, caveat: "past days are the consolidated GloFAS reanalysis, not the forecast issued on the day." },
+  "usgs-discharge": { lagDays: 1, caveat: "past days are the approved daily means, not the provisional ones shown at the time." },
+  "cams-pm25": { lagDays: 0, caveat: "past days come from the archived model runs (each day's first hours), not from the forecast as it was issued on the day." },
+  "crw-sst": { lagDays: 2, caveat: "the archive holds today's version of CoralTemp, not the first near-real-time file." },
+  "crw-sst-anomaly": { lagDays: 2, caveat: "the archive holds today's version of CoralTemp, not the first near-real-time file." },
+  "oisst-sst": { lagDays: 1, caveat: "the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree." },
+  "cpc-tmax": { lagDays: 1, caveat: "the archive holds today's file; station reports that arrived late are included." },
+  "cpc-precip": { lagDays: 1, caveat: "the archive holds today's file; gauge reports that arrived late are included." },
+  "era5-tmax": { lagDays: 6, caveat: "past days are the final ERA5, not the preliminary one published about six days after each date." },
+  "era5-precip": { lagDays: 6, caveat: "past days are the final ERA5, not the preliminary one published about six days after each date." },
 };
 
 const NSIDC = (p: Pole) => `https://noaadata.apps.nsidc.org/NOAA/G02135/${p}/daily/data/${p === "north" ? "N" : "S"}_seaice_extent_daily_v4.0.csv`;
@@ -155,6 +175,13 @@ async function get(url: string, what: string): Promise<Response> {
 
 export async function seasonalHistory(q: SeasonalQuery): Promise<SeasonalResult> {
   const base = { dataset: q.dataset, source: SEASONAL_SOURCE[q.dataset] };
+  const pinned = asOfDay();
+  if (pinned) {
+    if (q.dataset === "cams-pm25" && pinned < CAMS_GLOBAL_FROM) throw new NotBacktestable("cams-air-quality", `Open-Meteo serves the CAMS global model from ${CAMS_GLOBAL_FROM}; nothing for ${pinned}`);
+    const known = addDays(pinned, -REPLAY[q.dataset].lagDays);
+    if (q.end > known) q = { ...q, end: known, recentDays: Math.max(1, q.recentDays - Math.round((Date.parse(q.end) - Date.parse(known)) / 86_400_000)) };
+    asOfCaveat(q.dataset, REPLAY[q.dataset].caveat);
+  }
   const recentStart = addDays(q.end, -(q.recentDays - 1));
   const inRecent = (p: SeriesPoint) => p.t >= recentStart && p.t <= q.end;
   // One window per earlier year: every recent day's calendar day, ± halfDays.
@@ -238,11 +265,13 @@ export async function seasonalHistory(q: SeasonalQuery): Promise<SeasonalResult>
   }
 
   // Sea-surface temperature. ERDDAP is slow per time step, so past years are read every 3rd day.
-  const { variable, depth, recent: recentSet, past } = SST_GRID[q.dataset];
+  const { variable, depth, past, ...grid } = SST_GRID[q.dataset];
+  const recentSet = pinned ? past : grid.recent;
   const url = (set: string, from: string, step: number, to: string) => `${set}.json?${variable}%5B(${from}):${step}:(${to})%5D${depth}%5B(${lat})%5D%5B(${lon})%5D`;
   // ERDDAP refuses an end past its last day, so the recent window ends at `(last)` when that is earlier.
-  const lastRows = (await (await get(`${recentSet}.json?time%5B(last)%5D`, base.source)).json()) as { table?: { rows?: string[][] } };
-  const last = String(lastRows.table?.rows?.[0]?.[0] ?? "").slice(0, 10);
+  // (A backtest asks no "latest": q.end is already behind the simulated day.)
+  const lastRows = pinned ? null : ((await (await get(`${recentSet}.json?time%5B(last)%5D`, base.source)).json()) as { table?: { rows?: string[][] } });
+  const last = lastRows ? String(lastRows.table?.rows?.[0]?.[0] ?? "").slice(0, 10) : q.end;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(last)) throw new OverviewError(`${base.source}: no latest date`);
   const to = q.end < last ? q.end : last;
   const recentUrl = url(recentSet, to < recentStart ? to : recentStart, 1, to);

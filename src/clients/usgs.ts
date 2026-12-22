@@ -1,6 +1,7 @@
 // USGS earthquake catalog (FDSN event service). Free, no key, real-time.
 // https://earthquake.usgs.gov/fdsnws/event/1/
 
+import { asOf, asOfCaveat } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import type { BBox } from "../types.js";
@@ -85,7 +86,11 @@ export async function quakes(q: QuakeQuery): Promise<Quake[]> {
     orderby: q.orderby ?? "time",
     limit: String(Math.max(1, Math.min(2000, q.limit ?? 200))),
   });
-  if (q.end) params.set("endtime", q.end);
+  const pinned = asOf();
+  // No end = "until now": during a backtest that is the simulated instant, not today.
+  const end = pinned && (!q.end || Date.parse(q.end) > Date.parse(pinned)) ? pinned : q.end;
+  if (pinned) asOfCaveat("usgs-quakes", "magnitude, significance and review status are today's catalogue values; on the day itself an event is usually still 'automatic' and its magnitude preliminary.");
+  if (end) params.set("endtime", end);
   if (q.minMagnitude != null) params.set("minmagnitude", String(q.minMagnitude));
   if (q.bbox) {
     assertBBox(q.bbox);
@@ -135,7 +140,10 @@ export function parseEmsc(json: unknown): Quake[] {
 /** The same query against EMSC, a separate agency with its own network and analysts. */
 export async function emscQuakes(q: QuakeQuery): Promise<Quake[]> {
   const params = new URLSearchParams({ format: "json", start: q.start, orderby: q.orderby ?? "time", limit: String(Math.max(1, Math.min(2000, q.limit ?? 200))) });
-  if (q.end) params.set("end", q.end);
+  const pinned = asOf();
+  const end = pinned && (!q.end || Date.parse(q.end) > Date.parse(pinned)) ? pinned : q.end;
+  if (pinned) asOfCaveat("emsc-quakes", "magnitudes and places are today's catalogue values, not the first ones published.");
+  if (end) params.set("end", end.replace(/\.\d+Z$/, "Z"));
   if (q.minMagnitude != null) params.set("minmag", String(q.minMagnitude));
   if (q.bbox) {
     assertBBox(q.bbox);

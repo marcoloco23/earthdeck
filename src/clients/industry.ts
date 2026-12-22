@@ -3,6 +3,7 @@
 // plant and its distance come back — never a name, which would be an operator's. The shared
 // Overpass instance often answers 504, so an unanswered question is reported as such.
 
+import { asOf } from "../clock.js";
 import { overpassUrl, USER_AGENT } from "../config.js";
 import { kmBetween } from "./vnf.js";
 
@@ -57,11 +58,15 @@ export function parseIndustry(json: { elements?: Element[] }, lat: number, lon: 
 }
 
 export async function industrialHeatNear(lat: number, lon: number, radiusKm: number): Promise<IndustryCheck> {
+  // Replaying a past date: ask for the map as it was then (Overpass keeps OpenStreetMap's history).
+  const pinned = asOf();
+  const query = industryQuery(lat, lon, radiusKm);
+  const data = pinned ? query.replace("[out:json]", `[out:json][date:"${pinned}"]`) : query;
   try {
     const res = await fetch(overpassUrl(), {
       method: "POST",
       headers: { "user-agent": USER_AGENT, "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ data: industryQuery(lat, lon, radiusKm) }).toString(),
+      body: new URLSearchParams({ data }).toString(),
       signal: AbortSignal.timeout(40_000),
     });
     if (!res.ok) return { available: false, reason: `Overpass answered ${res.status}`, radiusKm, found: [] };

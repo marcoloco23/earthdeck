@@ -6,6 +6,7 @@
 // Every indicator declares `betterWhen`, so the pulse can say "improving" / "worsening"
 // honestly instead of leaving the reader to guess which direction is good.
 
+import { asOfDay, NotBacktestable } from "../clock.js";
 import { USER_AGENT } from "../config.js";
 import { OverviewError } from "../errors.js";
 import { linearTrend, round, summarize, type SeriesPoint, type Trend } from "../series.js";
@@ -202,6 +203,7 @@ export function assess(points: SeriesPoint[], betterWhen: "up" | "down", flatPct
 }
 
 export async function fetchIndicator(ind: Indicator, wholeYears = false): Promise<SeriesPoint[]> {
+  refuseThePast();
   const opts = { entity: ind.entity, column: ind.column, wholeYears };
   try {
     return parseOwidCsv(await getCsv(ind, "filtered"), opts);
@@ -246,8 +248,13 @@ export interface OwidStatistic extends OwidMeta {
   series: { year: number; v: number }[];
 }
 
+function refuseThePast(): void {
+  if (asOfDay()) throw new NotBacktestable("owid", "Our World in Data serves each annual series as revised today, with no publication dates: what was known on a past day cannot be reconstructed");
+}
+
 /** One yearly statistic as published, with the unit and release date its source states. */
 export async function owidStatistic(ind: Indicator): Promise<OwidStatistic> {
+  refuseThePast();
   const metadataUrl = owidMetaUrl(ind.slug);
   const res = await fetch(metadataUrl, { headers: { "user-agent": USER_AGENT, accept: "application/json" }, redirect: "follow" });
   if (!res.ok) throw new OverviewError(`OWID ${ind.slug} metadata request failed (${res.status})`, res.status);
