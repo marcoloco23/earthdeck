@@ -220,7 +220,8 @@ test("ledger: a lower tier publishes with one approval; a rejection blocks", () 
   assert.equal(l.list({ status: ["published"] }).length, 1);
 });
 
-// ---- Policy 2026-09-26-autonomous: the AI publishes on its own, behind checked gates ----
+// ---- Policies 2026-09-26-autonomous and 2026-12-22-template-narration: publication without a
+// ---- human, behind checked gates; since the second, a fixed template may write the text ----
 
 const A = "model:claude-opus-5-5"; // narrator
 const B = "model:claude-fable-5-1"; // independent reviewer model
@@ -282,13 +283,14 @@ test("autonomous publish: narration + a different identity's publish verdict; ga
   assert.throws(() => l.append(publish({ gates: { ...gates, reviewedBy: [B, A] } })), /narrated this finding/);
   assert.throws(() => l.append(publish({ gates: { ...gates, noticeHours: 100 } })), /gates inconsistent: noticeHours/);
   assert.throws(() => l.append(publish({ gates: { ...gates, policy: "2020-01-01-old" } })), /unknown publish policy/);
+  assert.throws(() => l.append(publish({ gates: { ...gates, policy: "constructor" } })), /unknown publish policy/);
   assert.throws(() => l.append(publish({ gates, reason: undefined })), /must give a reason/);
   assert.throws(() => l.append({ kind: "status_changed", findingId: id, actor: A, from: "confirmed", to: "expired", reason: "x", gates }), /only on a move into published/);
 
   // Happy path: published by the model, gates on the record.
   const { event } = l.append(publish({ gates }));
   assert.equal(l.get(id)!.status, "published");
-  assert.deepEqual(event.kind === "status_changed" && event.gates, { narratedBy: A, reviewedBy: [B], policy: "2026-09-26-autonomous" });
+  assert.deepEqual(event.kind === "status_changed" && event.gates, { narratedBy: A, reviewedBy: [B], policy: "2026-12-22-template-narration" });
 
   // After publication a model may move it on — with a reason — and may always retract.
   assert.throws(() => l.append({ kind: "status_changed", findingId: id, actor: A, from: "published", to: "resolved" }), /reason/);
@@ -297,6 +299,63 @@ test("autonomous publish: narration + a different identity's publish verdict; ga
   l.append({ kind: "retracted", findingId: id, actor: A, reason: "Re-check: cloud shadow, not clearing." });
   assert.equal(l.get(id)!.status, "retracted");
   assert.deepEqual(l.verify().problems, []);
+});
+
+const T = "template:forest_loss@1.0"; // the fixed narration template
+const templated = (id: string): EventInput => ({
+  kind: "narrated",
+  findingId: id,
+  actor: T,
+  text: "38 ha lost; NDVI fell 0.31.",
+  template: { name: "forest_loss", version: "1.0" },
+  promptSha256: "b".repeat(64),
+  evidenceRefs: [gfw.id, ndvi.id],
+});
+
+test("template narration: publishes only under the policy that allows it, with a model's review; a template writes narrations and nothing else", () => {
+  const l = Ledger.open(tmp());
+  const id = confirmedFinding(l);
+
+  // The narrated event says truthfully what wrote it: a template names itself and no model, a model the reverse.
+  assert.throws(() => l.append({ ...templated(id), template: undefined } as EventInput), /must name its template and no model/);
+  assert.throws(() => l.append({ ...templated(id), model: { id: "claude-opus-5-6" } } as EventInput), /must name its template and no model/);
+  assert.throws(() => l.append({ ...templated(id), template: { name: "flaring", version: "1.0" } } as EventInput), /actor must be template:flaring@1\.0/);
+  assert.throws(() => l.append({ ...narrate(id), template: { name: "forest_loss", version: "1.0" } } as EventInput), /must name the model that wrote it/);
+  assert.throws(() => l.append({ ...narrate(id), model: undefined } as EventInput), /must name the model that wrote it/);
+
+  // A template cannot open, confirm, review, publish or retract.
+  assert.throws(() => l.append(created({ actor: T })), /only writes narrations/);
+  assert.throws(() => l.append({ kind: "reviewed", findingId: id, actor: T, decision: "approve", verdict: "publish", tier: 1 }), /only writes narrations/);
+  assert.throws(() => l.append({ kind: "retracted", findingId: id, actor: T, reason: "x" }), /only writes narrations/);
+
+  l.append(templated(id));
+  assert.deepEqual(publishGates(l.get(id)!).missing.length, 1, "a narration alone publishes nothing");
+  l.append({ kind: "reviewed", findingId: id, actor: B, decision: "approve", verdict: "publish", tier: 1 });
+  const g = publishGates(l.get(id)!);
+  assert.deepEqual(g, { ok: true, missing: [], gates: { narratedBy: T, reviewedBy: [B], policy: "2026-12-22-template-narration" } });
+  const publish = (actor: string, gates: unknown): EventInput => ({ kind: "status_changed", findingId: id, actor, from: "confirmed", to: "published", reason: "Gates passed.", gates } as EventInput);
+
+  // The September policy promised a model-written text: it cannot be claimed for a template's.
+  assert.throws(() => l.append(publish(B, { ...g.gates!, policy: "2026-09-26-autonomous" })), /does not allow a template-written narration/);
+  assert.throws(() => l.append(publish(T, g.gates)), /only writes narrations/);
+  assert.throws(() => l.append(publish(B, { ...g.gates!, reviewedBy: [T] })), /reviewer:<handle> or model:<id>/);
+
+  l.append(publish(B, g.gates));
+  const f = l.get(id)!;
+  assert.equal(f.status, "published");
+  assert.deepEqual(f.narration!.template, { name: "forest_loss", version: "1.0" });
+  assert.equal(f.narration!.model, undefined);
+  assert.deepEqual(l.verify().problems, []);
+});
+
+test("history stays valid: a model-narrated publication under the September policy id still appends and verifies", () => {
+  const l = Ledger.open(tmp());
+  const id = confirmedFinding(l);
+  l.append(narrate(id));
+  l.append({ kind: "reviewed", findingId: id, actor: B, decision: "approve", verdict: "publish", tier: 1 });
+  const { event } = l.append({ kind: "status_changed", findingId: id, actor: B, from: "confirmed", to: "published", reason: "Gates passed.", gates: { narratedBy: A, reviewedBy: [B], policy: "2026-09-26-autonomous" } });
+  assert.equal(event.kind === "status_changed" && event.gates?.policy, "2026-09-26-autonomous");
+  assert.deepEqual(Ledger.open(l.dir, { createKey: false }).verify().problems, [], "verify replays the contract over every old entry");
 });
 
 test("autonomous publish: tier 3 needs a human actor; a hold verdict blocks", () => {

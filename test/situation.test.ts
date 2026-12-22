@@ -329,3 +329,18 @@ test("export writes api/situation.json + per-day files and the strip/briefing, e
   assert.ok(!/marc|sperzel|mailto:/i.test(readFileSync(join(out, "api/situation.json"), "utf8")));
   assert.ok(!readFileSync(join(out, "api/situation.json"), "utf8").includes("@"));
 });
+
+test("runSituation: with no model wired (the default) the rules write the text — free, stored, and marked as such", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "earthdeck-sit-"));
+  const { c } = dossierFixture();
+  const r = await runSituation({ findings: [c], indicators: {}, ledgerDir: dir, now: NOW });
+  assert.equal(r.record.source, "rules");
+  assert.equal(r.record.modelBriefings, 0);
+  assert.equal(r.record.costUsd, 0);
+  assert.deepEqual(r.record.problems, []);
+  assert.equal(r.record.verdict, null);
+  assert.ok(r.record.text.headline.length > 0);
+  assert.equal(r.skipped, false);
+  // Unchanged inputs: not rewritten.
+  assert.equal((await runSituation({ findings: [c], indicators: {}, ledgerDir: dir, now: NOW })).skipped, true);
+});

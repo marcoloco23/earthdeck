@@ -259,7 +259,7 @@ test("export: public replies render under the case (+ api/replies/<id>.json) wit
   const html = readFileSync(join(out, "watch", "case", PUB_ID, "index.html"), "utf8");
   assert.match(html, /Lives nearby/);
   assert.match(html, /Line one &lt;b&gt;x&lt;\/b&gt;<br \/>line two/);
-  assert.match(html, /read and accepted by a second AI model/);
+  assert.match(html, /read and accepted by an AI reviewer/);
   assert.match(html, /class="reply-box" data-case="[^"]+" data-endpoint="https:\/\/abc123\.lambda-url\.us-east-1\.on\.aws\/reply"/);
   assert.match(html, /Know this place\? Say what you see\. Replies are checked before they appear\. No account, no email\./);
   assert.match(html, /Replies are open on the interactive site/);

@@ -89,7 +89,7 @@ export function mountReplyForms(root: ParentNode): void {
         .then(async (r) => {
           const j = (await r.json().catch(() => ({}))) as { message?: string };
           if (r.status === 202) {
-            form.replaceChildren(el("p", "reply-status reply-status--ok", "Thanks. Replies are reviewed a few times a day: a second AI model reads yours first, and if it’s accepted it appears here."));
+            form.replaceChildren(el("p", "reply-status reply-status--ok", "Thanks. Replies are reviewed a few times a day: an AI reviewer reads yours first, and if it’s accepted it appears here."));
             return;
           }
           status.className = "reply-status reply-status--error";

@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { EventInput } from "../ledger/store.js";
 import { PUBLIC_STATUSES, type Finding } from "../ledger/schema.js";
 import type { QuotaGovernor } from "../watch/quota.js";
-import type { JsonCallResult } from "../analyst/anthropic.js";
+import { ProviderError, type JsonCallResult } from "../analyst/anthropic.js";
 import { CASE_ID, REPLY_ID, ROLES, TEXT_MAX, type InboxReply, type Role } from "./intake.js";
 
 export const FLAGS = ["spam", "abuse", "pii", "off_topic", "names_person", "legal_threat"] as const;
@@ -32,7 +32,7 @@ export interface PublicReply {
   receivedAt: string;
 }
 
-/** At most this many replies reviewed per analyst run (≈ $0.005 each with Sonnet at low effort). */
+/** At most this many replies reviewed per analyst run (≈ $0.0003 each with Haiku 5.5 at low effort; $0 on a free tier). */
 export const MAX_REPLIES_PER_RUN = 50;
 
 export const REPLY_REVIEWER_SYSTEM = `You screen anonymous public replies left under one case on Earth Watch, a public, evidence-first record of environmental change seen from satellites. Nobody else reads them before they appear: your verdict decides.
@@ -204,7 +204,8 @@ export async function reviewReplies(o: ReviewRepliesOptions): Promise<ReviewRepl
       j("reply_accepted", { caseId: item.caseId, replyId: item.id, reason: verdict.reason, by });
       log(`  ✓ reply ${item.id} on ${item.caseId} accepted (${reply.role})`);
     } catch (err) {
-      // Left in the inbox: retried next run.
+      // Left in the inbox: retried next run. A failing provider fails every reply the same way, so stop there.
+      if (err instanceof ProviderError) throw err;
       const message = err instanceof Error ? err.message : String(err);
       report.errors.push({ id: item.id, message });
       j("reply_error", { caseId: item.caseId, replyId: item.id, message });

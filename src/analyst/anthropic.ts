@@ -1,7 +1,7 @@
 // Minimal Claude Messages API client over native `fetch` (no SDK dependency — pinned-deps
 // discipline). One call = one JSON object constrained by a JSON schema via structured
 // outputs (`output_config.format`), with usage + a cost estimate so every call can be
-// journaled. Shapes follow the claude-api skill (cached 2026-06-24); see README "Analyst".
+// journaled. Shapes follow the claude-api skill (cached 2026-12-10); see README "Analyst".
 
 import { createHash } from "node:crypto";
 import { OverviewError } from "../errors.js";
@@ -11,16 +11,44 @@ export const ANTHROPIC_VERSION = "2023-06-01";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const TIMEOUT_MS = 5 * 60_000;
 
-/** $ per 1M tokens [input, output] — first-party list prices (claude-api skill, 2026-06-24). */
+/** $ per 1M tokens [input, output] — first-party list prices (claude-api skill, 2026-12-10). */
 const PRICES: Record<string, [number, number]> = {
+  "claude-fable-5-2": [8, 40],
   "claude-fable-5-1": [10, 50],
   "claude-fable-5": [10, 50],
+  "claude-opus-5-6": [4, 20],
   "claude-opus-5-5": [4, 20],
   "claude-opus-5": [5, 25],
   "claude-opus-4-8": [5, 25],
+  "claude-sonnet-5-6": [2, 10],
+  "claude-sonnet-5-5": [2, 10],
   "claude-sonnet-5": [2, 10],
+  "claude-haiku-5-5": [0.1, 0.5], // prompts up to 100K tokens; a review is a few thousand
   "claude-haiku-4-5": [1, 5],
 };
+
+export type ProviderFailure = "auth" | "credit" | "quota" | "error";
+
+/** The provider failed, not one answer: the next call would fail the same way. */
+export class ProviderError extends OverviewError {
+  constructor(
+    message: string,
+    public reason: ProviderFailure,
+    status?: number,
+    body?: unknown,
+  ) {
+    super(message, status, body);
+    this.name = "ProviderError";
+  }
+}
+
+/** Why a non-2xx (or unreachable) provider failed, from its status and its own words. */
+export function failureReason(status: number | undefined, message: string): ProviderFailure {
+  if (status === 402 || /credit balance|insufficient credits|payment required|billing/i.test(message)) return "credit";
+  if (status === 401 || status === 403 || /api key|authentication|unauthori[sz]ed/i.test(message)) return "auth";
+  if (status === 429 || /quota|rate limit|resource_exhausted/i.test(message)) return "quota";
+  return "error";
+}
 
 export interface Usage {
   input_tokens: number;
@@ -96,7 +124,7 @@ export async function callJson(o: JsonCallOptions): Promise<JsonCallResult> {
     status = res.status;
     raw = await res.text();
   } catch (err) {
-    throw new OverviewError(`Anthropic API unreachable: ${err instanceof Error ? err.message : String(err)}`);
+    throw new ProviderError(`Anthropic API unreachable: ${err instanceof Error ? err.message : String(err)}`, "error");
   } finally {
     clearTimeout(timer);
   }
@@ -104,16 +132,17 @@ export async function callJson(o: JsonCallOptions): Promise<JsonCallResult> {
   try {
     json = JSON.parse(raw) as MessagesResponse;
   } catch {
-    throw new OverviewError(`Anthropic API returned non-JSON (HTTP ${status})`, status, raw.slice(0, 500));
+    throw new ProviderError(`Anthropic API returned non-JSON (HTTP ${status})`, failureReason(status, ""), status, raw.slice(0, 500));
   }
   if (status < 200 || status >= 300 || json.type === "error") {
     const msg = json.error?.message ?? `HTTP ${status}`;
-    throw new OverviewError(`Anthropic API ${status} (${json.error?.type ?? "error"}): ${msg}`, status, json);
+    throw new ProviderError(`Anthropic API ${status} (${json.error?.type ?? "error"}): ${msg}`, failureReason(status, msg), status, json);
   }
   if (json.stop_reason === "refusal") {
     throw new OverviewError(`model refused (${json.stop_details?.category ?? "no category"})`, status, json.stop_details);
   }
   if (json.stop_reason === "max_tokens") throw new OverviewError("model hit max_tokens before finishing its JSON", status);
+  if (json.stop_reason === "schema_enforcement_failed") throw new OverviewError("model output failed schema enforcement (discarded)", status);
   const texts = (json.content ?? []).filter((b): b is { type: "text"; text: string } => b.type === "text" && typeof b.text === "string");
   const text = texts[texts.length - 1]?.text ?? "";
   let data: unknown;

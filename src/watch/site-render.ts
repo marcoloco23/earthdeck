@@ -136,19 +136,27 @@ const plainDate = (iso: string) => {
   return Number.isNaN(d.getTime()) ? dateOf(iso) : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 };
 
+/** How a case's text was produced — said on the page, truthfully, for both kinds of writer. */
+export function writtenBy(f: Finding): string {
+  return f.narration?.template
+    ? "Written by a fixed template straight from the measurements below: no AI chose the words or the numbers. A separate AI reviewer then checked it against the evidence before publication."
+    : "Written by AI, then checked by a separate reviewer before publication. Every claim points at the evidence below.";
+}
+
 /** Ledger actor ids can carry people's handles; pages never show them. */
 function plainActor(a: string): string {
   if (a.startsWith("system:")) return `automatic rule ${a.slice(7).replace("@", " v")}`;
   if (a.startsWith("model:")) return "AI model";
+  if (a.startsWith("template:")) return "fixed template (no AI)";
   if (a.startsWith("reviewer:")) return "a reviewer";
   return "the watch";
 }
 
 const REPLY_TEXT =
-  "If a case names or affects you, or you know the place, reply under the case itself. Replies are public and anonymous: no account, no email. A second AI model reads each one before it appears, and turns away spam, abuse and anything that names a private person.";
+  "If a case names or affects you, or you know the place, reply under the case itself. Replies are public and anonymous: no account, no email. An AI reviewer reads each one before it appears, and turns away spam, abuse and anything that names a private person.";
 const REPLY_LEDE = "Know this place? Say what you see. Replies are checked before they appear. No account, no email.";
 const REPLY_NOJS = "Replies are open on the interactive site (it needs JavaScript).";
-const REPLY_NOTE = "Every reply here was read and accepted by a second AI model before it appeared. They are the writers’ own words, not checked facts.";
+const REPLY_NOTE = "Every reply here was read and accepted by an AI reviewer before it appeared. They are the writers’ own words, not checked facts.";
 export const ROLE_LABEL: Record<string, string> = {
   resident: "Lives nearby",
   operator: "Works on site",
@@ -263,7 +271,7 @@ export function siteFoot(c: Ctx): string {
           <li><b>NOAA</b> — ONI (CPC), OISST, Mauna Loa CO₂ (GML), Coral Reef Watch. U.S. Government work, public domain.</li>
           <li><b>EOG</b> — VIIRS Nightfire, Earth Observation Group, Payne Institute, Colorado School of Mines. Monthly and annual aggregates only.</li>
         </ul>
-        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up by AI; nothing is published without a second, independent signal and a review. ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
+        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a second, independent signal and a separate review. ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
       </div>
     </footer>`;
 }
@@ -529,7 +537,7 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
               `<h2 class="pane-h">How a case is made</h2>
               <ol class="flow">${flow.map(([k, v], i) => `<li><span class="flow-n">${i + 1}</span><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ol>
               <h3 class="pane-sub">Why you can trust it — or check it</h3>
-              <p class="pane-lede">Automatic rules watch open satellite data. AI writes each case up in plain words. Nothing is published without a second, independent signal and a reviewer’s approval, and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
+              <p class="pane-lede">Automatic rules watch open satellite data. Each case is written up in plain words from the measurements — by a fixed template or, where the case says so, by AI — and a separate AI reviewer checks it. Nothing is published without a second, independent signal and a reviewer’s approval, and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
               <h3 class="pane-sub">False alarms</h3>
               <p class="pane-lede">${esc(fpLine)}</p>
               <h3 class="pane-sub" id="challenge">Named in a case? Think it’s wrong?</h3>
@@ -769,7 +777,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
           <h1 class="case-h" itemprop="headline">${esc(title)}</h1>
           <p class="case-sub">${[where ? esc(where) : "", `seen ${time(f.observedAt, plainDate(f.observedAt))}`, published ? `published ${time(published, plainDate(published))}` : ""].filter(Boolean).join(" · ")}</p>
         </header>
-        ${nar ? `<div class="case-summary narrative" itemprop="articleBody">${renderMarkdown(nar.body, 1)}<p class="disclosure">Written by AI, then checked by a separate reviewer before publication. Every claim points at the evidence below.</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(f.summary)}</p>`}
+        ${nar ? `<div class="case-summary narrative" itemprop="articleBody">${renderMarkdown(nar.body, 1)}<p class="disclosure">${esc(writtenBy(f))}</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(f.summary)}</p>`}
         ${isPublic ? "" : `<p class="banner banner--muted">${esc(NOT_PUBLIC[f.status] ?? `Not published: ${PLAIN_STATUS[f.status] ?? words(f.status)}.`)}</p>`}
         ${f.retracted ? `<p class="banner banner--danger">Withdrawn ${time(f.retracted.at, plainDate(f.retracted.at))} — ${esc(f.retracted.reason)}</p>` : ""}
         ${section("What we saw", `<ul class="plain-list">${seen.join("")}</ul>`)}
@@ -949,7 +957,10 @@ function whyHtml(f: Finding, pub: FindingEvent | undefined): string {
     const notice = f.notifications.find((x) => x.to.kind !== "public");
     items.push(check(!!notice, notice ? `Private notice to ${notice.to.name} — public from ${dateOf(notice.publicAt)}` : "Private notice + right-of-reply window — not yet"));
   }
-  if (f.narration) items.push(check(true, `Narration — AI-drafted by ${f.narration.model.id}${f.narration.reviewedBy ? ", reviewed by a reviewer" : ""}`));
+  if (f.narration) {
+    const by = f.narration.template ? `written by the fixed template ${f.narration.template.name} v${f.narration.template.version} from the evidence (no AI)` : `AI-drafted by ${f.narration.model?.id ?? "a model"}`;
+    items.push(check(true, `Narration — ${by}${f.narration.reviewedBy ? ", reviewed by a reviewer" : ""}`));
+  }
   let detail = "";
   if (pub && pub.kind === "status_changed") {
     const rows: [string, string][] = [["Published", `${dateOf(pub.at)} by ${plainActor(pub.actor)}`]];

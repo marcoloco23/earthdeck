@@ -80,7 +80,8 @@ function main(): void {
         "Env (all optional): CDSE_CLIENT_ID, CDSE_CLIENT_SECRET, FIRMS_MAP_KEY,",
         "                    EARTHDECK_DASHBOARD_URL, EARTHDECK_DASHBOARD_PORT, EARTHDECK_STAC_URL,",
         "                    EARTHDECK_LEDGER_DIR (data/ledger), EARTHDECK_LEDGER_KEY (base64 Ed25519 seed),",
-        "                    ANTHROPIC_API_KEY (earthdeck analyst)",
+        "                    ANTHROPIC_API_KEY (earthdeck analyst's reviewer; or EARTHDECK_REVIEW_PROVIDER =",
+        "                    gemini | openrouter | groq with GEMINI_API_KEY / OPENROUTER_API_KEY / GROQ_API_KEY)",
         "",
       ].join("\n"),
     );
