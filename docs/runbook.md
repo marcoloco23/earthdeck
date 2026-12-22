@@ -127,6 +127,8 @@ run `EARTHDECK_NOTIFY_EMAIL=<address> scripts/deploy.sh`. Then test the whole pa
 scripts/run-job.sh digest
 ```
 
+Alarms that fired before you confirmed are not sent again. `scripts/status.sh` lists the ones still in ALARM.
+
 ## Ledger verify failure
 
 **Symptom.** Jobs fail with `ledger verify failed (exit 1)`, or the digest subject says `LEDGER VERIFY FAILED`.
