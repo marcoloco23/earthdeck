@@ -173,6 +173,21 @@ test("withdrawn, replaced and correction-pending cases say so at the top, with t
   assert.ok(after.includes("Written by a fixed template"), "and it says a template wrote it");
 });
 
+test("a replacement that is withdrawn later is no longer offered as the case to read", async () => {
+  const s = await site();
+  const plan = planCorrections(s.l, { version: 1, corrections: [{ findingId: STANDS, action: "retract", reason: "The unit in the headline was wrong." }] }, { actor: ACTOR });
+  assert.equal(plan.ok, true, JSON.stringify(plan.refused));
+  applyCorrections(s.l, plan);
+  await exportSite({ out: s.out, ledgerDir: s.l.dir, baseUrl: "https://vital.example.org", siteDir: null, pulse: "off", now: NOW });
+  const replaced = s.text(REPLACED);
+  assert.match(replaced, /The same fires were published twice\. The case that replaced it has since been withdrawn too: /);
+  assert.ok(!replaced.includes("Read instead"));
+  assert.ok(s.page(REPLACED).includes(`href="../${STANDS}/"`), "the link stays: the record is still there to read");
+  assert.match(s.text(STANDS), /This case had replaced an earlier one, which was withdrawn: /);
+  const feed = readFileSync(join(s.out, "feeds/corrections.xml"), "utf8");
+  assert.ok(feed.includes("The case that replaced it has since been withdrawn too:") && !feed.includes("Read instead:"));
+});
+
 test("a forecast says when it expired; the second check is named for what it was", async () => {
   const s = await site();
   assert.match(s.text(FORECAST), /This was a forecast\. The last advisory on record is dated 26 Sep 2026; the forecast has expired and is kept as a record\./);

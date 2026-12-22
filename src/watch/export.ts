@@ -253,8 +253,8 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   for (const d of cases) {
     const by = d.finding.retracted?.supersededBy;
     if (!by || !titleOf.has(by)) continue;
-    d.links = { ...d.links, replacedBy: { id: by, title: titleOf.get(by)! } };
     const target = cases.find((x) => x.finding.findingId === by)!;
+    d.links = { ...d.links, replacedBy: { id: by, title: titleOf.get(by)!, ...(target.finding.retracted ? { withdrawn: true } : {}) } };
     target.links = { ...target.links, replaces: [...(target.links?.replaces ?? []), { id: d.finding.findingId, title: titleOf.get(d.finding.findingId)! }] };
   }
   const feed = JSON.parse(body(await view.handle("/feed.json"))) as { findings: { findingId: string; url?: string }[] };

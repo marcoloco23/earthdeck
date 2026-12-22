@@ -1,0 +1,3219 @@
+{
+  "at": "2026-12-22",
+  "what": "All published, standing fires_in_protected and forest_loss cases judged by today's rules (fires 3.0, forest 2.0; earthdeck recheck --dry-run, nothing written to the ledger). yearlyTwoDayPeaks: [year, most strong detections inside the boundary within two days, last day of that peak], VIIRS on Suomi NPP. otherDays: the same rule asked about the two days ending on each day from 3 before to 7 after the case's own day; insideOfWatched = [inside the boundary, in the whole watched box].",
+  "counts": {
+    "cases": 9,
+    "retract": 8,
+    "heldBack": 1,
+    "cannotRecheck": 0
+  },
+  "cases": [
+    {
+      "findingId": "01a0e074-e18a-79e7-9e0b-d039b88d9636",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Selous G.R (TZA) — tile 2/4",
+      "aoiId": "wdpa-1399-2",
+      "observedAt": "2026-09-26T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "It does not meet the current, stricter standard. Real fire inside the legal boundary of Selous G.R (16 of the 17 strong heat detections in the watched box), but not unusual for this place: 14 of the 14 earlier years on record (2012 to 2025) had as many or more inside the same boundary within 2 days (98 in 2013, 93 in 2021, 93 in 2019, …). A case needs more than 93, the level all but 1 of those years stayed under.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              37.142,
+              -9.1353,
+              39.013,
+              -7.0197
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-09-25",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                38.57613,
+                -8.58593
+              ],
+              [
+                38.58843,
+                -8.5797
+              ],
+              [
+                38.58839,
+                -8.57965
+              ],
+              [
+                38.59274,
+                -8.57909
+              ],
+              [
+                38.5927,
+                -8.57907
+              ],
+              [
+                38.59701,
+                -8.5785
+              ],
+              [
+                38.57431,
+                -8.57272
+              ],
+              [
+                38.57861,
+                -8.57211
+              ],
+              [
+                38.58292,
+                -8.57151
+              ],
+              [
+                38.5737,
+                -8.56832
+              ],
+              [
+                38.578,
+                -8.56771
+              ],
+              [
+                38.60768,
+                -8.57522
+              ],
+              [
+                38.61231,
+                -8.57464
+              ],
+              [
+                38.60931,
+                -8.57362
+              ],
+              [
+                38.61393,
+                -8.57301
+              ],
+              [
+                38.96534,
+                -8.34172
+              ],
+              [
+                38.27197,
+                -8.06224
+              ],
+              [
+                37.66136,
+                -7.35559
+              ]
+            ],
+            "boxes": [
+              [
+                37.415,
+                -8.865,
+                38.74,
+                -7.29
+              ],
+              [
+                37.142,
+                -9.1353,
+                39.013,
+                -7.0197
+              ]
+            ],
+            "wdpaId": "1399"
+          }
+        },
+        {
+          "tool": "fire_history",
+          "args": {
+            "bbox": [
+              37.415,
+              -8.865,
+              38.74,
+              -7.29
+            ],
+            "wdpaId": "1399",
+            "throughYear": 2025,
+            "days": 2,
+            "minFrp": 20
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": false,
+      "audit": "weak evidence",
+      "decision": "retract",
+      "kind": "real_but_usual",
+      "reason": "The fire was real and inside the reserve: 16 of the 17 strong heat detections recorded in this part of Selous Game Reserve on 25 and 26 September 2026 lie inside its legal boundary (the page said 6; the satellite record now holds more for those days). But it was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more: from 27 detections in 2014 to 98 in 2013. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 93 detections in two days. Checked again on 2026-12-22.",
+      "yearlyTwoDayPeaks": [
+        [
+          2012,
+          64,
+          "2012-07-18"
+        ],
+        [
+          2013,
+          98,
+          "2013-08-26"
+        ],
+        [
+          2014,
+          27,
+          "2014-08-27"
+        ],
+        [
+          2015,
+          52,
+          "2015-08-22"
+        ],
+        [
+          2016,
+          51,
+          "2016-08-31"
+        ],
+        [
+          2017,
+          62,
+          "2017-09-17"
+        ],
+        [
+          2018,
+          29,
+          "2018-09-03"
+        ],
+        [
+          2019,
+          93,
+          "2019-07-24"
+        ],
+        [
+          2020,
+          44,
+          "2020-06-16"
+        ],
+        [
+          2021,
+          93,
+          "2021-08-30"
+        ],
+        [
+          2022,
+          66,
+          "2022-10-07"
+        ],
+        [
+          2023,
+          46,
+          "2023-09-09"
+        ],
+        [
+          2024,
+          67,
+          "2024-09-24"
+        ],
+        [
+          2025,
+          63,
+          "2025-10-21"
+        ]
+      ],
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-09-23",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-24",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-25",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            11,
+            12
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-26",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            16,
+            17
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-27",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            5,
+            6
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-28",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            12,
+            12
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-29",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            13,
+            13
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-30",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            9,
+            14
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-01",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            8,
+            13
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-02",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-03",
+          "opens": false,
+          "confirms": false
+        }
+      ]
+    },
+    {
+      "findingId": "01a0e078-d57b-7c4c-921b-650c570b66b8",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Mavinga National Park (AGO) — tile 4/4",
+      "aoiId": "wdpa-5081-4",
+      "observedAt": "2026-09-26T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "It does not meet the current, stricter standard. Real fire inside the legal boundary of Parque Nacional de Mavinga (28 of the 34 strong heat detections in the watched box), but not unusual for this place: 14 of the 14 earlier years on record (2012 to 2025) had as many or more inside the same boundary within 2 days (198 in 2024, 195 in 2022, 178 in 2014, …). A case needs more than 195, the level all but 1 of those years stayed under.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              20.1635,
+              -17.0503,
+              22.7015,
+              -15.4247
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-09-25",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                22.19695,
+                -16.98737
+              ],
+              [
+                22.20057,
+                -16.98681
+              ],
+              [
+                20.66946,
+                -16.48405
+              ],
+              [
+                20.66169,
+                -16.48181
+              ],
+              [
+                20.66531,
+                -16.48127
+              ],
+              [
+                20.66893,
+                -16.48073
+              ],
+              [
+                20.66116,
+                -16.47848
+              ],
+              [
+                20.66478,
+                -16.47795
+              ],
+              [
+                20.6684,
+                -16.47741
+              ],
+              [
+                20.68234,
+                -16.47193
+              ],
+              [
+                20.68596,
+                -16.4714
+              ],
+              [
+                20.68958,
+                -16.47086
+              ],
+              [
+                21.55018,
+                -16.37799
+              ],
+              [
+                22.44895,
+                -15.99633
+              ],
+              [
+                20.62754,
+                -16.09383
+              ],
+              [
+                20.63115,
+                -16.09329
+              ],
+              [
+                21.5102,
+                -16.03471
+              ],
+              [
+                21.51378,
+                -16.03416
+              ],
+              [
+                20.26749,
+                -15.84262
+              ],
+              [
+                21.29042,
+                -15.83772
+              ],
+              [
+                20.49487,
+                -15.7577
+              ],
+              [
+                20.76134,
+                -15.72122
+              ],
+              [
+                22.13513,
+                -15.64891
+              ],
+              [
+                22.13876,
+                -15.64834
+              ],
+              [
+                22.16109,
+                -15.64825
+              ],
+              [
+                22.14238,
+                -15.64777
+              ],
+              [
+                22.16471,
+                -15.64768
+              ],
+              [
+                22.14601,
+                -15.6472
+              ],
+              [
+                22.16834,
+                -15.64711
+              ],
+              [
+                22.14964,
+                -15.64663
+              ],
+              [
+                22.13095,
+                -15.64615
+              ],
+              [
+                22.15327,
+                -15.64606
+              ],
+              [
+                22.13457,
+                -15.64558
+              ],
+              [
+                22.1569,
+                -15.64549
+              ],
+              [
+                22.16053,
+                -15.64492
+              ],
+              [
+                22.16416,
+                -15.64435
+              ],
+              [
+                22.16779,
+                -15.64378
+              ],
+              [
+                22.13039,
+                -15.64282
+              ],
+              [
+                22.13402,
+                -15.64225
+              ],
+              [
+                22.13346,
+                -15.63892
+              ],
+              [
+                21.71347,
+                -15.56541
+              ],
+              [
+                21.20482,
+                -15.43687
+              ],
+              [
+                21.57747,
+                -17.00343
+              ],
+              [
+                21.57981,
+                -17.00319
+              ],
+              [
+                21.5826,
+                -17.00274
+              ],
+              [
+                21.57926,
+                -16.99928
+              ],
+              [
+                21.58206,
+                -16.99883
+              ],
+              [
+                22.01357,
+                -16.40078
+              ],
+              [
+                22.01587,
+                -16.40051
+              ],
+              [
+                22.01303,
+                -16.397
+              ],
+              [
+                22.01532,
+                -16.39673
+              ],
+              [
+                21.45691,
+                -16.28118
+              ],
+              [
+                22.12742,
+                -16.06608
+              ],
+              [
+                20.46294,
+                -16.05766
+              ],
+              [
+                20.46679,
+                -16.05716
+              ],
+              [
+                20.44635,
+                -16.0514
+              ],
+              [
+                20.45023,
+                -16.05089
+              ],
+              [
+                20.38229,
+                -16.01738
+              ],
+              [
+                21.05973,
+                -15.97064
+              ],
+              [
+                21.0539,
+                -15.96735
+              ],
+              [
+                21.05922,
+                -15.96665
+              ],
+              [
+                22.24221,
+                -15.85779
+              ],
+              [
+                22.23711,
+                -15.8547
+              ],
+              [
+                22.24167,
+                -15.85408
+              ],
+              [
+                20.6347,
+                -15.67464
+              ],
+              [
+                20.63841,
+                -15.67416
+              ],
+              [
+                22.05058,
+                -15.64098
+              ],
+              [
+                22.11581,
+                -15.63613
+              ],
+              [
+                22.12042,
+                -15.63552
+              ],
+              [
+                22.11657,
+                -15.63452
+              ],
+              [
+                22.12116,
+                -15.63388
+              ],
+              [
+                20.22004,
+                -15.63353
+              ],
+              [
+                22.11988,
+                -15.63179
+              ],
+              [
+                21.42531,
+                -15.50609
+              ]
+            ],
+            "boxes": [
+              [
+                20.445,
+                -16.78,
+                22.42,
+                -15.695
+              ],
+              [
+                20.1635,
+                -17.0503,
+                22.7015,
+                -15.4247
+              ]
+            ],
+            "wdpaId": "5081"
+          }
+        },
+        {
+          "tool": "fire_history",
+          "args": {
+            "bbox": [
+              20.445,
+              -16.78,
+              22.42,
+              -15.695
+            ],
+            "wdpaId": "5081",
+            "throughYear": 2025,
+            "days": 2,
+            "minFrp": 20
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": false,
+      "audit": "weak evidence",
+      "decision": "retract",
+      "kind": "real_but_usual",
+      "reason": "The fire was real and inside the park: 28 of the 34 strong heat detections recorded in this part of Mavinga National Park on 25 and 26 September 2026 lie inside its legal boundary (the page said 16; the satellite record now holds more for those days). But it was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had far more: from 101 detections in 2017 to 198 in 2024. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 195 detections in two days. Checked again on 2026-12-22.",
+      "yearlyTwoDayPeaks": [
+        [
+          2012,
+          139,
+          "2012-09-03"
+        ],
+        [
+          2013,
+          168,
+          "2013-09-07"
+        ],
+        [
+          2014,
+          178,
+          "2014-08-30"
+        ],
+        [
+          2015,
+          144,
+          "2015-08-22"
+        ],
+        [
+          2016,
+          112,
+          "2016-08-03"
+        ],
+        [
+          2017,
+          101,
+          "2017-09-25"
+        ],
+        [
+          2018,
+          170,
+          "2018-09-14"
+        ],
+        [
+          2019,
+          165,
+          "2019-09-07"
+        ],
+        [
+          2020,
+          128,
+          "2020-10-20"
+        ],
+        [
+          2021,
+          171,
+          "2021-09-16"
+        ],
+        [
+          2022,
+          195,
+          "2022-09-24"
+        ],
+        [
+          2023,
+          170,
+          "2023-08-23"
+        ],
+        [
+          2024,
+          198,
+          "2024-08-14"
+        ],
+        [
+          2025,
+          157,
+          "2025-09-18"
+        ]
+      ],
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-09-23",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-24",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-25",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            17,
+            22
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-26",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            28,
+            34
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-27",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            21,
+            28
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-28",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            15,
+            18
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-29",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            6
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-30",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-01",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-02",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-03",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "findingId": "01a0e1aa-8fcb-754e-9d8e-b618bb804eb8",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Mavinga National Park (AGO) — tile 3/4",
+      "aoiId": "wdpa-5081-3",
+      "observedAt": "2026-09-26T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "It does not meet the current, stricter standard. Real fire inside the legal boundary of Parque Nacional de Mavinga (63 of the 79 strong heat detections in the watched box), but not unusual for this place: 14 of the 14 earlier years on record (2012 to 2025) had as many or more inside the same boundary within 2 days (324 in 2019, 283 in 2014, 273 in 2018, …). A case needs more than 283, the level all but 1 of those years stayed under.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              18.1885,
+              -17.0503,
+              20.7265,
+              -15.4247
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-09-25",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                19.15227,
+                -16.89288
+              ],
+              [
+                18.55685,
+                -16.79287
+              ],
+              [
+                19.32094,
+                -16.70404
+              ],
+              [
+                19.32484,
+                -16.70348
+              ],
+              [
+                19.32874,
+                -16.70293
+              ],
+              [
+                19.32041,
+                -16.70059
+              ],
+              [
+                19.32431,
+                -16.70004
+              ],
+              [
+                19.32822,
+                -16.69949
+              ],
+              [
+                18.4093,
+                -16.62609
+              ],
+              [
+                18.42396,
+                -16.58038
+              ],
+              [
+                20.66946,
+                -16.48405
+              ],
+              [
+                20.66169,
+                -16.48181
+              ],
+              [
+                20.66531,
+                -16.48127
+              ],
+              [
+                20.66893,
+                -16.48073
+              ],
+              [
+                20.66116,
+                -16.47848
+              ],
+              [
+                20.66478,
+                -16.47795
+              ],
+              [
+                20.6684,
+                -16.47741
+              ],
+              [
+                20.68234,
+                -16.47193
+              ],
+              [
+                20.68596,
+                -16.4714
+              ],
+              [
+                20.68958,
+                -16.47086
+              ],
+              [
+                18.30443,
+                -16.58381
+              ],
+              [
+                18.31294,
+                -16.58261
+              ],
+              [
+                18.31719,
+                -16.58202
+              ],
+              [
+                18.32037,
+                -16.57426
+              ],
+              [
+                18.25502,
+                -16.38728
+              ],
+              [
+                18.25928,
+                -16.38671
+              ],
+              [
+                18.26353,
+                -16.38613
+              ],
+              [
+                18.2515,
+                -16.38596
+              ],
+              [
+                18.26777,
+                -16.38555
+              ],
+              [
+                18.25574,
+                -16.38536
+              ],
+              [
+                18.25449,
+                -16.38369
+              ],
+              [
+                18.27696,
+                -16.38236
+              ],
+              [
+                18.25522,
+                -16.38177
+              ],
+              [
+                18.27574,
+                -16.38082
+              ],
+              [
+                18.25396,
+                -16.38011
+              ],
+              [
+                18.28332,
+                -16.3376
+              ],
+              [
+                18.30971,
+                -16.31204
+              ],
+              [
+                18.31391,
+                -16.31146
+              ],
+              [
+                19.91233,
+                -16.28042
+              ],
+              [
+                20.62754,
+                -16.09383
+              ],
+              [
+                20.63115,
+                -16.09329
+              ],
+              [
+                19.98279,
+                -16.02739
+              ],
+              [
+                18.25383,
+                -15.84471
+              ],
+              [
+                18.25661,
+                -15.84334
+              ],
+              [
+                20.26749,
+                -15.84262
+              ],
+              [
+                18.25329,
+                -15.84114
+              ],
+              [
+                18.25748,
+                -15.84055
+              ],
+              [
+                20.49487,
+                -15.7577
+              ],
+              [
+                18.30336,
+                -15.74692
+              ],
+              [
+                19.60079,
+                -15.67897
+              ],
+              [
+                19.72494,
+                -15.66786
+              ],
+              [
+                18.77828,
+                -15.64733
+              ],
+              [
+                18.77775,
+                -15.64385
+              ],
+              [
+                18.88338,
+                -15.56854
+              ],
+              [
+                18.88732,
+                -15.56798
+              ],
+              [
+                18.87893,
+                -15.56563
+              ],
+              [
+                18.88287,
+                -15.56508
+              ],
+              [
+                18.88681,
+                -15.56452
+              ],
+              [
+                19.18119,
+                -15.51917
+              ],
+              [
+                18.39387,
+                -16.98965
+              ],
+              [
+                18.39933,
+                -16.98903
+              ],
+              [
+                18.39327,
+                -16.98483
+              ],
+              [
+                18.39873,
+                -16.98421
+              ],
+              [
+                18.39268,
+                -16.98001
+              ],
+              [
+                18.39813,
+                -16.97939
+              ],
+              [
+                18.39753,
+                -16.97457
+              ],
+              [
+                18.75746,
+                -16.97162
+              ],
+              [
+                18.39693,
+                -16.96976
+              ],
+              [
+                18.75686,
+                -16.96692
+              ],
+              [
+                18.39992,
+                -16.96528
+              ],
+              [
+                18.37208,
+                -16.96374
+              ],
+              [
+                18.36838,
+                -16.96319
+              ],
+              [
+                18.37385,
+                -16.96258
+              ],
+              [
+                18.39389,
+                -16.96112
+              ],
+              [
+                18.39933,
+                -16.96047
+              ],
+              [
+                18.39573,
+                -16.96012
+              ],
+              [
+                18.37149,
+                -16.95891
+              ],
+              [
+                18.36778,
+                -16.95836
+              ],
+              [
+                18.37325,
+                -16.95775
+              ],
+              [
+                18.3933,
+                -16.95631
+              ],
+              [
+                18.39873,
+                -16.95566
+              ],
+              [
+                18.39513,
+                -16.95531
+              ],
+              [
+                18.3709,
+                -16.95409
+              ],
+              [
+                18.36718,
+                -16.95354
+              ],
+              [
+                18.36485,
+                -16.94991
+              ],
+              [
+                18.36658,
+                -16.94871
+              ],
+              [
+                18.78475,
+                -16.93984
+              ],
+              [
+                18.33014,
+                -16.93931
+              ],
+              [
+                18.78988,
+                -16.93924
+              ],
+              [
+                18.3465,
+                -16.6943
+              ],
+              [
+                18.34589,
+                -16.68948
+              ],
+              [
+                19.9864,
+                -16.63483
+              ],
+              [
+                19.9816,
+                -16.63105
+              ],
+              [
+                19.98527,
+                -16.62621
+              ],
+              [
+                19.9847,
+                -16.6219
+              ],
+              [
+                18.43252,
+                -16.61605
+              ],
+              [
+                19.85284,
+                -16.57654
+              ],
+              [
+                19.85715,
+                -16.57602
+              ],
+              [
+                19.86145,
+                -16.5755
+              ],
+              [
+                19.85382,
+                -16.57516
+              ],
+              [
+                19.86576,
+                -16.57498
+              ],
+              [
+                19.85811,
+                -16.57461
+              ],
+              [
+                19.87006,
+                -16.57446
+              ],
+              [
+                19.86241,
+                -16.57406
+              ],
+              [
+                19.85227,
+                -16.57219
+              ],
+              [
+                19.85657,
+                -16.57167
+              ],
+              [
+                19.85325,
+                -16.57081
+              ],
+              [
+                19.85755,
+                -16.57026
+              ],
+              [
+                19.856,
+                -16.56733
+              ],
+              [
+                19.86031,
+                -16.56681
+              ],
+              [
+                19.85973,
+                -16.56247
+              ],
+              [
+                19.89129,
+                -16.56156
+              ],
+              [
+                19.89836,
+                -16.55785
+              ],
+              [
+                19.86014,
+                -16.5567
+              ],
+              [
+                19.89926,
+                -16.55614
+              ],
+              [
+                19.00543,
+                -16.55601
+              ],
+              [
+                19.85957,
+                -16.55236
+              ],
+              [
+                19.00007,
+                -16.552
+              ],
+              [
+                19.86386,
+                -16.55182
+              ],
+              [
+                19.00486,
+                -16.55141
+              ],
+              [
+                19.86815,
+                -16.55127
+              ],
+              [
+                19.0097,
+                -16.55082
+              ],
+              [
+                18.9995,
+                -16.5474
+              ],
+              [
+                19.0043,
+                -16.54681
+              ],
+              [
+                18.99893,
+                -16.5428
+              ],
+              [
+                19.00373,
+                -16.54222
+              ],
+              [
+                19.00611,
+                -16.52326
+              ],
+              [
+                19.0055,
+                -16.51867
+              ],
+              [
+                18.19054,
+                -16.50861
+              ],
+              [
+                18.19543,
+                -16.50311
+              ],
+              [
+                18.18931,
+                -16.4989
+              ],
+              [
+                18.19479,
+                -16.49827
+              ],
+              [
+                18.18874,
+                -16.49405
+              ],
+              [
+                19.76343,
+                -16.48904
+              ],
+              [
+                19.7585,
+                -16.4852
+              ],
+              [
+                19.33486,
+                -16.39899
+              ],
+              [
+                19.32966,
+                -16.39507
+              ],
+              [
+                18.25417,
+                -16.32654
+              ],
+              [
+                18.25358,
+                -16.32172
+              ],
+              [
+                19.67222,
+                -16.28559
+              ],
+              [
+                19.6766,
+                -16.28506
+              ],
+              [
+                19.68097,
+                -16.28452
+              ],
+              [
+                19.67603,
+                -16.28068
+              ],
+              [
+                19.6804,
+                -16.28015
+              ],
+              [
+                19.6667,
+                -16.27735
+              ],
+              [
+                19.66852,
+                -16.27651
+              ],
+              [
+                19.67049,
+                -16.27245
+              ],
+              [
+                19.66794,
+                -16.27213
+              ],
+              [
+                19.7913,
+                -16.13143
+              ],
+              [
+                19.80779,
+                -16.12494
+              ],
+              [
+                19.80721,
+                -16.12061
+              ],
+              [
+                18.84494,
+                -16.1097
+              ],
+              [
+                18.84985,
+                -16.1091
+              ],
+              [
+                18.88374,
+                -16.10032
+              ],
+              [
+                20.10001,
+                -16.09196
+              ],
+              [
+                20.46294,
+                -16.05766
+              ],
+              [
+                20.46679,
+                -16.05716
+              ],
+              [
+                20.44635,
+                -16.0514
+              ],
+              [
+                20.45023,
+                -16.05089
+              ],
+              [
+                19.34205,
+                -16.04444
+              ],
+              [
+                19.34144,
+                -16.03998
+              ],
+              [
+                19.34599,
+                -16.03942
+              ],
+              [
+                20.38229,
+                -16.01738
+              ],
+              [
+                18.71952,
+                -15.98958
+              ],
+              [
+                18.72464,
+                -15.98897
+              ],
+              [
+                18.72404,
+                -15.98432
+              ],
+              [
+                18.72344,
+                -15.97967
+              ],
+              [
+                18.76476,
+                -15.94656
+              ],
+              [
+                18.76974,
+                -15.94598
+              ],
+              [
+                18.23876,
+                -15.94403
+              ],
+              [
+                18.24415,
+                -15.94339
+              ],
+              [
+                18.24955,
+                -15.94276
+              ],
+              [
+                20.1335,
+                -15.78251
+              ],
+              [
+                20.06618,
+                -15.73063
+              ],
+              [
+                20.07023,
+                -15.73011
+              ],
+              [
+                20.14262,
+                -15.72095
+              ],
+              [
+                20.6347,
+                -15.67464
+              ],
+              [
+                20.63841,
+                -15.67416
+              ],
+              [
+                20.22004,
+                -15.63353
+              ],
+              [
+                19.848,
+                -15.55199
+              ],
+              [
+                19.1875,
+                -15.50925
+              ],
+              [
+                19.18231,
+                -15.50533
+              ],
+              [
+                19.18694,
+                -15.50477
+              ]
+            ],
+            "boxes": [
+              [
+                18.47,
+                -16.78,
+                20.445,
+                -15.695
+              ],
+              [
+                18.1885,
+                -17.0503,
+                20.7265,
+                -15.4247
+              ]
+            ],
+            "wdpaId": "5081"
+          }
+        },
+        {
+          "tool": "fire_history",
+          "args": {
+            "bbox": [
+              18.47,
+              -16.78,
+              20.445,
+              -15.695
+            ],
+            "wdpaId": "5081",
+            "throughYear": 2025,
+            "days": 2,
+            "minFrp": 20
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": false,
+      "audit": "weak evidence",
+      "decision": "retract",
+      "kind": "real_but_usual",
+      "reason": "The fire was real and large, and most of it was inside the park: 63 of the 79 strong heat detections recorded in this part of Mavinga National Park on 25 and 26 September 2026 lie inside its legal boundary. The page said 70 were inside; that count took in land outside the park. But the fire was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more: from 85 detections in 2024 to 324 in 2019. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 283 detections in two days. Checked again on 2026-12-22.",
+      "yearlyTwoDayPeaks": [
+        [
+          2012,
+          183,
+          "2012-07-29"
+        ],
+        [
+          2013,
+          242,
+          "2013-08-11"
+        ],
+        [
+          2014,
+          283,
+          "2014-08-24"
+        ],
+        [
+          2015,
+          150,
+          "2015-08-11"
+        ],
+        [
+          2016,
+          111,
+          "2016-10-15"
+        ],
+        [
+          2017,
+          152,
+          "2017-09-18"
+        ],
+        [
+          2018,
+          273,
+          "2018-09-05"
+        ],
+        [
+          2019,
+          324,
+          "2019-09-12"
+        ],
+        [
+          2020,
+          86,
+          "2020-09-09"
+        ],
+        [
+          2021,
+          243,
+          "2021-09-07"
+        ],
+        [
+          2022,
+          165,
+          "2022-09-23"
+        ],
+        [
+          2023,
+          159,
+          "2023-09-03"
+        ],
+        [
+          2024,
+          85,
+          "2024-08-24"
+        ],
+        [
+          2025,
+          253,
+          "2025-09-05"
+        ]
+      ],
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-09-23",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-24",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-25",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            13
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-26",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            63,
+            79
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-27",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            82,
+            92
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-28",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            26,
+            30
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-29",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            5,
+            13
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-30",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            1,
+            6
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-01",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-02",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            8,
+            12
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-03",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            10,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "findingId": "01a0e6c9-e566-7104-b6dd-f8d2317f06af",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Parque Nacional Do Araguaia (BRA)",
+      "aoiId": "wdpa-58",
+      "observedAt": "2026-09-27T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "It does not meet the current, stricter standard. Real fire inside the legal boundary of Parque Nacional Do Araguaia (16 of the 16 strong heat detections in the watched box), but not unusual for this place: 14 of the 14 earlier years on record (2012 to 2025) had as many or more inside the same boundary within 2 days (401 in 2024, 287 in 2019, 228 in 2012, …). A case needs more than 287, the level all but 1 of those years stayed under.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              -50.7649,
+              -11.4403,
+              -49.6551,
+              -9.5697
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-09-26",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                -50.56852,
+                -10.59477
+              ],
+              [
+                -49.97026,
+                -10.26069
+              ],
+              [
+                -49.99693,
+                -10.22735
+              ],
+              [
+                -49.99265,
+                -10.22675
+              ],
+              [
+                -49.98837,
+                -10.22615
+              ],
+              [
+                -49.99747,
+                -10.22371
+              ],
+              [
+                -49.99319,
+                -10.22311
+              ],
+              [
+                -50.12986,
+                -10.01474
+              ],
+              [
+                -50.13525,
+                -10.00806
+              ],
+              [
+                -50.13578,
+                -10.00441
+              ],
+              [
+                -50.14062,
+                -10.00138
+              ],
+              [
+                -50.14979,
+                -9.99897
+              ],
+              [
+                -50.14547,
+                -9.99835
+              ],
+              [
+                -50.14116,
+                -9.99772
+              ],
+              [
+                -50.15896,
+                -9.99656
+              ],
+              [
+                -50.15464,
+                -9.99594
+              ],
+              [
+                -50.15032,
+                -9.99531
+              ]
+            ],
+            "boxes": [
+              [
+                -50.49,
+                -11.17,
+                -49.93,
+                -9.84
+              ],
+              [
+                -50.7649,
+                -11.4403,
+                -49.6551,
+                -9.5697
+              ]
+            ],
+            "wdpaId": "58"
+          }
+        },
+        {
+          "tool": "fire_history",
+          "args": {
+            "bbox": [
+              -50.49,
+              -11.17,
+              -49.93,
+              -9.84
+            ],
+            "wdpaId": "58",
+            "throughYear": 2025,
+            "days": 2,
+            "minFrp": 20
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": false,
+      "audit": "weak evidence",
+      "decision": "retract",
+      "kind": "real_but_usual",
+      "reason": "The fire was real and inside the park: all 16 strong heat detections recorded in Araguaia National Park on 26 and 27 September 2026 lie inside its legal boundary, and it grew to 71 over the next day. But it was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more than 16: from 46 detections in 2018 to 401 in 2024. Even the 71 were reached or passed in 12 of those 14 years. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 287 detections in two days. Checked again on 2026-12-22.",
+      "yearlyTwoDayPeaks": [
+        [
+          2012,
+          228,
+          "2012-09-11"
+        ],
+        [
+          2013,
+          182,
+          "2013-09-14"
+        ],
+        [
+          2014,
+          129,
+          "2014-08-29"
+        ],
+        [
+          2015,
+          115,
+          "2015-09-03"
+        ],
+        [
+          2016,
+          146,
+          "2016-09-12"
+        ],
+        [
+          2017,
+          219,
+          "2017-09-16"
+        ],
+        [
+          2018,
+          46,
+          "2018-09-03"
+        ],
+        [
+          2019,
+          287,
+          "2019-09-07"
+        ],
+        [
+          2020,
+          177,
+          "2020-09-17"
+        ],
+        [
+          2021,
+          182,
+          "2021-08-29"
+        ],
+        [
+          2022,
+          50,
+          "2022-08-29"
+        ],
+        [
+          2023,
+          133,
+          "2023-09-11"
+        ],
+        [
+          2024,
+          401,
+          "2024-09-20"
+        ],
+        [
+          2025,
+          71,
+          "2025-10-04"
+        ]
+      ],
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-09-24",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            22,
+            22
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-25",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-26",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-27",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            16,
+            16
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-28",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            71,
+            71
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-29",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            67,
+            68
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-30",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            16,
+            17
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-01",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            7,
+            8
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-02",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-03",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-04",
+          "opens": false,
+          "confirms": false
+        }
+      ]
+    },
+    {
+      "findingId": "01a0e938-9a2c-7243-a2bd-4fbc2e2ea719",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Moyowosi G.R (N) (TZA)",
+      "aoiId": "wdpa-7505",
+      "observedAt": "2026-09-28T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "The data contradicts what this case said. 4 of the 5 strong heat detections in the watched box were inside the legal boundary of Moyowosi G.R (N); a case needs 5.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              30.279,
+              -5.2703,
+              31.781,
+              -2.9897
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-09-27",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                30.4276,
+                -5.13027
+              ],
+              [
+                31.59109,
+                -4.42451
+              ],
+              [
+                31.69145,
+                -4.34898
+              ],
+              [
+                31.38037,
+                -4.17311
+              ],
+              [
+                31.65918,
+                -4.15594
+              ],
+              [
+                31.6621,
+                -4.15449
+              ],
+              [
+                31.1321,
+                -4.90768
+              ],
+              [
+                31.04466,
+                -4.77747
+              ],
+              [
+                31.37778,
+                -4.34547
+              ],
+              [
+                31.37727,
+                -4.3421
+              ],
+              [
+                30.36606,
+                -4.32513
+              ]
+            ],
+            "boxes": [
+              [
+                30.55,
+                -5,
+                31.51,
+                -3.26
+              ],
+              [
+                30.279,
+                -5.2703,
+                31.781,
+                -2.9897
+              ]
+            ],
+            "wdpaId": "7505"
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": true,
+      "audit": "weak evidence",
+      "decision": "retract",
+      "kind": "contradicted",
+      "reason": "There was fire in the reserve, but less than the page said: 4 of the 5 strong heat detections of 27 and 28 September 2026 lie inside the legal boundary of Moyowosi Game Reserve, not all 5. A case needs at least 5 inside. The later fire the page mentions was real too: 9 detections on 1 and 2 October, all inside. But that was usual for this place. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had more than that, and in 2015 they had 238. Checked again on 2026-12-22.",
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-09-25",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-26",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-27",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-28",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            4,
+            5
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-29",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-30",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-01",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-02",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            9,
+            9
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-03",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            11,
+            11
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-04",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            6
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-05",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            5,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "findingId": "01a0ee70-df94-76f1-ad58-0c3d236689c1",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Cameia National Park (AGO)",
+      "aoiId": "wdpa-349",
+      "observedAt": "2026-09-29T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "It does not meet the current, stricter standard. Real fire inside the legal boundary of Parque Nacional da Cameia (6 of the 6 strong heat detections in the watched box), but not unusual for this place: 14 of the 14 earlier years on record (2012 to 2025) had as many or more inside the same boundary within 2 days (466 in 2012, 328 in 2013, 305 in 2015, …). A case needs more than 328, the level all but 1 of those years stayed under.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              20.4738,
+              -12.7803,
+              22.8762,
+              -11.0197
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-09-28",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                20.90357,
+                -12.58681
+              ],
+              [
+                20.88743,
+                -12.57595
+              ],
+              [
+                20.88789,
+                -12.5734
+              ],
+              [
+                20.88662,
+                -12.57148
+              ],
+              [
+                22.7449,
+                -12.13744
+              ],
+              [
+                22.74795,
+                -12.13686
+              ],
+              [
+                22.75101,
+                -12.13627
+              ],
+              [
+                22.74306,
+                -12.13475
+              ],
+              [
+                22.74611,
+                -12.13419
+              ],
+              [
+                22.75224,
+                -12.13306
+              ],
+              [
+                22.74396,
+                -12.13235
+              ],
+              [
+                22.74702,
+                -12.13176
+              ],
+              [
+                22.75008,
+                -12.13118
+              ],
+              [
+                22.75314,
+                -12.13059
+              ],
+              [
+                22.74517,
+                -12.12909
+              ],
+              [
+                22.74823,
+                -12.12853
+              ],
+              [
+                22.7513,
+                -12.12796
+              ],
+              [
+                22.2319,
+                -12.11497
+              ],
+              [
+                22.22816,
+                -12.11195
+              ],
+              [
+                22.23382,
+                -12.11087
+              ],
+              [
+                20.50617,
+                -11.96238
+              ],
+              [
+                21.44402,
+                -11.81884
+              ],
+              [
+                21.74779,
+                -11.63597
+              ],
+              [
+                21.58553,
+                -11.61621
+              ]
+            ],
+            "boxes": [
+              [
+                20.75,
+                -12.51,
+                22.6,
+                -11.29
+              ],
+              [
+                20.4738,
+                -12.7803,
+                22.8762,
+                -11.0197
+              ]
+            ],
+            "wdpaId": "349"
+          }
+        },
+        {
+          "tool": "fire_history",
+          "args": {
+            "bbox": [
+              20.75,
+              -12.51,
+              22.6,
+              -11.29
+            ],
+            "wdpaId": "349",
+            "throughYear": 2025,
+            "days": 2,
+            "minFrp": 20
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": false,
+      "audit": "should be withdrawn or corrected: the confirming pass was 29–36 km outside the park",
+      "decision": "retract",
+      "kind": "real_but_usual",
+      "reason": "The fire was real and inside the park: all 6 strong heat detections recorded in the watched area on 28 and 29 September 2026 lie inside the legal boundary of Cameia National Park. But it was usual for this place, even small. In each of the 14 earlier years on record (2012 to 2025), the busiest two days had far more: from 162 detections in 2024 to 466 in 2012. A case is now opened only when a place burns more than in all but one of its earlier years. Here that means more than 328 detections in two days. The later satellite pass given as confirmation was also not the same fire: its 4 detections were 29 to 36 km outside the park. Checked again on 2026-12-22.",
+      "yearlyTwoDayPeaks": [
+        [
+          2012,
+          466,
+          "2012-06-10"
+        ],
+        [
+          2013,
+          328,
+          "2013-06-11"
+        ],
+        [
+          2014,
+          234,
+          "2014-06-27"
+        ],
+        [
+          2015,
+          305,
+          "2015-06-30"
+        ],
+        [
+          2016,
+          204,
+          "2016-06-16"
+        ],
+        [
+          2017,
+          187,
+          "2017-07-05"
+        ],
+        [
+          2018,
+          230,
+          "2018-06-28"
+        ],
+        [
+          2019,
+          233,
+          "2019-06-03"
+        ],
+        [
+          2020,
+          219,
+          "2020-07-04"
+        ],
+        [
+          2021,
+          246,
+          "2021-06-30"
+        ],
+        [
+          2022,
+          176,
+          "2022-06-27"
+        ],
+        [
+          2023,
+          260,
+          "2023-07-01"
+        ],
+        [
+          2024,
+          162,
+          "2024-06-11"
+        ],
+        [
+          2025,
+          164,
+          "2025-06-30"
+        ]
+      ],
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-09-26",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            1,
+            16
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-27",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            1,
+            5
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-28",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-09-29",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            6
+          ]
+        },
+        {
+          "twoDaysTo": "2026-09-30",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            10
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-01",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            0,
+            11
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-02",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            1,
+            8
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-03",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            4,
+            12
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-04",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            19
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-05",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            6,
+            22
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-06",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            5,
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "findingId": "01a101ff-910d-7041-b5f2-8e39c965cd1c",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Central Kalimantan, Sebangau fringe (Indonesia)",
+      "aoiId": "id-central-kalimantan-sebangau",
+      "observedAt": "2026-10-03T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "The data contradicts what this case said. None of the 8 strong heat detections in the watched box was inside the legal boundary of Sebangau; a case needs 5.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              113.3295,
+              -2.9703,
+              114.3705,
+              -1.9297
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-10-02",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                113.33213,
+                -2.77545
+              ],
+              [
+                113.3989,
+                -2.56246
+              ],
+              [
+                113.4035,
+                -2.56169
+              ],
+              [
+                114.26263,
+                -2.51605
+              ],
+              [
+                114.26317,
+                -2.51263
+              ],
+              [
+                113.3931,
+                -2.36285
+              ],
+              [
+                113.38908,
+                -2.36221
+              ],
+              [
+                113.39368,
+                -2.3593
+              ],
+              [
+                113.38966,
+                -2.35866
+              ],
+              [
+                114.04539,
+                -2.33745
+              ],
+              [
+                114.20341,
+                -2.33468
+              ],
+              [
+                114.04971,
+                -2.33461
+              ],
+              [
+                114.19968,
+                -2.33408
+              ],
+              [
+                114.04593,
+                -2.334
+              ],
+              [
+                114.20744,
+                -2.33213
+              ],
+              [
+                114.20395,
+                -2.33125
+              ],
+              [
+                114.20023,
+                -2.33064
+              ],
+              [
+                114.20799,
+                -2.3287
+              ],
+              [
+                113.72178,
+                -2.11117
+              ],
+              [
+                113.72234,
+                -2.10766
+              ],
+              [
+                114.01977,
+                -2.78843
+              ],
+              [
+                114.03323,
+                -2.78151
+              ],
+              [
+                113.39465,
+                -2.57487
+              ],
+              [
+                113.39896,
+                -2.57417
+              ],
+              [
+                114.32953,
+                -2.5119
+              ],
+              [
+                114.26338,
+                -2.49654
+              ],
+              [
+                113.38951,
+                -2.36386
+              ],
+              [
+                113.39383,
+                -2.36317
+              ],
+              [
+                114.19356,
+                -2.33733
+              ],
+              [
+                114.20835,
+                -2.33493
+              ],
+              [
+                114.20763,
+                -2.33024
+              ],
+              [
+                114.21252,
+                -2.32944
+              ],
+              [
+                113.98332,
+                -2.24908
+              ],
+              [
+                113.90183,
+                -2.24871
+              ],
+              [
+                113.90042,
+                -2.24845
+              ],
+              [
+                113.90514,
+                -2.24768
+              ],
+              [
+                113.90112,
+                -2.24411
+              ],
+              [
+                113.72459,
+                -2.11233
+              ],
+              [
+                113.72388,
+                -2.10778
+              ],
+              [
+                113.72219,
+                -2.06604
+              ],
+              [
+                113.72325,
+                -2.06531
+              ],
+              [
+                113.72687,
+                -2.06527
+              ],
+              [
+                113.70145,
+                -1.98474
+              ],
+              [
+                114.33177,
+                -2.51847
+              ],
+              [
+                114.32731,
+                -2.51774
+              ],
+              [
+                114.33252,
+                -2.51398
+              ],
+              [
+                114.32805,
+                -2.51325
+              ],
+              [
+                113.39169,
+                -2.36457
+              ],
+              [
+                113.39776,
+                -2.36064
+              ],
+              [
+                113.39252,
+                -2.35978
+              ],
+              [
+                114.20715,
+                -2.33397
+              ],
+              [
+                114.2079,
+                -2.32943
+              ]
+            ],
+            "boxes": [
+              [
+                113.6,
+                -2.7,
+                114.1,
+                -2.2
+              ],
+              [
+                113.3295,
+                -2.9703,
+                114.3705,
+                -1.9297
+              ]
+            ]
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": true,
+      "audit": "weak evidence",
+      "decision": "retract",
+      "kind": "contradicted",
+      "reason": "The heat was real: the satellite recorded 8 detections on the edge of the Sebangau peatland on 2 and 3 October 2026. But none of them lies inside the legal boundary of Sebangau National Park, or of any other national protected area in the world database we check against. The page did say 'fringe', yet it was published as a case of fire inside a protected area, and that needs at least 5 detections inside the boundary. One day later, 3 of 9 detections were inside the park, still too few. Checked again on 2026-12-22.",
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-09-30",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-01",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-02",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-03",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            0,
+            8
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-04",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            3,
+            9
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-05",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-06",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-07",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-08",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-09",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-10",
+          "opens": false,
+          "confirms": false
+        }
+      ]
+    },
+    {
+      "findingId": "01a136ae-d0ce-7057-8abc-35364d9b06a1",
+      "rule": "fires_in_protected",
+      "status": "published",
+      "place": "Tsavo West (KEN)",
+      "aoiId": "wdpa-19564",
+      "observedAt": "2026-10-13T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "It does not meet the current, stricter standard. Real fire inside the legal boundary of Tsavo West (7 of the 10 strong heat detections in the watched box), but not unusual for this place: 9 of the 14 earlier years on record (2012 to 2025) had as many or more inside the same boundary within 2 days (50 in 2020, 18 in 2024, 17 in 2025, …). A case needs more than 18, the level all but 1 of those years stayed under.",
+      "checks": [],
+      "calls": [
+        {
+          "tool": "fires_in",
+          "args": {
+            "bbox": [
+              37.4793,
+              -4.4103,
+              38.8307,
+              -2.3997
+            ],
+            "source": "VIIRS_NOAA20",
+            "date": "2026-10-12",
+            "dayRange": 2
+          }
+        },
+        {
+          "tool": "points_in_protected_areas",
+          "args": {
+            "points": [
+              [
+                38.33366,
+                -3.93843
+              ],
+              [
+                38.33767,
+                -3.93775
+              ],
+              [
+                38.32473,
+                -3.93404
+              ],
+              [
+                38.32877,
+                -3.93335
+              ],
+              [
+                38.3328,
+                -3.93267
+              ],
+              [
+                38.32378,
+                -3.92829
+              ],
+              [
+                38.32784,
+                -3.9276
+              ],
+              [
+                37.89111,
+                -2.70706
+              ],
+              [
+                37.89412,
+                -2.70656
+              ],
+              [
+                37.89716,
+                -2.70605
+              ]
+            ],
+            "boxes": [
+              [
+                37.75,
+                -4.14,
+                38.56,
+                -2.67
+              ],
+              [
+                37.4793,
+                -4.4103,
+                38.8307,
+                -2.3997
+              ]
+            ],
+            "wdpaId": "19564"
+          }
+        },
+        {
+          "tool": "fire_history",
+          "args": {
+            "bbox": [
+              37.75,
+              -4.14,
+              38.56,
+              -2.67
+            ],
+            "wdpaId": "19564",
+            "throughYear": 2025,
+            "days": 2,
+            "minFrp": 20
+          }
+        }
+      ],
+      "params": "watchlist",
+      "ran": "detect+confirm",
+      "contradicted": false,
+      "audit": "weak evidence",
+      "decision": "held_back",
+      "kind": "unusual_one_day_later",
+      "heldBackBecause": "On the case's own two days (12 and 13 October) the rule does not open it: 7 of 10 detections inside, and 9 of 14 earlier years had as many or more. For 13 and 14 October, one day later and the same fire, today's rule opens AND confirms it: 20 detections inside, more than in all but one earlier year (2020: 50), with 6 NOAA-21 detections as second look. The case was published on 14 October. Withdrawing it as 'usual for this place' would be untrue, and a withdrawal cannot be undone.",
+      "yearlyTwoDayPeaks": [
+        [
+          2012,
+          9,
+          "2012-03-19"
+        ],
+        [
+          2013,
+          16,
+          "2013-09-30"
+        ],
+        [
+          2014,
+          12,
+          "2014-11-06"
+        ],
+        [
+          2015,
+          7,
+          "2015-03-11"
+        ],
+        [
+          2016,
+          17,
+          "2016-07-23"
+        ],
+        [
+          2017,
+          0,
+          null
+        ],
+        [
+          2018,
+          2,
+          "2018-11-22"
+        ],
+        [
+          2019,
+          1,
+          "2019-02-19"
+        ],
+        [
+          2020,
+          50,
+          "2020-08-09"
+        ],
+        [
+          2021,
+          2,
+          "2021-07-26"
+        ],
+        [
+          2022,
+          7,
+          "2022-09-29"
+        ],
+        [
+          2023,
+          4,
+          "2023-02-06"
+        ],
+        [
+          2024,
+          18,
+          "2024-10-11"
+        ],
+        [
+          2025,
+          17,
+          "2025-09-13"
+        ]
+      ],
+      "otherDays": [
+        {
+          "twoDaysTo": "2026-10-10",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-11",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-12",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-13",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            7,
+            10
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-14",
+          "opens": true,
+          "confirms": true,
+          "text": "20 VIIRS on NOAA-20 detections of 20 MW or more within 2 days inside the legal boundary of Tsavo West: more than in any 2 days of all but 1 of the 14 earlier years on record (2012 to 2025): only 2020 reached 50. 25× as dense as in the 30 km around the watch box. Awaiting a second look within 5 km, at least 6 hours apart.",
+          "signal": "6 detections of 20 MW or more by VIIRS on NOAA-21, 2026-10-14, inside Tsavo West, each within 5 km of a first detection made at least 6 hours earlier or later (median 2.7 km, farthest 2.8 km; closest in time 22.7 h)."
+        },
+        {
+          "twoDaysTo": "2026-10-15",
+          "opens": false,
+          "confirms": false,
+          "insideOfWatched": [
+            13,
+            13
+          ]
+        },
+        {
+          "twoDaysTo": "2026-10-16",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-17",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-18",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-19",
+          "opens": false,
+          "confirms": false
+        },
+        {
+          "twoDaysTo": "2026-10-20",
+          "opens": false,
+          "confirms": false
+        }
+      ]
+    },
+    {
+      "findingId": "01a0f4ca-7b73-72fa-b703-66832f218eda",
+      "rule": "forest_loss",
+      "status": "published",
+      "place": "Santa Rita do Tocantins, Tocantins (Brazil)",
+      "aoiId": "bra-27-117",
+      "observedAt": "2026-10-01T00:00:00Z",
+      "verdict": "no_longer_confirms",
+      "why": "72.39 hectares of forest alerts in the 90 days to 2026-10-01. That is not unusual for this area: it had 1154.66 ha, from 2023-09-07 to 2023-12-06, the most in any period of the same length in the 5 years before (2021-07-03 to 2026-07-02). A case needs at least 1443.33 ha here: 1.25 times that record, and 40 ha more than it.",
+      "checks": [
+        {
+          "check": "own record",
+          "outcome": "fail",
+          "detail": "72.39 hectares of forest alerts in the 90 days to 2026-10-01. That is not unusual for this area: it had 1154.66 ha, from 2023-09-07 to 2023-12-06, the most in any period of the same length in the 5 years before (2021-07-03 to 2026-07-02). A case needs at least 1443.33 ha here: 1.25 times that record, and 40 ha more than it."
+        }
+      ],
+      "calls": [
+        {
+          "tool": "forest_alerts",
+          "args": {
+            "bbox": [
+              -49.8,
+              -11.19,
+              -48.82,
+              -10.73
+            ],
+            "days": 90,
+            "endDate": "2026-10-01",
+            "minConfidence": "high",
+            "historyYears": 5
+          }
+        }
+      ],
+      "params": "defaults",
+      "ran": "confirm",
+      "audit": "weak evidence (whole-box greenness drop)",
+      "decision": "retract",
+      "kind": "real_but_usual",
+      "reason": "The satellite alerts were real: they marked 72 hectares of forest loss in this area in the 90 days to 1 October 2026. But that is little for this place. In the five years before, the worst 90 days (7 September to 6 December 2023) had 1,155 hectares. A case is now opened only when the loss is well above the place's own record, here at least 1,443 hectares. The check given as confirmation was also weak: it measured how much greenness fell over the whole watched area, of which the alerts cover about 0.013 %, and another satellite saw a similar fall in 2024 and 2025. Checked again on 2026-12-22."
+    }
+  ]
+}
