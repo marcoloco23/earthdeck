@@ -1,0 +1,3794 @@
+[
+ {
+  "id": "01a0deea-0484-7e03-bd7e-b887aad6053d",
+  "rule": "forest_loss",
+  "place": "São Félix do Xingu (PA)",
+  "headline": "São Félix do Xingu: 232.05 ha of forest loss flagged in 90 days, NDVI confirms",
+  "observed": "2026-09-26",
+  "published": "2026-09-26",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist (re-fetched; more now than at publication), but the 'confirming' greenness drop does not test them. Alerts cover 0.076 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0008, against the -0.133 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.25, 2025: -0.146, 2026: -0.095): the same seasonal drop appears in earlier years. Alert density is 0.501× the neighbourhood.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)",
+   "forest alerts re-fetched for the same window: 30858 alerts / 377.33 ha now vs 18977 / 232.05 in the ledger (provider backfill)"
+  ],
+  "refetch": {
+   "alertHa": 232.05,
+   "boxHa": 305646,
+   "alertSharePct": 0.076,
+   "deltaNdvi": -0.133,
+   "maxDropAlertsCouldCause": 0.0008,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.771,
+     "B": 0.521,
+     "delta": -0.25
+    },
+    "2025": {
+     "A": 0.766,
+     "B": 0.619,
+     "delta": -0.146
+    },
+    "2026": {
+     "A": 0.794,
+     "B": 0.699,
+     "delta": -0.095
+    }
+   },
+   "gfwNow": {
+    "alerts": 30858,
+    "ha": 377.33
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0deea-2ccf-74bf-8d7e-f60030c2076b",
+  "rule": "forest_loss",
+  "place": "Novo Progresso / BR-163 corridor (PA)",
+  "headline": "727 ha of forest alerts along the BR-163 corridor near Novo Progresso, backed by a drop in greenness",
+  "observed": "2026-09-26",
+  "published": "2026-09-26",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist (re-fetched; more now than at publication), but the 'confirming' greenness drop does not test them. Alerts cover 0.238 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0024, against the -0.169 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.175, 2025: -0.152, 2026: -0.116): the same seasonal drop appears in earlier years. Alert density is 1.108× the neighbourhood.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)",
+   "forest alerts re-fetched for the same window: 110735 alerts / 1352.59 ha now vs 59527 / 727.07 in the ledger (provider backfill)"
+  ],
+  "refetch": {
+   "alertHa": 727.07,
+   "boxHa": 305323,
+   "alertSharePct": 0.238,
+   "deltaNdvi": -0.169,
+   "maxDropAlertsCouldCause": 0.0024,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.749,
+     "B": 0.574,
+     "delta": -0.175
+    },
+    "2025": {
+     "A": 0.799,
+     "B": 0.647,
+     "delta": -0.152
+    },
+    "2026": {
+     "A": 0.809,
+     "B": 0.694,
+     "delta": -0.116
+    }
+   },
+   "gfwNow": {
+    "alerts": 110735,
+    "ha": 1352.59
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df46-b82d-74ed-b67a-509c003e071f",
+  "rule": "flaring",
+  "place": "Rumaila field (Basra, Iraq)",
+  "headline": "Rumaila oil field: 18 night-time heat clusters burn on, one lit 29 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.32 km from an EOG 2024 oil upstream flare site (0.185 BCM, 1569 K); ledger volume reproduced. Night count and peak power re-fetched and matched.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 30 nights / 57.09 MW vs ledger 29 / 57.09"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.32,
+    "type": "oil upstream",
+    "bcm": 0.185,
+    "tavgK": 1569.23,
+    "site": "IRQ_UPS_2024_47.3919E_30.2138N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 29,
+     "maxFrp": 57.09
+    },
+    "gibs": {
+     "nights": 30,
+     "maxFrp": 57.09,
+     "detections": 307
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "headline cluster is 33 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df7f-93df-7f59-9465-cf5bddca5885",
+  "rule": "flaring",
+  "place": "Flare field IRN 30.48, 50.48 (76 VNF sites)",
+  "headline": "Eight persistent night-time heat sources burning in an Iranian flare field, one lit 25 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.46 km from an EOG 2024 oil upstream flare site (0.233 BCM, 1697 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.46,
+    "type": "oil upstream",
+    "bcm": 0.233,
+    "tavgK": 1697.06,
+    "site": "IRN_UPS_2024_50.6144E_30.3973N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df7f-a7f1-7735-acd5-2cb3da82309e",
+  "rule": "flaring",
+  "place": "Flare field IRN 27.76, 52.17 (21 VNF sites)",
+  "headline": "Seven steady night-time heat sources near a known Iranian flare field; top site lit 29 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.14 km from an EOG 2024 oil upstream flare site (0.523 BCM, 1712 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.14,
+    "type": "oil upstream",
+    "bcm": 0.523,
+    "tavgK": 1712.45,
+    "site": "IRN_UPS_2024_52.1764E_27.7213N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df7f-b6cc-734a-aa32-b840851cf0d5",
+  "rule": "flaring",
+  "place": "Flare field IRN 27.51, 52.64 (12 VNF sites)",
+  "headline": "Twelve night-time heat sources burn steadily over a known Iranian flare field, one lit 28 nights in 30",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.6 km from an EOG 2024 oil upstream flare site (0.268 BCM, 1731 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.6,
+    "type": "oil upstream",
+    "bcm": 0.268,
+    "tavgK": 1731.18,
+    "site": "IRN_UPS_2024_52.6206E_27.5136N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df7f-c581-71a3-a96d-ed8a75bf8f20",
+  "rule": "flaring",
+  "place": "Flare field AGO -6.86, 12.39 (6 VNF sites)",
+  "headline": "Night-time heat source burns 7 of 30 nights at a known Angolan flare site",
+  "observed": "2026-09-21",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.11 km from an EOG 2024 oil upstream flare site (0.578 BCM, 1635 K); ledger volume reproduced. Night count and peak power re-fetched and matched.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 10 nights / 43.02 MW vs ledger 7 / 43.02"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.11,
+    "type": "oil upstream",
+    "bcm": 0.578,
+    "tavgK": 1634.77,
+    "site": "AGO_UPS_2024_12.3922E_6.8563S_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 7,
+     "maxFrp": 43.02
+    },
+    "gibs": {
+     "nights": 10,
+     "maxFrp": 43.02,
+     "detections": 51
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "77 evidence rows added after publication (last 2026-12-12); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df7f-d4fc-715f-834e-f9a754351d75",
+  "rule": "flaring",
+  "place": "Flare field LBY 28.91, 19.77 (2 VNF sites)",
+  "headline": "Night-time heat burns 29 of 30 nights at a known Libyan flare field — steady flaring, not a new fire",
+  "observed": "2026-09-24",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.16 km from an EOG 2024 oil upstream flare site (0.665 BCM, 1558 K); ledger volume reproduced. Night count and peak power re-fetched and matched.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 29 nights / 127.22 MW vs ledger 29 / 127.22"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.16,
+    "type": "oil upstream",
+    "bcm": 0.665,
+    "tavgK": 1557.67,
+    "site": "LBY_UPS_2024_19.7736E_28.9105N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 29,
+     "maxFrp": 127.22
+    },
+    "gibs": {
+     "nights": 29,
+     "maxFrp": 127.22,
+     "detections": 340
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df7f-ee19-783a-b4ba-14973942ca29",
+  "rule": "flaring",
+  "place": "Flare field IRN 32.49, 47.21 (5 VNF sites)",
+  "headline": "Three heat sources burned nightly for up to 28 nights at a known Iranian flare field",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.09 km from an EOG 2024 oil upstream flare site (0.303 BCM, 1757 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.09,
+    "type": "oil upstream",
+    "bcm": 0.303,
+    "tavgK": 1756.95,
+    "site": "IRN_UPS_2024_47.2102E_32.4918N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df80-ad0d-72d7-b068-6be6818c1e6f",
+  "rule": "forest_loss",
+  "place": "Velasco, Santa Cruz (Bolivia) — tile 4/4",
+  "headline": "Velasco, Santa Cruz: 6,834 ha of forest-loss alerts in 90 days, confirmed by a sharp NDVI drop",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist, but the 'confirming' greenness drop does not test them. Alerts cover 0.221 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0022, against the -0.265 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.429, 2025: -0.173, 2026: -0.11): the same seasonal drop appears in earlier years. Alert density is 0.889× the neighbourhood. Text says the drop is 'consistent with canopy being removed rather than a data artefact': unsupported. About 10,000 VIIRS fire detections fell in this box during the window (sampled every 6th day), so fire is the likelier driver.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)"
+  ],
+  "refetch": {
+   "alertHa": 6834.36,
+   "boxHa": 3093380,
+   "alertSharePct": 0.221,
+   "deltaNdvi": -0.265,
+   "maxDropAlertsCouldCause": 0.0022,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.823,
+     "B": 0.394,
+     "delta": -0.429
+    },
+    "2025": {
+     "A": 0.824,
+     "B": 0.65,
+     "delta": -0.173
+    },
+    "2026": {
+     "A": 0.801,
+     "B": 0.691,
+     "delta": -0.11
+    }
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df83-6797-79ee-b0a9-76eb8d0c8c53",
+  "rule": "forest_loss",
+  "place": "Nova Maringá, Mato Grosso (Brazil) — tile 2/2",
+  "headline": "1,828 ha of forest loss flagged near Nova Maringá, Mato Grosso, over 90 days — greenness also dropped",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist, but the 'confirming' greenness drop does not test them. Alerts cover 0.143 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0014, against the -0.207 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.108, 2025: -0.109, 2026: -0.049): the same seasonal drop appears in earlier years. Alert density is 1.082× the neighbourhood.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)"
+  ],
+  "refetch": {
+   "alertHa": 1828.35,
+   "boxHa": 1276463,
+   "alertSharePct": 0.143,
+   "deltaNdvi": -0.207,
+   "maxDropAlertsCouldCause": 0.0014,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.753,
+     "B": 0.645,
+     "delta": -0.108
+    },
+    "2025": {
+     "A": 0.753,
+     "B": 0.644,
+     "delta": -0.109
+    },
+    "2026": {
+     "A": 0.782,
+     "B": 0.732,
+     "delta": -0.049
+    }
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df85-c90c-74b4-b254-5f7cbfcea81d",
+  "rule": "forest_loss",
+  "place": "Peixoto de Azevedo, Mato Grosso (Brazil) — tile 2/2",
+  "headline": "Peixoto de Azevedo, Mato Grosso: 97489 forest-loss alerts over 1181.92 ha in 90 days",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist, but the 'confirming' greenness drop does not test them. Alerts cover 0.065 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0007, against the -0.104 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.032, 2025: -0.003, 2026: -0.021): almost no change at the centre in any year, so the box mean is not driven by the forest there. Alert density is 0.768× the neighbourhood. The drop (−0.104) only just clears the −0.10 bar.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)"
+  ],
+  "refetch": {
+   "alertHa": 1181.92,
+   "boxHa": 1807152,
+   "alertSharePct": 0.065,
+   "deltaNdvi": -0.104,
+   "maxDropAlertsCouldCause": 0.0007,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.876,
+     "B": 0.844,
+     "delta": -0.032
+    },
+    "2025": {
+     "A": 0.845,
+     "B": 0.842,
+     "delta": -0.003
+    },
+    "2026": {
+     "A": 0.889,
+     "B": 0.869,
+     "delta": -0.021
+    }
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df8a-1654-71ba-b521-9c7852719df8",
+  "rule": "forest_loss",
+  "place": "Kerinci Seblat (IDN) — tile 2/4",
+  "headline": "622 ha of alerts inside Kerinci Seblat national park, matched by a measured drop in greenness",
+  "observed": "2026-09-26",
+  "published": "2026-10-03",
+  "verdict": "wrong, should be retracted",
+  "reason": "Headline says '622 ha of alerts inside Kerinci Seblat national park'. The watched box (101.72–102.86° E, 2.265–1.07° S) is 4 % park (WDPA polygon 4994); 96 % is lowland outside it, and the alert source returns only a count for the box. The 'confirming' greenness drop (−0.223) is the mean of the whole box, of which the alerts are 0.037 %.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)",
+   "forest alerts re-fetched for the same window: 124094 alerts / 1526.88 ha now vs 50577 / 622.32 in the ledger (provider backfill)",
+   "share of the watch box inside the park polygon computed (WDPA 4994): 4 %"
+  ],
+  "refetch": {
+   "alertHa": 622.32,
+   "boxHa": 1676098,
+   "alertSharePct": 0.037,
+   "deltaNdvi": -0.223,
+   "maxDropAlertsCouldCause": 0.0004,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.697,
+     "B": 0.603,
+     "delta": -0.094
+    },
+    "2025": {
+     "A": 0.757,
+     "B": 0.732,
+     "delta": -0.025
+    },
+    "2026": {
+     "A": 0.774,
+     "B": 0.762,
+     "delta": -0.012
+    }
+   },
+   "gfwNow": {
+    "alerts": 124094,
+    "ha": 1526.88
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "77 evidence rows added after publication (last 2026-12-20); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df8a-64de-76e0-8a64-c2fb56f5c2e3",
+  "rule": "fires_in_protected",
+  "place": "Quiçãma National Park (AGO)",
+  "headline": "Fires burn inside Quiçãma National Park: 5 hot detections, then 28 a week later",
+  "observed": "2026-09-25",
+  "published": "2026-10-03",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Half of the trigger detections are outside the legal boundary and none of the confirming detections is inside it. The confirming pass is not a second look at the same fire. Re-fetched: 8 hot detections in the window (ledger 5), 4 inside the legal boundary; revisit 4 (ledger 4), 0 inside. The watched box is 60 % park. Revisit detections are a median 15 km from the original ones.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 5,
+    "maxFrp": 59,
+    "revisit": 4
+   },
+   "gibs": {
+    "window": {
+     "n": 8,
+     "maxFrp": 58.97,
+     "inPoly": 4,
+     "day": 8
+    },
+    "revisit": {
+     "n": 4,
+     "maxFrp": 56.35,
+     "inPoly": 0,
+     "day": 4
+    }
+   },
+   "insidePark": {
+    "window": "4 of 8",
+    "revisit": "0 of 4",
+    "medianKmOutsideWindow": 1.6,
+    "medianKmOutsideRevisit": 5.5
+   },
+   "boxShareInsidePark": 0.598,
+   "revisitMedianKmFromOriginal": 15.3,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "11 evidence rows added after publication (last 2026-11-02); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df8b-d019-740b-a8d3-c6107acfc13f",
+  "rule": "flaring",
+  "place": "Flare field RUS 57.95, 107.08 (27 VNF sites)",
+  "headline": "Night-time heat at a known Siberian flare site: one cluster lit 18 of 30 nights, peaking at 36.73 MW",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.55 km from an EOG 2024 oil upstream flare site (0.157 BCM, 1682 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.55,
+    "type": "oil upstream",
+    "bcm": 0.157,
+    "tavgK": 1682.16,
+    "site": "RUS_UPS_2024_106.5501E_58.0964N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "84 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df8b-e045-7fa4-9428-e7f599938fa1",
+  "rule": "flaring",
+  "place": "Flare field MEX 19.45, -92.09 (18 VNF sites)",
+  "headline": "Seven steady night-time heat sources burn offshore Campeche; top site lit 17 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.12 km from an EOG 2024 oil upstream flare site (0.217 BCM, 1702 K); ledger volume reproduced. Night count and peak power re-fetched and matched.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 17 nights / 28.89 MW vs ledger 17 / 28.89"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.12,
+    "type": "oil upstream",
+    "bcm": 0.217,
+    "tavgK": 1701.5,
+    "site": "MEX_UPS_2024_92.0435W_19.3960N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 17,
+     "maxFrp": 28.89
+    },
+    "gibs": {
+     "nights": 17,
+     "maxFrp": 28.89,
+     "detections": 71
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0df8c-11e9-7823-81ed-4579df49e920",
+  "rule": "flaring",
+  "place": "Flare field IRN 25.53, 53.15 (2 VNF sites)",
+  "headline": "Two heat sources burned through the night for up to 28 of 30 nights at a known Iranian flare field",
+  "observed": "2026-09-25",
+  "published": "2026-09-26",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.18 km from an EOG 2024 oil upstream flare site (0.401 BCM, 1650 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.18,
+    "type": "oil upstream",
+    "bcm": 0.401,
+    "tavgK": 1649.79,
+    "site": "IRN_UPS_2024_53.1487E_25.5337N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "87 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e02c-b52a-7688-83ab-9ffaebdc39d7",
+  "rule": "flaring",
+  "place": "Flare field near Bethioua, Oran (Algeria) — 7 registered sites",
+  "headline": "Steady night-time burning at a known flare field near Bethioua, Oran: 2 clusters, up to 8 nights lit",
+  "observed": "2026-09-25",
+  "published": "2026-10-05",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.26 km from an EOG 2024 gas downstream flare site (0.144 BCM, 1678 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.26,
+    "type": "gas downstream",
+    "bcm": 0.144,
+    "tavgK": 1677.74,
+    "site": "DZA_DNG_2024_0.2555W_35.8103N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "matched site is a refinery/LNG plant (downstream), called a 'flare field'",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "78 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e03c-39bc-7b36-991f-5707ef7090d1",
+  "rule": "flaring",
+  "place": "Flare field near Hassi Messaoud, Ouargla (Algeria) — 27 registered sites",
+  "headline": "Seven steady night-time flares burn near Hassi Messaoud, one lit 28 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-05",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.38 km from an EOG 2024 oil upstream flare site (0.273 BCM, 1655 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.38,
+    "type": "oil upstream",
+    "bcm": 0.273,
+    "tavgK": 1654.55,
+    "site": "DZA_UPS_2024_6.0561E_31.6641N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "78 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e03c-6eb5-78db-b630-1acaf3b4d669",
+  "rule": "flaring",
+  "place": "Flare field near Mexico — 13 registered sites",
+  "headline": "Night-time heat at a Mexico flare field: 3 clusters, top one lit 17 of 30 nights",
+  "observed": "2026-09-22",
+  "published": "2026-10-07",
+  "verdict": "holds but text needs correction",
+  "reason": "Flaring is real (EOG 2024 site 0.33 km, 0.061 BCM) but the place is given as 'near Mexico'. The point is at Paraíso, Tabasco (Dos Bocas area).",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.33,
+    "type": "oil upstream",
+    "bcm": 0.061,
+    "tavgK": 1570.7,
+    "site": "MEX_UPS_2024_93.1876W_18.4219N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "76 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e03c-99de-78c7-8ed8-4a4e7bf8f959",
+  "rule": "flaring",
+  "place": "Flare field near Al Wahat (Libya) — 5 registered sites",
+  "headline": "Night-time flares burn steadily at Al Wahat oil field, Libya — top site lit 26 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-05",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.09 km from an EOG 2024 oil upstream flare site (0.194 BCM, 1599 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.09,
+    "type": "oil upstream",
+    "bcm": 0.194,
+    "tavgK": 1598.53,
+    "site": "LBY_UPS_2024_22.5015E_27.6457N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "78 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e03c-ac86-7019-a827-1f33be9f9423",
+  "rule": "flaring",
+  "place": "Flare field near Amadiya, Duhok (Iraq) — 5 registered sites",
+  "headline": "Night-time heat at a known flare field near Amadiya, Duhok: one spot lit 24 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.13 km from an EOG 2024 oil upstream flare site (0.209 BCM, 1767 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.13,
+    "type": "oil upstream",
+    "bcm": 0.209,
+    "tavgK": 1767.24,
+    "site": "IRQ_UPS_2024_43.3246E_36.7771N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e049-e1b0-77c2-8d6f-e2de0d66be09",
+  "rule": "flaring",
+  "place": "Flare field near Mirninsky, Sakha Republic (Russia) — 22 registered sites",
+  "headline": "Unregistered night-time heat source burning 16 of 30 nights near Mirninsky, Sakha Republic",
+  "observed": "2026-09-25",
+  "published": "2026-10-01",
+  "verdict": "holds but text needs correction",
+  "reason": "Heat is real per ledger; 'unregistered' is out of date: EOG's multi-year catalog lists a site 0.06 km away with 347 detections and 0.206 BCM in 2025. The page's own revision trigger has fired.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": "no EOG 2023/2024 site within 2 km",
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "83 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e04a-1131-76be-9560-64d9e8461a07",
+  "rule": "flaring",
+  "place": "Flare field near Hoveyzeh, Khuzestan (Iran) — 5 registered sites",
+  "headline": "Night-time heat burns 27 of 30 nights near Hoveyzeh, at a spot not in the flare registry",
+  "observed": "2026-09-26",
+  "published": "2026-09-28",
+  "verdict": "holds",
+  "reason": "Persistent heat (re-fetched: 28 nights, 27.6 MW) at a point with no EOG site within 12 km in the 2023/2024 summaries or the multi-year catalog through 2025. Text is careful that 'new' means 'absent from the registry'. What is burning is UNCONFIRMED; confirmation is a same-sensor revisit.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 28 nights / 27.6 MW vs ledger 27 / 27.6"
+  ],
+  "refetch": {
+   "eog": "no EOG 2023/2024 site within 2 km",
+   "firms": {
+    "ledger": {
+     "nights": 27,
+     "maxFrp": 27.6
+    },
+    "gibs": {
+     "nights": 28,
+     "maxFrp": 27.6,
+     "detections": 149
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e04a-4151-77f0-b9cf-d75e413cf47e",
+  "rule": "flaring",
+  "place": "Flare field near Irkutsk (Russia) — 13 registered sites",
+  "headline": "Steady night-time burning at a known Irkutsk-area flare field: 2 hot spots, one lit 22 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-05",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.01 km from an EOG 2024 oil upstream flare site (0.38 BCM, 1647 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.01,
+    "type": "oil upstream",
+    "bcm": 0.38,
+    "tavgK": 1647.47,
+    "site": "RUS_UPS_2024_107.6012E_58.4489N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "78 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e04a-93c0-78f4-9634-88a39186caf3",
+  "rule": "flaring",
+  "place": "Flare field near Simón Bolívar, Anzoategui (Venezuela) — 7 registered sites",
+  "headline": "Five night-time heat sources burn steadily near Simón Bolívar, Anzoátegui — top one lit 21 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-05",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.09 km from an EOG 2024 oil downstream flare site (0.166 BCM, 1499 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.09,
+    "type": "oil downstream",
+    "bcm": 0.166,
+    "tavgK": 1498.78,
+    "site": "VEN_DNS_2024_64.8602W_10.0564N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "matched site is a refinery/LNG plant (downstream), called a 'flare field'",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "78 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e04a-cc84-7cc2-a9bf-54644e7a3ceb",
+  "rule": "flaring",
+  "place": "Flare field near 26.68, 52.12 (IRN) — 44 registered sites",
+  "headline": "One steady night-time heat source near a known Iranian flare field: lit 5 of 30 nights, peak 7.31 MW",
+  "observed": "2026-09-13",
+  "published": "2026-10-07",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Five nights, 7 detections, peak 7.31 MW (re-fetched, identical) at a 0.007 BCM site: at the floor of every threshold. Observed 13 Sep, published 7 Oct. Place is given only as coordinates.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 5 nights / 7.31 MW vs ledger 5 / 7.31"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.14,
+    "type": "oil upstream",
+    "bcm": 0.007,
+    "tavgK": 1857.97,
+    "site": "IRN_UPS_2024_52.3103E_26.8985N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 5,
+     "maxFrp": 7.31
+    },
+    "gibs": {
+     "nights": 5,
+     "maxFrp": 7.31,
+     "detections": 7
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "headline cluster is 26 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed"
+  ]
+ },
+ {
+  "id": "01a0e057-403c-702e-b5c3-4988d9c5fb4e",
+  "rule": "flaring",
+  "place": "Flare field near 28.5, 49.71 (IRN) — 4 registered sites",
+  "headline": "Two heat sources burn through the night near 28.5N, 49.71E — one lit 23 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-06",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.21 km from an EOG 2024 oil upstream flare site (0.796 BCM, 1637 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.21,
+    "type": "oil upstream",
+    "bcm": 0.796,
+    "tavgK": 1637.07,
+    "site": "IRN_UPS_2024_49.7141E_28.4953N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "place given as coordinates, no place name",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "77 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e057-5df5-72ea-99ec-701f14064045",
+  "rule": "flaring",
+  "place": "Flare field near Evenkiysky, Krasnoyarsk (Russia) — 12 registered sites",
+  "headline": "Unregistered night-time heat source burns 25 of 30 nights near Evenkiysky, Krasnoyarsk",
+  "observed": "2026-09-26",
+  "published": "2026-10-05",
+  "verdict": "holds but text needs correction",
+  "reason": "Heat is real per ledger; 'unregistered' is out of date: EOG's multi-year catalog lists a site 0.1 km away (6 detections in 2024, 235 detections and 0.077 BCM in 2025). The page's own revision trigger has fired.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": "no EOG 2023/2024 site within 2 km",
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "79 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e060-4c7e-736b-ac27-ffee68cdc6d5",
+  "rule": "fires_in_protected",
+  "place": "Mavinga National Park (AGO) — tile 2/4",
+  "headline": "39 hot fire detections inside Mavinga National Park tile, with 24 more a week later",
+  "observed": "2026-09-26",
+  "published": "2026-10-04",
+  "verdict": "wrong, should be retracted",
+  "reason": "Headline says the fires are inside the named protected area; almost none are. Of 14 sampled, 11 are in no listed protected area and 3 are in the West Zambezi Game Management Area in Zambia: the box crosses the border. Re-fetched: 95 hot detections in the window (ledger 39), 2 inside the legal boundary; revisit 24 (ledger 24), 0 inside. The watched box is 14 % park. Trigger detections lie a median of 66.5 km outside the boundary (2 inside); revisit detections a median of 64.5 km outside (nearest 53.2 km).",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m); trigger detections also tested against every other WDPA polygon"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 39,
+    "maxFrp": 77.3,
+    "revisit": 24
+   },
+   "gibs": {
+    "window": {
+     "n": 95,
+     "maxFrp": 149.59,
+     "inPoly": 2,
+     "day": 95
+    },
+    "revisit": {
+     "n": 24,
+     "maxFrp": 80.25,
+     "inPoly": 0,
+     "day": 24
+    }
+   },
+   "insidePark": {
+    "window": "2 of 95",
+    "revisit": "0 of 24",
+    "medianKmOutsideWindow": 66.5,
+    "medianKmOutsideRevisit": 64.5
+   },
+   "boxShareInsidePark": 0.139,
+   "revisitMedianKmFromOriginal": 5.9,
+   "match": true
+  },
+  "text_issues": [
+   "'tile' in the headline",
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "23 evidence rows added after publication (last 2026-11-07); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e063-8444-7e1d-8c9c-aec271854176",
+  "rule": "flaring",
+  "place": "Flare field near Ramshir, Khuzestan (Iran) — 44 registered sites",
+  "headline": "Ramshir flare field, Khuzestan: 18 heat clusters burn nightly, top site lit 29 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-09-30",
+  "verdict": "holds but text needs correction",
+  "reason": "Flaring is real and matches an EOG 2024 site (0.38 km, 0.266 BCM), but the headline cluster (31.2104 N, 48.9516 E) is in Ahvaz County, about 100 km from Ramshir, inside a 1.7° × 1.0° box. The first evidence row on the page says 'None matched a VNF annual flare site' (the lookup was unavailable that sweep) while the text says all 18 match.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.38,
+    "type": "oil upstream",
+    "bcm": 0.266,
+    "tavgK": 1646.32,
+    "site": "IRN_UPS_2024_48.9539E_31.2130N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "headline cluster is 48 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "83 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e065-1ba3-7472-a00f-db23c6edf0fa",
+  "rule": "flaring",
+  "place": "Flare field near Kirkuk (Iraq) — 12 registered sites",
+  "headline": "Five heat clusters burn nightly near Kirkuk oil field; top site lit 29 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-10-02",
+  "verdict": "holds but text needs correction",
+  "reason": "Flaring is real and matches an EOG 2024 site (0.13 km, 0.167 BCM). The first evidence row shown on the page says no cluster matched a flare site (lookup unavailable that sweep), contradicting the text; the case was confirmed only by a same-sensor revisit.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.13,
+    "type": "oil upstream",
+    "bcm": 0.167,
+    "tavgK": 1708.37,
+    "site": "IRQ_UPS_2024_44.1546E_35.4880N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "81 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e065-8f2a-76b0-ae90-c3bb61dd3356",
+  "rule": "flaring",
+  "place": "Flare field near Nefteyugansky, Khanty-Mansiysk Autonomous Okrug – Ugra (Russia) — 21 registered sites",
+  "headline": "Steady night-time heat at a known flare field near Nefteyugansky: 2 clusters, one lit 18 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.07 km from an EOG 2024 oil upstream flare site (0.16 BCM, 1567 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.07,
+    "type": "oil upstream",
+    "bcm": 0.16,
+    "tavgK": 1567.42,
+    "site": "RUS_UPS_2024_72.5179E_60.7175N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "58 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-5000-7b85-a404-9027e43d4c9b",
+  "rule": "flaring",
+  "place": "Flare field near Al-Basrah, Basra (Iraq) — 58 registered sites",
+  "headline": "Steady night-time flaring near Al-Basrah: 33 heat clusters, one lit 29 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "holds but text needs correction",
+  "reason": "Duplicate headline cluster of case 01a0df46-b82d (Rumaila): both report the same point 30.2109 N, 47.3914 E (29 nights, 57.09 MW; both re-fetched). The two overlapping boxes should be one case; the point is in Safwan subdistrict, 47 km from the box centre named 'Al-Basrah'.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 30 nights / 57.09 MW vs ledger 29 / 57.09"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.32,
+    "type": "oil upstream",
+    "bcm": 0.185,
+    "tavgK": 1569.23,
+    "site": "IRQ_UPS_2024_47.3919E_30.2138N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 29,
+     "maxFrp": 57.09
+    },
+    "gibs": {
+     "nights": 30,
+     "maxFrp": 57.09,
+     "detections": 311
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "headline cluster is 47 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-6065-7019-9459-5d31f98301f9",
+  "rule": "flaring",
+  "place": "Flare field near Huimanguillo, Tabasco (Mexico) — 73 registered sites",
+  "headline": "Night-time flares burn on near Huimanguillo, Tabasco: 9 clusters, one lit 23 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-06",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.24 km from an EOG 2024 oil upstream flare site (0.54 BCM, 1579 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.24,
+    "type": "oil upstream",
+    "bcm": 0.54,
+    "tavgK": 1579.07,
+    "site": "MEX_UPS_2024_93.1195W_17.8437N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "headline cluster is 60 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "77 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-770a-79d8-ae13-89923cfac575",
+  "rule": "flaring",
+  "place": "Flare field near Makhmur, Nineveh (Iraq) — 33 registered sites",
+  "headline": "Seven heat sources burned through the night near Makhmur, Iraq — one on 29 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.12 km from an EOG 2024 oil upstream flare site (0.486 BCM, 1682 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.12,
+    "type": "oil upstream",
+    "bcm": 0.486,
+    "tavgK": 1682.02,
+    "site": "IRQ_UPS_2024_43.8765E_35.6860N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "headline cluster is 32 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-872b-7144-8713-1c6f9c4df510",
+  "rule": "flaring",
+  "place": "Flare field near Amarah, Maysan (Iraq) — 7 registered sites",
+  "headline": "Six heat sources burn night after night near Amarah, Iraq — one lit on 29 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-09-27",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.09 km from an EOG 2024 oil upstream flare site (0.527 BCM, 1633 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.09,
+    "type": "oil upstream",
+    "bcm": 0.527,
+    "tavgK": 1633.4,
+    "site": "IRQ_UPS_2024_47.4101E_32.1188N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-97f3-7a39-bee5-b4e4eb4d12b5",
+  "rule": "flaring",
+  "place": "Flare field near Atascosa, Texas (United States) — 373 registered sites",
+  "headline": "Two heat sources burned through the night near Atascosa, Texas — one lit on 9 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-06",
+  "verdict": "wrong, should be retracted",
+  "reason": "Not a gas flare. The headline cluster (28.0584 N, 97.4382 W; re-fetched: 9 nights, 25.6 MW) matches only EOG site USA_UNKNOWN_2024_97.4393W_28.0591N: type 'unknown', 0 BCM, mean temperature 1059 K. The nearest real flare is 17.9 km away. OpenStreetMap shows a steelworks (industrial=steelworks, 'Sinton Steel Mill') 1.4 km from the point. The text says 'known flare sites at both clusters … registered infrastructure' and 'near Atascosa'; the point is in San Patricio County, 150 km from the box centre.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 9 nights / 25.6 MW vs ledger 9 / 25.6"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.18,
+    "type": "unknown",
+    "bcm": 0,
+    "tavgK": 1059.35,
+    "site": "USA_UNKNOWN_2024_97.4393W_28.0591N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 9,
+     "maxFrp": 25.6
+    },
+    "gibs": {
+     "nights": 9,
+     "maxFrp": 25.6,
+     "detections": 15
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "headline cluster is 150 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "70 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-ad98-778b-90c8-0f494a095f0a",
+  "rule": "flaring",
+  "place": "Flare field near Eastern Province (Saudi Arabia) — 113 registered sites",
+  "headline": "Two heat sources burn steadily near Eastern Province oil-gas field, one lit 14 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-06",
+  "verdict": "holds but text needs correction",
+  "reason": "Flaring is real (EOG 2024 site 0.43 km, 0.209 BCM). Headline says 14 of 30 nights; the evidence at publication says 13. Place is given only as 'Eastern Province' and the cluster is 79 km from the box centre.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.43,
+    "type": "oil upstream",
+    "bcm": 0.209,
+    "tavgK": 1594.25,
+    "site": "SAUCROP_UPS_2024_49.3922E_25.6402N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "headline cluster is 79 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "77 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-d441-7b06-a562-0f0f2e325a17",
+  "rule": "flaring",
+  "place": "Flare field near Maysan (Iraq) — 13 registered sites",
+  "headline": "Two heat sources burned through the night near Maysan, Iraq — one on 23 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-10-02",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.04 km from an EOG 2024 oil upstream flare site (0.38 BCM, 1708 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.04,
+    "type": "oil upstream",
+    "bcm": 0.38,
+    "tavgK": 1707.98,
+    "site": "IRQ_UPS_2024_47.5156E_31.6579N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "81 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e071-e40f-7560-9322-ad1bd53ef956",
+  "rule": "flaring",
+  "place": "Flare field near Tchiamba-Nzassi, Pointe-Noire (Congo-Brazzaville) — 18 registered sites",
+  "headline": "Night-time flaring persists near Tchiamba-Nzassi: 2 heat clusters, one lit on 6 of 30 nights",
+  "observed": "2026-09-22",
+  "published": "2026-10-07",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.67 km from an EOG 2024 oil upstream flare site (0.289 BCM, 1703 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.67,
+    "type": "oil upstream",
+    "bcm": 0.289,
+    "tavgK": 1703.12,
+    "site": "COG_UPS_2024_12.0265E_4.8627S_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "47 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e072-028f-74d8-849b-f06103585259",
+  "rule": "flaring",
+  "place": "Flare field near Dhi Qar (Iraq) — 2 registered sites",
+  "headline": "Night-time heat near Dhi Qar: 2 persistent clusters, top one lit 29 of 30 nights at up to 38.09 MW",
+  "observed": "2026-09-26",
+  "published": "2026-10-03",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.41 km from an EOG 2024 oil upstream flare site (0.43 BCM, 1847 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.41,
+    "type": "oil upstream",
+    "bcm": 0.43,
+    "tavgK": 1847.03,
+    "site": "IRQ_UPS_2024_46.0467E_31.7679N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "80 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e072-5d98-7427-8ca5-9f81610e07ec",
+  "rule": "flaring",
+  "place": "Flare field near Dehloran, Ilam (Iran) — 2 registered sites",
+  "headline": "Near Dehloran, Ilam: two heat sources burned through most of the past month, one on 29 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-10-03",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.14 km from an EOG 2024 oil upstream flare site (0.42 BCM, 1646 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.14,
+    "type": "oil upstream",
+    "bcm": 0.42,
+    "tavgK": 1645.71,
+    "site": "IRN_UPS_2024_47.7069E_32.3539N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "80 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e074-e18a-79e7-9e0b-d039b88d9636",
+  "rule": "fires_in_protected",
+  "place": "Selous G.R (TZA) — tile 2/4",
+  "headline": "Fires flare inside a Selous Game Reserve tile: 6 hot detections, then 12 on a later satellite pass",
+  "observed": "2026-09-26",
+  "published": "2026-09-29",
+  "verdict": "holds",
+  "reason": "Re-fetched: 17 hot detections in the window (ledger 6), 16 inside the legal boundary; revisit 12 (ledger 12), 12 inside. The watched box is 58 % park. The 'later pass' detections are 72 km from the original ones (a different fire inside the same reserve); text says 'heat there'. Most of this reserve is now Nyerere National Park.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 6,
+    "maxFrp": 28,
+    "revisit": 12
+   },
+   "gibs": {
+    "window": {
+     "n": 17,
+     "maxFrp": 43.43,
+     "inPoly": 16,
+     "day": 17
+    },
+    "revisit": {
+     "n": 12,
+     "maxFrp": 84.45,
+     "inPoly": 12,
+     "day": 12
+    }
+   },
+   "insidePark": {
+    "window": "16 of 17",
+    "revisit": "12 of 12",
+    "medianKmOutsideWindow": -4.8,
+    "medianKmOutsideRevisit": -43.7
+   },
+   "boxShareInsidePark": 0.584,
+   "revisitMedianKmFromOriginal": 72.1,
+   "match": true
+  },
+  "text_issues": [
+   "'tile' in the headline",
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "20 evidence rows added after publication (last 2026-11-18); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e076-6cde-70bd-9243-1fa81be025f4",
+  "rule": "flaring",
+  "place": "Flare field near Ezequiel Zamora, Monagas (Venezuela) — 119 registered sites",
+  "headline": "Steady night-time burning at a known Monagas flare field: 15 clusters, one lit 26 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-06",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.17 km from an EOG 2024 oil upstream flare site (1.054 BCM, 1813 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.17,
+    "type": "oil upstream",
+    "bcm": 1.054,
+    "tavgK": 1812.73,
+    "site": "VEN_UPS_2024_63.7244W_9.6211N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "77 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e076-7d14-72c7-8577-0d5de760fa3d",
+  "rule": "flaring",
+  "place": "Flare field near Evenkiysky, Krasnoyarsk (Russia) — 62 registered sites",
+  "headline": "Four heat sources burned night after night at a Krasnoyarsk flare field, one on 24 of 30 nights",
+  "observed": "2026-09-25",
+  "published": "2026-10-07",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.24 km from an EOG 2024 oil upstream flare site (1.142 BCM, 1736 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.24,
+    "type": "oil upstream",
+    "bcm": 1.142,
+    "tavgK": 1735.58,
+    "site": "RUS_UPS_2024_96.5093E_60.4275N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "76 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e076-ca82-765c-a1e3-cb1bc20f0356",
+  "rule": "flaring",
+  "place": "Flare field near Purovsky, Yamalo-Nenets Autonomous Okrug (Russia) — 73 registered sites",
+  "headline": "Persistent night-time heat near Purovsky, Yamalo-Nenets, sits outside the flare registry",
+  "observed": "2026-09-26",
+  "published": "2026-09-29",
+  "verdict": "holds but text needs correction",
+  "reason": "Heat is real (re-fetched: 25 nights, 46.45 MW) but 'outside the flare registry' is out of date: EOG's multi-year site catalog (Zenodo 23091822) lists a site 0.04 km away with 161 detections and 0.056 BCM in 2025. The page's own revision trigger ('appears in a later VNF summary') has fired. Say 'not in the 2023/2024 summaries; listed by EOG from 2025'.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 25 nights / 46.45 MW vs ledger 25 / 46.45"
+  ],
+  "refetch": {
+   "eog": "no EOG 2023/2024 site within 2 km",
+   "firms": {
+    "ledger": {
+     "nights": 25,
+     "maxFrp": 46.45
+    },
+    "gibs": {
+     "nights": 25,
+     "maxFrp": 46.45,
+     "detections": 214
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "84 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e077-02d7-79c2-8a71-0645e8bff006",
+  "rule": "flaring",
+  "place": "Flare field near Shatt Al-Arab, Basra (Iraq) — 6 registered sites",
+  "headline": "Two heat sources burned nearly every night at a Basra flare field, Iraq",
+  "observed": "2026-09-26",
+  "published": "2026-10-04",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.06 km from an EOG 2024 oil upstream flare site (0.643 BCM, 1608 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.06,
+    "type": "oil upstream",
+    "bcm": 0.643,
+    "tavgK": 1607.88,
+    "site": "IRQ_UPS_2024_47.9221E_30.8636N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "79 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e077-8c95-7bc8-994a-dd535cf64c29",
+  "rule": "flaring",
+  "place": "Flare field near Qatar — 19 registered sites",
+  "headline": "Steady night-time flaring near Qatar: 7 heat clusters, top site lit 12 of 30 nights",
+  "observed": "2026-09-26",
+  "published": "2026-10-04",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The only registry site the headline cluster matches within 1 km is EOG 'QAT_UNKNOWN', type unknown, 0 BCM, mean temperature 1251 K (too cool for a gas flare). Real refinery/LNG flare sites lie 0.9–2 km away at Ras Laffan. The heat is real (re-fetched: 14 nights, 30.43 MW) but 'flare' is not supported for this point; place is given as 'near Qatar'.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 14 nights / 30.43 MW vs ledger 12 / 30.43"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.76,
+    "type": "unknown",
+    "bcm": 0,
+    "tavgK": 1250.75,
+    "site": "QAT_UNKNOWN_2024_51.5074E_25.9054N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 12,
+     "maxFrp": 30.43
+    },
+    "gibs": {
+     "nights": 14,
+     "maxFrp": 30.43,
+     "detections": 39
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "headline cluster is 35 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "79 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e078-d57b-7c4c-921b-650c570b66b8",
+  "rule": "fires_in_protected",
+  "place": "Mavinga National Park (AGO) — tile 4/4",
+  "headline": "Fire cluster in Mavinga National Park (Angola): 16 hot detections, repeat burning two days later",
+  "observed": "2026-09-26",
+  "published": "2026-10-04",
+  "verdict": "holds",
+  "reason": "Re-fetched: 34 hot detections in the window (ledger 16), 28 inside the legal boundary; revisit 6 (ledger 6), 6 inside. The watched box is 61 % park. Density is at the neighbourhood rate (0.963) and the text says so.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 16,
+    "maxFrp": 74.5,
+    "revisit": 6
+   },
+   "gibs": {
+    "window": {
+     "n": 34,
+     "maxFrp": 74.47,
+     "inPoly": 28,
+     "day": 34
+    },
+    "revisit": {
+     "n": 6,
+     "maxFrp": 33.69,
+     "inPoly": 6,
+     "day": 6
+    }
+   },
+   "insidePark": {
+    "window": "28 of 34",
+    "revisit": "6 of 6",
+    "medianKmOutsideWindow": -11.2,
+    "medianKmOutsideRevisit": -7.4
+   },
+   "boxShareInsidePark": 0.612,
+   "revisitMedianKmFromOriginal": 22.6,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "21 evidence rows added after publication (last 2026-11-06); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e078-f120-7ec4-8454-afbb8e99676b",
+  "rule": "fires_in_protected",
+  "place": "Estação Ecológica Da Terra Do Meio (BRA) — tile 2/2",
+  "headline": "Repeat fire detections inside Terra do Meio ecological station, peaking at 109.2 MW",
+  "observed": "2026-09-26",
+  "published": "2026-10-01",
+  "verdict": "wrong, should be retracted",
+  "reason": "Headline says the fires are inside the named protected area; none of them are. All 6 are in the Triunfo do Xingu Environmental Protection Area (IUCN V, sustainable use), a different designation from the ecological station named. Re-fetched: 6 hot detections in the window (ledger 5), 0 inside the legal boundary; revisit 5 (ledger 5), 0 inside. The watched box is 41 % park. Trigger detections lie a median of 50.6 km outside the boundary (nearest 1.0 km); revisit detections a median of 56.1 km outside (nearest 55.7 km).",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m); trigger detections also tested against every other WDPA polygon"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 5,
+    "maxFrp": 109.2,
+    "revisit": 5
+   },
+   "gibs": {
+    "window": {
+     "n": 6,
+     "maxFrp": 109.24,
+     "inPoly": 0,
+     "day": 6
+    },
+    "revisit": {
+     "n": 5,
+     "maxFrp": 25.55,
+     "inPoly": 0,
+     "day": 5
+    }
+   },
+   "insidePark": {
+    "window": "0 of 6",
+    "revisit": "0 of 5",
+    "medianKmOutsideWindow": 50.6,
+    "medianKmOutsideRevisit": 56.1
+   },
+   "boxShareInsidePark": 0.412,
+   "revisitMedianKmFromOriginal": 9.6,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "15 evidence rows added after publication (last 2026-10-25); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e18e-e323-73e3-b0f4-8e5718ace8af",
+  "rule": "fires_in_protected",
+  "place": "Upemba (COD)",
+  "headline": "Nine hot fire detections inside Upemba National Park, confirmed by a later satellite pass",
+  "observed": "2026-09-26",
+  "published": "2026-10-02",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Most of the trigger detections are outside the legal boundary and none of the confirming detections is inside it. Re-fetched: 26 hot detections in the window (ledger 9), 4 inside the legal boundary; revisit 4 (ledger 4), 0 inside. The watched box is 46 % park. Revisit detections are a median 3 km from the original ones.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 9,
+    "maxFrp": 66.3,
+    "revisit": 4
+   },
+   "gibs": {
+    "window": {
+     "n": 26,
+     "maxFrp": 66.28,
+     "inPoly": 4,
+     "day": 26
+    },
+    "revisit": {
+     "n": 4,
+     "maxFrp": 23.34,
+     "inPoly": 0,
+     "day": 4
+    }
+   },
+   "insidePark": {
+    "window": "4 of 26",
+    "revisit": "0 of 4",
+    "medianKmOutsideWindow": 3.4,
+    "medianKmOutsideRevisit": 36.8
+   },
+   "boxShareInsidePark": 0.46,
+   "revisitMedianKmFromOriginal": 3.1,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "7 evidence rows added after publication (last 2026-10-27); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1aa-8fcb-754e-9d8e-b618bb804eb8",
+  "rule": "fires_in_protected",
+  "place": "Mavinga National Park (AGO) — tile 3/4",
+  "headline": "70 hot fire detections inside Mavinga National Park tile, confirmed on a later satellite pass",
+  "observed": "2026-09-26",
+  "published": "2026-10-02",
+  "verdict": "holds",
+  "reason": "Re-fetched: 79 hot detections in the window (ledger 70), 63 inside the legal boundary; revisit 8 (ledger 8), 4 inside. The watched box is 68 % park.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 70,
+    "maxFrp": 91.4,
+    "revisit": 8
+   },
+   "gibs": {
+    "window": {
+     "n": 79,
+     "maxFrp": 91.36,
+     "inPoly": 63,
+     "day": 79
+    },
+    "revisit": {
+     "n": 8,
+     "maxFrp": 33.89,
+     "inPoly": 4,
+     "day": 8
+    }
+   },
+   "insidePark": {
+    "window": "63 of 79",
+    "revisit": "4 of 8",
+    "medianKmOutsideWindow": -5.7,
+    "medianKmOutsideRevisit": 12.8
+   },
+   "boxShareInsidePark": 0.684,
+   "revisitMedianKmFromOriginal": 20.2,
+   "match": true
+  },
+  "text_issues": [
+   "'tile' in the headline",
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "18 evidence rows added after publication (last 2026-11-04); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1ef-d7fe-7071-b4b7-6d463f02d02d",
+  "rule": "indicator_threshold",
+  "place": "Arctic sea ice",
+  "headline": "Arctic sea ice at 5.169 M km² — below the 1981–2010 bottom tenth for this date",
+  "observed": "2026-09-25",
+  "published": "2026-09-30",
+  "verdict": "holds",
+  "reason": "Re-fetched exactly: 5.169 M km² on 25 Sep, 5.164 on 26 Sep; NSIDC 10th-percentile line 5.329 and average 6.540 for day 268. Note for the rule: the Arctic has been below this line on 93 % of days since 2016; the 'later day' shares its input days with the first.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "70 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1f0-5cb8-7557-907b-5a29808b158c",
+  "rule": "indicator_threshold",
+  "place": "Western Mediterranean (Balearic Sea)",
+  "headline": "Balearic Sea runs 2.1 °C above normal for 16 straight days, and the heat is still holding",
+  "observed": "2026-09-11",
+  "published": "2026-10-01",
+  "verdict": "holds",
+  "reason": "Re-fetched exactly from NOAA OISST: 28.18 °C on 11 Sep, 2016–2025 mean for ±15 days 26.06 °C, anomaly +2.12 °C, 16 of 16 days at or above +1.5 °C; 27.97 °C on 12 Sep. Text states the short 10-year baseline. Reading was three weeks old at publication; second signal is the same source one day later.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "22 evidence rows added after publication (last 2026-10-23); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1f0-8335-70bf-ace2-a8246a8f84c6",
+  "rule": "indicator_threshold",
+  "place": "Galápagos (west of Isabela, Ecuador)",
+  "headline": "Galápagos waters west of Isabela run 6.63 °C above normal for 45 days straight",
+  "observed": "2026-09-11",
+  "published": "2026-10-02",
+  "verdict": "holds",
+  "reason": "Re-fetched exactly from NOAA OISST: 26.02 °C on 11 Sep against a 2016–2025 mean of 19.40 °C (ledger 19.39), anomaly +6.62 °C; 25.98 °C on 12 Sep. The same date ranged 17.8–22.3 °C in 2016–2025. Text attributes it to El Niño, not a local cause. Reading was three weeks old at publication; second signal is the same source one day later.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "52 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1f0-cb56-7951-b3df-e78fac040eaf",
+  "rule": "indicator_threshold",
+  "place": "Lahore (Pakistan)",
+  "headline": "Lahore: modelled PM2.5 at 73.9 µg/m³, nearly 5× the WHO limit, 7 days running",
+  "observed": "2026-09-26",
+  "published": "2026-09-28",
+  "verdict": "holds but text needs correction",
+  "reason": "Reading reproduces (CAMS model via Open-Meteo, 73.9 then and now). But this is the permanent state, not an episode: the model is above 15 µg/m³ on 100 % of days in the year to 15 Oct 2026 (annual mean 74.0 µg/m³). 'N days running … confirms a sustained episode' misleads; say how often the limit is exceeded. Model value, no ground monitor; confirmation is the same model one day later.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "86 evidence rows added after publication (last 2026-12-21); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1f0-d1c6-75a9-a7ec-2cdbd2279c64",
+  "rule": "indicator_threshold",
+  "place": "Jakarta (Indonesia)",
+  "headline": "Jakarta air: modelled PM2.5 at 47.8 µg/m³, 3.2× the WHO limit, with 7 straight days above it",
+  "observed": "2026-09-26",
+  "published": "2026-09-29",
+  "verdict": "holds but text needs correction",
+  "reason": "Reading reproduces (CAMS model via Open-Meteo, 47.8 then and now). But this is the permanent state, not an episode: the model is above 15 µg/m³ on 98 % of days in the year to 15 Oct 2026 (annual mean 45.2 µg/m³). 'N days running … confirms a sustained episode' misleads; say how often the limit is exceeded. Model value, no ground monitor; confirmation is the same model one day later.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "84 evidence rows added after publication (last 2026-12-21); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1f0-e4c4-7e65-9a19-65c751ff0afd",
+  "rule": "indicator_threshold",
+  "place": "Santiago (Chile)",
+  "headline": "Santiago air: modelled PM2.5 at 68.7 µg/m³, 4.6× the WHO daily guideline, seven days running",
+  "observed": "2026-09-26",
+  "published": "2026-09-30",
+  "verdict": "holds but text needs correction",
+  "reason": "Reading reproduces (CAMS model via Open-Meteo, 68.7 then and now). But this is the permanent state, not an episode: the model is above 15 µg/m³ on 89 % of days in the year to 15 Oct 2026 (annual mean 41.1 µg/m³). 'N days running … confirms a sustained episode' misleads; say how often the limit is exceeded. Model value, no ground monitor; confirmation is the same model one day later.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "47 evidence rows added after publication (last 2026-12-18); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e1f1-0e95-73bc-b08a-bd20cc919b9d",
+  "rule": "indicator_trend",
+  "place": "World: Living Planet Index",
+  "headline": "Global wildlife population index at 27.1 for 2020, down from 27.3 — a decade of decline",
+  "observed": "2020-01-01",
+  "published": "2026-10-01",
+  "verdict": "wrong, should be retracted",
+  "reason": "Superseded, not an error at publication. The source has since revised the series: 2020 is now 0.2783 (27.8 on the page's scale), not 27.13, and the series runs to 2022. The page still states the old value and that it 'has not been revised'. Mark as replaced by case 01a11a78-5a6f.",
+  "second_signal": "none independent: the same Our World in Data value read again six hours later",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "series re-downloaded from Our World in Data and compared"
+  ],
+  "refetch": null,
+  "text_issues": []
+ },
+ {
+  "id": "01a0e1f1-15fd-7b59-b85b-24909868428c",
+  "rule": "indicator_trend",
+  "place": "World: Red List Index",
+  "headline": "Global Red List Index slips to 0.74 in 2025, extending a decade-long decline in species survival",
+  "observed": "2025-01-01",
+  "published": "2026-09-28",
+  "verdict": "holds but text needs correction",
+  "reason": "Re-fetched exactly (0.74 in 2025; 0.75 in 2021–2024). The source publishes two decimals, so 'a change of −1.33 %' is a rounding step, not a measured one-year fall.",
+  "second_signal": "none independent: the same Our World in Data value read again six hours later",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "series re-downloaded from Our World in Data and compared"
+  ],
+  "refetch": null,
+  "text_issues": []
+ },
+ {
+  "id": "01a0e1f1-24a8-708c-9ba0-7b0e0d660058",
+  "rule": "indicator_trend",
+  "place": "Ocean surface pH (Station ALOHA)",
+  "headline": "Ocean surface pH at Station ALOHA edged up to 8.042 in 2024, but the ten-year trend still points down",
+  "observed": "2024-01-01",
+  "published": "2026-09-29",
+  "verdict": "holds but text needs correction",
+  "reason": "Re-fetched exactly (8.042414). The text says '2024 sat in an El Niño phase (ONI 1.8)': that ONI value is from the September 2026 sweep, not from 2024.",
+  "second_signal": "none independent: the same Our World in Data value read again six hours later",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "series re-downloaded from Our World in Data and compared"
+  ],
+  "refetch": null,
+  "text_issues": []
+ },
+ {
+  "id": "01a0e1f1-2bce-79d7-8daf-fd43ca7561fe",
+  "rule": "indicator_trend",
+  "place": "World: tree cover loss",
+  "headline": "Global tree cover loss hit 29.6 million hectares in 2024, up 4.7% on 2023",
+  "observed": "2024-01-01",
+  "published": "2026-09-30",
+  "verdict": "holds but text needs correction",
+  "reason": "Re-fetched exactly (29,559,676 ha in 2024; 28,231,408 in 2023). The text attaches the September 2026 ENSO value and event list (wildfires, storms) to the year 2024.",
+  "second_signal": "none independent: the same Our World in Data value read again six hours later",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "series re-downloaded from Our World in Data and compared"
+  ],
+  "refetch": null,
+  "text_issues": []
+ },
+ {
+  "id": "01a0e1f1-3362-7534-9200-4240015937d8",
+  "rule": "indicator_trend",
+  "place": "World: marine protected areas",
+  "headline": "Marine protected areas reach 17.5% of territorial waters in 2025, up from 14% the year before",
+  "observed": "2025-01-01",
+  "published": "2026-09-28",
+  "verdict": "holds",
+  "reason": "Re-fetched exactly (2025 = 17.464169, 2024 = 14.014829). The +25 % one-year jump after five flat years (13.5–14.2 %) may be a method or boundary change rather than new protection: UNCONFIRMED. 'Territorial waters' is not 'the ocean'.",
+  "second_signal": "none independent: the same Our World in Data value read again six hours later",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "series re-downloaded from Our World in Data and compared"
+  ],
+  "refetch": null,
+  "text_issues": []
+ },
+ {
+  "id": "01a0e22b-237e-7e46-be7e-421629825a6c",
+  "rule": "mpa_fishing",
+  "place": "Phoenix Islands Protected Area — tile 1/2",
+  "headline": "1,667 hours of apparent fishing logged inside Phoenix Islands Protected Area in 30 days",
+  "observed": "2026-09-23",
+  "published": "2026-09-28",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Lawful fishing read as a finding. Kiribati lifted the no-take closure (decision Nov 2021, most of the area degazetted 2022; UNESCO/IUCN record commercial fishing resumed). The rule's premise ('no-take or strictly protected reserve') is false here and the text understates it as 'announced a reopening … may be licensed'. Confirmation is the same data re-clipped. Same reserve as case 01a0ead8-3141.",
+  "second_signal": "none independent: the same Global Fishing Watch data, re-clipped to a smaller box",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "hours re-fetched from Global Fishing Watch for the same reserve and window"
+  ],
+  "refetch": {
+   "ledgerReserveHours": 3818.8,
+   "now": 3491.7,
+   "flags": "CHN 3115, NRU 242, KIR 101, MHL 34",
+   "gear": "drifting longlines 3069 h, tuna purse seines 423 h"
+  },
+  "text_issues": [
+   "86 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e22b-31fb-7335-b251-6cda5e7ce2b7",
+  "rule": "mpa_fishing",
+  "place": "Galápagos Marine Reserve",
+  "headline": "187 hours of apparent fishing logged deep inside the Galápagos Marine Reserve over 30 days",
+  "observed": "2026-09-23",
+  "published": "2026-09-30",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Published figure is no longer reproducible: 186.8 h then, 939.5 h now for the same reserve and window at the same resolution (provider backfill). Only Ecuador-flagged vessels with unclassified gear; licensed artisanal fishing is legal in the reserve, so nothing separates this from lawful activity. Confirmation is the same data re-clipped.",
+  "second_signal": "none independent: the same Global Fishing Watch data, re-clipped to a smaller box",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "hours re-fetched from Global Fishing Watch for the same reserve and window"
+  ],
+  "refetch": {
+   "ledgerHours": 186.8,
+   "now": 939.5,
+   "flags": "ECU only",
+   "gear": "unclassified"
+  },
+  "text_issues": [
+   "84 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e551-bae4-7b6d-9412-eaccbf96a9de",
+  "rule": "forest_loss",
+  "place": "Velasco, Santa Cruz (Bolivia) — tile 3/4",
+  "headline": "9,699 ha of Bolivian forest flagged in Velasco over 90 days, with satellite greenness drop confirming",
+  "observed": "2026-09-28",
+  "published": "2026-09-28",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist, but the 'confirming' greenness drop does not test them. Alerts cover 0.314 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0031, against the -0.229 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.351, 2025: -0.27, 2026: -0.179): the same seasonal drop appears in earlier years. Alert density is 1.074× the neighbourhood. About 7,000 VIIRS fire detections fell in this box during the window (sampled every 6th day), so fire is the likelier driver.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)"
+  ],
+  "refetch": {
+   "alertHa": 9699.25,
+   "boxHa": 3093380,
+   "alertSharePct": 0.314,
+   "deltaNdvi": -0.229,
+   "maxDropAlertsCouldCause": 0.0031,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.747,
+     "B": 0.396,
+     "delta": -0.351
+    },
+    "2025": {
+     "A": 0.751,
+     "B": 0.481,
+     "delta": -0.27
+    },
+    "2026": {
+     "A": 0.801,
+     "B": 0.622,
+     "delta": -0.179
+    }
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "85 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e554-4c3e-70d9-af19-0e0f270485c4",
+  "rule": "forest_loss",
+  "place": "Nova Maringá, Mato Grosso (Brazil) — tile 1/2",
+  "headline": "1,346.7 ha of forest loss flagged near Nova Maringá, Mato Grosso, over 90 days",
+  "observed": "2026-09-28",
+  "published": "2026-09-28",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist, but the 'confirming' greenness drop does not test them. Alerts cover 0.105 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0011, against the -0.165 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.166, 2025: -0.19, 2026: -0.178): the same seasonal drop appears in earlier years. Alert density is 0.721× the neighbourhood.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)"
+  ],
+  "refetch": {
+   "alertHa": 1346.7,
+   "boxHa": 1281795,
+   "alertSharePct": 0.105,
+   "deltaNdvi": -0.165,
+   "maxDropAlertsCouldCause": 0.0011,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.826,
+     "B": 0.66,
+     "delta": -0.166
+    },
+    "2025": {
+     "A": 0.845,
+     "B": 0.655,
+     "delta": -0.19
+    },
+    "2026": {
+     "A": 0.856,
+     "B": 0.678,
+     "delta": -0.178
+    }
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "85 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e5b2-06f0-736c-b118-19a24096e3b1",
+  "rule": "indicator_threshold",
+  "place": "Delhi (India)",
+  "headline": "Delhi: modelled PM2.5 above the WHO daily limit 8 days running, latest day 30 µg/m³",
+  "observed": "2026-09-27",
+  "published": "2026-09-29",
+  "verdict": "holds but text needs correction",
+  "reason": "Reading reproduces (CAMS model via Open-Meteo, 24.9 then and now). But this is the permanent state, not an episode: the model is above 15 µg/m³ on 100 % of days in the year to 15 Oct 2026 (annual mean 88.0 µg/m³). 'N days running … confirms a sustained episode' misleads; say how often the limit is exceeded. Model value, no ground monitor; confirmation is the same model one day later. The flagged day was one of Delhi's cleanest of the year.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "85 evidence rows added after publication (last 2026-12-21); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e6ae-8c99-7467-adae-fbbadc53f8a3",
+  "rule": "fires_in_protected",
+  "place": "Virunga (COD) — tile 2/2",
+  "headline": "Six hot fire detections inside Virunga (COD) tile 2/2, confirmed by a later satellite pass",
+  "observed": "2026-09-27",
+  "published": "2026-10-01",
+  "verdict": "wrong, should be retracted",
+  "reason": "Volcano, not fire. The 6 triggering detections (27 Sep, 22:44 UTC, night, 103–118 MW) and all 19 revisit detections sit at 1.401–1.416° S, 29.19–29.21° E: the summit caldera of Nyamulagira (GVP: 1.408° S, 29.20° E; eruption continuing since 2018, lava lake and flows reported in 2026). The page keeps logging 20–48 'fire detections' per 2 days at the same spot through October. Re-fetched: 8 hot detections in the window (ledger 6), 6 inside the legal boundary; revisit 19 (ledger 3), 19 inside. The watched box is 28 % park.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 6,
+    "maxFrp": 117.9,
+    "revisit": 3
+   },
+   "gibs": {
+    "window": {
+     "n": 8,
+     "maxFrp": 117.9,
+     "inPoly": 6,
+     "day": 2
+    },
+    "revisit": {
+     "n": 19,
+     "maxFrp": 126.54,
+     "inPoly": 19,
+     "day": 0
+    }
+   },
+   "insidePark": {
+    "window": "6 of 8",
+    "revisit": "19 of 19",
+    "medianKmOutsideWindow": -12.1,
+    "medianKmOutsideRevisit": -12.2
+   },
+   "boxShareInsidePark": 0.276,
+   "revisitMedianKmFromOriginal": 0.4,
+   "match": true
+  },
+  "text_issues": [
+   "'tile' in the headline",
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "51 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e6b5-a503-72fb-bc89-d099570dc766",
+  "rule": "flaring",
+  "place": "Flare field near Hoveyzeh, Khuzestan (Iran) — 11 registered sites",
+  "headline": "Persistent night-time heat near Hoveyzeh, Khuzestan sits outside the flare registry",
+  "observed": "2026-09-27",
+  "published": "2026-09-29",
+  "verdict": "holds but text needs correction",
+  "reason": "Duplicate of case 01a0e04a-1131: same heat source (31.2365 N, 47.9649 E; both re-fetched at 28 nights, 27.6 MW) found through an overlapping watch box (this box is tagged Iraq, the point is in Iran). Merge into one case.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 28 nights / 27.6 MW vs ledger 27 / 27.6"
+  ],
+  "refetch": {
+   "eog": "no EOG 2023/2024 site within 2 km",
+   "firms": {
+    "ledger": {
+     "nights": 27,
+     "maxFrp": 27.6
+    },
+    "gibs": {
+     "nights": 28,
+     "maxFrp": 27.6,
+     "detections": 147
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "headline cluster is 28 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "85 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e6c9-e566-7104-b6dd-f8d2317f06af",
+  "rule": "fires_in_protected",
+  "place": "Parque Nacional Do Araguaia (BRA)",
+  "headline": "Fire cluster burns inside Araguaia National Park, Brazil — 16 hot detections, then 55 on the next pass",
+  "observed": "2026-09-27",
+  "published": "2026-09-29",
+  "verdict": "holds",
+  "reason": "Re-fetched: 16 hot detections in the window (ledger 16), 16 inside the legal boundary; revisit 55 (ledger 55), 55 inside. The watched box is 62 % park.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 16,
+    "maxFrp": 89.4,
+    "revisit": 55
+   },
+   "gibs": {
+    "window": {
+     "n": 16,
+     "maxFrp": 89.36,
+     "inPoly": 16,
+     "day": 16
+    },
+    "revisit": {
+     "n": 55,
+     "maxFrp": 371.76,
+     "inPoly": 55,
+     "day": 54
+    }
+   },
+   "insidePark": {
+    "window": "16 of 16",
+    "revisit": "55 of 55",
+    "medianKmOutsideWindow": -4.7,
+    "medianKmOutsideRevisit": -3.2
+   },
+   "boxShareInsidePark": 0.618,
+   "revisitMedianKmFromOriginal": 3,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "1 evidence rows added after publication (last 2026-09-29); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e938-9a2c-7243-a2bd-4fbc2e2ea719",
+  "rule": "fires_in_protected",
+  "place": "Moyowosi G.R (N) (TZA)",
+  "headline": "Fire cluster in Moyowosi Game Reserve (Tanzania): 5 hot detections, then 9 more four days later",
+  "observed": "2026-09-28",
+  "published": "2026-10-03",
+  "verdict": "holds",
+  "reason": "Re-fetched: 5 hot detections in the window (ledger 5), 4 inside the legal boundary; revisit 9 (ledger 9), 9 inside. The watched box is 55 % park. Revisit detections are 18 km from the originals; density is below the neighbourhood (0.932) and the text says so.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 5,
+    "maxFrp": 31.9,
+    "revisit": 9
+   },
+   "gibs": {
+    "window": {
+     "n": 5,
+     "maxFrp": 31.9,
+     "inPoly": 4,
+     "day": 5
+    },
+    "revisit": {
+     "n": 9,
+     "maxFrp": 96.5,
+     "inPoly": 9,
+     "day": 9
+    }
+   },
+   "insidePark": {
+    "window": "4 of 5",
+    "revisit": "9 of 9",
+    "medianKmOutsideWindow": -2.5,
+    "medianKmOutsideRevisit": -4.9
+   },
+   "boxShareInsidePark": 0.554,
+   "revisitMedianKmFromOriginal": 17.9,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "6 evidence rows added after publication (last 2026-10-15); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e95d-93e1-75d5-9f26-b6d9f46991f8",
+  "rule": "fires_in_protected",
+  "place": "Selous G.R (TZA) — tile 4/4",
+  "headline": "15 hot fire detections inside Selous Game Reserve tile 4/4, repeated on a later satellite pass",
+  "observed": "2026-09-28",
+  "published": "2026-10-02",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Most of the trigger detections are outside the legal boundary and none of the confirming detections is inside it. The confirming pass is not a second look at the same fire. Re-fetched: 15 hot detections in the window (ledger 15), 4 inside the legal boundary; revisit 6 (ledger 6), 0 inside. The watched box is 19 % park. Revisit detections are a median 20 km from the original ones.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 15,
+    "maxFrp": 38.5,
+    "revisit": 6
+   },
+   "gibs": {
+    "window": {
+     "n": 15,
+     "maxFrp": 38.51,
+     "inPoly": 4,
+     "day": 15
+    },
+    "revisit": {
+     "n": 6,
+     "maxFrp": 73.41,
+     "inPoly": 0,
+     "day": 6
+    }
+   },
+   "insidePark": {
+    "window": "4 of 15",
+    "revisit": "0 of 6",
+    "medianKmOutsideWindow": 27.8,
+    "medianKmOutsideRevisit": 78.9
+   },
+   "boxShareInsidePark": 0.191,
+   "revisitMedianKmFromOriginal": 19.8,
+   "match": true
+  },
+  "text_issues": [
+   "'tile' in the headline",
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "21 evidence rows added after publication (last 2026-11-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e966-fcf2-7735-a980-bce47d0e742e",
+  "rule": "fires_in_protected",
+  "place": "Sebangau (IDN)",
+  "headline": "Fire cluster inside Sebangau National Park: 6 hot detections, repeated on a later pass",
+  "observed": "2026-09-28",
+  "published": "2026-10-03",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Most of the trigger detections are outside the legal boundary and none of the confirming detections is inside it. The confirming pass is not a second look at the same fire. Re-fetched: 6 hot detections in the window (ledger 6), 1 inside the legal boundary; revisit 3 (ledger 3), 0 inside. The watched box is 49 % park. Revisit detections are a median 71 km from the original ones.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 6,
+    "maxFrp": 56.5,
+    "revisit": 3
+   },
+   "gibs": {
+    "window": {
+     "n": 6,
+     "maxFrp": 56.52,
+     "inPoly": 1,
+     "day": 6
+    },
+    "revisit": {
+     "n": 3,
+     "maxFrp": 35.53,
+     "inPoly": 0,
+     "day": 3
+    }
+   },
+   "insidePark": {
+    "window": "1 of 6",
+    "revisit": "0 of 3",
+    "medianKmOutsideWindow": 0.1,
+    "medianKmOutsideRevisit": 8.9
+   },
+   "boxShareInsidePark": 0.487,
+   "revisitMedianKmFromOriginal": 71.3,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "19 evidence rows added after publication (last 2026-10-23); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e96e-fd2c-7de6-b27d-7261a3203793",
+  "rule": "fires_in_protected",
+  "place": "Selous G.R (TZA) — tile 1/4",
+  "headline": "13 hot fire detections inside Selous Game Reserve tile, confirmed by a later satellite pass",
+  "observed": "2026-09-28",
+  "published": "2026-09-30",
+  "verdict": "wrong, should be retracted",
+  "reason": "Headline says the fires are inside the named protected area; none of them are. Of the 13, 9 are in the Kilombero Valley game controlled area / Ramsar floodplain, 2 in small forest reserves, 1 on the edge of Nyerere National Park and 2 in no listed area. Re-fetched: 13 hot detections in the window (ledger 13), 0 inside the legal boundary; revisit 4 (ledger 4), 0 inside. The watched box is 22 % park. Trigger detections lie a median of 73.4 km outside the boundary (nearest 0.2 km); revisit detections a median of 83.5 km outside (nearest 51.1 km).",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m); trigger detections also tested against every other WDPA polygon"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 13,
+    "maxFrp": 88.5,
+    "revisit": 4
+   },
+   "gibs": {
+    "window": {
+     "n": 13,
+     "maxFrp": 88.53,
+     "inPoly": 0,
+     "day": 13
+    },
+    "revisit": {
+     "n": 4,
+     "maxFrp": 34.73,
+     "inPoly": 0,
+     "day": 4
+    }
+   },
+   "insidePark": {
+    "window": "0 of 13",
+    "revisit": "0 of 4",
+    "medianKmOutsideWindow": 73.4,
+    "medianKmOutsideRevisit": 83.5
+   },
+   "boxShareInsidePark": 0.215,
+   "revisitMedianKmFromOriginal": 14,
+   "match": true
+  },
+  "text_issues": [
+   "'tile' in the headline",
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "42 evidence rows added after publication (last 2026-11-25); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0e96f-1216-73fc-a204-52bde8bd44a4",
+  "rule": "fires_in_protected",
+  "place": "Selous G.R (TZA) — tile 3/4",
+  "headline": "Five hot fire detections inside Selous Game Reserve tile 3/4, with 11 more on a later pass",
+  "observed": "2026-09-28",
+  "published": "2026-10-04",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Most of the trigger detections are outside the legal boundary, and so is most of the confirming pass. Re-fetched: 5 hot detections in the window (ledger 5), 1 inside the legal boundary; revisit 11 (ledger 11), 4 inside. The watched box is 64 % park. Revisit detections are a median 6 km from the original ones.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 5,
+    "maxFrp": 25,
+    "revisit": 11
+   },
+   "gibs": {
+    "window": {
+     "n": 5,
+     "maxFrp": 25.04,
+     "inPoly": 1,
+     "day": 5
+    },
+    "revisit": {
+     "n": 11,
+     "maxFrp": 46.09,
+     "inPoly": 4,
+     "day": 11
+    }
+   },
+   "insidePark": {
+    "window": "1 of 5",
+    "revisit": "4 of 11",
+    "medianKmOutsideWindow": 6.5,
+    "medianKmOutsideRevisit": 25.6
+   },
+   "boxShareInsidePark": 0.637,
+   "revisitMedianKmFromOriginal": 5.7,
+   "match": true
+  },
+  "text_issues": [
+   "'tile' in the headline",
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "24 evidence rows added after publication (last 2026-11-10); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0ea8b-fc7f-72fe-a509-7a1740efacbd",
+  "rule": "fires_in_protected",
+  "place": "Parque Nacional Serra Das Confusões (BRA)",
+  "headline": "Nine hot fire detections inside Serra das Confusões National Park, with more the next day",
+  "observed": "2026-09-28",
+  "published": "2026-09-30",
+  "verdict": "wrong, should be retracted",
+  "reason": "Headline says the fires are inside the named protected area; none of them are. All 10 are in no listed protected area. Re-fetched: 10 hot detections in the window (ledger 9), 0 inside the legal boundary; revisit 4 (ledger 4), 0 inside. The watched box is 39 % park. Trigger detections lie a median of 6.1 km outside the boundary (nearest 5.7 km); revisit detections a median of 21.5 km outside (nearest 7.0 km).",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m); trigger detections also tested against every other WDPA polygon"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 9,
+    "maxFrp": 57.8,
+    "revisit": 4
+   },
+   "gibs": {
+    "window": {
+     "n": 10,
+     "maxFrp": 66.98,
+     "inPoly": 0,
+     "day": 10
+    },
+    "revisit": {
+     "n": 4,
+     "maxFrp": 28.66,
+     "inPoly": 0,
+     "day": 4
+    }
+   },
+   "insidePark": {
+    "window": "0 of 10",
+    "revisit": "0 of 4",
+    "medianKmOutsideWindow": 6.1,
+    "medianKmOutsideRevisit": 21.5
+   },
+   "boxShareInsidePark": 0.385,
+   "revisitMedianKmFromOriginal": 46.3,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "6 evidence rows added after publication (last 2026-10-13); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0ead8-3141-7832-a91c-0b51b88b7294",
+  "rule": "mpa_fishing",
+  "place": "Phoenix Islands Protected Area — tile 2/2",
+  "headline": "1872.7 hours of apparent fishing logged inside Phoenix Islands Protected Area over 30 days",
+  "observed": "2026-09-25",
+  "published": "2026-09-30",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Same reserve, same data and same legal position as case 01a0e22b-237e (the other half of one box split in two): lawful fishing since the 2022 reopening. Duplicate; confirmation is the same data re-clipped.",
+  "second_signal": "none independent: the same Global Fishing Watch data, re-clipped to a smaller box",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "hours re-fetched from Global Fishing Watch for the same reserve and window"
+  ],
+  "refetch": {
+   "ledgerReserveHours": 3589.3,
+   "now": "3491.7 for 28 Aug–26 Sep (window one day earlier)",
+   "note": "re-fetched once for the reserve, not for this half-box"
+  },
+  "text_issues": [
+   "84 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0ee70-df94-76f1-ad58-0c3d236689c1",
+  "rule": "fires_in_protected",
+  "place": "Cameia National Park (AGO)",
+  "headline": "Six hot fire detections inside Cameia National Park, Angola, confirmed by a later satellite pass",
+  "observed": "2026-09-29",
+  "published": "2026-10-04",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The 6 triggering detections are inside the park, but the confirming 'later pass' is 4 detections 29–36 km outside the park and 94 km from the original fire. No valid second signal for the fire in the park; density is 0.47 of the neighbourhood. Re-fetched: 6 hot detections in the window (ledger 6), 6 inside the legal boundary; revisit 4 (ledger 4), 0 inside. The watched box is 53 % park. Revisit detections are a median 94 km from the original ones.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 6,
+    "maxFrp": 50.7,
+    "revisit": 4
+   },
+   "gibs": {
+    "window": {
+     "n": 6,
+     "maxFrp": 50.66,
+     "inPoly": 6,
+     "day": 6
+    },
+    "revisit": {
+     "n": 4,
+     "maxFrp": 52.36,
+     "inPoly": 0,
+     "day": 4
+    }
+   },
+   "insidePark": {
+    "window": "6 of 6",
+    "revisit": "0 of 4",
+    "medianKmOutsideWindow": -17.3,
+    "medianKmOutsideRevisit": 33.1
+   },
+   "boxShareInsidePark": 0.534,
+   "revisitMedianKmFromOriginal": 93.9,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "12 evidence rows added after publication (last 2026-11-05); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0f000-c8b3-7d3e-ab2a-eebdfc62bc9f",
+  "rule": "indicator_threshold",
+  "place": "Ganges at Patna (India)",
+  "headline": "Ganges at Patna running nearly 5× its 10-year average flow, and still high the next day",
+  "observed": "2026-09-30",
+  "published": "2026-10-02",
+  "verdict": "holds but text needs correction",
+  "reason": "Re-fetched exactly (47,423.21 and 47,861.99 m³/s; mean 9,765.5). Headline 'nearly 5× its 10-year average' compares a monsoon peak with an all-season mean: the model exceeds 2× that mean on 21 % of all days and the annual peak passes 30,000 m³/s every year (2025 peak 53,087, higher than this). Lead with the same-month ratio (1.57×). Model value, no gauge; no flood report found.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "10 evidence rows added after publication (last 2026-10-11); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0f0e8-cc72-747e-b91d-e7658b36555d",
+  "rule": "forest_loss",
+  "place": "Kazumba, Kasaï-Central (Democratic Republic of the Congo)",
+  "headline": "641 ha of forest loss flagged in Kazumba, DR Congo, over 90 days — at the regional pace",
+  "observed": "2026-09-30",
+  "published": "2026-10-01",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist, but the 'confirming' greenness drop does not test them. Alerts cover 0.034 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0003, against the -0.123 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.071, 2025: -0.104, 2026: -0.012): the same seasonal drop appears in earlier years. Alert density is 0.957× the neighbourhood.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)"
+  ],
+  "refetch": {
+   "alertHa": 641.47,
+   "boxHa": 1866595,
+   "alertSharePct": 0.034,
+   "deltaNdvi": -0.123,
+   "maxDropAlertsCouldCause": 0.0003,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.786,
+     "B": 0.715,
+     "delta": -0.071
+    },
+    "2025": {
+     "A": 0.781,
+     "B": 0.677,
+     "delta": -0.104
+    },
+    "2026": {
+     "A": 0.795,
+     "B": 0.783,
+     "delta": -0.012
+    }
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "83 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0f0f0-9a2f-74e0-843c-382339fadde1",
+  "rule": "flaring",
+  "place": "Flare field near Warri South-West, Delta (Nigeria) — 27 registered sites",
+  "headline": "Night-time heat source burns 5 of 30 nights near Warri South-West, Delta, at a known flare site",
+  "observed": "2026-09-29",
+  "published": "2026-10-02",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Five nights, 5 detections ≥ 5 MW, peak 9.94 MW (re-fetched, identical) at a 0.008 BCM site: at the floor of every threshold. The point is in Warri North, 30 km from the named 'Warri South-West'.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 5 nights / 9.94 MW vs ledger 5 / 9.94"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.45,
+    "type": "oil upstream",
+    "bcm": 0.008,
+    "tavgK": 1617.84,
+    "site": "NGA_UPS_2024_5.4136E_5.8910N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 5,
+     "maxFrp": 9.94
+    },
+    "gibs": {
+     "nights": 5,
+     "maxFrp": 9.94,
+     "detections": 5
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "headline cluster is 30 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "82 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0f114-f624-709a-8b39-f3ae6bd11bca",
+  "rule": "flaring",
+  "place": "Flare field near Irkutsk (Russia) — 28 registered sites",
+  "headline": "Unregistered night-time heat source burns 17 of 30 nights near Irkutsk flare field",
+  "observed": "2026-09-28",
+  "published": "2026-10-01",
+  "verdict": "holds but text needs correction",
+  "reason": "Heat is real (re-fetched: 18 nights, 33.21 MW) but the site is not new: EOG's multi-year catalog has a site 0.34 km away with sporadic detections every year 2021–2025. Correct to 'known intermittent site, now burning most nights'. 'Near Irkutsk' means the oblast; the point is in Ust-Kut district, about 600 km from the city.",
+  "second_signal": "revisit: same sensor and provider (FIRMS VIIRS), later pass",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 18 nights / 33.21 MW vs ledger 17 / 33.21"
+  ],
+  "refetch": {
+   "eog": "no EOG 2023/2024 site within 2 km",
+   "firms": {
+    "ledger": {
+     "nights": 17,
+     "maxFrp": 33.21
+    },
+    "gibs": {
+     "nights": 18,
+     "maxFrp": 33.21,
+     "detections": 154
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "83 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0f4ca-7b73-72fa-b703-66832f218eda",
+  "rule": "forest_loss",
+  "place": "Santa Rita do Tocantins, Tocantins (Brazil)",
+  "headline": "72 hectares of forest loss flagged near Santa Rita do Tocantins, Brazil, over 90 days",
+  "observed": "2026-10-01",
+  "published": "2026-10-01",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist (re-fetched; more now than at publication), but the 'confirming' greenness drop does not test them. Alerts cover 0.013 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0001, against the -0.224 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.212, 2025: -0.191, 2026: -0.152): the same seasonal drop appears in earlier years. Alert density is 1.734× the neighbourhood.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)",
+   "forest alerts re-fetched for the same window: 16094 alerts / 194.52 ha now vs 5989 / 72.39 in the ledger (provider backfill)"
+  ],
+  "refetch": {
+   "alertHa": 72.39,
+   "boxHa": 544753,
+   "alertSharePct": 0.013,
+   "deltaNdvi": -0.224,
+   "maxDropAlertsCouldCause": 0.0001,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.733,
+     "B": 0.521,
+     "delta": -0.212
+    },
+    "2025": {
+     "A": 0.759,
+     "B": 0.568,
+     "delta": -0.191
+    },
+    "2026": {
+     "A": 0.74,
+     "B": 0.588,
+     "delta": -0.152
+    }
+   },
+   "gfwNow": {
+    "alerts": 16094,
+    "ha": 194.52
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "81 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0f901-2b48-711e-8b7b-6de078755be7",
+  "rule": "indicator_threshold",
+  "place": "Cairo (Egypt)",
+  "headline": "Cairo air: modelled PM2.5 ran above the WHO daily guideline for four straight days, peaking at 18.1 µg/m³",
+  "observed": "2026-10-01",
+  "published": "2026-10-03",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "17.2 µg/m³ against a 15 µg/m³ line (1.1×) in a ~40 km model cell is inside model error; re-fetch gives 17.4. The model is above the line on 92 % of days. No ground monitor; confirmation is the same model one day later.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "59 evidence rows added after publication (last 2026-12-21); narration never updated"
+  ]
+ },
+ {
+  "id": "01a0ff6d-b404-711b-b391-95f0e91a3181",
+  "rule": "indicator_threshold",
+  "place": "Antarctic sea ice",
+  "headline": "Antarctic sea ice at 16.851 M km² — 1.067 M km² below the 1981–2010 10th-percentile line",
+  "observed": "2026-10-01",
+  "published": "2026-10-04",
+  "verdict": "holds",
+  "reason": "Re-fetched exactly: 16.851 M km² on 1 Oct, 16.650 on 2 Oct; NSIDC 10th-percentile line 17.918 and average 18.508 for day 274. Below this line on 64 % of days since 2016.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "70 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a1005c-47cb-7194-886b-69d0f549a810",
+  "rule": "forest_loss",
+  "place": "Bagata, Kwilu (Democratic Republic of the Congo) — tile 1/2",
+  "headline": "295 ha of forest loss flagged in Bagata, Kwilu, over 90 days — but below the neighbourhood's own rate",
+  "observed": "2026-10-03",
+  "published": "2026-10-04",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "The alerts exist, but the 'confirming' greenness drop does not test them. Alerts cover 0.016 % of the box the NDVI was averaged over; even total canopy loss there could move the box mean by at most 0.0002, against the -0.143 reported. The check measures the season and the non-forest part of the box, not the alerts. MODIS at the box centre for the same two periods (2024: -0.101, 2025: -0.131, 2026: -0.067): the same seasonal drop appears in earlier years. Alert density is 0.563× the neighbourhood.",
+  "second_signal": "none that tests the alerts: Sentinel-2 NDVI mean over the whole watch box, late-wet-season composite vs dry-season composite, 256 px across",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "alert area compared with the area the confirming NDVI was averaged over",
+   "same two seasons compared in 2024, 2025 and 2026 with MODIS NDVI (ORNL, 20 km box at the centre)"
+  ],
+  "refetch": {
+   "alertHa": 294.73,
+   "boxHa": 1886163,
+   "alertSharePct": 0.016,
+   "deltaNdvi": -0.143,
+   "maxDropAlertsCouldCause": 0.0002,
+   "modisSameSeasonDelta": {
+    "2024": {
+     "A": 0.742,
+     "B": 0.64,
+     "delta": -0.101
+    },
+    "2025": {
+     "A": 0.754,
+     "B": 0.623,
+     "delta": -0.131
+    },
+    "2026": {
+     "A": 0.748,
+     "B": 0.68,
+     "delta": -0.067
+    }
+   }
+  },
+  "text_issues": [
+   "scene list shows as '[object Object]' on the page; scene IDs not recorded",
+   "alert counts are 10 m pixels, read as events; unrounded numbers; dollar 'value at stake' figure",
+   "80 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a10087-fc04-7f0f-8c5c-0f5cd735a70b",
+  "rule": "flaring",
+  "place": "Flare field near Behbahan, Khuzestan (Iran) — 22 registered sites",
+  "headline": "Night-time heat persists at a known flare field near Behbahan, Iran — 20 of 30 nights",
+  "observed": "2026-10-01",
+  "published": "2026-10-04",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.25 km from an EOG 2024 oil upstream flare site (0.171 BCM, 1648 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.25,
+    "type": "oil upstream",
+    "bcm": 0.171,
+    "tavgK": 1648.48,
+    "site": "IRN_UPS_2024_50.2902E_30.3502N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "55 evidence rows added after publication (last 2026-11-28); narration never updated"
+  ]
+ },
+ {
+  "id": "01a101ff-910d-7041-b5f2-8e39c965cd1c",
+  "rule": "fires_in_protected",
+  "place": "Central Kalimantan, Sebangau fringe (Indonesia)",
+  "headline": "Eight hot fire detections on the Sebangau peatland fringe, Central Kalimantan, confirmed on a later pass",
+  "observed": "2026-10-03",
+  "published": "2026-10-05",
+  "verdict": "holds",
+  "reason": "Re-fetched: 8 hot detections (ledger 8); revisit 4 (ledger 4). Not a protected-area box (peat fringe outside the park list), and the text says so. Revisit detections are within 5 km of the originals. Fire density is below the neighbourhood (0.806) and the text says that too.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "no legal polygon: area is not a listed protected area"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 8,
+    "maxFrp": 23.5,
+    "revisit": 4
+   },
+   "gibs": {
+    "window": {
+     "n": 8,
+     "maxFrp": 23.53,
+     "inPoly": null,
+     "day": 5
+    },
+    "revisit": {
+     "n": 4,
+     "maxFrp": 31.53,
+     "inPoly": null,
+     "day": 4
+    }
+   },
+   "insidePark": null,
+   "boxShareInsidePark": null,
+   "revisitMedianKmFromOriginal": 3.4,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "3 evidence rows added after publication (last 2026-10-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a10326-a113-7fb7-95d6-3885fb8a81bc",
+  "rule": "fires_in_protected",
+  "place": "Estação Ecológica Da Terra Do Meio (BRA) — tile 1/2",
+  "headline": "Repeat fire detections inside Terra do Meio ecological station, Brazil — 10 hot spots, then 29 five days later",
+  "observed": "2026-10-03",
+  "published": "2026-10-08",
+  "verdict": "wrong, should be retracted",
+  "reason": "Headline says the fires are inside the named protected area; none of them are. All 10 are in the Cachoeira Seca Indigenous Area, not the ecological station named. Re-fetched: 10 hot detections in the window (ledger 10), 0 inside the legal boundary; revisit 29 (ledger 29), 0 inside. The watched box is 58 % park. Trigger detections lie a median of 5.8 km outside the boundary (nearest 5.2 km); revisit detections a median of 3.5 km outside (nearest 1.9 km).",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m); trigger detections also tested against every other WDPA polygon"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 10,
+    "maxFrp": 92.6,
+    "revisit": 29
+   },
+   "gibs": {
+    "window": {
+     "n": 10,
+     "maxFrp": 92.63,
+     "inPoly": 0,
+     "day": 10
+    },
+    "revisit": {
+     "n": 29,
+     "maxFrp": 169.43,
+     "inPoly": 0,
+     "day": 29
+    }
+   },
+   "insidePark": {
+    "window": "0 of 10",
+    "revisit": "0 of 29",
+    "medianKmOutsideWindow": 5.8,
+    "medianKmOutsideRevisit": 3.5
+   },
+   "boxShareInsidePark": 0.583,
+   "revisitMedianKmFromOriginal": 165.6,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "4 evidence rows added after publication (last 2026-10-17); narration never updated"
+  ]
+ },
+ {
+  "id": "01a1032f-44cc-75ec-b096-3533df772006",
+  "rule": "fires_in_protected",
+  "place": "Parque Nacional Da Amazônia (BRA)",
+  "headline": "Eight hot fire detections inside Parque Nacional Da Amazônia, with 11 more on a later satellite pass",
+  "observed": "2026-10-03",
+  "published": "2026-10-08",
+  "verdict": "wrong, should be retracted",
+  "reason": "Headline says the fires are inside the named protected area; none of them are. Five of 8 are in Itaituba II National Forest (IUCN VI), 1 in an Indigenous area, 2 in no listed area. Re-fetched: 8 hot detections in the window (ledger 8), 0 inside the legal boundary; revisit 11 (ledger 11), 0 inside. The watched box is 45 % park. Trigger detections lie a median of 20.6 km outside the boundary (nearest 20.2 km); revisit detections a median of 12.7 km outside (nearest 3.8 km).",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m); trigger detections also tested against every other WDPA polygon"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 8,
+    "maxFrp": 62.9,
+    "revisit": 11
+   },
+   "gibs": {
+    "window": {
+     "n": 8,
+     "maxFrp": 62.93,
+     "inPoly": 0,
+     "day": 8
+    },
+    "revisit": {
+     "n": 11,
+     "maxFrp": 94.66,
+     "inPoly": 0,
+     "day": 11
+    }
+   },
+   "insidePark": {
+    "window": "0 of 8",
+    "revisit": "0 of 11",
+    "medianKmOutsideWindow": 20.6,
+    "medianKmOutsideRevisit": 12.7
+   },
+   "boxShareInsidePark": 0.445,
+   "revisitMedianKmFromOriginal": 22.7,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "13 evidence rows added after publication (last 2026-12-15); narration never updated"
+  ]
+ },
+ {
+  "id": "01a1049c-6e0f-744f-b292-3aeba777f0e6",
+  "rule": "mpa_fishing",
+  "place": "Aldabra Group Marine National Park",
+  "headline": "Aldabra Group Marine National Park: 65 hours of apparent fishing logged in 30 days",
+  "observed": "2026-09-30",
+  "published": "2026-10-07",
+  "verdict": "holds but text needs correction",
+  "reason": "Real per the provider: one flag state's drifting longliners on 6 consecutive days (28 Sep–3 Oct). Re-fetch now gives 124.9 h for the window (ledger: 64.8 h + 27.1 h revisit), so the numbers need an 'as of' date. The 'revisit a week later' is the continuation of the same 6-day visit, not a second event. Whether this park zone bans all fishing is UNCONFIRMED.",
+  "second_signal": "revisit: same provider, following days",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "hours re-fetched from Global Fishing Watch for the same reserve and window"
+  ],
+  "refetch": {
+   "ledgerHours": 64.8,
+   "ledgerRevisit": 27.1,
+   "now": 124.9,
+   "flags": "CHN only",
+   "gear": "drifting longlines",
+   "activeDays": "28 Sep–3 Oct"
+  },
+  "text_issues": [
+   "68 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a105dc-ebdc-73b2-8394-6a62b3c9a56b",
+  "rule": "flaring",
+  "place": "Niger Delta (Rivers / Bayelsa, Nigeria)",
+  "headline": "Night-time heat source burns 3 nights near Niger Delta, at a known 2024 flare site",
+  "observed": "2026-10-03",
+  "published": "2026-10-05",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Three nights in 30 with 4 detections ≥ 5 MW (re-fetched, identical) is below the rule's own default of 5 nights; peak 8.81 MW at a 0.033 BCM site. Not 'persistent'. The point is in Degema, 48 km from the box centre.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 3 nights / 8.81 MW vs ledger 3 / 8.81"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.32,
+    "type": "oil upstream",
+    "bcm": 0.033,
+    "tavgK": 1644.06,
+    "site": "NGA_UPS_2024_6.8187E_4.5313N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 3,
+     "maxFrp": 8.81
+    },
+    "gibs": {
+     "nights": 3,
+     "maxFrp": 8.81,
+     "detections": 4
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "headline cluster is 48 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "79 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a106f1-d32c-7f69-a71d-68cefd2cacc8",
+  "rule": "fires_in_protected",
+  "place": "Lorentz (IDN) — tile 1/2",
+  "headline": "Fires burning inside Lorentz National Park (IDN): 7 hot detections, confirmed on a later satellite pass",
+  "observed": "2026-10-04",
+  "published": "2026-10-06",
+  "verdict": "holds but text needs correction",
+  "reason": "Re-fetched: 7 hot detections in the window (ledger 7), 4 inside the legal boundary; revisit 13 (ledger 13), 6 inside. The watched box is 69 % park. About half the detections are inside the park (4 of 7, two more within 1 km outside; revisit 6 of 13), at the inhabited northern edge near Ilaga. Headline should say 'in and next to', not 'inside'.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 7,
+    "maxFrp": 32.8,
+    "revisit": 13
+   },
+   "gibs": {
+    "window": {
+     "n": 7,
+     "maxFrp": 32.75,
+     "inPoly": 4,
+     "day": 7
+    },
+    "revisit": {
+     "n": 13,
+     "maxFrp": 206.39,
+     "inPoly": 6,
+     "day": 13
+    }
+   },
+   "insidePark": {
+    "window": "4 of 7",
+    "revisit": "6 of 13",
+    "medianKmOutsideWindow": -1,
+    "medianKmOutsideRevisit": 1.2
+   },
+   "boxShareInsidePark": 0.688,
+   "revisitMedianKmFromOriginal": 3.6,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "5 evidence rows added after publication (last 2026-10-25); narration never updated"
+  ]
+ },
+ {
+  "id": "01a10ab9-406b-79ae-bd84-7a3ac074d8b1",
+  "rule": "flaring",
+  "place": "Flare field near Minatitlán, Veracruz (Mexico) — 8 registered sites",
+  "headline": "Two heat sources burned through the night near Minatitlán, Veracruz — one on 16 of 30 nights",
+  "observed": "2026-10-02",
+  "published": "2026-10-06",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.08 km from an EOG 2024 oil downstream flare site (0.299 BCM, 1761 K); ledger volume reproduced. Night count and peak power re-fetched and matched.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 16 nights / 16.17 MW vs ledger 16 / 16.17"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.08,
+    "type": "oil downstream",
+    "bcm": 0.299,
+    "tavgK": 1761.15,
+    "site": "MEX_DNS_2024_94.5280W_17.9828N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 16,
+     "maxFrp": 16.17
+    },
+    "gibs": {
+     "nights": 16,
+     "maxFrp": 16.17,
+     "detections": 49
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "matched site is a refinery/LNG plant (downstream), called a 'flare field'",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "77 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a10ae7-2160-7a56-99da-d30b48ee12bf",
+  "rule": "flaring",
+  "place": "Flare field near Hassi R'Mel, Laghouat (Algeria) — 8 registered sites",
+  "headline": "Night-time heat source burns 5 nights in a month at a known Hassi R'Mel flare site",
+  "observed": "2026-10-04",
+  "published": "2026-10-06",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.21 km from an EOG 2024 oil upstream flare site (0.198 BCM, 1638 K); ledger volume reproduced. Night count and peak power re-fetched and matched.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)",
+   "FIRMS persistence re-fetched from NASA GIBS: 5 nights / 21.68 MW vs ledger 5 / 21.68"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.21,
+    "type": "oil upstream",
+    "bcm": 0.198,
+    "tavgK": 1637.67,
+    "site": "DZA_UPS_2024_3.2284E_32.9488N_v0.2"
+   },
+   "firms": {
+    "ledger": {
+     "nights": 5,
+     "maxFrp": 21.68
+    },
+    "gibs": {
+     "nights": 5,
+     "maxFrp": 21.68,
+     "detections": 22
+    },
+    "match": true
+   }
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed"
+  ]
+ },
+ {
+  "id": "01a10fdf-7661-70ec-a9c9-b766b962ebaa",
+  "rule": "flaring",
+  "place": "Flare field near Eleme, Rivers (Nigeria) — 20 registered sites",
+  "headline": "Night-time heat source burns 6 of 30 nights at a known flare site near Eleme, Rivers",
+  "observed": "2026-10-03",
+  "published": "2026-10-07",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Six nights, peak 9.88 MW at a 0.037 BCM site: marginal persistence. The point is in Degema LGA, 25 km from the named Eleme.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.12,
+    "type": "oil upstream",
+    "bcm": 0.037,
+    "tavgK": 1604.32,
+    "site": "NGA_UPS_2024_7.0447E_4.5519N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "headline cluster is 25 km from the point the area is named after",
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "76 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a11521-cb5e-7def-9255-e27a50efc3f8",
+  "rule": "flaring",
+  "place": "Flare field near Al Wahat (Libya) — 4 registered sites",
+  "headline": "Night-time flaring persists near Al Wahat, Libya: 3 clusters, one lit 27 of 30 nights",
+  "observed": "2026-10-06",
+  "published": "2026-10-07",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.05 km from an EOG 2024 oil upstream flare site (0.02 BCM, 1799 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.05,
+    "type": "oil upstream",
+    "bcm": 0.02,
+    "tavgK": 1798.85,
+    "site": "LBY_UPS_2024_20.9804E_28.9093N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "76 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a11522-07bd-7fcd-8129-877e400c5310",
+  "rule": "flaring",
+  "place": "Flare field near Anaco, Anzoategui (Venezuela) — 5 registered sites",
+  "headline": "Night-time heat source burns 7 of 30 nights at a known flare site near Anaco, Venezuela",
+  "observed": "2026-09-26",
+  "published": "2026-10-07",
+  "verdict": "holds",
+  "reason": "Headline cluster sits 0.23 km from an EOG 2024 oil upstream flare site (0.198 BCM, 1648 K); ledger volume reproduced. FIRMS nights judged from the ledger only.",
+  "second_signal": "EOG VNF annual summary (different provider, but a past-year aggregate: proves a known site, not current burning)",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "headline cluster matched against EOG VNF 2024 KML (Wayback copy), EOG 2023/2024 tables and EOG multi-year catalog (Zenodo 23091822)"
+  ],
+  "refetch": {
+   "eog": {
+    "nearestKm": 0.23,
+    "type": "oil upstream",
+    "bcm": 0.198,
+    "tavgK": 1648.37,
+    "site": "VEN_UPS_2024_64.5462W_9.3880N_v0.2"
+   },
+   "firms": "not re-fetched"
+  },
+  "text_issues": [
+   "present tense ('burn on', 'is burning') for a September/October window; text not refreshed",
+   "76 evidence rows added after publication (last 2026-12-22); narration never updated"
+  ]
+ },
+ {
+  "id": "01a11934-2f07-74dd-82c6-556231103af3",
+  "rule": "weather_extreme",
+  "place": "Gulf of Mexico & Florida",
+  "headline": "Tropical Storm Isaias: 55 kt, forecast cone crosses Gulf of Mexico & Florida AOI",
+  "observed": "2026-10-08",
+  "published": "2026-10-08",
+  "verdict": "holds but text needs correction",
+  "reason": "True when published: NHC intermediate advisory 5A re-fetched (22.8 N 92.4 W, 65 mph ≈ 55 kt). It is a forecast that expired: the storm became a 105 kt hurricane, reached the Florida panhandle on 10 Oct and the event closed on 16 Oct, yet the headline still reads as a live tropical-storm forecast. The page's last evidence row says 'Tropical Depression, 105 kt'. EONET is fed by NHC, so the second signal is not independent (the text says so). Uses 'AOI', 'kt' and raw timestamps.",
+  "second_signal": "NASA EONET, which republishes the same NHC advisory",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "NHC advisory 5A and EONET event 25063 re-fetched"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "9 evidence rows added after publication (last 2026-10-12); narration never updated"
+  ]
+ },
+ {
+  "id": "01a11a78-5a6f-750b-af82-cf1418be00e2",
+  "rule": "indicator_trend",
+  "place": "World: Living Planet Index",
+  "headline": "Living Planet Index slips to 0.2677 in 2022, extending a 15.5%-per-decade decline",
+  "observed": "2022-01-01",
+  "published": "2026-10-08",
+  "verdict": "holds but text needs correction",
+  "reason": "Value re-fetched exactly (0.26767933 for 2022), but the unit is wrong: title and text say 'index, 1970 = 100' for a 0–1 scale (it is 26.8 on a 1970 = 100 scale). The text also says 2022 'sits in an El Niño phase (ONI 2.16)': that is the October 2026 value.",
+  "second_signal": "none independent: the same Our World in Data value read again six hours later",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "series re-downloaded from Our World in Data and compared"
+  ],
+  "refetch": null,
+  "text_issues": []
+ },
+ {
+  "id": "01a12eda-0d6d-756f-8174-bdc95b5c9158",
+  "rule": "fires_in_protected",
+  "place": "Lorentz (IDN) — tile 2/2",
+  "headline": "Seven hot fire detections inside Lorentz National Park, still burning two days later",
+  "observed": "2026-10-12",
+  "published": "2026-10-14",
+  "verdict": "weak evidence, should be downgraded or re-checked",
+  "reason": "Most of the trigger detections are outside the legal boundary, and so is most of the confirming pass. The confirming pass is not a second look at the same fire. Re-fetched: 9 hot detections in the window (ledger 7), 2 inside the legal boundary; revisit 5 (ledger 5), 2 inside. The watched box is 33 % park. Revisit detections are a median 17 km from the original ones.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 7,
+    "maxFrp": 46,
+    "revisit": 5
+   },
+   "gibs": {
+    "window": {
+     "n": 9,
+     "maxFrp": 45.98,
+     "inPoly": 2,
+     "day": 6
+    },
+    "revisit": {
+     "n": 5,
+     "maxFrp": 127.94,
+     "inPoly": 2,
+     "day": 5
+    }
+   },
+   "insidePark": {
+    "window": "2 of 9",
+    "revisit": "2 of 5",
+    "medianKmOutsideWindow": 7.5,
+    "medianKmOutsideRevisit": 8.3
+   },
+   "boxShareInsidePark": 0.326,
+   "revisitMedianKmFromOriginal": 16.9,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "11 evidence rows added after publication (last 2026-11-02); narration never updated"
+  ]
+ },
+ {
+  "id": "01a136ae-d0ce-7057-8abc-35364d9b06a1",
+  "rule": "fires_in_protected",
+  "place": "Tsavo West (KEN)",
+  "headline": "Repeat fire detections inside Tsavo West national park, more than double the surrounding area's rate",
+  "observed": "2026-10-13",
+  "published": "2026-10-14",
+  "verdict": "holds",
+  "reason": "Re-fetched: 10 hot detections in the window (ledger 10), 7 inside the legal boundary; revisit 13 (ledger 13), 13 inside. The watched box is 48 % park.",
+  "second_signal": "revisit: same sensor (VIIRS NOAA-20) and provider (FIRMS); any ≥3 hot detections anywhere in the box on a later day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "detections re-fetched from NASA GIBS (VIIRS NOAA-20) for the trigger window and the revisit day",
+   "each detection tested against the legal polygon (WDPA, UNEP-WCMC public service, generalised to about 330 m)"
+  ],
+  "refetch": {
+   "ledger": {
+    "detections": 10,
+    "maxFrp": 62.4,
+    "revisit": 13
+   },
+   "gibs": {
+    "window": {
+     "n": 10,
+     "maxFrp": 62.36,
+     "inPoly": 7,
+     "day": 10
+    },
+    "revisit": {
+     "n": 13,
+     "maxFrp": 159.09,
+     "inPoly": 13,
+     "day": 13
+    }
+   },
+   "insidePark": {
+    "window": "7 of 10",
+    "revisit": "13 of 13",
+    "medianKmOutsideWindow": -11.1,
+    "medianKmOutsideRevisit": -11.5
+   },
+   "boxShareInsidePark": 0.478,
+   "revisitMedianKmFromOriginal": 4.5,
+   "match": true
+  },
+  "text_issues": [
+   "densities given to three decimals ('2.875 hot detections per square degree'), ONI, FRP unexplained",
+   "1 evidence rows added after publication (last 2026-10-15); narration never updated"
+  ]
+ },
+ {
+  "id": "01a136c9-b25c-777c-a770-bc0cf98a0623",
+  "rule": "indicator_threshold",
+  "place": "Mexico City (Mexico)",
+  "headline": "Mexico City air: modelled PM2.5 hits 32.1 µg/m³, above the WHO limit three days running — and a fourth",
+  "observed": "2026-10-13",
+  "published": "2026-10-15",
+  "verdict": "holds but text needs correction",
+  "reason": "Reading reproduces (CAMS model via Open-Meteo, 32.1 then, 29.8 now). But this is the permanent state, not an episode: the model is above 15 µg/m³ on 87 % of days in the year to 15 Oct 2026 (annual mean 26.2 µg/m³). 'N days running … confirms a sustained episode' misleads; say how often the limit is exceeded. Model value, no ground monitor; confirmation is the same model one day later.",
+  "second_signal": "same source, next day",
+  "checks": [
+   "ledger integrity: signed chain verified (8207 entries), publish gates match history (narrated by model:claude-opus-5 → reviewed 'publish' by model:claude-sonnet-5 → published, policy 2026-09-26-autonomous)",
+   "narration read against its evidence",
+   "value re-fetched from the public source and matched",
+   "how often the threshold is crossed computed from the same source"
+  ],
+  "refetch": null,
+  "text_issues": [
+   "50 evidence rows added after publication (last 2026-12-21); narration never updated"
+  ]
+ }
+]

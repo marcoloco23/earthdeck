@@ -15,7 +15,8 @@
 #
 # EARTHDECK_NOTIFY_EMAIL: where alerts go. Required on the first deploy; later ones keep the stack's value.
 # Optional env: AWS_PROFILE (default personal), EARTHDECK_SCHEDULES=ENABLED|DISABLED,
-#   EARTHDECK_BUDGET_USD, EARTHDECK_NO_CONFIRMATION_HOURS (template defaults otherwise).
+#   EARTHDECK_BUDGET_USD, EARTHDECK_NO_CONFIRMATION_HOURS, EARTHDECK_ANALYST_CASES (0 pauses publishing);
+#   an omitted one keeps the value the stack already has.
 set -euo pipefail
 
 PROFILE=${AWS_PROFILE:-personal}
@@ -65,6 +66,7 @@ cfn_deploy() { # $1 = DeployFunction, $2 = ArtifactKey
   [ -n "$NOTIFY_EMAIL" ] && extra+=("NotifyEmail=$NOTIFY_EMAIL")
   [ -n "${EARTHDECK_BUDGET_USD:-}" ] && extra+=("BudgetUsd=$EARTHDECK_BUDGET_USD")
   [ -n "${EARTHDECK_NO_CONFIRMATION_HOURS:-}" ] && extra+=("NoConfirmationHours=$EARTHDECK_NO_CONFIRMATION_HOURS")
+  [ -n "${EARTHDECK_ANALYST_CASES:-}" ] && extra+=("AnalystCasesPerDay=$EARTHDECK_ANALYST_CASES")
   awsx cloudformation deploy \
     --stack-name "$STACK" \
     --template-file infra/earthdeck.yaml \

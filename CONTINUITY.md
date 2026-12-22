@@ -6,6 +6,59 @@ reference is [CLAUDE.md](CLAUDE.md); the phase plan is [ROADMAP.md](ROADMAP.md).
 
 ---
 
+## STATE 2026-12-22 — revival and "state of the art" program (read this before the older sections)
+
+**Found on 2026-12-22** (the stack ran unattended since the last deploy, 2026-09-28):
+- Analyst failed every day: model provider out of credit → nothing published since the week of 2026-10-12.
+- Every sweep reported `0 confirmed`: Copernicus Process API answers 403
+  `ACCESS_INSUFFICIENT_PROCESSING_UNITS` (free monthly quota spent) → ~514 cases stuck in "checking".
+- No alert was ever delivered: SNS topic `earthdeck-alerts` had no subscription; the only alarm
+  (no successful job in 14 h) stays OK because sweeps succeed. AWS billing metrics are not enabled.
+- Stack `earthdeck` healthy, 11 schedules enabled, ledger verifies (8,207 entries, 643 cases, 105 published).
+
+**Owner decisions 2026-12-22:** name is final: **TerraKeep**, domain stays vitalearth.io; the planner
+session may merge, push and deploy on its own after each green phase; make it **cheaper — free
+models / free resources** instead of topping up credit. Rule 4 in CLAUDE.md ("no commit/push
+without approval") is superseded for this program by that decision.
+
+**Program (planner = one session; workers in isolated worktrees, PR each, planner merges + deploys):**
+- Phase 0 revive — in progress: (a) analyst at near-zero cost: template narrator + pluggable cheap/free
+  reviewer + new trust policy version; (b) forest confirmation on Earth Engine with Cloud Score+,
+  Copernicus as fallback, honest "provider exhausted" handling; (c) alerting: metrics, alarms,
+  budget, weekly digest, runbook, status command. Merged leftovers (old worktree, 5 branches) deleted.
+- Phase 1 proof of accuracy: audit of all 105 published cases (running, read-only); backtest harness
+  (`earthdeck backtest --event <file>`) over 10 documented events; public accuracy page;
+  `ledger verify --remote`.
+- Phase 2 detection quality: attribution on cases, coral bleaching / extreme fire / radiation rules,
+  methane confirmer, scheduled discovery, thresholds tuned from backtest + controls.
+- Phase 3 site: design/UX pass, known nits, news section prove-or-remove, performance, SEO, feeds, a11y.
+- Phase 4 one name: the rename PR (3b below), CONTRIBUTING/detector docs, npm, CI e2e + nightly live smoke.
+- Phase 5 operations: daily self-check, spend caps, runbook.
+
+**Progress 2026-12-22 evening:** merged #10 (metrics, alarms, budget, Monday digest, `scripts/status.sh`,
+`docs/runbook.md`; deployed), #11 (template narration `template:<rule>@1.0`, reviewer on a provider interface
+`EARTHDECK_REVIEW_PROVIDER=anthropic|gemini|openrouter|groq`, policy `2026-12-22-template-narration`),
+#12 (forest_loss confirmed on Earth Engine: alerted pixels vs un-alerted forest in the same cells, Cloud Score+;
+Copernicus exhaustion remembered until the 1st; oldest-unchecked-first). Planner follow-up: confirmation
+needs net NDVI drop ≥ 0.2 and ≥ 40 ha (a control reached 31 ha).
+**Audit of the 105 published cases** (`docs/audits/2026-12-22_published-cases.md` + `.verdicts.json`): 46 hold,
+23 need a text correction, 26 rest on weak evidence, 10 should be retracted. Ledger sound; the rules' "second
+signal" and place claims are the weakness (fires: box not boundary, revisit anywhere in the box; flaring: any
+registry placemark, place named after the box; indicators: thresholds crossed most days; all forest cases
+confirmed by a whole-box seasonal NDVI drop). **Publishing is paused** (stack parameter `AnalystCasesPerDay=0`,
+set with `EARTHDECK_ANALYST_CASES=0 … deploy.sh`; omitted = keeps the stack value) until the rules are hardened
+and the audit's retractions/corrections are applied. No live model review has run yet: needs a funded
+Anthropic key or a free Groq/OpenRouter key from the owner.
+**Open:** owner must confirm the SNS mail (48 h); state bucket 128 GB (journal re-uploaded ~40×/day, versions
+kept 90 d) → rotate; `metrics.ts` counts every refused analyst call as provider anthropic; infra/README quota
+table, runbook Copernicus section and `doctor` are stale after #12; the verify command printed on case pages
+does not work (`--remote` is ignored); generated watchlists date from 2026-09-26.
+
+Read-only production access: `/opt/homebrew/bin/aws --profile personal --region us-east-1 …`
+(state bucket `earthdeck-state-185692190330`, logs `/aws/lambda/earthdeck`, 30-day retention).
+
+---
+
 ## AGENT CHECKIN
 
 - Agent read full file: YES

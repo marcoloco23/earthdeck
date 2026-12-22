@@ -73,7 +73,7 @@ export const forestLoss = defineRule({
   // Sentinel-2 passes every ~5 days; once the after-composite is full only a revised alert layer changes the answer.
   recheckDays: (observedAt, now) => (Date.parse(now) - Date.parse(observedAt) <= COMPOSITE_DAYS * 86_400_000 ? 5 : 30),
   ringKm: 25,
-  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.15, minLossHa: 25 },
+  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.2, minLossHa: 40 },
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
@@ -167,8 +167,10 @@ async function confirmOnAlertedPixels(ctx: RuleContext, p: Record<string, unknow
   const { alerted: a, reference: r } = c;
   if (a.delta === null || r.delta === null || c.netDelta === null) return null; // no alerted or no clear pixels
   if (Math.min(a.validPctBefore, a.validPctAfter) < num(p.minValidPct, 60)) return null; // clouds — try again later
-  if (c.netDelta > -num(p.minNetDrop, 0.15)) return null; // the forest beside it changed as much: season or haze
-  if (a.droppedHa < Math.min(num(p.minHa, 5), num(p.minLossHa, 25))) return null;
+  if (c.netDelta > -num(p.minNetDrop, 0.2)) return null; // the forest beside it changed as much: season or haze
+  // Strict on purpose (0.2 net, 40 ha): on 2026-12-22 a control would have confirmed at 31 ha and another sat at
+  // −0.208 / 24 ha. `minHa` opens a candidate; it must not lower what counts as confirmed loss.
+  if (a.droppedHa < num(p.minLossHa, 40)) return null;
   return {
     independence: "revisit",
     signal: {
