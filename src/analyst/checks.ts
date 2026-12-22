@@ -93,6 +93,18 @@ export function dossier(f: Finding) {
 
 export const isControl = (f: Finding) => Boolean(f.aoi?.tags?.includes("control"));
 
+/**
+ * The dossier a reviewer is shown. A watched place gains a reading every sweep (dozens over
+ * months); the reviewer gets every item the narration cites, the opening one and the latest
+ * three, and a count of the rest — the narration's claims never rest on an omitted item.
+ */
+export function reviewDossier(f: Finding, cited: readonly string[]) {
+  const d = dossier(f);
+  const keep = new Set([...cited, d.evidence[0]?.id, ...d.evidence.slice(-3).map((e) => e.id)]);
+  const evidence = d.evidence.filter((e) => keep.has(e.id));
+  return { ...d, evidence, evidenceOmitted: d.evidence.length - evidence.length };
+}
+
 // ---- Faithfulness --------------------------------------------------------------------------
 
 /** Numbers written in a text ("−0.213", "1,234", "95%"). Loose on purpose: dates yield parts. */
@@ -202,9 +214,8 @@ type AnyReview = Finding["reviews"][number] & { verdict?: string };
 
 /**
  * Autonomous `confirmed → published` needs: a confirmed finding of tier ≤ 2, a narration by
- * a model, and a later review by a *different* model with verdict `publish` (and no later
- * review that holds or rejects). Mirrors the sibling contract change in schema.ts; swap for
- * `publishGates` from there once it lands.
+ * a model or a template, and a later review by a *different* model with verdict `publish` (and
+ * no later review that holds or rejects). The offline mirror of `publishGates` in schema.ts.
  */
 export function canPublish(f: Finding): { ok: true; gates: Gates } | { ok: false; reason: string } {
   if (f.status !== "confirmed" || !f.confirmed) return { ok: false, reason: `status is ${f.status}, not confirmed` };
@@ -212,7 +223,7 @@ export function canPublish(f: Finding): { ok: true; gates: Gates } | { ok: false
   if (isControl(f)) return { ok: false, reason: "control AOI" };
   const n = f.narration;
   if (!n) return { ok: false, reason: "no narration" };
-  if (!n.actor.startsWith("model:")) return { ok: false, reason: "narration is not by a model" };
+  if (!/^(model|template):/.test(n.actor)) return { ok: false, reason: "narration is not by a model or a template" };
   const after = (f.reviews as AnyReview[]).filter((r) => r.at >= n.at && r.actor.startsWith("model:"));
   const latest = after[after.length - 1];
   if (!latest) return { ok: false, reason: "no model review after the narration" };

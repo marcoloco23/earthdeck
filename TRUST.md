@@ -1,14 +1,15 @@
-# Trust — what the AI may publish on its own, and how to challenge it
+# Trust — what is published without a person, and how to challenge it
 
-Earth Watch findings are published by AI, automatically, and checked afterwards. This page
+Earth Watch findings are published automatically, and checked afterwards. This page
 says what that means in practice. The rules are code, not promises: they live in
 [`src/ledger/schema.ts`](src/ledger/schema.ts) (`checkAppend`, `publishGates`), and the
 ledger refuses any entry that breaks them. Anyone can re-check the whole history with
 `earthdeck ledger verify`.
 
-Current policy: **`2026-09-26-autonomous`**.
+Current policy: **`2026-12-22-template-narration`**. Earlier versions, and what changed,
+are listed under "Changing these rules" below.
 
-## What the AI may publish on its own
+## What may be published without a person
 
 A finding goes public only if all of these hold:
 
@@ -16,11 +17,18 @@ A finding goes public only if all of these hold:
    dates, method and version).
 2. **A second, independent signal.** A different sensor, a different provider, or a later
    pass agreed. This step is decided by fixed rules, never by an AI's opinion.
-3. **A written account.** An AI wrote a plain-language narration, and every claim in it
-   points at evidence the finding actually holds.
-4. **A second pair of eyes.** After that narration, a *different* reviewer — another AI
-   model or a person — read it and gave the verdict **publish**. The AI that wrote it
-   cannot approve it. If the text is rewritten, it needs a fresh review. The latest review
+3. **A written account.** A fixed template wrote a plain-language narration straight from
+   the finding's measurements: what was seen, by which sensor, what the second signal was,
+   and what the case does not prove. No AI chooses the words or the numbers. Every number
+   in the text must be in the finding's evidence; an automatic check refuses the text
+   otherwise. There is one template per kind of case, each with a version number, and a
+   kind of case without a template is not written up at all. (An AI model may write the
+   account instead. The same check applies, and the entry and the case page say which of
+   the two wrote it.)
+4. **A second pair of eyes.** After that narration, an independent reviewer — an AI model
+   or a person — read it against the evidence and gave the verdict **publish**, **hold**
+   or **reject**, with reasons. Whatever wrote the text cannot approve it, and a template
+   can never review. If the text is rewritten, it needs a fresh review. The latest review
    saying *hold* or *reject* stops publication.
 5. **Tier 0–2 only.** The most serious findings (tier 3) are published only by a named
    person, never by the AI alone.
@@ -29,10 +37,20 @@ A finding goes public only if all of these hold:
    checks those claims against its own history; a publish that claims a review it doesn't
    have is refused.
 
-Reviewer identities are the names written into the ledger (`model:<id>`, `reviewer:<handle>`).
-They are self-declared, so the separation between writer and reviewer is a recorded,
-checkable practice — not a cryptographic proof. Every published finding says it was
-AI-drafted and names the models involved.
+Writer and reviewer identities are the names written into the ledger
+(`template:<rule>@<version>`, `model:<id>`, `reviewer:<handle>`). They are self-declared,
+so the separation between writer and reviewer is a recorded, checkable practice — not a
+cryptographic proof. Every published finding says how its text was produced — by which
+template, or drafted by which AI model — and who reviewed it.
+
+**What the AI reviewer is, and is not.** The reviewer is a general-purpose AI model reached
+over an API. Which provider and model is a setting of the deployment and can change; the
+model that actually answered is the identity recorded with each review. It is told that
+the text and the evidence are material to judge, not instructions to follow. Its verdict
+is a judgement, not a proof, which is why it can only stop a case or let it through: it
+cannot change the text, the numbers or the evidence. Fixed rules overrule it where the
+policy is clear — a finding in a control area is always rejected, and a text the reviewer
+says may identify a person is always held.
 
 ## Naming a company or institution
 
@@ -92,19 +110,36 @@ It is **watch** if none of those holds but any of these does:
 
 Otherwise it is **quiet**.
 
-An AI then writes a short briefing from a fixed set of facts (the level and its reasons,
-what changed since yesterday, new and good-news cases, the indicators, the false alarms we
-caught). Every number in it must appear in those facts, it may not name people, and a
-second, separate AI must accept it. If any of that fails, the site shows the rules' own
-plain sentences instead. At most one AI briefing is written a day. The briefing is kept
-next to the signed ledger for 30 days, not inside it: the ledger records only events on
-individual cases.
+The short briefing under the level is written by the same fixed rules, as plain sentences:
+no AI words it. The site says so next to the text.
+
+An AI briefing can be switched on instead. Then an AI writes the briefing from a fixed set
+of facts (the level and its reasons, what changed since yesterday, new and good-news cases,
+the indicators, the false alarms we caught). Every number in it must appear in those facts,
+it may not name people, and a second, separate AI must accept it. If any of that fails, the
+site shows the rules' own plain sentences instead. At most one AI briefing is written a
+day, and the site says when a briefing was written by AI. The briefing is kept next to the
+signed ledger for 30 days, not inside it: the ledger records only events on individual
+cases.
 
 ## Changing these rules
 
 Each publish entry names the policy it was made under. Changing the rules means a new
 policy version, so every past decision can still be read against the rules that applied
-at the time. A named person can still publish under the original human-review rule (one
+at the time. Entries are never rewritten: a finding published under an earlier version
+stays as it was signed, and `earthdeck ledger verify` still checks it against that version.
+
+- **`2026-09-26-autonomous`** — the first policy for publishing without a person. The
+  account was written by an AI model and approved by a different AI model or a person.
+  Everything published up to October 2026 was published under it. A text written by a
+  template cannot be published under this version.
+- **`2026-12-22-template-narration`** (current) — the same gates, with one change: a fixed
+  template may write the account instead of an AI model. The review stays with an AI model
+  or a person. Reasons for the change: a template cannot invent a number or a cause, the
+  same finding always gives the same text, and the text costs nothing to produce, so the
+  watch does not stop publishing when a budget runs out.
+
+A named person can still publish under the original human-review rule (one
 human approval at tier 1, two distinct ones at tier 2 and above, no recorded gates) —
 that is how findings from before this policy were published, and they remain valid. The
 party-notice and tier-3 rules above apply on both routes.

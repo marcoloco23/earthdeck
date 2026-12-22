@@ -2,14 +2,16 @@
 // trust contract as code: which events exist, which status transitions are legal, and
 // what a publication needs before it can happen. Plain-language version: TRUST.md.
 //
-// Publishing (policy `PUBLISH_POLICY_VERSION`, "2026-09-26-autonomous") is an AI act that
-// runs on its own and is verified afterwards. A move `confirmed → published` takes one of
-// two routes:
+// Publishing (policy `PUBLISH_POLICY_VERSION`; every version ever enforced is in
+// `PUBLISH_POLICIES`, so older entries keep verifying) runs on its own and is verified
+// afterwards. A move `confirmed → published` takes one of two routes:
 //
 //   autonomous (any `model:` actor; a `reviewer:` actor that passes `gates`):
 //     - an independent second signal (`confirmed`), unchanged;
-//     - a `narrated` event, and after it a `reviewed` event with `verdict: "publish"` by a
-//       DIFFERENT identity (another `model:<id>` string, or a `reviewer:`) — four eyes;
+//     - a `narrated` event — by a model, or (policy 2026-12-22-template-narration) by a
+//       fixed `template:<rule>@<version>` that writes from the evidence alone — and after it a
+//       `reviewed` event with `verdict: "publish"` by a DIFFERENT identity (a `model:<id>`
+//       or a `reviewer:`; a template can never review) — four eyes;
 //     - tier ≤ 2; tier 3 needs a `reviewer:` (human) actor;
 //     - the move carries `gates` naming who narrated / reviewed, which the ledger checks
 //       against its own events (a `model:` actor MUST pass them).
@@ -40,18 +42,32 @@ export const CANDIDATE_TTL_DAYS = 180;
 /** The two clocks: private notice to the party/authority, then public release. */
 export const NOTICE_PRIVATE_HOURS = 72;
 export const NOTICE_PUBLIC_DAYS = 30;
-/** The publication policy this code enforces for `gates`-carrying publish moves. */
-export const PUBLISH_POLICY_VERSION = "2026-09-26-autonomous";
+/** The publication policy new `gates`-carrying publish moves are made under (TRUST.md). */
+export const PUBLISH_POLICY_VERSION = "2026-12-22-template-narration";
+/**
+ * Every policy version this ledger has published under. History is never rewritten: a publish
+ * move stays valid under the policy it names, so the list only ever grows.
+ */
+export const PUBLISH_POLICIES: Readonly<Record<string, { templateNarration: boolean }>> = {
+  /** A model narrates, a different identity reviews. */
+  "2026-09-26-autonomous": { templateNarration: false },
+  /** As above, and a fixed template may narrate instead of a model; the review stays a model or a human. */
+  "2026-12-22-template-narration": { templateNarration: true },
+};
 
 // ---- Building blocks ---------------------------------------------------------------------
 
 const rfc3339 = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/, "RFC 3339 UTC timestamp required");
 const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/);
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-/** Who did it: the deterministic layer, a human reviewer, or a model. Never anonymous. */
-export const actor = z.string().regex(/^(system|reviewer|model):[^\s].*$/, "actor must be system:<rule@ver> | reviewer:<handle> | model:<id>");
+/** Who did it: the deterministic layer, a human reviewer, a model, or a narration template. Never anonymous. */
+export const actor = z
+  .string()
+  .regex(/^(system|reviewer|model|template):[^\s].*$/, "actor must be system:<rule@ver> | reviewer:<handle> | model:<id> | template:<rule@ver>");
 /** An identity that can review: a human `reviewer:<handle>` or a `model:<id>`. */
 const reviewerIdentity = z.string().regex(/^(reviewer|model):\S/, "must be reviewer:<handle> or model:<id>");
+/** An identity that can narrate: a reviewer, a model, or a `template:<rule>@<version>`. */
+const narratorIdentity = z.string().regex(/^(reviewer|model|template):\S/, "must be reviewer:<handle>, model:<id> or template:<rule@ver>");
 
 /**
  * What a publish move records about the gates it passed. The ledger re-checks every field
@@ -59,7 +75,7 @@ const reviewerIdentity = z.string().regex(/^(reviewer|model):\S/, "must be revie
  */
 export const gates = z.object({
   /** Actor of the `narrated` event being published. */
-  narratedBy: reviewerIdentity,
+  narratedBy: narratorIdentity,
   /** Actors of the `reviewed` events (verdict "publish", after that narration) relied on. */
   reviewedBy: z.array(reviewerIdentity).min(1),
   /** Hours between the private notice to the named party and this publication. */
@@ -225,7 +241,11 @@ export const eventPayload = z.discriminatedUnion("kind", [
   base.extend({
     kind: z.literal("narrated"),
     text: z.string().min(1).max(20_000),
-    model: z.object({ id: z.string().min(1), provider: z.string().optional() }),
+    /** The model that wrote it. Absent only when a `template:` actor did (then `template` is set). */
+    model: z.object({ id: z.string().min(1), provider: z.string().optional() }).optional(),
+    /** The fixed template that wrote it (actor `template:<name>@<version>`); no model was involved. */
+    template: z.object({ name: z.string().min(1), version: z.string().min(1) }).optional(),
+    /** SHA-256 of what the writer was given: the model's request, or the dossier a template read. */
     promptSha256: sha256Hex,
     transcriptSha256: sha256Hex.optional(),
     /** Every claim must point at evidence the finding actually holds. */
@@ -361,6 +381,7 @@ export interface Finding {
  * `created`). Throws with a plain-English reason. This is the trust contract's teeth.
  */
 export function checkAppend(f: Finding | null, ev: FindingEvent): void {
+  if (ev.actor.startsWith("template:") && ev.kind !== "narrated") throw new Error("a template: actor only writes narrations");
   if (ev.kind === "created") {
     if (f) throw new Error(`finding ${ev.findingId} already exists`);
     if (ev.prev !== null) throw new Error("created event must have prev = null");
@@ -409,6 +430,12 @@ export function checkAppend(f: Finding | null, ev: FindingEvent): void {
       return;
     }
     case "narrated": {
+      if (ev.actor.startsWith("template:")) {
+        if (!ev.template || ev.model) throw new Error("a template: narration must name its template and no model");
+        if (ev.actor !== `template:${ev.template.name}@${ev.template.version}`) throw new Error(`a template: narration's actor must be template:${ev.template.name}@${ev.template.version}`);
+      } else if (!ev.model || ev.template) {
+        throw new Error("a narration must name the model that wrote it (only a template: actor names a template instead)");
+      }
       const known = new Set(f.evidence.map((e) => e.id));
       if (f.confirmed) known.add(f.confirmed.signal.id);
       const missing = ev.evidenceRefs.filter((r) => !known.has(r));
@@ -444,9 +471,10 @@ export function checkAppend(f: Finding | null, ev: FindingEvent): void {
   }
 }
 
-/** The identities behind the latest narration: its actor and its `model:<id>`. */
+/** The identities behind the latest narration: its actor and, when a model wrote it, its `model:<id>`. */
 function narratorIdentities(f: Finding): Set<string> {
-  return f.narration ? new Set([f.narration.actor, `model:${f.narration.model.id}`]) : new Set();
+  if (!f.narration) return new Set();
+  return new Set([f.narration.actor, ...(f.narration.model ? [`model:${f.narration.model.id}`] : [])]);
 }
 
 /** Reviews appended after the latest narration (`reviews` and `history` are both in log order). */
@@ -516,7 +544,9 @@ export function publishGates(finding: Finding, at: string = new Date().toISOStri
 
 /** The autonomous route: the gates must hold, and the recorded `gates` must match the ledger's events. */
 function checkAutonomousPublish(f: Finding, actorId: string, g: Gates, at: string): void {
-  if (g.policy !== PUBLISH_POLICY_VERSION) throw new Error(`unknown publish policy "${g.policy}" (this ledger enforces ${PUBLISH_POLICY_VERSION})`);
+  const policy = Object.hasOwn(PUBLISH_POLICIES, g.policy) ? PUBLISH_POLICIES[g.policy] : undefined;
+  if (!policy) throw new Error(`unknown publish policy "${g.policy}" (this ledger enforces ${PUBLISH_POLICY_VERSION})`);
+  if (f.narration?.actor.startsWith("template:") && !policy.templateNarration) throw new Error(`policy ${g.policy} does not allow a template-written narration (use ${PUBLISH_POLICY_VERSION})`);
   const { missing } = publishGates(f, at);
   // A human (reviewer:) actor may publish tier 3 through the same gates; a model may not.
   const blocking = actorId.startsWith("reviewer:") ? missing.filter((m) => !m.startsWith("tier 3")) : missing;

@@ -145,8 +145,9 @@ is a ledger anyone can verify:
 - **The trust contract is code** (`src/ledger/schema.ts`; plain language: [TRUST.md](TRUST.md)):
   no finding without evidence; a candidate is *confirmed* only by an **independent second
   signal** (never an LLM judge); **publishing is autonomous and verified afterwards**
-  (policy `2026-09-26-autonomous`): a narration plus a *publish* verdict from a **different
-  identity** than the narrator, tier ≤ 2 (tier 3 needs a human), with the gates recorded
+  (policy `2026-12-22-template-narration`; entries under `2026-09-26-autonomous` stay
+  valid): a narration — by a fixed template or a model — plus a *publish* verdict from a
+  **different identity** than the narrator (a template can never review), tier ≤ 2 (tier 3 needs a human), with the gates recorded
   on the publish event and re-checked by the ledger; **two distinct reviewers and a 72 h
   private notice to name a party**; a 30-day public right-of-reply clock; retractions and
   false positives are kept forever as our published error rate; subjects are assets,
@@ -236,31 +237,57 @@ estimates at a basin centroid, so a methane box is a window around that point; n
 rank order). Re-run weekly — `doctor` flags output older than 14 days.
 
 **Analyst (autonomous publishing)** — `src/analyst/`: `earthdeck analyst --once` takes
-confirmed findings (newest first, `--max` default 5) through three steps, each journaled
-(`analyst_*` in `<ledger>/watch/journal.jsonl`, with token usage and a cost estimate per call):
+confirmed findings (round-robin by rule, most novel first; `--max` defaults to the daily
+case cap) through three steps, each journaled (`analyst_*` in `<ledger>/watch/journal.jsonl`,
+with provider, token usage and cost per model call):
 
-1. **Narrate** (default `claude-opus-5`): the full finding — evidence with values, the
-   confirming signal, baseline ring, ENSO, nearby events, blind spots, AOI tags incl.
-   `control` — in; strict JSON out (`headline`, plain-language `narrative`, `keyNumbers`
-   citing evidence ids, `confidence`, `caveats`). A **faithfulness check** rejects any key
-   number that is not verbatim in its cited evidence, any other number not in the finding,
-   and anything that looks like a person's name — then retries once, quoting the violation.
-2. **Review** by a *different* model (default `claude-sonnet-5`): `publish | hold | reject`
-   plus checks. Deterministic overrides: control AOI ⇒ reject, an identifiable individual
-   ⇒ hold, `publish` contradicting its own checks ⇒ hold.
+1. **Narrate — a fixed template, no model** (`template.ts`, actor `template:<rule>@<version>`):
+   one template per rule and variant writes `headline`, a plain-language `narrative` (what was
+   seen and by which sensor, the second signal, what it does not prove), `keyNumbers` citing
+   evidence ids, `confidence` and `caveats` from the finding's structured evidence alone. The
+   same **faithfulness check** a model must pass still decides: any key number not verbatim in
+   its cited evidence, any other number not in the finding, or anything that looks like a
+   person's name, and the narration is not appended. A rule or variant without a template is
+   an error, never generic text. Optional: `--model-narrator <id>` (or `EARTHDECK_NARRATOR_MODEL`)
+   has a Claude model write instead, with one retry quoting the violation.
+2. **Review — a model, always** (`providers.ts`): `publish | hold | reject` with reasons and
+   checks; the narration and the evidence are passed as data, not instructions. The reviewer
+   is never the writer. Deterministic overrides: control AOI ⇒ reject, an identifiable
+   individual ⇒ hold, `publish` contradicting its own checks ⇒ hold.
 3. **Append**: `narrated` → `reviewed` → on publish (tier ≤ 2, gates pass)
    `status_changed confirmed → published` with `gates`; hold stays `confirmed` for a human;
    reject → `false_positive`. Tier 3 is never auto-published.
 
+The reviewer's provider is a deployment choice:
+
+| `EARTHDECK_REVIEW_PROVIDER` | key | default model | cost per case |
+|---|---|---|---|
+| `anthropic` (default) | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` | ≈ $0.001–0.002 |
+| `gemini` | `GEMINI_API_KEY` | `gemini-3.8-flash` | $0 on the free tier |
+| `openrouter` | `OPENROUTER_API_KEY` | `z-ai/glm-5.3:free` | $0 (`:free` models) |
+| `groq` | `GROQ_API_KEY` | `openai/gpt-oss-120b` | $0 on the free tier |
+
+`--model-reviewer` or `EARTHDECK_REVIEW_MODEL` picks another model. The three free ones are
+called through one OpenAI-style chat-completions client with a strict JSON schema; free
+tiers are rate-limited and their terms differ (Gemini's free tier may use prompts to improve
+Google's products — the prompts here are public evidence). A paid tier of those providers is
+priced with `EARTHDECK_REVIEW_PRICE="in,out"` ($ per 1M tokens) so the daily $ cap stays true.
+
 ```bash
-ANTHROPIC_API_KEY=… earthdeck analyst --once              # narrate + review + publish
-earthdeck analyst --once --dry-run --max 2                # one narration call per finding, nothing appended
-earthdeck analyst --once --model-narrator claude-opus-5 --model-reviewer claude-sonnet-5
+ANTHROPIC_API_KEY=… earthdeck analyst --once              # template narration + Haiku review + publish
+earthdeck analyst --once --dry-run --max 2                # prints the narrations; no model call, nothing appended
+EARTHDECK_REVIEW_PROVIDER=openrouter OPENROUTER_API_KEY=… earthdeck analyst --once
+earthdeck analyst --once --model-narrator claude-opus-5-6 # a model writes instead of the template
 ```
 
-Rough cost: ~$0.10–0.25 per finding (Opus narration + Sonnet review; a faithfulness retry
-adds one narration). The API is called with native `fetch` (no SDK dependency);
-`ANTHROPIC_BASE_URL` overrides the endpoint.
+Caps: `EARTHDECK_MAX_ANALYST_CASES` (10 reviewed cases per UTC day; a failed attempt uses no
+slot) and `EARTHDECK_MAX_ANALYST_USD` (3). When the provider itself fails — bad key, no
+credit, quota spent, outage — the run stops at the first failure with one line
+(`analyst stopped (provider_credit | provider_auth | provider_quota | provider_error): …`),
+journals `analyst_stop` and exits 3; exit 1 means individual cases failed. The daily
+Situation briefing is the rules-only text (free); `--situation-model` (or
+`EARTHDECK_SITUATION_MODEL=1`) has a Claude model write it, at most once a day. All APIs are
+called with native `fetch` (no SDK dependency); `ANTHROPIC_BASE_URL` overrides the endpoint.
 
 **The contract as JSON Schema** — [`schema/finding-event.v1.json`](schema/finding-event.v1.json)
 (JSON Schema 2020-12: the event, the in-toto Statement and the DSSE Envelope), generated

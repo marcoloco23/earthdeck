@@ -218,6 +218,7 @@ export class QuotaGovernor {
   analystCasesLeft(): number {
     return Math.max(0, this.caps.analystCases - (this.today.analystCases ?? 0));
   }
+  /** One case reviewed (published, held or rejected). A failed attempt is not a case and is never charged. */
   chargeAnalystCase(): void {
     this.today.analystCases = (this.today.analystCases ?? 0) + 1;
     this.save();
