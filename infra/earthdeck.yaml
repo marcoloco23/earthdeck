@@ -85,6 +85,13 @@ Resources:
           - Id: expire-old-versions
             Status: Enabled
             NoncurrentVersionExpiration: { NoncurrentDays: 90 }
+          # The journal is rewritten by every job (today's segment, ledger/watch/journal/<day>.jsonl) and is
+          # append-only, so an old version holds nothing the current one lacks. Where rules overlap, the
+          # shorter time wins. Also clears the versions of the former single file, ledger/watch/journal.jsonl.
+          - Id: expire-old-journal-versions
+            Status: Enabled
+            Prefix: ledger/watch/journal
+            NoncurrentVersionExpiration: { NoncurrentDays: 7 }
           # Reply-wall rate counters (per salted IP hash per UTC day) are only needed for a day.
           - Id: expire-reply-rate-counters
             Status: Enabled
@@ -777,6 +784,24 @@ Resources:
         Input: '{"job":"digest"}'
         RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
 
+  # Rebuilds the generated watchlists from data. 1st and 15th, 04:00 UTC: at most 17 days apart (the alarm
+  # below is at 21) and between two windows. The new lists live in the state bucket, so no deploy is needed.
+  Discover:
+    Type: AWS::Scheduler::Schedule
+    Condition: WithFunction
+    Properties:
+      Name: earthdeck-discover
+      GroupName: !Ref ScheduleGroup
+      State: !Ref SchedulesState
+      ScheduleExpression: cron(0 4 1,15 * ? *)
+      ScheduleExpressionTimezone: UTC
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt RunnerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"discover"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
   # ── watchdog ──────────────────────────────────────────────────────────────────────────
   AlertTopic:
     Type: AWS::SNS::Topic
@@ -857,8 +882,9 @@ Resources:
     Properties:
       AlarmName: earthdeck-copernicus-refused
       AlarmDescription: >-
-        Copernicus refused calls (HTTP 401/403/429) in the last day, so forest cases cannot be confirmed. Usual
-        cause: the monthly processing units are used up. See docs/runbook.md "Copernicus processing units exhausted".
+        Copernicus refused calls (HTTP 401/403/429) in the last day. Forest cases are confirmed on Earth Engine, so
+        only methane and the Copernicus fallback stop. Usual cause: the monthly processing units are used up; the
+        runner then stops asking until the 1st. See docs/runbook.md "Copernicus processing units exhausted".
       Namespace: earthdeck
       MetricName: ProviderRefused
       Dimensions: [{ Name: Provider, Value: cdse }]
@@ -930,6 +956,86 @@ Resources:
       Threshold: 1
       ComparisonOperator: LessThanThreshold
       TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+
+  # The forest hotspots are a 30-day window, so an old list watches last season's clearings. Every sweep of
+  # the generated lists reports the age. Missing data = notBreaching: no sweeps at all is the 14 h alarm's case.
+  WatchlistsStaleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithFunction
+    Properties:
+      AlarmName: earthdeck-watchlists-stale-21d
+      AlarmDescription: >-
+        The generated forest watchlist is older than 21 days, so new clearing fronts are not watched. The scheduled
+        discovery (1st and 15th, 04:00 UTC) failed or did not run. See docs/runbook.md "Stale generated watchlists".
+      Namespace: earthdeck
+      MetricName: WatchlistAgeDays
+      Statistic: Maximum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 21
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  # A run Lambda kills (timeout, out of memory) or cannot even start reports nothing itself. Lambda counts it
+  # in Errors, together with the failures the runner did report (JobFailure); what is left over was silent.
+  # 6 h periods hold one whole window each, so a job's Errors and JobFailure land in the same one.
+  RunKilledAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithFunction
+    Properties:
+      AlarmName: earthdeck-run-killed
+      AlarmDescription: >-
+        A run died without reporting: Lambda stopped it (15 min timeout, out of memory) or it could not start.
+        Its work is lost, nothing was stored half-way. See docs/runbook.md "Run killed".
+      Metrics:
+        - Id: silent
+          Label: Runs that died without reporting
+          Expression: errors - FILL(sweep,0) - FILL(analyst,0) - FILL(export,0) - FILL(digest,0) - FILL(discover,0)
+        - Id: errors
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions: [{ Name: FunctionName, Value: !Ref RunnerFunction }]
+            Period: 21600
+            Stat: Sum
+        - Id: sweep
+          ReturnData: false
+          MetricStat:
+            Metric: { Namespace: earthdeck, MetricName: JobFailure, Dimensions: [{ Name: Job, Value: sweep }] }
+            Period: 21600
+            Stat: Sum
+        - Id: analyst
+          ReturnData: false
+          MetricStat:
+            Metric: { Namespace: earthdeck, MetricName: JobFailure, Dimensions: [{ Name: Job, Value: analyst }] }
+            Period: 21600
+            Stat: Sum
+        - Id: export
+          ReturnData: false
+          MetricStat:
+            Metric: { Namespace: earthdeck, MetricName: JobFailure, Dimensions: [{ Name: Job, Value: export }] }
+            Period: 21600
+            Stat: Sum
+        - Id: digest
+          ReturnData: false
+          MetricStat:
+            Metric: { Namespace: earthdeck, MetricName: JobFailure, Dimensions: [{ Name: Job, Value: digest }] }
+            Period: 21600
+            Stat: Sum
+        - Id: discover
+          ReturnData: false
+          MetricStat:
+            Metric: { Namespace: earthdeck, MetricName: JobFailure, Dimensions: [{ Name: Job, Value: discover }] }
+            Period: 21600
+            Stat: Sum
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertTopic]
 
   # Mails NotifyEmail directly, not through the topic: it needs no confirmation. Counts only resources

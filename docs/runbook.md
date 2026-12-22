@@ -20,6 +20,8 @@ LOG=/aws/lambda/earthdeck
 | --- | --- | --- |
 | `earthdeck-no-successful-job-14h` | nothing at all has succeeded for 14 h | [No job succeeds](#no-job-succeeds) |
 | `earthdeck-analyst-failed` | an analyst run failed in the last 30 h | [Model provider out of credit](#model-provider-out-of-credit) |
+| `earthdeck-run-killed` | Lambda stopped a run, or it could not start | [Run killed](#run-killed) |
+| `earthdeck-watchlists-stale-21d` | the forest watchlist is older than 21 days | [Stale generated watchlists](#stale-generated-watchlists) |
 | `earthdeck-copernicus-refused` | Copernicus answered 401, 403 or 429 in the last 30 h | [Copernicus processing units exhausted](#copernicus-processing-units-exhausted) |
 | `earthdeck-nothing-confirmed` | no case confirmed for 72 h (`NoConfirmationHours`) | [Nothing confirmed](#nothing-confirmed) |
 | `earthdeck-nothing-published-7d` | no case published for 7 days | [Nothing published](#nothing-published) |
@@ -36,41 +38,86 @@ Pausing the schedules (`EARTHDECK_SCHEDULES=DISABLED`) sets off the "nothing hap
 ## Model provider out of credit
 
 **Symptom.** `earthdeck-analyst-failed`, later `earthdeck-nothing-published-7d`. Confirmed cases pile up and
-the site gets no new ones. Only one of the four daily analyst runs fails: the failing cases use up the daily
-case cap, so the next three runs have nothing to do and report ok. Seen from 2026-10-16.
+the site gets no new ones. The first provider failure (no credit, rate limit, bad key, outage) stops the run: it
+exits with code 3 and journals `analyst_stop` with the reason. The cases stay queued and use no daily slot.
 
-**Confirm.**
+**Confirm.** `scripts/status.sh` names the provider (`REFUSED by …`) and the exit code. The reason, from today's journal:
 
 ```bash
-aws $P logs tail $LOG --since 1d --filter-pattern '"credit balance"' --format short
+aws $P s3 cp $STATE/ledger/watch/journal/$(date -u +%F).jsonl - | grep '"analyst_stop"'
 ```
 
-**Fix.** Add credit in the provider's console (Plans & Billing), and turn on auto-reload if you want it. If
-the key itself was replaced, see "Key rotation" in [infra/README.md](../infra/README.md). The case cap resets
-at 00:00 UTC, so the first real run is the one at 01:20 UTC. Check it with `scripts/status.sh`.
+**Fix.** By reason:
+
+- `provider_credit`: add credit in the provider's console, or switch to a free reviewer (below).
+- `provider_quota` (rate limit or the free tier's daily quota): nothing to do. The next run, 6 hours later, goes on where this one stopped. If it
+  happens every day, lower `EARTHDECK_ANALYST_CASES` or switch.
+- `provider_auth` (bad key): see "Key rotation" in [infra/README.md](../infra/README.md).
+- `provider_error`: an outage at the provider. The next run tries again.
+
+Switch the reviewer with two SSM parameters, the provider's name and its key (`gemini`, `openrouter` or `groq` with
+`GEMINI_API_KEY`, `OPENROUTER_API_KEY` or `GROQ_API_KEY`). The next run picks them up, no deploy:
+
+```bash
+aws $P ssm put-parameter --name /earthdeck/EARTHDECK_REVIEW_PROVIDER --type SecureString --overwrite --value groq
+aws $P ssm put-parameter --name /earthdeck/GROQ_API_KEY --type SecureString --overwrite --value file://<file with the key>
+```
+
+## Publishing paused
+
+**Symptom.** `scripts/status.sh` says `Publishing PAUSED`. Analyst runs report ok and select nothing. After a week
+`earthdeck-nothing-published-7d` fires and stays, as expected. Sweeps, confirmations and the export go on.
+
+This is a switch, not a fault: the stack parameter `AnalystCasesPerDay` is 0. Someone set it, so find out why first.
+
+**Fix.** Pause and resume the same way. A deploy without the variable keeps the current value:
+
+```bash
+EARTHDECK_ANALYST_CASES=0 scripts/deploy.sh    # pause
+EARTHDECK_ANALYST_CASES=10 scripts/deploy.sh   # resume, 10 cases a day
+```
 
 ## Copernicus processing units exhausted
 
-**Symptom.** `earthdeck-copernicus-refused`. Forest and methane pairs end in a gap, `Copernicus Process failed
-(403)`. Sweeps still report ok, and rules that use other providers still confirm.
+**Symptom.** `earthdeck-copernicus-refused`, once. `scripts/status.sh` shows `cdse … monthly quota SPENT until` the
+1st. Methane pairs are skipped until then. Forest cases are not affected: they are confirmed on Earth Engine, and
+Copernicus is only the fallback when Earth Engine cannot be asked.
 
 The allowance is monthly. In 2026 the refusals began on 17 October, 18 November and 18 December, and stopped on
-the 1st of the next month.
+the 1st of the next month. The first refusal is remembered in `quota.json`, so the runner stops asking until then.
 
 **Confirm.**
 
 ```bash
-aws $P logs tail $LOG --since 1d --filter-pattern '"Copernicus" "(403)"' --format short
+aws $P logs tail $LOG --since 1d --filter-pattern '"monthly quota used up"' --format short
 ```
 
 The account's own count is in the Copernicus dashboard: <https://shapps.dataspace.copernicus.eu/dashboard/>.
 If units are left there, the 403 has another cause. Test the credentials with `earthdeck doctor`.
 
-**Fix.** Wait for the 1st, or lower the daily cap so that a month fits: `EARTHDECK_MAX_CDSE_CALLS` in
+**Fix.** Usually none: wait for the 1st. If methane matters, lower the daily cap so that a month fits: `EARTHDECK_MAX_CDSE_CALLS` in
 `infra/earthdeck.yaml`, then `scripts/deploy.sh`. At a cap of 40 the units lasted about 17 days (roughly 600
 calls), which points to a cap of about 20. That figure is derived from the refusal dates, not measured in units.
 
-`quota:cdse` in the log is different: that is our own daily cap doing its job.
+`quota:cdse` in the log without that message is our own daily cap doing its job.
+
+## Earth Engine quota or slow-down
+
+**Symptom.** No alarm of its own; after 72 hours without a confirmation, `earthdeck-nothing-confirmed`. In
+`scripts/status.sh`, `gee` stands at its cap or appears under REFUSED. Candidates wait longer for confirmation.
+
+The project is on the free Community tier: 150 EECU-hours a month. When they are used up, Google slows requests down
+or refuses them. Our own cap, `EARTHDECK_MAX_GEE_CALLS` (100 a day), keeps a normal month at about 58 hours.
+
+**Confirm.** Look for refusals and time-outs. The month's use is in the Google Cloud console, under Earth Engine:
+
+```bash
+aws $P logs tail $LOG --since 1d --filter-pattern '?gee_query ?"quota:gee" ?"confirmation deferred"' --format short
+```
+
+**Fix.** `quota:gee` alone is our cap: nothing is lost, the longest-waiting candidates go first the next day. If
+Google refuses, wait for the next month or lower the cap in `infra/earthdeck.yaml`. Meanwhile Copernicus is asked as
+the fallback, within its own small allowance. If every call fails, test the key with `earthdeck doctor`.
 
 ## GDELT 429
 
@@ -159,22 +206,25 @@ put it back. Published history depends on this, so do not edit entries by hand.
 
 ## Stale generated watchlists
 
-**Symptom.** Few or no new forest cases although forests are being cleared elsewhere. The generated lists are a
-30-day snapshot of hotspots and ship inside the deployed zip. No alarm.
+**Symptom.** `earthdeck-watchlists-stale-21d`. New clearing fronts are not watched: the forest list is a 30-day
+snapshot of hotspots. The job `discover` rebuilds the lists on the 1st and 15th at 04:00 UTC.
 
-**Confirm.** More than 14 days old is stale:
-
-```bash
-node -p "require('./watchlists/generated/_summary.json').generatedAt"
-```
-
-**Fix.** Regenerate, look at the diff, commit, deploy:
+**Confirm.** `scripts/status.sh` shows each list's age. The last run's errors and changes:
 
 ```bash
-pnpm build && node --env-file=.env dist/cli.js discover --out watchlists/generated
-git diff --stat watchlists/generated
-scripts/deploy.sh
+aws $P s3 cp $STATE/ledger/watch/watchlists/_summary.json - | grep -E '"(file|generatedAt|error)"'
 ```
+
+**Fix.** Run it by hand. It is one of the normal jobs, and the sweeps use the new lists at once, without a deploy:
+
+```bash
+scripts/run-job.sh discover --dry-run   # shows the changes, writes nothing
+scripts/run-job.sh discover
+```
+
+A list whose source failed keeps its old content and age, and the run reports `failed` although the other lists were
+updated. If a source has moved, its address is in `src/watch/discover/` or `src/clients/`. To go back to earlier lists,
+restore the older versions under `ledger/watch/watchlists/` (kept 90 days).
 
 ## Nothing confirmed
 
@@ -228,12 +278,30 @@ aws $P scheduler list-schedules --group-name earthdeck --query 'Schedules[].[Nam
 a deploy: check out the previous release and run `scripts/deploy.sh` again. For known messages, see
 "Troubleshooting" in [infra/README.md](../infra/README.md).
 
+## Run killed
+
+**Symptom.** `earthdeck-run-killed`. Lambda ended a run at its 15-minute limit or for lack of memory, or the function
+could not start at all (a bad deploy). Such a run reports nothing itself and leaves no `durationMs` line.
+
+**Confirm.**
+
+```bash
+aws $P logs tail $LOG --since 1d --filter-pattern '?"Task timed out" ?"Runtime exited" ?"Runtime.ImportModuleError"' --format short
+```
+
+**Fix.** Once: nothing. The ledger is uploaded only at the end of a run, so the stored one is intact, and the next
+window repeats the work. Again and again, by cause:
+
+- **Time.** See which job it is. Sweeps stop themselves 90 seconds early, so one call must have hung.
+- **Memory.** Compare `Max Memory Used` in the log's REPORT lines with `MemorySize` in `infra/earthdeck.yaml`, and raise it.
+- **Cannot start.** Check out the previous release and run `scripts/deploy.sh`.
+
 ## AWS spend
 
 **Symptom.** The budget mail.
 
 **Confirm.** Compare with the estimate in [infra/README.md](../infra/README.md). The usual suspects are Lambda time
-and the size of the state bucket, whose old versions are kept for 90 days:
+and the size of the state bucket (in `scripts/status.sh`), whose old versions are kept for 90 days, the journal's for 7:
 
 ```bash
 aws $P budgets describe-budget --account-id 185692190330 --budget-name earthdeck-monthly --query Budget.CalculatedSpend

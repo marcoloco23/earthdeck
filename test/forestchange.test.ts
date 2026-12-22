@@ -11,7 +11,7 @@ import { alertCellsExpression, cellStatsExpression, compositeWindows, forestChan
 import { GeeClient } from "../src/clients/gee.js";
 import { Ledger } from "../src/ledger/store.js";
 import type { BBox } from "../src/types.js";
-import { Journal } from "../src/watch/journal.js";
+import { Journal, readJournal } from "../src/watch/journal.js";
 import { sweep } from "../src/watch/kernel.js";
 import { countRefusals } from "../src/runner/metrics.js";
 import { capsFromEnv, isMonthlyExhaustion, QuotaExceeded, QuotaGovernor } from "../src/watch/quota.js";
@@ -146,7 +146,7 @@ test("quota: Copernicus' spent monthly quota stops the calls until the 1st and i
   assert.equal(first.lines.filter((l) => l.includes("monthly quota used up")).length, 1);
   assert.equal(JSON.parse(readFileSync(join(s.journal.dir, "quota.json"), "utf8"))[DAY].exhaustedUntil.cdse, "2027-01-01");
 
-  const journal = () => readFileSync(join(s.journal.dir, "journal.jsonl"), "utf8");
+  const journal = () => readJournal(s.journal.dir);
   assert.deepEqual(countRefusals(journal()), { cdse: 1 }, "the refusal still reaches the runner's alarm");
 
   const later = await run("2026-12-31");

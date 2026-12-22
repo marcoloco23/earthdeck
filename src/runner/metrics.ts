@@ -4,6 +4,7 @@
 
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { journalFiles } from "../watch/journal.js";
 import { costOf, isQuotaError } from "../watch/quota.js";
 
 /** One CloudWatch datapoint in namespace `earthdeck`. */
@@ -82,13 +83,13 @@ export function countRefusals(journal: string): Record<string, number> {
   const n: Record<string, number> = {};
   for (const line of journal.split("\n")) {
     if (!line.includes('"message"')) continue;
-    let r: { kind?: string; tool?: string; args?: Record<string, unknown>; message?: unknown };
+    let r: { kind?: string; tool?: string; args?: Record<string, unknown>; provider?: string; message?: unknown };
     try {
       r = JSON.parse(line) as typeof r;
     } catch {
       continue;
     }
-    const provider = r.kind === "analyst_call" ? "anthropic" : r.kind === "tool_call" && r.tool ? costOf(r.tool, r.args ?? {})?.provider : undefined;
+    const provider = r.kind === "analyst_call" ? (r.provider ?? "anthropic") : r.kind === "tool_call" && r.tool ? costOf(r.tool, r.args ?? {})?.provider : undefined;
     if (provider && typeof r.message === "string" && (REFUSED.test(r.message) || isQuotaError(r.message))) n[provider] = (n[provider] ?? 0) + 1;
   }
   return n;
@@ -99,6 +100,7 @@ export function countRefusals(journal: string): Record<string, number> {
 /** Where the ledger dir stood before a job, so only what the job added is counted. */
 export interface Baseline {
   entries: number;
+  /** Size of the whole journal, all segments together. */
   journalBytes: number;
   quota: QuotaDays;
 }
@@ -108,17 +110,25 @@ export interface Outcome extends CaseCounts {
   refused: Record<string, number>;
 }
 
-const journalPath = (dir: string) => join(dir, "watch", "journal.jsonl");
 const readOr = (path: string, fallback: string) => (existsSync(path) ? readFileSync(path, "utf8") : fallback);
 
 export function baseline(ledgerDir: string, entries: number): Baseline {
-  const j = journalPath(ledgerDir);
-  return { entries, journalBytes: existsSync(j) ? statSync(j).size : 0, quota: parseQuotaDays(readOr(join(ledgerDir, "watch", "quota.json"), "{}")) };
+  const journalBytes = journalFiles(join(ledgerDir, "watch")).reduce((n, f) => n + statSync(f).size, 0);
+  return { entries, journalBytes, quota: parseQuotaDays(readOr(join(ledgerDir, "watch", "quota.json"), "{}")) };
 }
 
-/** Text appended to `path` after byte `from` (the journal is tens of MB; read only the new part). */
-function appended(path: string, from: number): string {
-  if (!existsSync(path)) return "";
+/** What the journal gained after its first `from` bytes: the end of one segment, plus any newer ones. */
+function appendedJournal(ledgerDir: string, from: number): string {
+  let text = "";
+  for (const f of journalFiles(join(ledgerDir, "watch"))) {
+    const { size } = statSync(f);
+    if (size > from) text += readFrom(f, Math.max(0, from));
+    from -= size;
+  }
+  return text;
+}
+
+function readFrom(path: string, from: number): string {
   const fd = openSync(path, "r");
   try {
     const buf = Buffer.alloc(Math.max(0, fstatSync(fd).size - from));
@@ -133,7 +143,7 @@ export function outcomeSince(ledgerDir: string, b: Baseline): Outcome {
   return {
     ...countCases(readOr(join(ledgerDir, "entries.jsonl"), ""), { fromEntry: b.entries }),
     modelSpendUsd: spendBetween(b.quota, parseQuotaDays(readOr(join(ledgerDir, "watch", "quota.json"), "{}"))),
-    refused: countRefusals(appended(journalPath(ledgerDir), b.journalBytes)),
+    refused: countRefusals(appendedJournal(ledgerDir, b.journalBytes)),
   };
 }
 
@@ -144,7 +154,7 @@ export function outcomeSince(ledgerDir: string, b: Baseline): Outcome {
  * pair, so "ran and was fine" differs from "did not run". Case counts are sent as 0 too.
  * `JobSuccess` without dimensions is the 14 h heartbeat; the weekly digest does not feed it.
  */
-export function metricsFor(r: { job: string; status: "ok" | "failed" | "unavailable"; outcome?: Outcome }): Metric[] {
+export function metricsFor(r: { job: string; status: "ok" | "failed" | "unavailable"; outcome?: Outcome; watchlistAgeDays?: number }): Metric[] {
   const dims = { Job: r.job };
   const out: Metric[] = [
     { name: "JobSuccess", value: r.status === "ok" ? 1 : 0, unit: "Count", dims },
@@ -160,5 +170,6 @@ export function metricsFor(r: { job: string; status: "ok" | "failed" | "unavaila
     );
     for (const [Provider, value] of Object.entries(r.outcome.refused)) out.push({ name: "ProviderRefused", value, unit: "Count", dims: { Provider } });
   }
+  if (r.watchlistAgeDays !== undefined) out.push({ name: "WatchlistAgeDays", value: r.watchlistAgeDays, unit: "None" });
   return out;
 }

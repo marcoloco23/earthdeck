@@ -88,7 +88,9 @@ export interface ControlsRaw {
 export async function fetchControls(http: DiscoverHttp, max: number): Promise<ControlsRaw> {
   const list = await http.gfwSql(IFL_DATASET, IFL_VERSION, iflListSql());
   const picks = pickIfl(list, max + CONTROL_SPARES);
-  const cores = picks.length ? await http.gfwSql(IFL_DATASET, IFL_VERSION, iflCoreSql(picks.map((p) => p.id))) : [];
+  // Four at a time: all 35 in one query hit the gateway's 30 s limit (504, and so did 8; live 2026-12-22).
+  const cores: ControlsRaw["cores"] = [];
+  for (let i = 0; i < picks.length; i += 4) cores.push(...(await http.gfwSql(IFL_DATASET, IFL_VERSION, iflCoreSql(picks.slice(i, i + 4).map((p) => p.id)))));
   return { list, cores, picks };
 }
 

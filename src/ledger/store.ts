@@ -333,6 +333,9 @@ function loadKey(dir: string, opts: OpenOptions): SigningKey | null {
   const keyPath = join(dir, "ledger.key");
   if (existsSync(keyPath)) return keyFromSeed(Buffer.from(readFileSync(keyPath, "utf8").trim(), "base64"));
   if (opts.createKey === false) return null;
+  if (existsSync(join(dir, "ledger.pub"))) {
+    throw new Error(`${dir} has a ledger.pub but no signing key: a new key would not match its entries. Set EARTHDECK_LEDGER_KEY or restore ledger.key; reading and verifying need neither`);
+  }
   const { key, seed } = generateKey();
   writeFileSync(keyPath, `${seed.toString("base64")}\n`, { mode: 0o600 });
   writeFileSync(join(dir, "ledger.pub"), `${key.publicRaw.toString("base64")}\n`);

@@ -30,7 +30,9 @@ import {
   type ObjectStore,
   type RunnerConfig,
   type RunnerDeps,
+  assetPruneKeys,
   sitePruneKeys,
+  SITE_ASSETS_KEY,
 } from "../src/runner/core.js";
 import { metricsFor, type Metric } from "../src/runner/metrics.js";
 
@@ -73,8 +75,8 @@ test("stepsFor + cliArgs map payloads to CLI invocations", () => {
 });
 
 test("availableJobs probes --help for optional subcommands", () => {
-  assert.deepEqual(availableJobs("earthdeck watch --once    sweep"), { sweep: true, analyst: false, export: false, digest: true });
-  assert.deepEqual(availableJobs("earthdeck analyst --once\nearthdeck watch export --out DIR"), { sweep: true, analyst: true, export: true, digest: true });
+  assert.deepEqual(availableJobs("earthdeck watch --once    sweep"), { sweep: true, analyst: false, export: false, digest: true, discover: true });
+  assert.deepEqual(availableJobs("earthdeck analyst --once\nearthdeck watch export --out DIR"), { sweep: true, analyst: true, export: true, digest: true, discover: true });
 });
 
 test("envFromParameters maps /earthdeck/* to env names and ignores the rest", () => {
@@ -385,7 +387,7 @@ test("runStep: in Lambda (remainingMs) a sweep gets --time-budget from the remai
   h.cleanup();
 });
 
-test("infra: every schedule Input is a valid payload; 8 shards + hand-written + analyst + export + digest", () => {
+test("infra: every schedule Input is a valid payload; 8 shards + hand-written + analyst + export + digest + discover", () => {
   const yaml = readFileSync("infra/earthdeck.yaml", "utf8");
   const inputs = [...yaml.matchAll(/^\s+Input: '(.+)'$/gm)].map((m) => parsePayload(m[1]!));
   const shards = inputs.filter((p) => p.watchlist === "all-generated").map((p) => p.shard).sort();
@@ -394,7 +396,8 @@ test("infra: every schedule Input is a valid payload; 8 shards + hand-written + 
   assert.equal(inputs.filter((p) => p.job === "analyst").length, 1);
   assert.equal(inputs.filter((p) => p.job === "export").length, 1);
   assert.equal(inputs.filter((p) => p.job === "digest").length, 1);
-  assert.equal(inputs.length, 12);
+  assert.equal(inputs.filter((p) => p.job === "discover").length, 1);
+  assert.equal(inputs.length, 13);
   assert.match(yaml, /EARTHDECK_MAX_ANALYST_CASES: !Ref AnalystCasesPerDay/);
   assert.match(yaml, /AnalystCasesPerDay:\n    Type: Number\n    Default: 10/);
 });
@@ -528,13 +531,14 @@ test("digest: verifies, mails one summary, writes nothing, leaves the heartbeat 
 test("infra: every alarm mails the alert topic, watches a metric the runner sends, and sets TreatMissingData", () => {
   const yaml = readFileSync("infra/earthdeck.yaml", "utf8");
   const alarms = yaml.split(/^  (?=\w+:$)/m).filter((b) => b.includes("AWS::CloudWatch::Alarm"));
-  assert.equal(alarms.length, 6);
+  assert.equal(alarms.length, 8);
   const outcome = { opened: 0, confirmed: 0, published: 0, modelSpendUsd: 0, refused: { cdse: 1 } };
-  const sent = new Set(metricsFor({ job: "analyst", status: "ok", outcome }).map((m) => m.name));
+  const sent = new Set(metricsFor({ job: "analyst", status: "ok", outcome, watchlistAgeDays: 1 }).map((m) => m.name));
   for (const a of alarms) {
     assert.match(a, /AlarmActions: \[!Ref AlertTopic\]/);
     assert.match(a, /TreatMissingData: (breaching|notBreaching)/);
-    assert.ok(sent.has(/MetricName: (\w+)/.exec(a)![1]!), a);
+    for (const [, ns, name] of a.matchAll(/Namespace: ([\w/]+)\n?,?\s*MetricName: (\w+)/g)) assert.ok(ns === "AWS/Lambda" || sent.has(name!), a);
+    assert.match(a, /MetricName: /);
   }
 });
 
@@ -542,4 +546,74 @@ test("infra: the alert address is a deploy parameter, never in the repo", () => 
   for (const f of ["infra/earthdeck.yaml", "infra/README.md", "scripts/deploy.sh", "scripts/status.ts", "docs/runbook.md"]) {
     assert.doesNotMatch(readFileSync(f, "utf8"), /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, f);
   }
+});
+
+// ── journal segments, generated lists and asset bundles through the runner ──────────────
+
+test("a writing job splits the old journal once, then moves only today's segment", async () => {
+  const refusal = '{"t":"2026-09-25T01:00:00Z","kind":"tool_call","tool":"eo_compare","message":"Copernicus Process failed (403)"}\n';
+  const today = '{"t":"2026-09-26T05:00:00Z","kind":"sweep_end"}\n';
+  const h = harness({ job: (_a, dir) => (appendFileSync(join(dir, "watch/journal/2026-09-26.jsonl"), today), 0) });
+  await h.store.put("state", "ledger/watch/journal.jsonl", Buffer.from(refusal + today));
+  const r = await runPayload({ job: "sweep", watchlist: "amazon" }, h.cfg, h.deps);
+  assert.deepEqual(r.steps[0]!.outcome!.refused, {}, "the old records are not this job's");
+  assert.deepEqual((await h.store.list("state", "ledger/watch/journal")).sort(), ["ledger/watch/journal/2026-09-25.jsonl", "ledger/watch/journal/2026-09-26.jsonl"]);
+  assert.equal(h.store.text("state", "ledger/watch/journal/2026-09-26.jsonl"), today + today);
+
+  const puts: string[] = [];
+  const gets: string[] = [];
+  const { put, get } = h.store;
+  h.store.put = async (b, k, body, o) => (puts.push(k), put.call(h.store, b, k, body, o));
+  h.store.get = async (b, k) => (gets.push(k), get.call(h.store, b, k));
+  const r2 = await runPayload({ job: "sweep", watchlist: "amazon" }, h.cfg, h.deps);
+  assert.equal(r2.steps[0]!.filesDeleted, 0, "a finished day that was not downloaded is not deleted");
+  assert.deepEqual(gets.filter((k) => k.includes("journal")), ["ledger/watch/journal/2026-09-26.jsonl"]);
+  assert.deepEqual(puts.filter((k) => k.includes("journal")), ["ledger/watch/journal/2026-09-26.jsonl"]);
+  assert.equal(h.store.text("state", "ledger/watch/journal/2026-09-25.jsonl"), refusal);
+  h.cleanup();
+});
+
+test("discover: updates the lists in force inside the ledger dir; the next sweep uses them and reports their age", async () => {
+  assert.deepEqual(parsePayload({ job: "discover", dryRun: true }), { job: "discover", dryRun: true });
+  const h = harness({
+    job: (args) => {
+      if (args[0] !== "discover") return 0;
+      const out = args[args.indexOf("--out") + 1]!;
+      mkdirSync(out, { recursive: true });
+      writeFileSync(join(out, "_summary.json"), JSON.stringify({ lists: { "forest-hotspots": { generatedAt: "2026-09-25T06:00:00Z" } } }));
+      return 1; // one source down: the other lists still count
+    },
+  });
+  const lists = join(h.cfg.ledgerDir, "watch/watchlists");
+  const r = await runPayload({ job: "discover" }, h.cfg, h.deps);
+  assert.deepEqual(h.calls[1], ["discover", "--previous", "watchlists/generated", "--out", lists]);
+  assert.deepEqual([r.ok, r.steps[0]!.uploaded, r.steps[0]!.watchlistAgeDays], [false, true, 1]);
+  await runPayload({ job: "sweep", watchlist: "all-generated", shard: "0/8" }, h.cfg, h.deps);
+  assert.ok(h.calls.some((c) => c[0] === "watch" && c.includes(lists)));
+  assert.deepEqual(h.sent.filter((m) => m.name === "WatchlistAgeDays").map((m) => m.value), [1, 1]);
+  await runPayload({ job: "discover", dryRun: true }, h.cfg, h.deps);
+  assert.deepEqual(h.calls.at(-1), ["discover", "--previous", lists, "--out", lists, "--dry-run"]);
+  assert.deepEqual(watchlistPaths("generated/forest-hotspots", "/x"), ["/x/forest-hotspots.json"]);
+  h.cleanup();
+});
+
+test("export prunes asset bundles only after they missed two exports in a row", async () => {
+  let bundle = "a";
+  const h = harness({ help: "earthdeck watch export --out DIR", job: (_a, _d, site) => (mkdirSync(join(site, "assets"), { recursive: true }), writeFileSync(join(site, "assets", `index-${bundle.repeat(8)}.js`), "x"), 0) });
+  await h.store.put("site", "assets/index-old00000.js", Buffer.from("x"));
+  await h.store.put("site", "assets/logo.svg", Buffer.from("x"));
+  const run = async () => (await runPayload({ job: "export" }, h.cfg, h.deps), (await h.store.list("site", "assets/")).sort());
+  assert.deepEqual(await run(), ["assets/index-aaaaaaaa.js", "assets/index-old00000.js", "assets/logo.svg"], "first run: which one came before is unknown");
+  bundle = "b";
+  assert.deepEqual(await run(), ["assets/index-aaaaaaaa.js", "assets/index-bbbbbbbb.js", "assets/logo.svg"], "a new build keeps the one before it");
+  assert.deepEqual(await run(), ["assets/index-bbbbbbbb.js", "assets/logo.svg"]);
+  assert.equal(h.store.text("state", SITE_ASSETS_KEY), '["assets/index-bbbbbbbb.js"]');
+  assert.deepEqual(assetPruneKeys(["watch/assets/x-12345678.js", "assets/y-12345678.js"], new Set(), []), ["assets/y-12345678.js"]);
+  h.cleanup();
+});
+
+test("infra: old journal versions expire sooner than the ledger's", () => {
+  const yaml = readFileSync("infra/earthdeck.yaml", "utf8");
+  assert.match(yaml, /Prefix: ledger\/watch\/journal\n\s+NoncurrentVersionExpiration: \{ NoncurrentDays: 7 \}/);
+  assert.match(yaml, /Id: expire-old-versions\n\s+Status: Enabled\n\s+NoncurrentVersionExpiration: \{ NoncurrentDays: 90 \}/);
 });

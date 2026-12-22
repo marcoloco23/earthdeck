@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ledger } from "../src/ledger/store.js";
-import { Journal } from "../src/watch/journal.js";
+import { Journal, readJournal } from "../src/watch/journal.js";
 import { parseShard, shardOf, sweep } from "../src/watch/kernel.js";
 import { capsFromEnv, costOf, isQuotaError, providersForRequires, QuotaExceeded, QuotaGovernor, ruleKey, type QuotaCaps } from "../src/watch/quota.js";
 import { RULES, ToolError, type ToolCall } from "../src/watch/rules/index.js";
@@ -115,7 +115,7 @@ test("kernel: time budget stops opening pairs, keeps the ones done, reports k of
   assert.equal(s.journal.watermark("a-0", "fires_in_protected"), NOW);
   assert.equal(s.journal.watermark("a-1", "fires_in_protected"), NOW);
   assert.equal(s.journal.watermark("a-2", "fires_in_protected"), null);
-  const kinds = readFileSync(join(s.dir, "watch/journal.jsonl"), "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { kind: string }).kind);
+  const kinds = readJournal(join(s.dir, "watch")).trim().split("\n").map((l) => (JSON.parse(l) as { kind: string }).kind);
   assert.ok(kinds.includes("budget_exhausted"));
   assert.equal(kinds.at(-1), "sweep_end");
 
@@ -170,7 +170,7 @@ test("quota governor: per-day caps skip pairs as quota:<provider>, persist acros
   assert.equal(r1.gaps.length, 0);
   assert.equal(s.journal.watermark("a-3", "fires_in_protected"), null, "watermark untouched on a quota skip");
   assert.equal(s.journal.watermark("a-4", "fires_in_protected"), null);
-  const journal = readFileSync(join(s.dir, "watch/journal.jsonl"), "utf8");
+  const journal = readJournal(join(s.dir, "watch"));
   assert.match(journal, /"kind":"skip","aoi":"a-3","rule":"fires_in_protected","message":"quota:firms"/);
   assert.ok(existsSync(join(s.journal.dir, "quota.json")));
   assert.deepEqual(JSON.parse(readFileSync(join(s.journal.dir, "quota.json"), "utf8")), { [DAY]: { firms: 3 } });

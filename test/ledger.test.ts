@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ledger, type EventInput } from "../src/ledger/store.js";
@@ -453,4 +453,15 @@ test("human route (reviewer:, no gates) keeps the v1 rule; model approvals don't
   l.append({ kind: "reviewed", findingId: id, actor: "reviewer:ben", decision: "approve", tier: 1 });
   l.append({ kind: "status_changed", findingId: id, actor: "reviewer:ana", from: "confirmed", to: "published" });
   assert.equal(l.get(id)!.status, "published");
+});
+
+test("a ledger with a public key but no signing key is never given a new one; readers still open it", () => {
+  const dir = tmp();
+  Ledger.open(dir);
+  rmSync(join(dir, "ledger.key"));
+  const pub = readFileSync(join(dir, "ledger.pub"), "utf8");
+  assert.throws(() => Ledger.open(dir), /has a ledger\.pub but no signing key/);
+  assert.equal(readFileSync(join(dir, "ledger.pub"), "utf8"), pub);
+  assert.equal(existsSync(join(dir, "ledger.key")), false);
+  assert.equal(Ledger.open(dir, { createKey: false }).verify().ok, true);
 });
