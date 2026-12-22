@@ -13,6 +13,7 @@ import { Ledger } from "../src/ledger/store.js";
 import type { BBox } from "../src/types.js";
 import { Journal } from "../src/watch/journal.js";
 import { sweep } from "../src/watch/kernel.js";
+import { countRefusals } from "../src/runner/metrics.js";
 import { capsFromEnv, isMonthlyExhaustion, QuotaExceeded, QuotaGovernor } from "../src/watch/quota.js";
 import { RULES, ToolError, type ToolCall } from "../src/watch/rules/index.js";
 import { parseWatchlist } from "../src/watch/watchlist.js";
@@ -137,6 +138,9 @@ test("quota: Copernicus' spent monthly quota stops the calls until the 1st and i
   assert.deepEqual(first.r.gaps, [{ aoi: "*", rule: "*", message: "cdse: monthly quota used up — no calls until 2027-01-01; checks that need it are not being done" }]);
   assert.equal(first.lines.filter((l) => l.includes("monthly quota used up")).length, 1);
   assert.equal(JSON.parse(readFileSync(join(s.journal.dir, "quota.json"), "utf8"))[DAY].exhaustedUntil.cdse, "2027-01-01");
+
+  const journal = () => readFileSync(join(s.journal.dir, "journal.jsonl"), "utf8");
+  assert.deepEqual(countRefusals(journal()), { cdse: 1 }, "the refusal still reaches the runner's alarm");
 
   const later = await run("2026-12-31");
   assert.equal(reached, 1, "later runs this month don't ask");

@@ -13,19 +13,20 @@ serves the static Earth Watch site at `https://earthdeck.marcsperzel.com/`.
   (SecureString)        │ 1. secrets → env      2. s3://…state/ledger/ → /tmp/ledger
                         │ 3. node dist/cli.js watch --once | analyst --once | watch export
                         │ 4. ledger verify ✓ → push /tmp/ledger back (+ ledger/checkpoints/<iso>)
-                        │ 5. state/heartbeat.json + metric earthdeck/JobSuccess
+                        │ 5. state/heartbeat.json + metrics (namespace earthdeck)
                         ▼                                   ▼
           S3 earthdeck-state-<acct>             S3 earthdeck-site-<acct> (export output)
           (versioned, private)                    │ OAC (private bucket)
                                                   ▼
-          CloudWatch alarm: no JobSuccess   CloudFront (ACM cert, http2+3, IPv6)
-          for 14 h → SNS → email                  ▲
+          CloudWatch alarms, weekly         CloudFront (ACM cert, http2+3, IPv6)
+          digest → SNS → email                    ▲
                                           Route 53 A/AAAA alias earthdeck.marcsperzel.com
 ```
 
 Files: `infra/earthdeck.yaml` (the whole stack) · `src/runner/` (Lambda handler; not part
 of the MCP server) · `scripts/build-lambda.sh` · `scripts/deploy.sh` · `scripts/run-job.sh`
-· `scripts/seed-state.sh` · `infra/placeholder/index.html`.
+· `scripts/seed-state.sh` · `scripts/status.sh` · `infra/placeholder/index.html`. When something breaks:
+[docs/runbook.md](../docs/runbook.md).
 
 ## First deploy
 
@@ -35,7 +36,7 @@ Prereqs: AWS CLI v2 with profile `personal` (account `185692190330`), Node 22, p
 
 ```bash
 pnpm install --frozen-lockfile
-scripts/deploy.sh
+EARTHDECK_NOTIFY_EMAIL=<address for alerts> scripts/deploy.sh   # later deploys keep the address
 ```
 
 That one command:
@@ -54,12 +55,13 @@ That one command:
    `EARTHDECK_LEDGER_KEY` from `.env` if set, else `data/ledger/ledger.key` if present
    (so a seeded local ledger keeps verifying), else a fresh random 32-byte seed. It prints
    the resulting **public** key — that is the `ledger.pub` to publish;
-6. deploys the full stack (function, schedules, alarm) — ~1–2 min;
-7. uploads the "first export pending" placeholder if the site bucket is empty; prints outputs.
+6. deploys the full stack (function, schedules, alarms, budget) — ~1–2 min;
+7. checks the alert subscription: re-creates it if SNS dropped it, warns while it is unconfirmed;
+8. uploads the "first export pending" placeholder if the site bucket is empty; prints outputs.
 
 Then:
 
-- **Confirm the SNS subscription** email sent to `me@marcsperzel.com` (otherwise no alarms).
+- **Confirm the SNS subscription** mail within 48 hours (otherwise no alarm reaches you).
 - Optional — carry the local ledger over (before the first scheduled sweep, or with
   `EARTHDECK_SCHEDULES=DISABLED scripts/deploy.sh` to pause schedules meanwhile):
   `scripts/seed-state.sh` (verifies locally, checks the key matches SSM, refuses to
@@ -73,7 +75,7 @@ touched. Pause/resume all schedules: `EARTHDECK_SCHEDULES=DISABLED|ENABLED scrip
 
 ## How a run works
 
-Payload: `{ "job": "sweep"|"analyst"|"export"|"all", "watchlist"?: W, "shard"?: "i/n", "timeBudgetSec"?: N, "dryRun"?: true }`
+Payload: `{ "job": "sweep"|"analyst"|"export"|"digest"|"all", "watchlist"?: W, "shard"?: "i/n", "timeBudgetSec"?: N, "dryRun"?: true }`
 where `W` is a hand-written list (`amazon`|`congo-borneo`|`controls`|`methane`|`flaring` →
 `watchlists/<W>.json`), `all-handwritten` (those five), `all-generated` (every file in
 `watchlists/generated/`) or `generated/<name>` (`watchlists/generated/<name>.json`).
@@ -108,7 +110,7 @@ it may not fit in 900 s.
   error. Export uploads `/tmp/site` with per-file `Content-Type`/`Cache-Control`
   (`*.html`, `api/*`, `ledger/*` 60 s; hashed `assets/*-<hash>.*` 1 year immutable; rest 5 min),
   then invalidates `/*`. Export does not delete stale site objects.
-- Success (non-dry) → `state/heartbeat.json` + metric `earthdeck/JobSuccess = 1`.
+- Success (non-dry) → `state/heartbeat.json` + metric `earthdeck/JobSuccess = 1` (see Monitoring).
   Failure → the invocation errors (visible in Lambda `Errors`); async retries are 0 —
   the next slot catches up via watermarks.
 
@@ -118,8 +120,8 @@ runner loads them lazily (`import()`, falling back to `require` via `NODE_PATH`)
 
 ## Schedule
 
-Every 6 hours, windows starting 00:00 / 06:00 / 12:00 / 18:00 UTC (11 schedules, all behind
-`SchedulesState`):
+Every 6 hours, windows starting 00:00 / 06:00 / 12:00 / 18:00 UTC (11 schedules, plus the weekly
+digest `earthdeck-digest`, Mondays 05:00; all behind `SchedulesState`):
 
 | Offset | Schedule | Payload |
 | --- | --- | --- |
@@ -137,7 +139,36 @@ Every 6 hours, windows starting 00:00 / 06:00 / 12:00 / 18:00 UTC (11 schedules,
   drifts later instead of dropping a run. Only one writer ever touches the ledger.
 - The hand-written lists run after the export, so their findings are narrated/published in
   the next window (≤ 6 h later).
-- 44 invocations/day; the 14 h no-success alarm is unchanged.
+- 44 invocations/day.
+
+## Monitoring
+
+After every real (non-dry) step the runner sends datapoints to the CloudWatch namespace `earthdeck`. They are
+measured from the files the job changed (`src/runner/metrics.ts`): new ledger entries, new journal records and
+`watch/quota.json`, not from log text.
+
+| Metric | Dimension | Value |
+| --- | --- | --- |
+| `JobSuccess` | none | 1 per successful sweep, analyst or export (the 14 h heartbeat) |
+| `JobSuccess`, `JobFailure` | `Job` = sweep, analyst, export, digest | 1 or 0 per run |
+| `CasesOpened`, `CasesConfirmed`, `CasesPublished` | none | cases per run, 0 included |
+| `ModelSpendUsd` | none | model API spend per run |
+| `ProviderRefused` | `Provider` = cdse, gfw, firms, gfw_fishing, anthropic | calls the provider refused (quota, credit, throttling, bad key); sent only when above 0, our own daily caps not counted |
+
+| Alarm | Fires when | Missing data |
+| --- | --- | --- |
+| `earthdeck-no-successful-job-14h` | no `JobSuccess` for 14 h | breaching: silence is the fault |
+| `earthdeck-analyst-failed` | any failed analyst run in 30 h | not breaching: most hours have no run |
+| `earthdeck-copernicus-refused` | any refused Copernicus call in 30 h | not breaching: nothing is sent when nothing is refused |
+| `earthdeck-nothing-confirmed` | no case confirmed in `NoConfirmationHours` (72) | breaching |
+| `earthdeck-nothing-published-7d` | no case published in 7 days | breaching |
+| `earthdeck-no-export-24h` | no successful export in 24 h | breaching |
+
+30 h is a day plus one window: a job that fails once a day holds the alarm instead of re-firing it. A run that
+Lambda kills outright (timeout, out of memory) sends nothing; the "breaching" alarms catch that.
+
+`earthdeck-monthly` is an AWS budget on resources tagged `Project=earthdeck` (`BudgetUsd`, default 20). It mails
+the address directly. It counts nothing until `Project` is an active cost allocation tag; `deploy.sh` says how.
 
 ## Quotas
 
@@ -185,9 +216,9 @@ is left, least-recently-swept first within each shard.
 | CloudFront | low traffic; 1 TB + 10M requests/month always-free; ~120 `/*` invalidations (1,000 free) | ~0 |
 | Route 53 | existing zone (already paid); alias queries free | 0 extra |
 | SSM + KMS | standard parameters free; `aws/ssm` key free; ~5k decrypts | < 0.05 |
-| CloudWatch | 1 custom metric 0.30 + 1 alarm 0.10 + small log ingest (30-day retention) | ~0.50 |
+| CloudWatch | ~12–17 custom metrics at 0.30 + 6 alarms at 0.10 + small log ingest (30-day retention); the first 10 of each are free per account | ~1–6 |
 | EventBridge Scheduler, ACM, SNS email | well inside free tiers | 0 |
-| **Total** | | **~2–5** (analyst Anthropic spend is separate, capped at $3/day ≈ $90/month) |
+| **Total** | | **~3–11** (analyst Anthropic spend is separate, capped at $3/day ≈ $90/month) |
 
 ## Key rotation
 

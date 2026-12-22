@@ -14,7 +14,20 @@ Parameters:
     Description: Route 53 hosted zone that contains DomainName (ACM validation + alias records).
   NotifyEmail:
     Type: String
-    Description: Where the "no successful job for 14 h" alarm is emailed (confirm the SNS subscription).
+    Description: >-
+      Where alarms, the weekly digest and the budget alert are emailed. The SNS subscription must be
+      confirmed within 48 hours or SNS drops it; deploy.sh checks for that and re-creates it.
+  BudgetUsd:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    Description: Monthly AWS spend of this project (tag Project=earthdeck) that triggers a budget email.
+  NoConfirmationHours:
+    Type: Number
+    Default: 72
+    MinValue: 24
+    MaxValue: 168 # CloudWatch looks back at most 7 days
+    Description: Alarm when no case was confirmed for this many hours (see docs/runbook.md on lulls).
   ArtifactKey:
     Type: String
     Default: pending
@@ -356,6 +369,15 @@ Resources:
                 Resource: "*"
                 Condition:
                   StringEquals: { cloudwatch:namespace: earthdeck }
+              # Weekly digest: reads its own metrics back (no resource-level scoping exists), mails a summary.
+              - Sid: DigestMetrics
+                Effect: Allow
+                Action: cloudwatch:GetMetricStatistics
+                Resource: "*"
+              - Sid: DigestPublish
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertTopic
       Tags: [{ Key: Project, Value: earthdeck }]
 
   RunnerFunction:
@@ -382,6 +404,7 @@ Resources:
           EARTHDECK_SITE_BUCKET: !Ref SiteBucket
           EARTHDECK_DISTRIBUTION_ID: !Ref Distribution
           EARTHDECK_SSM_PREFIX: /earthdeck
+          EARTHDECK_ALERT_TOPIC_ARN: !Ref AlertTopic
           EARTHDECK_SITE_URL: !Sub "https://${DomainName}"
           # The reply wall's intake; the export renders the form against it (--reply-url).
           EARTHDECK_REPLY_URL: !GetAtt ReplyFunctionUrl.FunctionUrl
@@ -732,6 +755,23 @@ Resources:
         Input: '{"job":"sweep","watchlist":"all-handwritten"}'
         RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
 
+  # Mondays 05:00 UTC: between two windows, so it never waits behind a sweep.
+  Digest:
+    Type: AWS::Scheduler::Schedule
+    Condition: WithFunction
+    Properties:
+      Name: earthdeck-digest
+      GroupName: !Ref ScheduleGroup
+      State: !Ref SchedulesState
+      ScheduleExpression: cron(0 5 ? * MON *)
+      ScheduleExpressionTimezone: UTC
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt RunnerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"job":"digest"}'
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
   # ── watchdog ──────────────────────────────────────────────────────────────────────────
   AlertTopic:
     Type: AWS::SNS::Topic
@@ -779,6 +819,128 @@ Resources:
       TreatMissingData: breaching
       AlarmActions: [!Ref AlertTopic]
       OKActions: [!Ref AlertTopic]
+
+  # The alarms below mail once, on entering ALARM, and stay there until the condition clears (no
+  # OKActions: recovery shows in the weekly digest and scripts/status.sh). Hourly periods with a long
+  # look-back, because the jobs run every 6 h.
+  #
+  # "Any failure" alarms (1 datapoint of 30): 24 h plus one 6 h window, so a job that fails once a day
+  # holds the alarm instead of re-firing it daily. Missing data = notBreaching: hours without a run are normal.
+  AnalystFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithFunction
+    Properties:
+      AlarmName: earthdeck-analyst-failed
+      AlarmDescription: >-
+        An analyst run failed in the last day, so cases may not get narrated or published. Usual cause: the
+        model provider is out of credit. Check scripts/status.sh, then docs/runbook.md "Model provider out of credit".
+      Namespace: earthdeck
+      MetricName: JobFailure
+      Dimensions: [{ Name: Job, Value: analyst }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 30
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  CopernicusRefusedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithFunction
+    Properties:
+      AlarmName: earthdeck-copernicus-refused
+      AlarmDescription: >-
+        Copernicus refused calls (HTTP 401/403/429) in the last day, so forest cases cannot be confirmed. Usual
+        cause: the monthly processing units are used up. See docs/runbook.md "Copernicus processing units exhausted".
+      Namespace: earthdeck
+      MetricName: ProviderRefused
+      Dimensions: [{ Name: Provider, Value: cdse }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 30
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  # "Nothing happened" alarms: every hour of the look-back is below 1. Missing data = breaching: a job that
+  # no longer runs (or no longer reports) is exactly what these must catch.
+  NothingPublishedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithFunction
+    Properties:
+      AlarmName: earthdeck-nothing-published-7d
+      AlarmDescription: >-
+        No case was published for 7 days. Check that analyst runs succeed and that confirmed cases are waiting
+        (scripts/status.sh), then docs/runbook.md "Nothing published".
+      Namespace: earthdeck
+      MetricName: CasesPublished
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 168
+      DatapointsToAlarm: 168
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+
+  NothingConfirmedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithFunction
+    Properties:
+      AlarmName: earthdeck-nothing-confirmed
+      AlarmDescription: !Sub >-
+        No case was confirmed for ${NoConfirmationHours} hours. Check whether a provider refuses calls
+        (scripts/status.sh), then docs/runbook.md "Nothing confirmed" - a quiet spell is possible.
+      Namespace: earthdeck
+      MetricName: CasesConfirmed
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: !Ref NoConfirmationHours
+      DatapointsToAlarm: !Ref NoConfirmationHours
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+
+  # Failed and missing exports look the same here: no success. One failed run of four is not mailed.
+  ExportMissingAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: WithFunction
+    Properties:
+      AlarmName: earthdeck-no-export-24h
+      AlarmDescription: >-
+        The public site was not exported successfully for 24 hours and is going stale. Check
+        /aws/lambda/earthdeck for the last export run, then docs/runbook.md "Site export failed".
+      Namespace: earthdeck
+      MetricName: JobSuccess
+      Dimensions: [{ Name: Job, Value: export }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 24
+      DatapointsToAlarm: 24
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+
+  # Mails NotifyEmail directly, not through the topic: it needs no confirmation. Counts only resources
+  # tagged Project=earthdeck, which works once that tag is an active cost allocation tag (deploy.sh checks).
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: earthdeck-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref BudgetUsd, Unit: USD }
+        CostFilters: { TagKeyValue: ["user:Project$earthdeck"] }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref NotifyEmail }]
 
 Outputs:
   StateBucketName:

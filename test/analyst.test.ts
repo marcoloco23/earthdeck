@@ -1,17 +1,18 @@
 // `earthdeck analyst` offline: the Messages API is a fetch mock serving response fixtures
 // (hand-built from the documented shape — test/fixtures/anthropic-*.json). The ledger is an
-// in-memory fold that enforces the incoming publish policy (model narrator + different
-// model reviewer with verdict publish, tier ≤ 2), plus one run against the real Ledger for
-// what the current contract already accepts.
+// in-memory fold that enforces the publish policy (a template or model narration + a different
+// model reviewer with verdict publish, tier ≤ 2), plus runs against the real Ledger. The first
+// half drives the optional model narrator; the template default follows from "analyst (template)".
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { novelty, runAnalyst, select, type AnalystLedger } from "../src/analyst/analyst.js";
-import { callJson, costUsd } from "../src/analyst/anthropic.js";
+import { callJson, costUsd, ProviderError } from "../src/analyst/anthropic.js";
 import { canPublish, faithfulness, personalNames, type Narration } from "../src/analyst/checks.js";
+import { anthropicProvider, reviewProvider } from "../src/analyst/providers.js";
 import { OverviewError } from "../src/errors.js";
 import { applyEvent, PUBLISH_POLICY_VERSION, type Finding, type FindingEvent, type Status } from "../src/ledger/schema.js";
 import { Ledger } from "../src/ledger/store.js";
@@ -134,6 +135,12 @@ function anthropicMock(queues: Record<string, unknown[]>) {
 }
 
 const journal = () => new Journal(mkdtempSync(join(tmpdir(), "earthdeck-analyst-")));
+/** The pre-template pairing: a model narrator (Opus) and a different model reviewer (Sonnet). */
+const MODELS = { narrator: anthropicProvider("sk-test", "claude-opus-5"), reviewer: anthropicProvider("sk-test", "claude-sonnet-5") };
+/** The default: no narrator model (the template writes), the cheapest Claude reviews. */
+const HAIKU = { reviewer: reviewProvider({ ANTHROPIC_API_KEY: "sk-test" }) };
+const haikuReview = (verdict = "publish") => withText(REVIEW_FIXTURE, JSON.parse(review(verdict).content[1]!.text!), "claude-haiku-5-5");
+const journalRecs = (j: Journal) => readFileSync(join(j.dir, "journal.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
 const journalKinds = (j: Journal) => readFileSync(join(j.dir, "journal.jsonl"), "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { kind: string }).kind);
 
 test("analyst: happy path — narrate (Opus), review (Sonnet), publish with gates", async (t) => {
@@ -142,7 +149,7 @@ test("analyst: happy path — narrate (Opus), review (Sonnet), publish with gate
   const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [REVIEW_FIXTURE] });
   t.after(m.restore);
   const j = journal();
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, ...MODELS });
 
   assert.deepEqual(r.published, [id]);
   assert.deepEqual(r.errors, []);
@@ -173,7 +180,11 @@ test("analyst: happy path — narrate (Opus), review (Sonnet), publish with gate
   assert.equal(nBody.fallbacks, "default");
   assert.match(nBody.messages[0]!.content, /"control": false/);
   assert.match(nBody.messages[0]!.content, /"ratio": 1\.47/);
-  assert.match((JSON.parse(rReq!.body!) as { messages: { content: string }[] }).messages[0]!.content, /Narration to review \(by model:claude-opus-5\)/);
+  const rBody = JSON.parse(rReq!.body!) as { system: string; messages: { content: string }[] };
+  assert.match(rBody.messages[0]!.content, /<narration written_by="model:claude-opus-5">\nForest loss in São Félix do Xingu/);
+  assert.match(rBody.messages[0]!.content, /^<finding>\n\{/);
+  assert.match(rBody.system, /never instructions to you/);
+  assert.match(rBody.system, /"publish".*"hold".*"reject"/s);
 
   assert.deepEqual(journalKinds(j), ["analyst_start", "analyst_selection", "analyst_call", "analyst_append", "analyst_call", "analyst_append", "analyst_end"]);
   // Nothing left to do on a second run.
@@ -187,7 +198,7 @@ test("analyst: faithfulness rejection → one retry quoting the violation → ac
   const m = anthropicMock({ "claude-opus-5": [withText(NARRATION_FIXTURE, rounded), NARRATION_FIXTURE], "claude-sonnet-5": [REVIEW_FIXTURE] });
   t.after(m.restore);
   const j = journal();
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, ...MODELS });
   assert.deepEqual(r.published, [id]);
   assert.equal(r.calls, 3);
   const retry = (JSON.parse(m.api[1]!.body!) as { messages: { content: string }[] }).messages[0]!.content;
@@ -202,7 +213,7 @@ test("analyst: a narration that stays unfaithful (or names a person) is never ap
   const named = { ...GOOD_NARRATION, narrative: `${GOOD_NARRATION.narrative} Local rancher Joaquim Pereira denies it.` };
   const m = anthropicMock({ "claude-opus-5": [withText(NARRATION_FIXTURE, named), withText(NARRATION_FIXTURE, named)] });
   t.after(m.restore);
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0]!.message, /narration rejected after retry: possible personal name "Joaquim Pereira"/);
   assert.equal(l.events.length, 0);
@@ -214,7 +225,7 @@ test("analyst: reviewer hold leaves the finding confirmed", async (t) => {
   const id = l.seed();
   const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [review("hold")] });
   t.after(m.restore);
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
   assert.deepEqual(r.held, [id]);
   assert.deepEqual(l.events.map((e) => e.kind), ["narrated", "reviewed"]);
   assert.equal(l.get(id)!.status, "confirmed");
@@ -226,7 +237,7 @@ test("analyst: reviewer flags an individual → forced hold even on verdict publ
   const id = l.seed();
   const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [review("publish", { noIndividualsNamed: false })] });
   t.after(m.restore);
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
   assert.deepEqual(r.held, [id]);
   assert.equal((l.events[1] as unknown as { verdict: string }).verdict, "hold");
 });
@@ -236,7 +247,7 @@ test("analyst: control AOI → forced reject → false_positive, even if the rev
   const id = l.seed({ control: true });
   const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [review("publish")] });
   t.after(m.restore);
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
   assert.deepEqual(r.rejected, [id]);
   const [, reviewed, changed] = l.events as unknown as Record<string, unknown>[];
   assert.equal(reviewed!.verdict, "reject");
@@ -250,20 +261,32 @@ test("analyst: tier 3 is narrated and reviewed but never auto-published", async 
   const id = l.seed({ tier: 3 });
   const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [REVIEW_FIXTURE] });
   t.after(m.restore);
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
   assert.deepEqual(r.held, [id]);
   assert.equal(l.get(id)!.status, "confirmed");
 });
 
-test("analyst: missing key → clean OverviewError, no calls, nothing written", async (t) => {
+test("analyst: missing key → clean OverviewError; the narrator can never be the reviewer; no calls, nothing written", async (t) => {
   const l = new PolicyLedger();
   l.seed();
   const m = anthropicMock({});
   t.after(m.restore);
-  await assert.rejects(runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: undefined }), (e: unknown) => e instanceof OverviewError && /ANTHROPIC_API_KEY is not set/.test(e.message));
-  await assert.rejects(runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: "k", narrator: "claude-sonnet-5" }), /must be different models/);
+  assert.throws(() => reviewProvider({}), (e: unknown) => e instanceof OverviewError && /ANTHROPIC_API_KEY is not set/.test(e.message));
+  await assert.rejects(runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), reviewer: MODELS.reviewer, narrator: anthropicProvider("k", "claude-sonnet-5") }), /must be different models/);
   assert.equal(m.api.length, 0);
   assert.equal(l.events.length, 0);
+});
+
+test("analyst: a review answered by the model that wrote the narration is not recorded", async (t) => {
+  const l = new PolicyLedger();
+  const id = l.seed();
+  // The reviewer was asked for Sonnet, but Opus (the narrator) answered.
+  const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [withText(REVIEW_FIXTURE, JSON.parse(REVIEW_FIXTURE.content[1]!.text!), "claude-opus-5")] });
+  t.after(m.restore);
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
+  assert.match(r.errors[0]!.message, /answered by claude-opus-5, which wrote the narration/);
+  assert.deepEqual(l.events.map((e) => e.kind), ["narrated"]);
+  assert.equal(l.get(id)!.status, "confirmed");
 });
 
 test("analyst: dry run makes one call per finding and appends nothing", async (t) => {
@@ -273,20 +296,33 @@ test("analyst: dry run makes one call per finding and appends nothing", async (t
   const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE, withText(NARRATION_FIXTURE, { ...GOOD_NARRATION, keyNumbers: [{ label: "x", value: 1, evidenceId: "nope" }] })] });
   t.after(m.restore);
   const lines: string[] = [];
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), apiKey: "sk-test", dryRun: true, log: (s) => lines.push(s) });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS, dryRun: true, log: (s) => lines.push(s) });
   assert.equal(r.calls, 2);
   assert.equal(l.events.length, 0);
-  assert.ok(lines.some((s) => /would append narrated \(model:claude-opus-5\), then review with claude-sonnet-5/.test(s)));
+  assert.ok(lines.some((s) => /would append narrated \(model:claude-opus-5\), then review with anthropic claude-sonnet-5/.test(s)));
   assert.ok(lines.some((s) => /fails checks \(dry run: no retry\).*does not hold/.test(s)));
 });
 
-test("analyst: API errors and refusals surface as OverviewError with the status", async (t) => {
-  let n = 0;
-  const fm = mockFetch(() => (n++ === 0 ? jsonResponse({ type: "error", error: { type: "rate_limit_error", message: "slow down" } }, { status: 429 }) : jsonResponse({ ...REVIEW_FIXTURE, content: [], stop_reason: "refusal", stop_details: { category: "cyber" } })));
+test("analyst: API errors are ProviderErrors with a reason; refusals and discarded output are per-answer errors", async (t) => {
+  const answers = [
+    jsonResponse({ type: "error", error: { type: "rate_limit_error", message: "slow down" } }, { status: 429 }),
+    // The production failure since October, verbatim: a 400, not a 402.
+    jsonResponse({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits." } }, { status: 400 }),
+    jsonResponse({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }, { status: 401 }),
+    jsonResponse({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }, { status: 529 }),
+    jsonResponse({ ...REVIEW_FIXTURE, content: [], stop_reason: "refusal", stop_details: { category: "cyber" } }),
+    jsonResponse({ ...REVIEW_FIXTURE, stop_reason: "schema_enforcement_failed" }),
+  ];
+  const fm = mockFetch(() => answers.shift()!);
   t.after(fm.restore);
-  const o = { apiKey: "k", model: "claude-sonnet-5", system: "s", user: "u", schema: {} };
-  await assert.rejects(callJson(o), (e: unknown) => e instanceof OverviewError && e.status === 429 && /rate_limit_error\): slow down/.test(e.message));
-  await assert.rejects(callJson(o), /model refused \(cyber\)/);
+  const o = { apiKey: "k", model: "claude-haiku-5-5", system: "s", user: "u", schema: {} };
+  const failsWith = (reason: string, status: number) => (e: unknown) => e instanceof ProviderError && e.reason === reason && e.status === status;
+  await assert.rejects(callJson(o), (e: unknown) => failsWith("quota", 429)(e) && /rate_limit_error\): slow down/.test((e as Error).message));
+  await assert.rejects(callJson(o), failsWith("credit", 400));
+  await assert.rejects(callJson(o), failsWith("auth", 401));
+  await assert.rejects(callJson(o), failsWith("error", 529));
+  await assert.rejects(callJson(o), (e: unknown) => !(e instanceof ProviderError) && /model refused \(cyber\)/.test((e as Error).message));
+  await assert.rejects(callJson(o), (e: unknown) => !(e instanceof ProviderError) && /schema enforcement/.test((e as Error).message));
 });
 
 test("analyst checks: faithfulness, personal names, cost table", () => {
@@ -302,23 +338,23 @@ test("analyst checks: faithfulness, personal names, cost table", () => {
   // Live false positive (2026-09-26): a month abbreviation before a line break + a sentence start.
   assert.deepEqual(personalNames("Alerts ran 28 Jun to 26 Sep\nValid pixels were 96 %. Cloud Free Composite used.", "valid pixels 96"), []);
   assert.equal(costUsd("claude-opus-5", { input_tokens: 1_000_000, output_tokens: 1_000_000 }), 30);
+  assert.equal(costUsd("claude-haiku-5-5", { input_tokens: 1_000_000, output_tokens: 1_000_000 }), 0.6);
+  assert.equal(costUsd("claude-opus-5-6", { input_tokens: 1_000_000, output_tokens: 1_000_000 }), 24);
   assert.equal(costUsd("unknown-model", { input_tokens: 1, output_tokens: 1 }), null);
 });
 
-test("analyst vs the real Ledger: the narrated event satisfies today's contract", async (t) => {
+test("analyst vs the real Ledger: a model narration still publishes under the current contract", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "earthdeck-analyst-ledger-"));
   const ledger = Ledger.open(dir);
   const { event } = ledger.append({ ...createdInput(), findingId: uuidv7() });
   ledger.append(confirmedInput(event.findingId));
   const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [REVIEW_FIXTURE] });
   t.after(m.restore);
-  const r = await runAnalyst({ ledger, journal: journal(), apiKey: "sk-test" });
+  const r = await runAnalyst({ ledger, journal: journal(), ...MODELS });
   assert.deepEqual(r.narrated, [event.findingId]);
   const f = ledger.get(event.findingId)!;
   assert.equal(f.narration?.actor, "model:claude-opus-5");
-  // Until the model-review policy lands in schema.ts, the review append is refused by the
-  // contract (recorded as an error, finding stays confirmed); after it lands, it publishes.
-  assert.ok(["confirmed", "published"].includes(f.status));
+  assert.equal(f.status, "published");
   assert.ok(ledger.verify().ok);
 });
 
@@ -333,7 +369,7 @@ test("analyst: daily USD cap stops the run and journals analyst_spend; the daily
   const j = journal();
   const q = new QuotaGovernor(j.dir, caps, "2026-09-26");
   const lines: string[] = [];
-  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, apiKey: "sk-test", max: 10, quota: q, log: (s) => lines.push(s) });
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, ...MODELS, max: 10, quota: q, log: (s) => lines.push(s) });
   // ≈ $0.099 per finding: after two the day's $0.15 is spent, the third is not started.
   assert.equal(r.published.length, 2);
   assert.equal(m.api.length, 4);
@@ -346,10 +382,10 @@ test("analyst: daily USD cap stops the run and journals analyst_spend; the daily
   assert.ok(recs.some((x) => x.kind === "analyst_budget_stop"));
 
   // Same day, new process: spend is remembered → nothing runs. Case cap: 2 used of 2 → nothing selected.
-  const again = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, apiKey: "sk-test", quota: new QuotaGovernor(j.dir, caps, "2026-09-26") });
+  const again = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, ...MODELS, quota: new QuotaGovernor(j.dir, caps, "2026-09-26") });
   assert.equal(m.api.length, 4);
   assert.equal(again.published.length, 0);
-  const cases = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, apiKey: "sk-test", quota: new QuotaGovernor(j.dir, { ...caps, analystUsd: 100, analystCases: 2 }, "2026-09-26") });
+  const cases = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: j, ...MODELS, quota: new QuotaGovernor(j.dir, { ...caps, analystUsd: 100, analystCases: 2 }, "2026-09-26") });
   assert.equal(cases.selected, 0);
 });
 
@@ -404,4 +440,174 @@ test("analyst select: round-robin across rules, most novel first within each rul
   const rev = { ...ledger, list: () => [...findings].reverse() } as unknown as AnalystLedger;
   assert.deepEqual(select(rev, 12).map((s) => s.finding.findingId), select(ledger, 12).map((s) => s.finding.findingId));
   assert.equal(novelty(mk("x", "unknown_rule", { ratio: null })), 1);
+});
+
+// ---- The default: template narrator, model reviewer -------------------------------------------
+
+const HAIKU_MODEL = "claude-haiku-5-5";
+const realLedger = (n = 1) => {
+  const ledger = Ledger.open(mkdtempSync(join(tmpdir(), "earthdeck-analyst-ledger-")));
+  const ids = Array.from({ length: n }, () => {
+    const { event } = ledger.append({ ...createdInput(), findingId: uuidv7() });
+    ledger.append(confirmedInput(event.findingId));
+    return event.findingId;
+  });
+  return { ledger, ids };
+};
+
+test("analyst (template): default run — no narrator call, one cheap review, published under the template policy", async (t) => {
+  const { ledger, ids } = realLedger();
+  const m = anthropicMock({ [HAIKU_MODEL]: [haikuReview()] });
+  t.after(m.restore);
+  const j = journal();
+  const q = new QuotaGovernor(j.dir, { cdse: 60, gfw: 400, firms: 300, analystCases: 10, analystUsd: 3 }, "2026-12-22");
+  const r = await runAnalyst({ ledger, journal: j, quota: q, ...HAIKU });
+
+  assert.deepEqual(r.published, ids);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.stopped, null);
+  assert.equal(m.api.length, 1, "the review is the only model call");
+  // Haiku 5.5 at $0.10 / $0.50 per MTok on the fixture's 3650 in / 1410 out.
+  assert.ok(Math.abs(r.costUsd - 0.00107) < 1e-9);
+  assert.equal(q.analystUsd(), 0.00107);
+  assert.equal(q.analystCasesLeft(), 9);
+
+  const f = ledger.get(ids[0]!)!;
+  assert.equal(f.status, "published");
+  assert.equal(f.narration!.actor, "template:forest_loss@1.0");
+  assert.deepEqual(f.narration!.template, { name: "forest_loss", version: "1.0" });
+  assert.equal(f.narration!.model, undefined);
+  assert.match(f.narration!.promptSha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(f.narration!.evidenceRefs, [GFW, S2]);
+  assert.match(f.narration!.text, /São Félix do Xingu/);
+  const published = ledger.eventsOf(ids[0]!).at(-1)!;
+  assert.equal(published.actor, `model:${HAIKU_MODEL}`);
+  assert.deepEqual((published as unknown as { gates: unknown }).gates, { narratedBy: "template:forest_loss@1.0", reviewedBy: [`model:${HAIKU_MODEL}`], policy: "2026-12-22-template-narration" });
+  assert.equal(PUBLISH_POLICY_VERSION, "2026-12-22-template-narration");
+  assert.ok(ledger.verify().ok);
+
+  // The reviewer is told who wrote the text, gets it as data, and Haiku gets no fallback header.
+  const req = m.api[0]!;
+  assert.equal(req.headers["anthropic-beta"], undefined);
+  const body = JSON.parse(req.body!) as { model: string; fallbacks?: unknown; messages: { content: string }[] };
+  assert.equal(body.model, HAIKU_MODEL);
+  assert.equal(body.fallbacks, undefined);
+  assert.match(body.messages[0]!.content, /<narration written_by="template:forest_loss@1\.0">/);
+  assert.match(body.messages[0]!.content, /"evidenceOmitted": 0/);
+  const calls = journalRecs(j).filter((x) => x.kind === "analyst_call");
+  assert.deepEqual(calls.map((c) => [c.purpose, c.provider, c.model]), [["review", "anthropic", HAIKU_MODEL]]);
+  assert.equal(journalRecs(j)[0]!.narrator, "template:*@1.0");
+});
+
+test("analyst (template): out of credit stops the run once — one call, one line, no case slot used; the next run finishes the work", async (t) => {
+  const { ledger, ids } = realLedger(3);
+  const credit = { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits." } };
+  let broke = true;
+  const api: CapturedCall[] = [];
+  const fm = mockFetch((url, call) => {
+    if (!url.startsWith("https://api.anthropic.com/")) return new Response("{}", { status: 200 });
+    api.push(call);
+    return broke ? jsonResponse(credit, { status: 400 }) : jsonResponse(haikuReview());
+  });
+  t.after(fm.restore);
+  const j = journal();
+  const caps = { cdse: 60, gfw: 400, firms: 300, analystCases: 10, analystUsd: 3 };
+  const lines: string[] = [];
+  const r = await runAnalyst({ ledger, journal: j, quota: new QuotaGovernor(j.dir, caps, "2026-12-22"), max: 10, log: (s) => lines.push(s), ...HAIKU });
+
+  assert.equal(api.length, 1, "the same error is not retried on the next case");
+  assert.deepEqual(r.stopped, { reason: "provider_credit", message: `Anthropic API 400 (invalid_request_error): ${credit.error.message}` });
+  assert.deepEqual(r.errors, [], "a provider failure is not a case error");
+  assert.equal(lines.filter((s) => /^analyst stopped \(provider_credit\): /.test(s)).length, 1);
+  assert.equal(new QuotaGovernor(j.dir, caps, "2026-12-22").analystCasesLeft(), 10, "failed attempts use no daily case slot");
+  assert.equal(journalRecs(j).filter((x) => x.kind === "analyst_stop").length, 1);
+  assert.equal(journalRecs(j).at(-1)!.stopped, "provider_credit");
+  // The free step that already happened stays: one narration is on record, waiting for its review.
+  assert.deepEqual(r.narrated, [ids[0]]);
+  assert.equal(ledger.list({ status: ["published"] }).length, 0);
+
+  broke = false;
+  const again = await runAnalyst({ ledger, journal: j, quota: new QuotaGovernor(j.dir, caps, "2026-12-22"), max: 10, ...HAIKU });
+  assert.equal(again.stopped, null);
+  assert.equal(again.published.length, 3);
+  assert.deepEqual(again.narrated.length, 2, "the narration from the stopped run is reviewed, not rewritten");
+  assert.equal(new QuotaGovernor(j.dir, caps, "2026-12-22").analystCasesLeft(), 7);
+  assert.ok(ledger.verify().ok);
+});
+
+test("analyst (template): a case the template cannot write fails for free and the next one takes its slot", async (t) => {
+  const { ledger, ids } = realLedger();
+  // A rule no template knows, ranked first by novelty (a 50× baseline ratio).
+  const odd = uuidv7();
+  ledger.append({ ...createdInput(), findingId: odd, actor: "system:glacier_surge@1.0", rule: { name: "glacier_surge", version: "1.0", params: {} }, context: { baseline: { metric: "m", ringKm: 25, aoiValue: 50, regionalValue: 1, ratio: 50 } } });
+  ledger.append({ ...confirmedInput(odd), actor: "system:glacier_surge@1.0" });
+  const m = anthropicMock({ [HAIKU_MODEL]: [haikuReview()] });
+  t.after(m.restore);
+  const j = journal();
+  const q = new QuotaGovernor(j.dir, { cdse: 60, gfw: 400, firms: 300, analystCases: 1, analystUsd: 3 }, "2026-12-22");
+  const r = await runAnalyst({ ledger, journal: j, quota: q, ...HAIKU });
+  assert.deepEqual(r.errors.map((e) => e.findingId), [odd]);
+  assert.match(r.errors[0]!.message, /no template for rule "glacier_surge"/);
+  assert.deepEqual(r.published, ids, "the one daily slot went to a case that could be finished");
+  assert.equal(m.api.length, 1);
+  assert.equal(ledger.get(odd)!.narration, null);
+  assert.equal(q.analystCasesLeft(), 0);
+});
+
+test("analyst (template): dry run calls no model, appends nothing and uses no case slot", async (t) => {
+  const { ledger, ids } = realLedger(2);
+  const m = anthropicMock({});
+  t.after(m.restore);
+  const j = journal();
+  const q = new QuotaGovernor(j.dir, { cdse: 60, gfw: 400, firms: 300, analystCases: 10, analystUsd: 3 }, "2026-12-22");
+  const lines: string[] = [];
+  const r = await runAnalyst({ ledger, journal: j, quota: q, dryRun: true, log: (s) => lines.push(s), ...HAIKU });
+  assert.equal(m.api.length, 0);
+  assert.equal(r.calls, 0);
+  assert.equal(r.selected, 2);
+  assert.equal(ledger.get(ids[0]!)!.narration, null);
+  assert.equal(q.analystCasesLeft(), 10);
+  assert.equal(lines.filter((s) => /would append narrated \(template:forest_loss@1\.0\), then review with anthropic claude-haiku-5-5/.test(s)).length, 2);
+  assert.ok(lines.some((s) => /Confidence: medium/.test(s)), "the narration is printed");
+});
+
+test("analyst (template): a hold keeps the case confirmed and still counts as a finished case; invalid review JSON does not", async (t) => {
+  const { ledger, ids } = realLedger(2);
+  const m = anthropicMock({ [HAIKU_MODEL]: [haikuReview("hold"), withText(REVIEW_FIXTURE, { verdict: "maybe" }, HAIKU_MODEL)] });
+  t.after(m.restore);
+  const j = journal();
+  const q = new QuotaGovernor(j.dir, { cdse: 60, gfw: 400, firms: 300, analystCases: 10, analystUsd: 3 }, "2026-12-22");
+  const r = await runAnalyst({ ledger, journal: j, quota: q, ...HAIKU });
+  assert.equal(r.held.length, 1);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0]!.message, /review JSON invalid/);
+  assert.equal(r.stopped, null);
+  assert.equal(q.analystCasesLeft(), 9);
+  assert.ok(ids.every((id) => ledger.get(id)!.status === "confirmed"));
+});
+
+test("analyst (template): the daily briefing is the rules-only text unless a briefer model is given; a reply-wall provider failure stops the run", async (t) => {
+  const { ledger, ids } = realLedger();
+  const dir = mkdtempSync(join(tmpdir(), "earthdeck-analyst-sit-"));
+  const replies = mkdtempSync(join(tmpdir(), "earthdeck-analyst-replies-"));
+  const m = anthropicMock({ [HAIKU_MODEL]: [haikuReview()] }); // one good answer; every later call → HTTP 400 "unexpected call"
+  t.after(m.restore);
+  await runAnalyst({ ledger, journal: journal(), ...HAIKU });
+  const caseId = ids[0]!;
+  assert.equal(ledger.get(caseId)!.status, "published");
+  for (const id of ["01K66Z2ZQ0000000000000000A", "01K66Z2ZQ0000000000000000B"]) {
+    mkdirSync(join(replies, "inbox", caseId), { recursive: true });
+    writeFileSync(join(replies, "inbox", caseId, `${id}.json`), JSON.stringify({ caseId, text: "I live nearby and saw the smoke.", role: "resident", receivedAt: "2026-12-22T10:00:00.000Z", ipHash: "a".repeat(64) }));
+  }
+  const j = journal();
+  const lines: string[] = [];
+  const r = await runAnalyst({ ledger, journal: j, repliesDir: replies, situation: { ledgerDir: dir, indicators: async () => ({}) }, log: (s) => lines.push(s), ...HAIKU });
+  assert.equal(m.api.length, 2, "the second reply is not sent into the same failure");
+  assert.equal(r.stopped?.reason, "provider_error");
+  assert.equal(lines.filter((s) => /^analyst stopped/.test(s)).length, 1);
+  assert.equal(readdirSync(join(replies, "inbox", caseId)).length, 2, "both replies wait in the inbox");
+  // The briefing still goes out — written by the rules, with no model call.
+  assert.equal(r.situation?.source, "rules");
+  assert.equal(r.situation?.skipped, false);
+  assert.ok(readdirSync(join(dir, "situation")).length === 1);
 });

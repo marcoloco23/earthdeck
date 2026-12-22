@@ -1,7 +1,8 @@
-// The daily Situation briefing: the level comes from fixed rules (src/watch/situation.ts); the
-// narrator writes a short briefing around it from a dossier, the deterministic checks
-// (numbers, no persons, known ids) and a second model decide whether it may go out. Any
-// failure → the rules-only text. One model briefing per UTC day, inside the analyst's $ budget.
+// The daily Situation briefing: the level comes from fixed rules (src/watch/situation.ts), and
+// by default so does the text (free). Opt-in (`call`): a narrator model writes a short briefing
+// around the level from a dossier, and the deterministic checks (numbers, no persons, known
+// ids) and a second model decide whether it may go out; any failure → the rules-only text.
+// At most one model briefing per UTC day, inside the analyst's $ budget.
 
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
@@ -88,9 +89,10 @@ export interface SituationOptions {
   findings: readonly Finding[];
   indicators: IndicatorInputs;
   ledgerDir: string;
-  narrator: string;
-  reviewer: string;
-  call: SituationCall;
+  /** The model briefing, all three or none. Omitted: the rules-only text is written (no model, free). */
+  narrator?: string;
+  reviewer?: string;
+  call?: SituationCall;
   quota?: QuotaGovernor;
   /** Compute and call the models, but write nothing. */
   dryRun?: boolean;
@@ -120,7 +122,10 @@ export async function runSituation(o: SituationOptions): Promise<SituationResult
 
   let rec: SituationRecord;
   const used = prior?.modelBriefings ?? 0;
-  if (used >= 1) {
+  const { call, narrator, reviewer } = o;
+  if (!call || !narrator || !reviewer) {
+    rec = rules([], null, prior?.costUsd ?? 0, used);
+  } else if (used >= 1) {
     // The day's one model briefing is spent. Same level → keep its text (its numbers were checked
     // against the earlier dossier, which is kept with it); a new level → the rules-only text.
     if (prior && prior.source === "model" && prior.level === dossier.level) {
@@ -137,14 +142,14 @@ export async function runSituation(o: SituationOptions): Promise<SituationResult
     let cost = 0;
     const facts = JSON.stringify(dossier, null, 2);
     try {
-      const draft = await o.call("situation_brief", o.narrator, BRIEFER_SYSTEM, `Dossier:\n${facts}`, BRIEFING_JSON_SCHEMA);
+      const draft = await call("situation_brief", narrator, BRIEFER_SYSTEM, `Dossier:\n${facts}`, BRIEFING_JSON_SCHEMA);
       cost += draft.costUsd ?? 0;
       const { briefing, problems } = parseBriefing(dossier, draft.data);
       if (!briefing || problems.length) {
         rec = { ...rules(problems, null, cost, 1), draft: briefing ?? null };
         log(`situation: draft failed the checks → rules-only: ${problems.join(" | ")}`);
       } else {
-        const rv = await o.call("situation_review", o.reviewer, CHECKER_SYSTEM, `Dossier:\n${facts}\n\nDraft briefing (by ${draft.model}):\n${JSON.stringify(briefing, null, 2)}`, VERDICT_JSON_SCHEMA);
+        const rv = await call("situation_review", reviewer, CHECKER_SYSTEM, `Dossier:\n${facts}\n\nDraft briefing (by ${draft.model}):\n${JSON.stringify(briefing, null, 2)}`, VERDICT_JSON_SCHEMA);
         cost += rv.costUsd ?? 0;
         const v = verdictSchema.safeParse(rv.data);
         if (!v.success) rec = rules([`review JSON invalid: ${v.error.issues.map((i) => i.message).join("; ")}`], null, cost, 1);

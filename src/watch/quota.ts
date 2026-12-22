@@ -144,8 +144,10 @@ export class QuotaExceeded extends ToolError {
   constructor(
     tool: string,
     readonly provider: Provider,
+    /** The provider's own refusal, if it made one: the runner's refusal alarm reads it in the journal. */
+    refusal?: string,
   ) {
-    super(tool, `quota:${provider}`);
+    super(tool, `quota:${provider}${refusal ? ` — ${refusal}` : ""}`);
     this.name = "QuotaExceeded";
   }
 }
@@ -249,7 +251,7 @@ export class QuotaGovernor {
           this.markExhausted("cdse");
           (this.today.exhaustedUntil ??= {}).cdse = nextMonth(this.day);
           this.save();
-          throw new QuotaExceeded(tool, "cdse");
+          throw new QuotaExceeded(tool, "cdse", String(e.message ?? err));
         }
         if (isQuotaError(String(e.message ?? err), e.status, e.body)) this.markExhausted(cost.provider);
         throw err;
@@ -262,6 +264,7 @@ export class QuotaGovernor {
   analystCasesLeft(): number {
     return Math.max(0, this.caps.analystCases - (this.today.analystCases ?? 0));
   }
+  /** One case reviewed (published, held or rejected). A failed attempt is not a case and is never charged. */
   chargeAnalystCase(): void {
     this.today.analystCases = (this.today.analystCases ?? 0) + 1;
     this.save();
