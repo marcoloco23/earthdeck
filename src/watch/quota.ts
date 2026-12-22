@@ -31,8 +31,8 @@ export interface QuotaCaps {
 
 // gfw_fishing: conservative — GFW publishes no hard daily cap for the 4Wings report API; 200/day
 // covers the marine watchlist (~46 tiles, 1 call each) + confirmations with room to spare.
-// gee: one forest confirmation is one call and cost 70 EECU-seconds on average (median 54, max 253;
-// n = 36, measured 2026-12-22). 100/day ≈ 58 EECU-hours a month of the 150 a Community-tier
+// gee: one forest confirmation is one call and cost 60–70 EECU-seconds on average (max 253;
+// n = 52, measured 2026-12-22). 100/day ≈ 58 EECU-hours a month of the 150 a Community-tier
 // noncommercial project gets: https://developers.google.com/earth-engine/guides/noncommercial_tiers
 const DEFAULT_CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 } } };
 

@@ -274,13 +274,13 @@ test("quota governor: methane's CDSE sub-cap leaves the rest of the budget to fo
       ...Array.from({ length: 3 }, (_, i) => ({ id: `f-${i}`, name: `Forest ${i}`, bbox: [30 + i, 0, 30.02 + i, 0.02], rules: [{ name: "forest_loss", params: { minAlerts: 10, minHa: 1 } }] })),
     ],
   });
-  // Global CDSE cap 13 = methane's 10 + the 3 forest confirmations. Without the sub-cap the
-  // 12 methane pairs (swept first) would spend 12 and starve two forest confirmations.
-  const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 13, gee: 0, perRule: { METHANE_ANOMALY: { cdse: 10 } } }, DAY);
-  const { call: raw, calls } = recorder((tool) => {
+  // Global CDSE cap 16 = methane's 10 + 3 forest confirmations of 2 calls (this year, a year earlier). Without the sub-cap the
+  // 12 methane pairs (swept first) would spend 12 and starve a forest confirmation.
+  const q = new QuotaGovernor(s.journal.dir, { ...CAPS, cdse: 16, gee: 0, perRule: { METHANE_ANOMALY: { cdse: 10 } } }, DAY);
+  const { call: raw, calls } = recorder((tool, args) => {
     if (tool === "methane_plumes") return {}; // no usable retrievals → quiet
     if (tool === "forest_alerts") return { window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: 9000, areaHa: 120, byConfidence: { high: { alertCount: 9000, areaHa: 120 } } };
-    if (tool === "eo_compare") return { validPctA: 95, validPctB: 95, delta: { meanChange: -0.3 } };
+    if (tool === "eo_compare") return { validPctA: 95, validPctB: 95, delta: { meanChange: String(args.dateB).startsWith("2026") ? -0.3 : 0 } };
     if (tool === "enso") return { phase: "Neutral", latest: { oni: 0 } };
     if (tool === "events") return { events: [] };
     throw new Error(`unexpected tool ${tool}`);
@@ -291,9 +291,9 @@ test("quota governor: methane's CDSE sub-cap leaves the rest of the budget to fo
     { aoi: "m-10", rule: "methane_anomaly", reason: "quota:cdse" },
     { aoi: "m-11", rule: "methane_anomaly", reason: "quota:cdse" },
   ]);
-  assert.equal(calls.filter((c) => c.tool === "eo_compare").length, 3);
+  assert.equal(calls.filter((c) => c.tool === "eo_compare").length, 6);
   assert.equal(r.confirmed.length, 3, "every forest confirmation still ran");
-  assert.equal(q.used("cdse"), 13);
+  assert.equal(q.used("cdse"), 16);
   assert.equal(q.ruleUsed("methane_anomaly", "cdse"), 10);
   assert.deepEqual(JSON.parse(readFileSync(join(s.journal.dir, "quota.json"), "utf8"))[DAY].rules, { METHANE_ANOMALY: { cdse: 10 } });
 

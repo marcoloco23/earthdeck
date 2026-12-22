@@ -27,7 +27,7 @@ import type { FireDetection } from "../../types.js";
 import { addDays } from "../../util.js";
 import { flarePlace } from "./flaring.js";
 import { fitRing } from "./forestLoss.js";
-import { bboxArea, dayStart, defineRule, num, ringBBox, type Candidate, type Confirmation, type RuleContext, type ToolCall } from "./types.js";
+import { bboxArea, dayStart, defineRule, num, ringBBox, sceneIds, type Candidate, type Confirmation, type RuleContext, type ToolCall } from "./types.js";
 
 export const IMPROVEMENT_KINDS = ["forest_recovery", "flaring_decline", "bleaching_relief", "air_quality_clean", "fires_absent"] as const;
 export type ImprovementKind = (typeof IMPROVEMENT_KINDS)[number];
@@ -102,8 +102,8 @@ interface CompareResult {
   validPctA: number;
   validPctB: number;
   delta: { meanChange: number };
-  provenanceA?: { scenes?: string[] };
-  provenanceB?: { scenes?: string[] };
+  provenanceA?: { scenes?: { id: string }[] };
+  provenanceB?: { scenes?: { id: string }[] };
 }
 
 async function detectForest(ctx: RuleContext, p: P): Promise<Candidate | null> {
@@ -197,7 +197,7 @@ async function confirmForest(ctx: RuleContext, p: P, c0: Pick<Candidate, "observ
   }
   if (Math.min(c.validPctA, c.validPctB) < num(p.minValidPct, 60)) return null;
   if (c.delta.meanChange < -num(p.ndviTolerance, 0.02)) return null;
-  const scenes = [...(c.provenanceA?.scenes ?? []), ...(c.provenanceB?.scenes ?? [])];
+  const scenes = sceneIds(c.provenanceA, c.provenanceB);
   return {
     independence: "sensor",
     signal: {

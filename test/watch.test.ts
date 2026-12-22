@@ -11,7 +11,9 @@ import { join } from "node:path";
 import { Ledger } from "../src/ledger/store.js";
 import { Journal } from "../src/watch/journal.js";
 import { sweep } from "../src/watch/kernel.js";
+import { isHotspot } from "../src/watch/rules/forestLoss.js";
 import { RULES, defineRule, ToolError, type ToolCall } from "../src/watch/rules/index.js";
+import type { Candidate } from "../src/watch/rules/types.js";
 import { loadWatchlists, parseWatchlist } from "../src/watch/watchlist.js";
 import { mockFetch } from "./helpers.js";
 
@@ -44,17 +46,21 @@ function fakeCall(script: Record<string, (args: Record<string, unknown>) => unkn
 
 // Same shape the live forest_alerts tool returns (nested per-confidence objects).
 const alerts = (n: number, ha: number) => ({ window: { from: "2026-06-28", to: "2026-09-26" }, alertCount: n, areaHa: ha, byConfidence: { high: { alertCount: n, areaHa: ha }, highest: { alertCount: 0, areaHa: null } } });
-const compare = (delta: number, valid = 95) => ({ dateA: "2026-05-14", dateB: "2026-09-26", validPctA: valid, validPctB: valid, delta: { meanChange: delta }, provenanceA: { scenes: ["S2A_X"] }, provenanceB: { scenes: ["S2B_Y"] } });
+const compare = (delta: number, valid = 95) => ({ dateA: "2026-05-14", dateB: "2026-09-26", validPctA: valid, validPctB: valid, delta: { meanChange: delta }, provenanceA: { scenes: [{ id: "S2A_X", datetime: "2026-05-14", cloudCover: 3 }] }, provenanceB: { scenes: [{ id: "S2B_Y", datetime: "2026-09-26", cloudCover: 1 }] } });
 // Same shape the live gee_query forest_change returns (live-verified 2026-12-22).
 const forestChange = (delta: number, refDelta: number, o: { droppedHa?: number; valid?: number } = {}) => ({
   method: { name: "gee_forest_change", version: "1.0" },
   before: { from: "2026-04-29", to: "2026-06-27" },
   after: { from: "2026-09-27", to: "2026-10-20" },
   cells: [[-52.38, -6.88, -52.36, -6.86]],
-  alerted: { ha: 120, ndviBefore: 0.85, ndviAfter: 0.85 + delta, delta, droppedHa: o.droppedHa ?? 100, validPctBefore: 100, validPctAfter: o.valid ?? 97 },
-  reference: { ha: 1800, ndviBefore: 0.84, ndviAfter: 0.84 + refDelta, delta: refDelta, droppedHa: 20, validPctBefore: 100, validPctAfter: 97 },
+  alerted: { pixels: 3000, clearPixels: 2910, ha: 120, ndviBefore: 0.85, ndviAfter: 0.85 + delta, delta, droppedHa: o.droppedHa ?? 100, validPctBefore: 100, validPctAfter: o.valid ?? 97 },
+  reference: { pixels: 45000, clearPixels: 43650, ha: 1800, ndviBefore: 0.84, ndviAfter: 0.84 + refDelta, delta: refDelta, droppedHa: 20, validPctBefore: 100, validPctAfter: 97 },
   netDelta: Math.round((delta - refDelta) * 1000) / 1000,
   scenes: { before: ["20260501T135121_20260501T135124_T22MCT"], after: ["20261001T135131_20261001T135137_T22MCT"] },
+  overlap: { radarPixels: 1200, opticalPixels: 2700, bothPixels: 900 },
+  firePct: 40,
+  computedAt: "2026-10-20T12:00:01.000Z",
+  yearsBack: 0,
   alertLayers: ["sa_20261216"],
   source: "ee",
 });
@@ -96,10 +102,14 @@ test("kernel: forest loss opens with context + blind spots + baseline and is con
   assert.equal(f.confirmed?.signal.values?.confirmedLossHa, 100);
   const params = f.confirmed!.signal.method.params as { cells: unknown[]; scenes: { after: string[] }; alertLayers: string[]; asOf: string };
   assert.equal(params.asOf, "2026-10-20");
+  const v = f.confirmed!.signal.values!;
+  assert.deepEqual([v.alertedPixels, v.alertedClearPixels, v.controlPixels, v.controlClearPixels, v.radarAndOpticalPixels], [3000, 2910, 45000, 43650, 900]);
+  assert.equal(v.deltaNdvi, undefined, "the narration reads deltaNdvi as a whole-area change; this is not one");
+  assert.equal((f.evidence[0]!.method.params as { asOf?: string }).asOf, NOW, "alert totals say as of when");
   assert.ok(params.cells.length && params.scenes.after.length && params.alertLayers.length, "the signal can be recomputed from its own params");
   assert.equal(f.context?.enso?.phase, "La Niña");
   assert.equal(f.context?.events?.[0]?.category, "Drought");
-  assert.equal(f.context?.baseline?.metric, "alert ha per deg²");
+  assert.equal(f.context?.baseline?.metric, "alert ha per deg², ring without the area itself");
   assert.ok((f.context?.baseline?.ratio ?? 0) > 1, "AOI denser than its ring");
   assert.ok(f.blindSpots!.length >= 3);
   // Living value: flat numbers on the evidence + a context note (benefit transfer).
@@ -220,11 +230,12 @@ test("rules: every rule declares blind spots, a version and an independent confi
 
 test("forest_loss confirm: what counts, and when the whole-box Copernicus check may stand in", async () => {
   const rule = RULES.get("forest_loss")!;
+  const HOT = { metric: "alert ha per deg², ring without the area itself", ringKm: 25, aoiValue: 240, regionalValue: 100, ratio: 2.4 };
   const tiny = { ...forestAoi, bbox: [30, 0, 30.02, 0.02] as [number, number, number, number] }; // ≈ 494 ha
-  const confirm = (script: Parameters<typeof fakeCall>[0], o: { aoi?: typeof forestAoi; ha?: number } = {}) => {
+  const confirm = (script: Parameters<typeof fakeCall>[0], o: { aoi?: typeof forestAoi; ha?: number; baseline?: Candidate["baseline"] | null } = {}) => {
     const { call, calls } = fakeCall(script);
     const aoi = parseWatchlist({ version: 1, name: "t", aois: [o.aoi ?? forestAoi] }).aois[0]!;
-    return { calls, result: rule.confirm({ aoi, params: { minHa: 140 }, now: LATER, since: null, call }, { observedAt: NOW, evidence: [], values: { ha: o.ha ?? 60 }, geometry: undefined }) };
+    return { calls, result: rule.confirm({ aoi, params: { minHa: 140 }, now: LATER, since: null, call }, { observedAt: NOW, evidence: [], values: { ha: o.ha ?? 60 }, geometry: undefined, baseline: o.baseline === undefined ? HOT : (o.baseline ?? undefined) }) };
   };
   const gee = (c: unknown) => ({ gee_query: () => c });
   assert.ok(await confirm(gee(forestChange(-0.3, -0.05))).result);
@@ -236,8 +247,31 @@ test("forest_loss confirm: what counts, and when the whole-box Copernicus check 
   const none = { ...forestChange(0, 0), cells: [], netDelta: null };
   assert.equal(await confirm(gee({ ...none, alerted: { ...none.alerted, delta: null } })).result, null, "no alerted pixels found");
 
+  // Negative test, recorded live 2026-12-22 on the published Velasco tile 3/4 (bol-8-14-3): the same
+  // alerted pixels over the same dates in 2026 and in 2025, when nothing was alerted there yet.
+  const velasco = (before: number, after: number, refBefore: number, refAfter: number, droppedHa: number) => {
+    const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    const c = forestChange(r3(after - before), r3(refAfter - refBefore), { droppedHa, valid: 100 });
+    return { ...c, alerted: { ...c.alerted, ha: 641.8, pixels: 16044, clearPixels: 16044, ndviBefore: before, ndviAfter: after }, reference: { ...c.reference, ndviBefore: refBefore, ndviAfter: refAfter } };
+  };
+  assert.equal((await confirm(gee(velasco(0.677, 0.324, 0.772, 0.701, 569.1))).result)?.signal.values?.netDeltaNdvi, -0.282);
+  const lastYear = velasco(0.84, 0.648, 0.83, 0.624, 473.8);
+  assert.ok(lastYear.alerted.delta < -0.1, "the dry season alone clears the old check's bar");
+  assert.equal(await confirm(gee(lastYear)).result, null, "2025 must not confirm");
+
+  // Not a hotspot → not confirmed, and no call is spent on it.
+  const atRate = confirm(gee(forestChange(-0.5, 0)), { baseline: { ...HOT, regionalValue: 170, ratio: 1.41 } });
+  assert.equal(await atRate.result, null);
+  assert.deepEqual(atRate.calls, []);
+  assert.equal(await confirm(gee(forestChange(-0.5, 0)), { baseline: null }).result, null, "surroundings unknown");
+  // Older cases counted the area in its own ring (bra-27-117 stored 1.73×, really 2.8×); it is taken out first.
+  const old = (aoiValue: number, regionalValue: number) => isHotspot({ metric: "alert ha per deg²", ringKm: 25, aoiValue, regionalValue, ratio: aoiValue / regionalValue }, forestAoi.bbox, 1.5);
+  assert.equal(old(928.2, 1854.333), false, "São Félix do Xingu: half its surroundings");
+  assert.equal(old(130, 100), false);
+  assert.equal(old(145, 100), true, "1.45× with itself included is 1.75× the ring alone");
+
   // Earth Engine down: 60 ha in a 0.25 deg² box can't move its mean by 0.1 → no fallback, the error surfaces.
-  const down = { gee_query: () => { throw new ToolError("gee_query", "Earth Engine compute failed (500)"); }, eo_compare: () => compare(-0.21) };
+  const down = { gee_query: () => { throw new ToolError("gee_query", "Earth Engine compute failed (500)"); }, eo_compare: (a: Record<string, unknown>) => compare(String(a.dateB).startsWith("2026") ? -0.31 : -0.05) };
   const big = confirm(down);
   await assert.rejects(big.result, /Earth Engine compute failed/);
   assert.ok(!big.calls.some((c) => c.tool === "eo_compare"));
@@ -245,5 +279,8 @@ test("forest_loss confirm: what counts, and when the whole-box Copernicus check 
   const small = await confirm(down, { aoi: tiny, ha: 200 }).result;
   assert.equal(small?.independence, "sensor");
   assert.equal(small?.signal.method.name, "eo_compare");
+  assert.match(small!.signal.summary!, /Scenes: S2A_X, S2B_Y$/);
+  assert.equal(small?.signal.values?.netDeltaNdvi, -0.26);
+  assert.equal(await confirm({ ...down, eo_compare: () => compare(-0.31) }, { aoi: tiny, ha: 200 }).result, null, "last year's dry season fell as much");
   assert.equal(await confirm({ ...down, eo_compare: () => compare(-0.4, 30) }, { aoi: tiny, ha: 200 }).result, null);
 });
