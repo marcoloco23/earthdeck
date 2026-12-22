@@ -50,6 +50,11 @@ function main(): void {
     return;
   }
 
+  if (cmd === "backtest") {
+    void import("./backtest/cli.js").then((m) => m.runBacktestCli(process.argv.slice(3))).catch(fail);
+    return;
+  }
+
   if (cmd === "doctor") {
     void import("./doctor.js").then((m) => m.runDoctor()).catch(fail);
     return;
@@ -73,6 +78,7 @@ function main(): void {
         "  earthdeck analyst --once  narrate + review (two models) + publish confirmed findings",
         "  earthdeck analyst --once --dry-run [--max N] [--model-narrator id] [--model-reviewer id]",
         "  earthdeck watch export --out <dir> [--base-url URL]  write the public static site",
+        "  earthdeck backtest --all | --event <file.json>  replay the rules over documented past events (backtest/)",
         "  earthdeck ledger verify   re-derive the findings ledger and check its checkpoint",
         "  earthdeck ledger show [id] list findings (or one finding with its events)",
         "  earthdeck ledger seed     write demo findings into an EMPTY ledger (for the Watch tab)",
