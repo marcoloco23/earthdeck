@@ -211,10 +211,17 @@ export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; faile
 
   for (const rule of RULES.values()) {
     const missing = rule.requires.filter((k) => !env[k]);
+    // Any one of these key sets is enough for the rule's second signal; the first is the preferred one.
+    const sets = rule.confirmAnyOf ?? [];
+    const confirmer = sets.find((keys) => keys.every((k) => env[k]));
+    const cannotConfirm = sets.length > 0 && !confirmer;
     line(
-      missing.length ? "·" : "✓",
+      missing.length || cannotConfirm ? "·" : "✓",
       `Rule ${rule.name}`,
-      missing.length ? `missing ${missing.join(", ")} — sweeps skip it` : `keys present (${rule.requires.join(", ") || "none needed"})`,
+      missing.length
+        ? `missing ${missing.join(", ")} — sweeps skip it`
+        : `keys present (${rule.requires.join(", ") || "none needed"})` +
+            (confirmer ? `, confirms with ${confirmer.join(" + ")}` : cannotConfirm ? `, but cases stay unconfirmed without ${sets.map((keys) => keys.join(" + ")).join(" or ")}` : ""),
     );
   }
 

@@ -10,23 +10,30 @@
 //   controls-generated.json  expected-quiet cores of the largest tropical Intact Forest Landscapes
 // plus `_summary.json` (counts, sources + versions, API calls). Every AOI passes
 // `parseWatchlist`; ids derive from dataset ids (GADM, VNF site location, Climate TRACE source
-// id, WDPA site id, IFL id) so watermarks and cooldowns survive re-runs. ~15 requests, no CDSE.
+// id, WDPA site id, IFL id) so watermarks and cooldowns survive re-runs. ~30 requests, no CDSE.
 // Flare fields and methane basins are named after the county/state/country around their
 // centroid (Nominatim reverse, ≤ 1 req/s, ≤ 120 per run, cached in `_places.json`; admin
 // levels only, so never an operator or a person).
+//
+// The scheduled job runs it as an update (`--previous DIR`): the new lists are merged into the ones
+// in force (see discover/merge.ts), the diff is journaled, and a list whose source failed stays as it was.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gfwApiKey } from "../config.js";
+import { gfwApiKey, ledgerDir } from "../config.js";
+import { Ledger } from "../ledger/store.js";
 import type { BBox } from "../types.js";
-import { isoDate } from "../util.js";
+import { isoDate, uuidv7 } from "../util.js";
 import { buildControls, fetchControls, IFL_DATASET, IFL_VERSION } from "./discover/controls.js";
 import { buildFlaringFields, fetchFlaring, fieldCentroid, flareFields } from "./discover/flaring.js";
 import { ADM2_ALERTS_DATASET, buildForestHotspots, fetchForest, GADM_DATASET } from "./discover/forest.js";
 import { DiscoverHttp } from "./discover/http.js";
+import { diffLine, mergeList, openCasesFrom, type ListDiff } from "./discover/merge.js";
 import { buildMethaneBasins, fetchMethane, methaneBasins, parseCtRows } from "./discover/methane.js";
 import { PlaceNamer, placeKey } from "./discover/places.js";
 import { buildProtectedFires, fetchProtected, WDPA_ALERTS_DATASET, WDPA_DATASET } from "./discover/protected.js";
+import { Journal } from "./journal.js";
 import { parseWatchlist, type Watchlist } from "./watchlist.js";
 
 export const LISTS = {
@@ -53,6 +60,8 @@ export interface DiscoverOptions {
 
 export interface ListSummary {
   file: string;
+  /** When this list was last rebuilt from its source. */
+  generatedAt?: string;
   entities: number;
   aois: number;
   source: string;
@@ -61,6 +70,8 @@ export interface ListSummary {
   skipped?: string[];
   notes?: string[];
   error?: string;
+  /** An update's changes against the previous list (counts; the ids are in the journal). */
+  diff?: Record<keyof ListDiff, number>;
 }
 
 export interface DiscoverSummary {
@@ -99,7 +110,7 @@ export async function discover(o: DiscoverOptions): Promise<DiscoverSummary> {
     log(`${name}:`);
     try {
       const s = await fn();
-      lists[name] = { ...s, source };
+      lists[name] = { ...s, source, generatedAt: new Date().toISOString() };
       log(`  → ${s.file}: ${s.entities} ${name === "controls-generated" ? "cores" : "entities"}, ${s.aois} AOIs${s.skipped?.length ? ` (${s.skipped.length} skipped)` : ""}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -189,6 +200,51 @@ export async function discover(o: DiscoverOptions): Promise<DiscoverSummary> {
   return summary;
 }
 
+/** Discover into a staging dir, then merge the result into the lists in force. Writes nothing on a dry run. */
+export async function updateWatchlists(o: DiscoverOptions & { previous: string; ledgerDir: string; maxChange?: number; dryRun?: boolean }): Promise<{ summary: DiscoverSummary; diffs: Partial<Record<ListName, ListDiff>> }> {
+  const log = o.log ?? (() => {});
+  const stage = mkdtempSync(join(tmpdir(), "earthdeck-discover-"));
+  try {
+    for (const f of readdirSync(o.previous)) if (f.endsWith(".json")) cpSync(join(o.previous, f), join(stage, f));
+    const before = JSON.parse(readFileSync(join(stage, "_summary.json"), "utf8")) as DiscoverSummary;
+    const summary = await discover({ ...o, out: stage });
+    const journalDir = join(o.ledgerDir, "watch");
+    const cases = existsSync(join(o.ledgerDir, "entries.jsonl"));
+    if (!cases) log(`  no ledger in ${o.ledgerDir}: open cases are not considered`);
+    const keys = existsSync(join(journalDir, "keys.json")) ? (JSON.parse(readFileSync(join(journalDir, "keys.json"), "utf8")) as Record<string, string>) : {};
+    const openCases = cases ? openCasesFrom(Ledger.open(o.ledgerDir, { createKey: false }), { findingFor: (k) => keys[k] }) : () => [];
+
+    const diffs: Partial<Record<ListName, ListDiff>> = {};
+    for (const name of Object.keys(summary.lists) as ListName[]) {
+      const l = summary.lists[name]!;
+      const old = before.lists[name];
+      if (l.error || (o.only && !o.only.includes(name))) {
+        // Untouched: still the previous list, with its own age.
+        summary.lists[name] = { ...(old ?? l), generatedAt: old?.generatedAt ?? before.generatedAt, ...(l.error ? { error: l.error } : {}) };
+        continue;
+      }
+      const read = (dir: string) => parseWatchlist(JSON.parse(readFileSync(join(dir, l.file), "utf8")), l.file);
+      const { watchlist, diff } = mergeList(read(o.previous), read(stage), openCases, { now: Date.now(), maxChange: o.maxChange });
+      writeList(stage, name, watchlist);
+      diffs[name] = diff;
+      l.aois = diff.after;
+      l.diff = Object.fromEntries(Object.entries(diff).map(([k, v]) => [k, Array.isArray(v) ? v.length : v])) as Record<keyof ListDiff, number>;
+      log(diffLine(name, diff));
+    }
+    summary.totals = { aois: Object.values(summary.lists).reduce((s, l) => s + l.aois, 0), controls: summary.lists["controls-generated"]?.aois ?? 0 };
+    writeFileSync(join(stage, "_summary.json"), JSON.stringify(summary, null, 2) + "\n");
+    if (!o.dryRun) {
+      mkdirSync(o.out, { recursive: true });
+      for (const f of readdirSync(stage)) cpSync(join(stage, f), join(o.out, f));
+      const errors = Object.fromEntries(Object.entries(summary.lists).flatMap(([k, l]) => (l.error ? [[k, l.error]] : [])));
+      new Journal(journalDir).append({ t: summary.generatedAt, sweepId: uuidv7(), kind: "discovery", lists: diffs, errors });
+    }
+    return { summary, diffs };
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+}
+
 export async function runDiscoverCli(argv: string[]): Promise<void> {
   const out = (s: string) => process.stdout.write(s + "\n");
   const opt = (k: string) => {
@@ -197,6 +253,7 @@ export async function runDiscoverCli(argv: string[]): Promise<void> {
   };
   if (argv.includes("--help") || argv.includes("-h")) {
     out("usage: earthdeck discover [--out watchlists/generated] [--max-per-list N] [--only forest-hotspots,flaring-fields,…] [--budget 200]");
+    out("       earthdeck discover --previous DIR [--out DIR] [--max-change 0.5] [--dry-run]   update the lists in DIR: open cases keep their AOI, the diff is journaled");
     return;
   }
   const maxArg = opt("--max-per-list");
@@ -211,11 +268,17 @@ export async function runDiscoverCli(argv: string[]): Promise<void> {
     ? (seq: number, source: string, _url: string, body: string) => writeFileSync(join(recordDir, `${String(seq).padStart(2, "0")}-${source}.txt`), body)
     : undefined;
 
-  out(`earthdeck discover → ${dir}${maxPerList ? ` (max ${maxPerList} per list)` : ""}`);
-  const s = await discover({ out: dir, maxPerList, only, budget: opt("--budget") ? Number(opt("--budget")) : undefined, log: out, record });
+  const dryRun = argv.includes("--dry-run");
+  const previous = opt("--previous") ?? (dryRun ? dir : undefined);
+  const maxChange = opt("--max-change") === undefined ? undefined : Number(opt("--max-change"));
+  if (maxChange !== undefined && !(maxChange > 0 && maxChange <= 1)) throw new Error("--max-change must be a share between 0 and 1");
+
+  out(`earthdeck discover → ${dir}${maxPerList ? ` (max ${maxPerList} per list)` : ""}${previous ? ` (update of ${previous})` : ""}${dryRun ? " — DRY RUN" : ""}`);
+  const options = { out: dir, maxPerList, only, budget: opt("--budget") ? Number(opt("--budget")) : undefined, log: out, record };
+  const s = previous ? (await updateWatchlists({ ...options, previous, ledgerDir: ledgerDir(), maxChange, dryRun })).summary : await discover(options);
   out("");
   for (const [name, l] of Object.entries(s.lists)) out(`  ${l.error ? "✗" : "✓"} ${name.padEnd(20)} ${l.error ? l.error : `${l.entities} → ${l.aois} AOIs`}`);
   out(`  API requests: ${s.requests.total} (${Object.entries(s.requests.bySource).map(([k, v]) => `${k} ${v}`).join(", ")}) of budget ${s.requests.budget}; ${(s.elapsedMs / 1000).toFixed(1)} s`);
-  out(`  ${s.totals.aois} AOIs total (${s.totals.controls} control) — summary in ${join(dir, "_summary.json")}`);
+  out(`  ${s.totals.aois} AOIs total (${s.totals.controls} control) — ${dryRun ? "nothing written" : `summary in ${join(dir, "_summary.json")}`}`);
   if (Object.values(s.lists).some((l) => l.error)) process.exitCode = 1;
 }

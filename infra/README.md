@@ -75,11 +75,11 @@ touched. Pause/resume all schedules: `EARTHDECK_SCHEDULES=DISABLED|ENABLED scrip
 
 ## How a run works
 
-Payload: `{ "job": "sweep"|"analyst"|"export"|"digest"|"all", "watchlist"?: W, "shard"?: "i/n", "timeBudgetSec"?: N, "dryRun"?: true }`
+Payload: `{ "job": "sweep"|"analyst"|"export"|"digest"|"discover"|"all", "watchlist"?: W, "shard"?: "i/n", "timeBudgetSec"?: N, "dryRun"?: true }`
 where `W` is a hand-written list (`amazon`|`congo-borneo`|`controls`|`methane`|`flaring` →
-`watchlists/<W>.json`), `all-handwritten` (those five), `all-generated` (every file in
-`watchlists/generated/`) or `generated/<name>` (`watchlists/generated/<name>.json`).
-`watchlist`/`shard`/`timeBudgetSec`/`dryRun` only with `sweep`; no `watchlist` = every
+`watchlists/<W>.json`), `all-handwritten` (those five), `all-generated` (every generated
+list) or `generated/<name>` (one of them); see [Generated watchlists](#generated-watchlists).
+`watchlist`/`shard`/`timeBudgetSec` only with `sweep`, `dryRun` with `sweep` and `discover`; no `watchlist` = every
 top-level `watchlists/*.json`. `all` = five hand-written sweeps + analyst + export, manual use —
 it may not fit in 900 s.
 
@@ -97,7 +97,11 @@ it may not fit in 900 s.
   `quota:<provider>` (journaled, watermark untouched).
 
 - The ledger working copy is `ledger/` in the state bucket minus `ledger/checkpoints/` (the
-  archive) and `ledger.key` (never stored). It is downloaded fresh every run.
+  archive) and `ledger.key` (never stored). It is downloaded fresh every run, except finished journal days.
+- The **journal** (every call and decision) is one append-only file per UTC day,
+  `ledger/watch/journal/<YYYY-MM-DD>.jsonl`, so a job uploads only today's (under 1 MB). Read it with `readJournal`
+  (`src/watch/journal.ts`), which joins the days. The former single `journal.jsonl` is split by the first job that
+  finds it. Old versions of journal files expire after 7 days, of everything else after 90.
 - After a non-dry sweep / analyst the runner runs `earthdeck ledger verify`. Only if that
   passes **and** the ledger did not shrink does it push changed files back (and delete tiles
   the CLI removed), then archive the new checkpoint as `ledger/checkpoints/<iso>`.
@@ -109,7 +113,8 @@ it may not fit in 900 s.
   lacks them the step reports `unavailable` ("not available in this build") and is not an
   error. Export uploads `/tmp/site` with per-file `Content-Type`/`Cache-Control`
   (`*.html`, `api/*`, `ledger/*` 60 s; hashed `assets/*-<hash>.*` 1 year immutable; rest 5 min),
-  then invalidates `/*`. Export does not delete stale site objects.
+  then deletes what it no longer writes under `api/` and `watch/`, and `assets/` bundles that neither this export
+  nor the one before it wrote (`state/site-assets.json` remembers them), then invalidates `/*`.
 - Success (non-dry) → `state/heartbeat.json` + metric `earthdeck/JobSuccess = 1` (see Monitoring).
   Failure → the invocation errors (visible in Lambda `Errors`); async retries are 0 —
   the next slot catches up via watermarks.
@@ -121,7 +126,8 @@ runner loads them lazily (`import()`, falling back to `require` via `NODE_PATH`)
 ## Schedule
 
 Every 6 hours, windows starting 00:00 / 06:00 / 12:00 / 18:00 UTC (11 schedules, plus the weekly
-digest `earthdeck-digest`, Mondays 05:00; all behind `SchedulesState`):
+digest `earthdeck-digest`, Mondays 05:00, and the discovery `earthdeck-discover`, 1st and 15th at 04:00; all behind
+`SchedulesState`):
 
 | Offset | Schedule | Payload |
 | --- | --- | --- |
@@ -141,6 +147,20 @@ digest `earthdeck-digest`, Mondays 05:00; all behind `SchedulesState`):
   the next window (≤ 6 h later).
 - 44 invocations/day.
 
+## Generated watchlists
+
+`earthdeck discover` builds the generated lists from open data. The scheduled job (`{"job":"discover"}`, about 30
+requests, 1–2 minutes) writes them to `ledger/watch/watchlists/`, and every later sweep reads them from there: no
+deploy needed. `watchlists/generated/` in the repo ships in the zip and is only used until the first discovery has run.
+
+- An AOI with an open case keeps its previous definition: a dropped AOI stays while its candidate waits for
+  confirmation, and a box does not move while its case can still take evidence.
+- One run adds, removes and moves at most half of a list each; the rest follows in the next run.
+- A list whose source fails stays as it was, with its age, and the run is reported as failed.
+- The counts are in the log and in `_summary.json`; the ids are in the journal (`"kind":"discovery"`).
+
+Try it without writing: `scripts/run-job.sh discover --dry-run`.
+
 ## Monitoring
 
 After every real (non-dry) step the runner sends datapoints to the CloudWatch namespace `earthdeck`. They are
@@ -150,10 +170,11 @@ measured from the files the job changed (`src/runner/metrics.ts`): new ledger en
 | Metric | Dimension | Value |
 | --- | --- | --- |
 | `JobSuccess` | none | 1 per successful sweep, analyst or export (the 14 h heartbeat) |
-| `JobSuccess`, `JobFailure` | `Job` = sweep, analyst, export, digest | 1 or 0 per run |
+| `JobSuccess`, `JobFailure` | `Job` = sweep, analyst, export, digest, discover | 1 or 0 per run |
 | `CasesOpened`, `CasesConfirmed`, `CasesPublished` | none | cases per run, 0 included |
 | `ModelSpendUsd` | none | model API spend per run |
-| `ProviderRefused` | `Provider` = cdse, gfw, firms, gfw_fishing, anthropic | calls the provider refused (quota, credit, throttling, bad key); sent only when above 0, our own daily caps not counted |
+| `ProviderRefused` | `Provider` = cdse, gfw, firms, gfw_fishing, gee, and the review providers anthropic, gemini, openrouter, groq | calls the provider refused (quota, credit, throttling, bad key); sent only when above 0, our own daily caps not counted |
+| `WatchlistAgeDays` | none | age of the forest hotspot list, sent by every sweep of the generated lists |
 
 | Alarm | Fires when | Missing data |
 | --- | --- | --- |
@@ -163,9 +184,11 @@ measured from the files the job changed (`src/runner/metrics.ts`): new ledger en
 | `earthdeck-nothing-confirmed` | no case confirmed in `NoConfirmationHours` (72) | breaching |
 | `earthdeck-nothing-published-7d` | no case published in 7 days | breaching |
 | `earthdeck-no-export-24h` | no successful export in 24 h | breaching |
+| `earthdeck-watchlists-stale-21d` | the forest hotspot list is older than 21 days | not breaching: no sweeps is the 14 h alarm's case |
+| `earthdeck-run-killed` | Lambda counted more `Errors` in a 6 h window than the runner reported as `JobFailure` | not breaching |
 
 30 h is a day plus one window: a job that fails once a day holds the alarm instead of re-firing it. A run that
-Lambda kills outright (timeout, out of memory) sends nothing; the "breaching" alarms catch that.
+Lambda kills outright (timeout, out of memory) sends nothing itself; `earthdeck-run-killed` catches that.
 
 `earthdeck-monthly` is an AWS budget on resources tagged `Project=earthdeck` (`BudgetUsd`, default 20). It mails
 the address directly. It counts nothing until `Project` is an active cost allocation tag; `deploy.sh` says how.
@@ -175,20 +198,23 @@ the address directly. It counts nothing until `Project` is an active cost alloca
 Per-UTC-day caps, counted in the ledger's `watch/quota.json` (synced with the ledger, so they
 hold across invocations) and set as function env vars in the template:
 
-| Env var | Default | Counts |
+| Env var | Default (deployed) | Counts |
 | --- | --- | --- |
-| `EARTHDECK_MAX_CDSE_CALLS` | 60 | `eo_compare`, `methane_plumes`, `eo_*` tool calls (1 each) |
-| `EARTHDECK_MAX_<PROVIDER>_CALLS_<RULE>` | `…_CDSE_CALLS_METHANE_ANOMALY` 10 | per-rule sub-cap inside a provider's cap (rule name upper-cased, `-`→`_`); keeps methane from spending the CDSE budget forest confirmations need |
+| `EARTHDECK_MAX_CDSE_CALLS` | 60 (40) | `eo_compare`, `methane_plumes`, `eo_*` tool calls (1 each) |
+| `EARTHDECK_MAX_<PROVIDER>_CALLS_<RULE>` | `…_CDSE_CALLS_METHANE_ANOMALY` 10 | per-rule sub-cap inside a provider's cap (rule name upper-cased, `-`→`_`); keeps methane from spending the whole CDSE budget |
 | `EARTHDECK_MAX_GFW_CALLS` | 400 | `forest_alerts` calls (1 each) |
-| `EARTHDECK_MAX_FIRMS_CALLS` | 300 | FIRMS transactions: `fires_in` 1; `flaring` ⌈days/5⌉ × sources (30 d × 2 = 12) |
-| `EARTHDECK_MAX_ANALYST_CASES` | 10 | findings the analyst takes on per day (also the `--max` default) |
+| `EARTHDECK_MAX_GEE_CALLS` | 100 | Earth Engine calls (`gee_query`): one per forest confirmation, on average 70 EECU-seconds, so 100 a day is about 58 of the 150 EECU-hours a month of the free Community tier |
+| `EARTHDECK_MAX_GFW_FISHING_CALLS` | 200 | `fishing_activity` calls (2 each, 1 without the gear breakdown) |
+| `EARTHDECK_MAX_FIRMS_CALLS` | 300 (6,000) | FIRMS transactions: `fires_in` 1; `flaring` ⌈days/5⌉ × sources (30 d × 2 = 12) |
+| `EARTHDECK_MAX_ANALYST_CASES` | 10 (stack parameter `AnalystCasesPerDay`) | findings the analyst takes on per day (also the `--max` default); 0 pauses publishing |
 | `EARTHDECK_MAX_ANALYST_USD` | 3 | analyst API spend per day; journaled as `analyst_spend` |
 
 A pair is skipped `quota:<provider>` when any provider its rule needs (from the rule's
-`requires`) is spent — note `forest_loss` needs CDSE (for its NDVI confirmation), so it stops
-when CDSE does. A call that would cross a cap mid-pair is refused (skip, not gap). An HTTP 429,
+`requires`) is spent. `forest_loss` detects with GFW and confirms on Earth Engine, with Copernicus as a rarely
+used fallback; when neither has quota left it keeps detecting and puts the confirmation off. A call that would cross a cap mid-pair is refused (skip, not gap). An HTTP 429,
 a 403 whose body says quota/limit, or FIRMS's "transaction limit" text marks that provider
-exhausted for the rest of the run.
+exhausted for the rest of the run. When Copernicus says its monthly processing units are gone, that is remembered
+in `quota.json` (`exhaustedUntil`) and it is not asked again before the 1st of the next month.
 
 Expected demand for ~350 AOIs (assumed mix — one rule each: 170 `forest_loss`, 90
 `fires_in_protected`, 45 `flaring`, 45 `methane_anomaly`; recompute when the generated lists
@@ -197,7 +223,8 @@ land):
 | Provider | Per pair | Per full pass | Per day (4 passes) | Daily cap | Effective revisit under the cap | Provider's own limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | GFW | forest 2 | 340 | 1,360 | 400 | forest pairs ~1.2×/day | rate-limited per key (UNCONFIRMED figure) |
-| CDSE | forest 0–1 (confirm only; ~10% → 17), methane 1 | ~62 (45–215) | ~250 (180–860) | 60 | methane ~1×/day; forest capped with it | processing units / requests per month (UNCONFIRMED figure) |
+| CDSE | methane 1, forest only as the fallback confirmer | ~45 | ~180 | 40, methane at most 10 | methane every ~4–5 days | processing units per month; ~600 calls used them up in 2026 |
+| Earth Engine (`gee`) | forest 0–1 (confirm only, re-check every 5–30 days) | — | ≤ 100 | 100 | oldest unchecked candidate first | 150 EECU-hours a month (Community tier) |
 | FIRMS | fires 2 (1 when quiet), flaring ~12 | 720 (180 + 540) | 2,880 | 300 | FIRMS pairs ~every 2.4 days | 5,000 transactions / 10 min per map key |
 | Anthropic | ≈ $0.10 per case (narrate + review) | — | ≤ 10 cases | $3 | — | — |
 
@@ -212,11 +239,11 @@ is left, least-recently-swept first within each shard.
 | Item | Usage | ≈ USD/month |
 | --- | --- | --- |
 | Lambda (arm64, 1 GB) | 44 invocations/day ≈ 1,320/month; shards ~8 min, others ~2 min ≈ 500k GB-s (worst case 900 s each ≈ 1.19M GB-s) | ~1.5 over the 400k GB-s free tier; ≤ 11 worst case |
-| S3 (3 buckets, versioned state) | tens of MB, a few thousand PUT/GET | < 0.20 |
+| S3 (3 buckets, versioned state) | ~21 GB, nearly all of it 90 days of old `entries.jsonl` versions (16 MB × ~14 a day); grows with the ledger | ~0.50 |
 | CloudFront | low traffic; 1 TB + 10M requests/month always-free; ~120 `/*` invalidations (1,000 free) | ~0 |
 | Route 53 | existing zone (already paid); alias queries free | 0 extra |
 | SSM + KMS | standard parameters free; `aws/ssm` key free; ~5k decrypts | < 0.05 |
-| CloudWatch | ~12–17 custom metrics at 0.30 + 6 alarms at 0.10 + small log ingest (30-day retention); the first 10 of each are free per account | ~1–6 |
+| CloudWatch | ~13–18 custom metrics at 0.30 + 8 alarms at 0.10 (`earthdeck-run-killed` reads 6 metrics: 0.60) + small log ingest (30-day retention); the first 10 of each are free per account | ~1–6 |
 | EventBridge Scheduler, ACM, SNS email | well inside free tiers | 0 |
 | **Total** | | **~3–11** (analyst Anthropic spend is separate, capped at $3/day ≈ $90/month) |
 

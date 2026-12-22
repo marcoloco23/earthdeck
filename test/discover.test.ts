@@ -195,14 +195,14 @@ function replay() {
 const readLists = (dir: string) =>
   Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".json") && !f.startsWith("_")).sort().map((f) => [f, readFileSync(join(dir, f), "utf8")]));
 
-test("discover end to end (replayed): 19 data requests + 43 place lookups, every list valid, deterministic, ids stable under --max-per-list, no CDSE", async (t) => {
+test("discover end to end (replayed): 27 data requests + 43 place lookups, every list valid, deterministic, ids stable under --max-per-list, no CDSE", async (t) => {
   const fm = replay();
   t.after(fm.restore);
   const a = tmp();
   const s = await discover({ out: a, today: "2026-09-26", gfwKey: "KEY", geocodeDelayMs: 0 });
-  assert.equal(s.requests.total, 62, JSON.stringify(s.requests));
-  assert.deepEqual(s.requests.bySource, { gfw: 15, "eog-vnf": 1, nominatim: 43, climatetrace: 3 });
-  assert.equal(fm.calls.length, 62);
+  assert.equal(s.requests.total, 70, JSON.stringify(s.requests));
+  assert.deepEqual(s.requests.bySource, { gfw: 23, "eog-vnf": 1, nominatim: 43, climatetrace: 3 });
+  assert.equal(fm.calls.length, 70);
   assert.ok(fm.calls.every((c) => !/copernicus|dataspace/.test(c.url)), "never calls CDSE");
   assert.ok(fm.calls.filter((c) => c.url.includes("globalforestwatch")).every((c) => c.headers["x-api-key"] === "KEY" && c.headers.origin === "localhost"));
   for (const l of Object.values(s.lists)) assert.equal(l.error, undefined, l.error);
@@ -218,7 +218,7 @@ test("discover end to end (replayed): 19 data requests + 43 place lookups, every
   assert.equal(aois.length, s.totals.aois);
   for (const x of aois) for (const r of x.rules) assert.ok(RULES.has(r.name));
   const summary = JSON.parse(readFileSync(join(a, "_summary.json"), "utf8"));
-  assert.equal(summary.requests.total, 62);
+  assert.equal(summary.requests.total, 70);
 
   // Determinism: a second run over the same data writes byte-identical lists.
   const b = tmp();

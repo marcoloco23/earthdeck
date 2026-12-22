@@ -2,7 +2,7 @@
 // thresholds. Control AOIs (expected quiet) ride along so the ledger measures our own
 // false-positive rate, not just the world's problems.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { assertBBox } from "../util.js";
@@ -51,4 +51,19 @@ export function loadWatchlists(path: string): Watchlist[] {
         .map((f) => join(path, f))
     : [path];
   return files.map((f) => parseWatchlist(JSON.parse(readFileSync(f, "utf8")), f));
+}
+
+/** Where the scheduled discovery keeps the generated lists, relative to the ledger dir (synced with it). */
+export const SCHEDULED_LISTS = "watch/watchlists";
+
+/** The generated lists in force: the last scheduled discovery's, else the ones shipped with the code. */
+export function generatedListsDir(ledgerDir: string, shipped = "watchlists/generated"): string {
+  const scheduled = join(ledgerDir, SCHEDULED_LISTS);
+  return existsSync(join(scheduled, "_summary.json")) ? scheduled : shipped;
+}
+
+/** When each generated list was last rebuilt from its source, from `_summary.json` text (a failed rebuild keeps the old time). */
+export function listTimes(summaryJson: string): Record<string, string> {
+  const s = JSON.parse(summaryJson) as { generatedAt?: string; lists?: Record<string, { generatedAt?: string }> };
+  return Object.fromEntries(Object.entries(s.lists ?? {}).flatMap(([k, l]) => { const at = l.generatedAt ?? s.generatedAt; return at ? [[k, at]] : []; }));
 }

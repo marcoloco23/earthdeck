@@ -47,7 +47,7 @@ export async function runWatch(args: string[]): Promise<void> {
   const deadline = budgetSec !== undefined ? startedMs + budgetSec * 1000 : undefined;
 
   const dir = ledgerDir();
-  const ledger = Ledger.open(dir);
+  const ledger = Ledger.open(dir, { createKey: !dryRun });
   const journal = new Journal(join(dir, "watch"));
   const quota = new QuotaGovernor(journal.dir, capsFromEnv());
 

@@ -5,11 +5,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ledger } from "../src/ledger/store.js";
-import { Journal } from "../src/watch/journal.js";
+import { Journal, readJournal } from "../src/watch/journal.js";
 import { sweep } from "../src/watch/kernel.js";
 import { isHotspot } from "../src/watch/rules/forestLoss.js";
 import { RULES, defineRule, ToolError, type ToolCall } from "../src/watch/rules/index.js";
@@ -121,7 +121,7 @@ test("kernel: forest loss opens with context + blind spots + baseline and is con
   assert.equal(s.ledger.verify().ok, true);
   assert.ok(!calls.some((c) => c.tool === "eo_compare"), "Copernicus is not spent when Earth Engine answers");
   // The journal records every call with a response hash.
-  const journal = readFileSync(join(s.dir, "watch/journal.jsonl"), "utf8");
+  const journal = readJournal(join(s.dir, "watch"));
   assert.ok(journal.includes('"kind":"tool_call"') && journal.includes('"responseSha256"'));
   assert.ok(existsSync(join(s.dir, "watch/heartbeat.json")));
 });

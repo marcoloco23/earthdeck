@@ -51,9 +51,9 @@ function seeded(): string {
       },
     ],
   });
-  mkdirSync(join(dir, "watch"), { recursive: true });
+  mkdirSync(join(dir, "watch", "journal"), { recursive: true });
   writeFileSync(join(dir, "watch", "heartbeat.json"), JSON.stringify({ sweepId: "sweep-1", at: "2026-09-25T12:00:00Z" }));
-  writeFileSync(join(dir, "watch", "journal.jsonl"), '{"secret":"journal"}\n');
+  writeFileSync(join(dir, "watch", "journal", "2026-09-26.jsonl"), '{"secret":"journal"}\n');
   return dir;
 }
 
