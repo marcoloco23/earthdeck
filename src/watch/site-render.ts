@@ -1,18 +1,19 @@
 // Server-side (export-time) HTML for the public site. Every page ships its full
 // content in the HTML — crawlers and no-JS readers get the whole case — and the small site
-// bundle (web/src/site/main.ts) only enhances: relative times, copy buttons, the "include
-// unpublished" switch, the world pulse, and the in-browser proof check.
+// bundle (web/src/site/{page,main}.ts) only enhances: relative times, copy buttons, the in-browser
+// proof check and, on the landing, the panel and the live map.
 //
 // Ledger content is public input: every interpolated string goes through `esc`, URLs are
 // allow-listed to http(s), and JSON-LD is emitted with `<` escaped so it can't close its tag.
-// Class names mirror web/src/watch.ts + styles.css so the site and dashboard look the same.
+// The look lives in web/src/site/*.css.
 
 import { accountOf, type Account } from "../ledger/account.js";
 import { PUBLIC_STATUSES, TERMINAL_STATUSES, type Evidence, type Finding, type FindingEvent } from "../ledger/schema.js";
 import { SITE } from "../site.config.js";
 import type { NewsItem } from "../clients/gdelt.js";
 import { livingValueOf, type SiteStats, type RateCell } from "./export.js";
-import { indicatorOf, isGlobalCase } from "./map-data.js";
+import { groupOf, indicatorOf, isGlobalCase, type MapGroup } from "./map-data.js";
+import { publishedAt } from "./metrics.js";
 import { LEVEL_LABEL, type SituationRecord } from "./situation.js";
 import { collapseEvidence, explain, mergeCaveats, plainDay, plainHeadline, plainNumber, plainPlace, plainText, termsIn, tilePart, type EvidenceGroup, type Explained } from "./plain.js";
 import { indicatorBlindSpots } from "./rules/indicatorThreshold.js";
@@ -77,7 +78,8 @@ export const PLAIN_STATUS: Record<string, string> = {
   false_positive: "Turned out wrong",
   retracted: "Withdrawn",
 };
-export const plainStatus = (s: string) => `<span class="status-badge status--${safeStatus(s)}"><span class="status-dot"></span>${esc(PLAIN_STATUS[s] ?? words(s))}</span>`;
+/** What a reader calls the state a case is in. */
+export const statusWord = (f: Pick<Finding, "status" | "retracted">): string => (f.retracted?.supersededBy ? "Replaced" : (PLAIN_STATUS[f.status] ?? words(f.status)));
 
 /** Friendly names for the data sources evidence cites (fallback: the raw source id). */
 const SOURCE_NAMES: [RegExp, string][] = [
@@ -223,12 +225,20 @@ export interface HeadSpec {
   jsonld?: unknown[];
   publishedTime?: string;
   modifiedTime?: string;
+  /** Absolute URL of a 1200×630 picture for link previews; the site's own card when absent. */
+  image?: string;
 }
+
+/** The two feeds people can follow (src/watch/feeds.ts writes both as Atom and JSON Feed). */
+export const FEEDS = [
+  { name: "published", title: "published cases" },
+  { name: "corrections", title: "withdrawn and corrected cases" },
+] as const;
 
 /** <title>, description, canonical, Open Graph, Twitter card, robots, JSON-LD. */
 export function head(c: Ctx, h: HeadSpec): string {
   const canonical = abs(c, c.path);
-  const image = abs(c, SITE.ogImage);
+  const image = c.baseUrl ? (h.image ?? abs(c, SITE.ogImage)) : null;
   const desc = clip(h.description.replace(/\s+/g, " ").trim(), 180);
   const m: string[] = [
     `<title>${esc(h.title)}</title>`,
@@ -253,6 +263,12 @@ export function head(c: Ctx, h: HeadSpec): string {
     `<link rel="icon" href="${rel(c, "favicon.svg")}" type="image/svg+xml" />`,
     `<link rel="apple-touch-icon" href="${rel(c, "apple-touch-icon.png")}" />`,
     `<link rel="manifest" href="${rel(c, "site.webmanifest")}" />`,
+    ...(c.baseUrl
+      ? FEEDS.flatMap((f) => [
+          `<link rel="alternate" type="application/atom+xml" href="${rel(c, `feeds/${f.name}.xml`)}" title="${esc(`${SITE.name}: ${f.title}`)}" />`,
+          `<link rel="alternate" type="application/feed+json" href="${rel(c, `feeds/${f.name}.json`)}" title="${esc(`${SITE.name}: ${f.title}`)}" />`,
+        ])
+      : []),
     `<link rel="alternate" type="application/geo+json" href="${rel(c, "feed.geojson")}" title="Published findings (GeoJSON)" />`,
     ...(h.jsonld ?? []).map(jsonLd),
   ];
@@ -264,16 +280,16 @@ export function head(c: Ctx, h: HeadSpec): string {
 /** The mark (a ring — the limits — with a horizon across it); same drawing as web/site/public/favicon.svg. */
 const BRAND_MARK = `<svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.1 12.2a7.2 7.2 0 0 0 13.8 0z" fill="currentColor" opacity="0.3"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.2 12.2h17.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
-/** The shared header. On the landing, `line` (the one sentence) sits beside the wordmark as the page's h1. */
-export function siteTop(c: Ctx, current: "landing" | "cases" | "trust" | "developers" | null, line?: string): string {
+/** The shared header. */
+export function siteTop(c: Ctx, current: "landing" | "cases" | "trust" | "developers" | null): string {
   const cur = (k: string) => (current === k ? ` aria-current="page"` : "");
-  const home = rel(c, "");
-  return `<header class="site-top${line ? " site-top--landing" : ""}">
-      <div class="wrap${line ? " wrap--wide" : ""} site-top-in">
-        <a class="brand" href="${home}">${BRAND_MARK}<span class="brand-name">${esc(SITE.name)}</span>${line ? "" : `<span class="brand-sub">${esc(SITE.byline)}</span>`}</a>
-        ${line ? `<h1 class="top-line">${esc(line)}</h1>` : ""}
+  return `<a class="skip" href="#main">Skip to content</a>
+    <header class="site-top">
+      <div class="wrap${current === "landing" ? " wrap--wide" : ""} site-top-in">
+        <a class="brand" href="${rel(c, "")}">${BRAND_MARK}<span class="brand-name">${esc(SITE.name)}</span><span class="brand-sub">${esc(SITE.byline)}</span></a>
         <nav class="site-nav" aria-label="Site">
-          <a href="${rel(c, "watch/")}"${cur("cases")}>Cases</a>
+          <a href="${rel(c, "watch/")}"${cur("cases")}>All cases</a>
+          ${c.stats.site.trust ? `<a class="nav-wide" href="${rel(c, "trust.html")}"${cur("trust")}>How we decide</a>` : ""}
           <a href="${rel(c, "developers/")}"${cur("developers")}>Developers</a>
         </nav>
       </div>
@@ -282,14 +298,14 @@ export function siteTop(c: Ctx, current: "landing" | "cases" | "trust" | "develo
 
 export function siteFoot(c: Ctx): string {
   const gen = c.stats.generatedAt.replace("T", " ").slice(0, 16);
-  return `<footer class="site-foot">
+  return `<footer class="site-foot" id="sources">
       <div class="wrap${c.depth === 0 && c.path === "" ? " wrap--wide" : ""}">
         <h2 class="foot-h">Data sources &amp; attributions</h2>
         <ul class="attrib">
           <li><b>Global Forest Watch</b> — integrated deforestation alerts, World Resources Institute. CC BY 4.0.</li>
           <li><b>Copernicus</b> — contains modified Copernicus Sentinel data, processed via the Copernicus Data Space Ecosystem; CAMS, ERA5 and GloFAS information from the Copernicus services.</li>
-          <li><b>NASA FIRMS</b> — we acknowledge the use of data and imagery from LANCE FIRMS operated by NASA’s Earth Science Data and Information System (ESDIS). Imagery: NASA GIBS (Blue Marble, Black Marble, VIIRS daily true colour).</li>
-          <li><b>EOX</b> — map imagery when zoomed in: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025). CC BY-NC-SA 4.0.</li>
+          <li><b>NASA FIRMS</b> — we acknowledge the use of data and imagery from LANCE FIRMS operated by NASA’s Earth Science Data and Information System (ESDIS). Imagery: NASA GIBS (Blue Marble, VIIRS daily true colour).</li>
+          <li><b>EOX</b> — map imagery when zoomed in, and the picture on each case page: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025). CC BY-NC-SA 4.0.</li>
           <li><b>OpenStreetMap</b> — map place names and roads: © OpenStreetMap contributors, ODbL; tiles by OpenFreeMap, OpenMapTiles schema.</li>
           <li><b>Climate TRACE</b> — asset-level emissions inventory. CC BY 4.0.</li>
           <li><b>Our World in Data</b> — world pulse indicators. CC BY 4.0; upstream licences per indicator.</li>
@@ -317,7 +333,8 @@ function caseRow(f: Finding, href: string, cls = ""): string {
   const lv = livingValueOf(f);
   const meta = [f.aoi?.name ? plainPlace(f.aoi.name) : "", ha !== null ? plainArea(ha) : "", lv !== null ? `nature’s work worth ≈ ${fmtUsd(lv)} a year` : ""].filter(Boolean).join(" · ");
   const title = plainTitle(f);
-  return `<a class="case-row${cls ? ` ${cls}` : ""}" href="${esc(href)}" data-case="${esc(f.findingId)}"><span class="case-top">${plainStatus(f.status)}${time(f.updatedAt, plainDate(f.updatedAt), "case-when")}</span><span class="case-title" title="${esc(title)}">${esc(title)}</span>${meta ? `<span class="case-meta">${esc(meta)}</span>` : ""}</a>`;
+  // The date is when it was seen, not when the record last changed: a correction must not make an old case look new.
+  return `<a class="case-row${cls ? ` ${cls}` : ""}" href="${esc(href)}" data-case="${esc(f.findingId)}"><span class="key key--${groupOf(f.status)}"></span><span class="case-title">${esc(title)}</span><span class="case-meta">${stands(f) ? "" : `${esc(statusWord(f))} · `}Seen ${time(f.observedAt, plainDay(f.observedAt))}${meta ? ` · ${esc(meta)}` : ""}</span></a>`;
 }
 
 // ---- markdown-lite (TRUST.md, narration) -------------------------------------------------------------------
@@ -326,7 +343,8 @@ function inline(s: string): string {
   return esc(s)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\.{0,2}\/|#)[^)\s]*)\)/g, '<a class="link" href="$2">$1</a>');
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\.{0,2}\/|#)[^)\s]*)\)/g, '<a class="link" href="$2">$1</a>')
+    .replace(/\[([^\]]+)\]\([\w-]+(?:[./][\w-]+)+\)/g, "$1"); // a file in the source tree: not on this site, so just its name
 }
 
 /** Pure: render the Markdown subset TRUST.md and narrations use. Text is escaped before any tag is added. */
@@ -339,7 +357,13 @@ export function renderMarkdown(md: string, headingOffset = 0): string {
     if (para.length) html.push(`<p>${inline(para.join(" "))}</p>`);
     para = [];
   };
+  let item: string[] | null = null; // the open list item; wrapped lines join it
+  const endItem = () => {
+    if (item) html.push(`<li>${inline(item.join(" "))}</li>`);
+    item = null;
+  };
   const close = () => {
+    endItem();
     if (list) html.push(`</${list}>`);
     list = null;
   };
@@ -368,13 +392,14 @@ export function renderMarkdown(md: string, headingOffset = 0): string {
       html.push(`<h${lvl}>${inline(h[2]!)}</h${lvl}>`);
     } else if (ul || ol) {
       flush();
+      endItem();
       const kind = ul ? "ul" : "ol";
       if (list !== kind) {
         close();
         html.push(`<${kind}>`);
         list = kind;
       }
-      html.push(`<li>${inline((ul ?? ol)![1]!)}</li>`);
+      item = [(ul ?? ol)![1]!];
     } else if (line.startsWith(">")) {
       flush();
       close();
@@ -382,7 +407,8 @@ export function renderMarkdown(md: string, headingOffset = 0): string {
     } else if (line === "") {
       flush();
       close();
-    } else {
+    } else if (item && /^\s/.test(raw)) item.push(line.trim());
+    else {
       close();
       para.push(line);
     }
@@ -393,76 +419,129 @@ export function renderMarkdown(md: string, headingOffset = 0): string {
   return html.join("\n");
 }
 
-// ---- the world map (static first paint; web/src/site/map upgrades it to MapLibre in place) --------------
+// ---- the static maps (no script, no third party) ---------------------------------------------------
 
-/**
- * Plain links positioned over an equirectangular NASA image, so lon/lat → % is linear. It is the
- * map for crawlers, no-JS readers and the first paint; `data-map` tells the site bundle it may
- * swap in the interactive globe once the reader touches it (or the page goes idle).
- */
-function worldFigure(all: Finding[], caseBase: string, nPub: number): string {
-  const isPub = (f: Finding) => PUBLIC_STATUSES.includes(f.status);
-  const cases = all.filter((f) => !isGlobalCase({ bbox: f.bbox, aoiId: f.aoi?.id, indicator: indicatorOf(f) })); // planet-wide cases are not a place
-  const pct = (v: number) => Math.min(100, Math.max(0, v)).toFixed(2);
-  const pins = [...cases]
-    .sort((a, b) => Number(isPub(a)) - Number(isPub(b))) // published drawn last, on top
-    .map((f) => {
+const isPlace = (f: Finding) => !isGlobalCase({ bbox: f.bbox, aoiId: f.aoi?.id, indicator: indicatorOf(f) });
+const stands = (f: Finding) => groupOf(f.status) === "published";
+/** Newest first by when it was seen. */
+const bySeen = (a: Finding, b: Finding) => b.observedAt.localeCompare(a.observedAt);
+
+/** Links to the cases on a picture of the Earth; `at` says where a lon/lat falls on it (% from left, top), or null when out of sight. */
+function pinsHtml(cases: Finding[], caseBase: string, at: (lon: number, lat: number) => [number, number] | null): string {
+  return cases
+    .flatMap((f) => {
       const [w, so, e, n] = f.bbox;
-      const x = (((w + e) / 2 + 180) / 360) * 100;
-      const y = ((90 - (so + n) / 2) / 180) * 100;
-      const cls = ["pin", isPub(f) ? "pin--pub" : "pin--open", y < 18 ? "pin--below" : "", x < 14 ? "pin--l" : x > 86 ? "pin--r" : ""].filter(Boolean).join(" ");
-      const title = plainTitle(f);
-      return `<a class="${cls}" href="${esc(caseBase)}case/${esc(f.findingId)}/" style="left:${pct(x)}%;top:${pct(y)}%" data-case="${esc(f.findingId)}" aria-label="${esc(`${PLAIN_STATUS[f.status] ?? words(f.status)}: ${title}`)}"><span class="pin-dot"></span><span class="pin-tip" aria-hidden="true">${esc(clip(title, 64))}</span></a>`;
+      const p = at((w + e) / 2, (so + n) / 2);
+      return p ? [`<a class="pin pin--${groupOf(f.status)}" href="${esc(caseBase)}case/${esc(f.findingId)}/" style="left:${p[0].toFixed(2)}%;top:${p[1].toFixed(2)}%" data-case="${esc(f.findingId)}" tabindex="-1"></a>`] : [];
     })
     .join("");
+}
+
+/**
+ * The landing's first paint: the Earth as a globe (web/site/public/globe.webp, made by
+ * scripts/site-globe.mjs from the same viewpoint), with the standing cases on the visible side. The
+ * live map (web/src/site/map) lays itself over it. The pins are out of the accessibility tree and the
+ * tab order: the list beside the globe holds the same links with their names.
+ */
+export const GLOBE_CENTER = [-20, 12] as const; // = DEFAULT_VIEW.center in web/src/site/map/model.ts
+function globeFigure(cases: Finding[], caseBase: string): string {
+  const rad = Math.PI / 180;
+  const [lon0, lat0] = GLOBE_CENTER.map((v) => v * rad) as [number, number];
+  const at = (lon: number, lat: number): [number, number] | null => {
+    const [l, p] = [lon * rad - lon0, lat * rad];
+    if (Math.sin(lat0) * Math.sin(p) + Math.cos(lat0) * Math.cos(p) * Math.cos(l) < 0.08) return null;
+    return [50 + 50 * Math.cos(p) * Math.sin(l), 50 - 50 * (Math.cos(lat0) * Math.sin(p) - Math.sin(lat0) * Math.cos(p) * Math.cos(l))];
+  };
   return `<figure class="world" data-map>
-            <div class="world-scroll">
-              <div class="world-in">
-                <img class="world-img" src="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&amp;REQUEST=GetMap&amp;VERSION=1.1.1&amp;LAYERS=VIIRS_Black_Marble&amp;STYLES=&amp;SRS=EPSG:4326&amp;BBOX=-180,-90,180,90&amp;WIDTH=1440&amp;HEIGHT=720&amp;FORMAT=image/jpeg" width="1440" height="720" alt="The Earth at night with the places of ${nPub} published case${nPub === 1 ? "" : "s"} and ${cases.length - nPub} still being checked" decoding="async" fetchpriority="high" />
-                <div class="pins">${pins}</div>
-              </div>
-            </div>
-            <figcaption class="world-cap"><span class="legend"><span class="lg lg--pub"></span>Published<span class="lg lg--open"></span>Being checked</span><span class="world-hint">Earth at night · NASA</span></figcaption>
+            <div class="stage"><div class="globe"><img src="globe.webp" width="900" height="900" alt="The Earth from space, with a dot on each place where a published case still stands" fetchpriority="high" /><div class="pins" aria-hidden="true">${pinsHtml(cases, caseBase, at)}</div></div></div>
           </figure>`;
+}
+
+/** The cases index: a flat map of the world (web/site/public/earth.webp, equirectangular, so lon/lat → % is linear). */
+function worldFigure(cases: Finding[], caseBase: string, img: string): string {
+  return `<figure class="world" data-map>
+            <div class="flat"><img src="${esc(img)}" width="1440" height="720" alt="World map with a dot on each published or withdrawn case" decoding="async" /><div class="pins" aria-hidden="true">${pinsHtml(cases, caseBase, (lon, lat) => [((lon + 180) / 360) * 100, ((90 - lat) / 180) * 100])}</div></div>
+            <figcaption class="legend"><span class="key key--published"></span>Published<span class="key key--withdrawn"></span>Withdrawn</figcaption>
+          </figure>`;
+}
+
+// ---- the record in five numbers, and the pause notice --------------------------------------------------
+
+/** Every case is in exactly one of these; the order runs from what stands to what is still open. */
+export const TALLY: readonly [MapGroup, string][] = [
+  ["published", "Published"],
+  ["withdrawn", "Withdrawn"],
+  ["dropped", "False alarms"],
+  ["expired", "Not confirmed"],
+  ["checking", "Being checked"],
+];
+function tallyHtml(s: SiteStats, casesHref: string): string {
+  const n = (g: MapGroup) => Object.entries(s.byStatus).reduce((a, [st, k]) => a + (groupOf(st) === g ? k : 0), 0);
+  return `<ul class="tally" aria-label="All cases so far, by outcome">${TALLY.map(([g, label]) => `<li><a class="tally-b tally-b--${g}" href="${esc(casesHref)}#${g}" data-group="${g}"><b><span class="key key--${g}"></span>${n(g).toLocaleString("en-US")}</b><span class="tally-k">${label}</span></a></li>`).join("")}</ul>`;
+}
+
+const WEEK_MS = 7 * 86_400_000;
+/** Said on the landing and the index when nothing has been published for a while (SITE.pause); "" otherwise. */
+export function pauseNotice(findings: readonly Finding[], s: Pick<SiteStats, "generatedAt" | "lastSweep">): string {
+  const last = findings.map(publishedAt).filter((x): x is string => x !== null).sort().pop();
+  const now = Date.parse(s.generatedAt);
+  const weeks = last ? Math.floor((now - Date.parse(last)) / WEEK_MS) : 0;
+  if (!last || weeks < SITE.pause.afterWeeks) return "";
+  const running = s.lastSweep && now - Date.parse(s.lastSweep.at) < 3 * 86_400_000;
+  return `<p class="notice"><b>Publishing is paused ${esc(SITE.pause.reason)}.</b> The newest case went public on ${time(last, plainDay(last))}, ${weeks} weeks ago. ${running ? "The watch still runs; what it finds stays “Being checked” until publishing resumes." : ""}</p>`;
 }
 
 // ---- landing -------------------------------------------------------------------------------------------------
 
+/** The three levels as they read after “Planet today:”. */
+const LEVEL_SAYS: Record<SituationRecord["level"], string> = { quiet: "quiet", watch: "something to watch", urgent: "urgent" };
 const SIT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** A briefing line for a reader: plain numbers and dates, and the percentile shorthand said in words. */
+const sitText = (s: string) => plainText(s).replace(/\((\d{4}–\d{4}) p10 ([\d.,]+)\)/g, "(in $1, only one year in ten was below $2)");
 /** One briefing item: a case opens in the map (`#case=<id>`), an indicator scrolls to its Planet row. */
 function situationItem(i: SituationRecord["text"]["items"][number]): string {
-  if (i.caseId && SIT_ID.test(i.caseId)) return `<li><a class="sit-link" href="#case=${esc(i.caseId)}" data-case="${esc(i.caseId)}">${esc(i.line)}</a></li>`;
-  if (i.indicator && SIT_ID.test(i.indicator)) return `<li><a class="sit-link" href="#pulse-${esc(i.indicator)}" data-indicator="${esc(i.indicator)}">${esc(i.line)}</a></li>`;
-  return `<li>${esc(i.line)}</li>`;
+  const line = esc(sitText(i.line));
+  if (i.caseId && SIT_ID.test(i.caseId)) return `<li><a class="sit-link" href="#case=${esc(i.caseId)}" data-case="${esc(i.caseId)}">${line}</a></li>`;
+  if (i.indicator && SIT_ID.test(i.indicator)) return `<li><a class="sit-link" href="#pulse-${esc(i.indicator)}" data-indicator="${esc(i.indicator)}">${line}</a></li>`;
+  return `<li>${line}</li>`;
 }
+/** The rules' own texts repeat: a cut-off headline and a summary that just joins the items. Say each thing once. */
+const sitParts = (r: SituationRecord) => {
+  const t = r.text;
+  const joined = t.items.length > 0 && t.items.every((i) => t.summary.includes(i.line));
+  return { headline: t.headline.endsWith("…") ? "" : sitText(t.headline), summary: joined ? "" : sitText(t.summary) };
+};
 const sitWhy = (r: SituationRecord) =>
-  r.reasons.length ? `<ul class="sit-reasons">${r.reasons.map((x) => `<li><b>${esc(LEVEL_LABEL[x.level])}</b> ${esc(x.text)}</li>`).join("")}</ul>` : `<p class="sit-note">No rule fired: no newly confirmed case in 7 days, no watched indicator outside its usual range.</p>`;
+  r.reasons.length ? `<ul class="sit-reasons">${r.reasons.map((x) => `<li><b>${esc(LEVEL_LABEL[x.level])}</b> ${esc(sitText(x.text))}</li>`).join("")}</ul>` : `<p class="sit-note">No rule fired: no newly confirmed case in 7 days, no watched indicator outside its usual range.</p>`;
 const sitBy = (r: SituationRecord) =>
   r.source === "model" ? "Level set by fixed rules. Briefing written by AI and checked by a second, separate AI against the facts before it went up." : "Level set by fixed rules. This text comes straight from those rules — no AI wording today.";
 
-/** The slim strip at the top of the map. */
+/** One line on the landing's first screen: today's level and its first reason; opens the briefing. */
 export function situationStrip(r: SituationRecord | null | undefined): string {
   if (!r) return "";
-  return `<a class="sit-strip sit--${r.level}" href="#situation" data-situation="" title="${esc(r.text.headline)}"><span class="sit-dot" aria-hidden="true"></span><span class="sit-k">Situation · ${esc(LEVEL_LABEL[r.level])}</span><span class="sit-h">${esc(r.text.headline)}</span></a>`;
+  const first = sitParts(r).headline || sitText(r.text.items[0]?.line ?? r.text.summary);
+  return `<a class="sit-strip sit--${r.level}" href="#situation" data-situation=""><b>Planet today: ${LEVEL_SAYS[r.level]}</b> <span>${esc(first)}</span></a>`;
 }
 
 /** The full briefing at the top of Planet mode. */
 export function situationBrief(r: SituationRecord | null | undefined): string {
   if (!r) return "";
+  const p = sitParts(r);
   return `<section class="sit-brief sit--${r.level}" id="sit-brief" aria-label="Today's situation">
-    <p class="sit-k"><span class="sit-dot" aria-hidden="true"></span>Situation · ${esc(LEVEL_LABEL[r.level])} · <time datetime="${esc(r.date)}">${esc(r.date)}</time></p>
-    <h3 class="sit-title">${esc(r.text.headline)}</h3>
-    <p class="sit-sum">${esc(r.text.summary)}</p>
+    <h2 class="pane-h">Planet today: ${LEVEL_SAYS[r.level]}</h2>
+    ${p.headline ? `<p class="sit-title">${esc(p.headline)}</p>` : ""}${p.summary ? `<p class="sit-sum">${esc(p.summary)}</p>` : ""}
     ${r.text.items.length ? `<ul class="sit-items">${r.text.items.map(situationItem).join("")}</ul>` : ""}
-    <details class="sit-why"><summary>Why this level</summary>${sitWhy(r)}</details>
-    <p class="sit-note">${esc(sitBy(r))}</p>
+    <details class="sit-why"><summary>Why this level</summary>${sitWhy(r)}<p class="sit-note">${esc(sitBy(r))}</p></details>
+    <p class="sit-note">As of ${time(r.date, plainDay(r.date))}</p>
   </section>`;
 }
 
 /** Below the fold: the same briefing as plain text, for crawlers and readers without JavaScript. */
 export function situationStatic(r: SituationRecord | null | undefined): string {
   if (!r) return "";
-  return `<div id="situation"><h2 class="strip-h">Situation · ${esc(LEVEL_LABEL[r.level])} (${esc(r.date)})</h2><p class="strip-lede"><b>${esc(r.text.headline)}</b> ${esc(r.text.summary)}</p>${sitWhy(r)}<p class="strip-lede">${esc(sitBy(r))}</p></div>`;
+  const p = sitParts(r);
+  const text = [p.headline, p.summary, ...(p.summary ? [] : r.text.items.map((i) => sitText(i.line)))].filter(Boolean).join(" ");
+  return `<div id="situation"><h2 class="strip-h">Planet today: ${LEVEL_SAYS[r.level]} (${esc(plainDay(r.date))})</h2><p>${esc(text)}</p></div>`;
 }
 
 export function landingPage(c: Ctx, findings: Finding[], situation: SituationRecord | null = null): { head: string; body: string } {
@@ -474,23 +553,14 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.fullName, alternateName: SITE.name, url: abs(c, "") ?? undefined, description: SITE.description, publisher: { "@id": orgId } },
     datasetLd(c, orgId),
   ];
-  const isPub = (f: Finding) => PUBLIC_STATUSES.includes(f.status);
-  const global = (f: Finding) => isGlobalCase({ bbox: f.bbox, aoiId: f.aoi?.id, indicator: indicatorOf(f) });
-  // What's live: published cases plus the open ones still being checked or reviewed. Places go on
-  // the map and in the Cases list; planet-wide cases (world trends, sea ice) live in Planet.
-  const live = findings.filter((f) => isPub(f) || f.status === "candidate" || f.status === "confirmed");
-  const local = live.filter((f) => !global(f));
-  const planet = live.filter(global).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const latest = [...local].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 12);
-  const nPub = local.filter(isPub).length;
-  const row = (f: Finding) => `<li>${caseRow(f, `watch/case/${f.findingId}/`, `live-row${isPub(f) ? "" : " is-unpublished"}`)}</li>`;
-
-  const rows = latest.length ? latest.map(row).join("") : `<li class="live-empty">No cases yet — the first check hasn’t found anything.</li>`;
+  // The first screen shows what stands. Everything else is counted beside it and one tap away.
+  const standing = findings.filter(stands).sort(bySeen);
+  const planet = standing.filter((f) => !isPlace(f));
+  const row = (f: Finding) => `<li>${caseRow(f, `watch/case/${f.findingId}/`)}</li>`;
+  const rows = standing.length ? standing.slice(0, 12).map(row).join("") : `<li class="live-empty">No case has been published yet.</li>`;
 
   const fp = s.falsePositiveRate.overall;
-  const num = (v: string, k: string, title = "", stat = "") =>
-    `<div class="num"${title ? ` title="${esc(title)}"` : ""}${stat ? ` data-stat="${stat}"` : ""}><dt>${esc(k)}</dt><dd>${v}</dd></div>`;
-  const wrongTitle = fp.decided ? `${fp.falsePositives} of the ${fp.decided} cases we could settle were false alarms — caught by our own checks before anything was published. We keep them on the site.` : "No case has been settled yet.";
+  const nWithdrawn = s.byStatus.retracted;
   const flow: [string, string][] = [
     ["Spot", "satellites flag a change"],
     ["Double-check", "a second, separate source must agree"],
@@ -506,42 +576,40 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
     ["about", "About"],
   ];
   const pane = (id: string, inner: string) => `<section class="pane${id === "cases" ? " is-on" : ""}" id="pane-${id}" role="tabpanel" aria-labelledby="tab-${id}">${inner}</section>`;
-  const fpLine = fp.decided
-    ? `Of the ${fp.decided} cases we could settle so far, ${fp.falsePositives} turned out to be false alarms. Our own second check caught them before anything went public — and they stay on this site, counted, not hidden.`
+  const wrongLine = fp.decided
+    ? `Of the ${fp.decided} cases we could settle so far, ${fp.falsePositives} turned out to be false alarms. Our own second check caught them before anything went public — and they stay on this site, counted, not hidden.${nWithdrawn ? ` Of the ${s.cases.public} cases we did publish, ${nWithdrawn} ${nWithdrawn === 1 ? "has" : "have"} been withdrawn since. They stay online, marked as withdrawn, with the reason.` : ""}`
     : "No case has been settled yet, so there is no false-alarm rate to show. When there is, it is shown here — counted, not hidden.";
 
-  const body = `${siteTop(c, "landing", SITE.oneLine)}
-    <main class="land">
-      <section class="hero${situation ? " hero--sit" : ""}" id="hero" aria-label="What the watch has found">
-        ${situationStrip(situation)}
+  const body = `${siteTop(c, "landing")}
+    <main class="land" id="main" tabindex="-1">
+      <section class="hero" id="hero" aria-label="What the watch has found">
         <div class="hero-map">
-          ${worldFigure(local, "watch/", nPub)}
-          <dl class="nums" aria-label="So far">
-            ${num(String(s.cases.public), "Cases published", "", "published")}
-            ${num(fp.decided ? `${fp.falsePositives}<span class="num-of"> of ${fp.decided}</span>` : "0", "False alarms we caught", wrongTitle, "fp")}
-            ${num(s.lastSweep ? time(s.lastSweep.at, plainDate(s.lastSweep.at), "ago") : "—", "Last check", s.lastSweep ? `${s.lastSweep.at.replace("T", " ").slice(0, 16)} UTC` : "")}
-          </dl>
+          ${globeFigure(standing.filter(isPlace), "watch/")}
         </div>
-        <aside class="panel" id="panel" aria-label="Explore the watch">
+        <div class="panel" id="panel">
           <div class="panel-grip" aria-hidden="true"><span></span></div>
           <div class="panel-head">
-            <nav class="modes" role="tablist" aria-label="What to show">${modes.map(([k, label]) => `<a class="mode" role="tab" id="tab-${k}" href="#pane-${k}" data-mode="${k}" aria-controls="pane-${k}"${k === "cases" ? ' aria-selected="true"' : ""}>${label}</a>`).join("")}</nav>
-            <button class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body" aria-label="Hide the panel" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="modes" role="tablist" aria-label="What to show">${modes.map(([k, label]) => `<a class="mode" role="tab" id="tab-${k}" href="#pane-${k}" data-mode="${k}" aria-controls="pane-${k}" aria-selected="${k === "cases"}">${label}</a>`).join("")}</div>
+            <button class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body" aria-label="Hide the panel" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
-          <div class="panel-body" id="panel-body">
+          <div class="panel-body" id="panel-body" tabindex="-1">
+            <h1 class="top-line">${esc(SITE.oneLine)}</h1>
             <div class="case-view" hidden></div>
             ${pane(
               "cases",
-              `<div class="pane-top"><h2 class="pane-h">Latest cases</h2><a class="link" href="watch/">All cases →</a></div>
-              <div class="filters" hidden></div>
-              <ol class="live-rows" id="case-rows">${rows}</ol>`,
+              `${tallyHtml(s, "watch/")}
+              ${pauseNotice(findings, s)}
+              ${situationStrip(situation)}
+              <div class="list-head"><h2 class="pane-h" id="list-h" aria-live="polite">Latest cases</h2><div class="filters" hidden></div></div>
+              <ol class="rows" id="case-rows">${rows}</ol>
+              <p class="last-check">${s.lastSweep ? `Last check ${time(s.lastSweep.at, `${plainDay(s.lastSweep.at)}, ${s.lastSweep.at.slice(11, 16)} UTC`, "ago")}. ` : ""}<a class="link" href="watch/">Every case on one page</a></p>`,
             )}
             ${pane(
               "planet",
               `${situationBrief(situation)}
               <h2 class="pane-h">How the planet is doing</h2>
-              <p class="pane-lede">Good news and bad: the world’s vital signs, and the planet-wide cases the watch has opened.</p>
-              ${planet.length ? `<h3 class="pane-sub">Planet-wide cases</h3><ol class="live-rows planet-rows">${planet.map(row).join("")}</ol>` : ""}
+              <p class="pane-lede">Good news and bad: the world’s vital signs, and the planet-wide cases the watch has published.</p>
+              ${planet.length ? `<h3 class="pane-sub">Planet-wide cases</h3><ol class="rows">${planet.map(row).join("")}</ol>` : ""}
               <div id="pulse" class="pulse"></div>
               <p class="global-value">Nature does about $${GLOBAL_NATURE_VALUE.usdPerYear.low / 1e12}–${GLOBAL_NATURE_VALUE.usdPerYear.high / 1e12} trillion worth of work for us every year. <cite>${esc(GLOBAL_NATURE_VALUE.source)}</cite></p>`,
             )}
@@ -549,36 +617,37 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
               "live",
               `<h2 class="pane-h">Live layers</h2>
               <p class="pane-lede">What the sky and the sea are doing now, from open satellite and weather data. Each layer says how fresh it is.</p>
-              <div class="layer-groups" id="layer-groups"><p class="pane-note">The layers arrive with the map.</p></div>
-              <p class="imagery-cap" id="imagery-cap"></p>`,
+              <div class="layer-groups" id="layer-groups"><p class="pane-note">The layers arrive with the map.</p></div>`,
             )}
             ${pane(
               "metrics",
-              `<h2 class="pane-h">Every report, one screen</h2>
-              <p class="pane-lede">Totals, what’s at stake, and how often we were wrong. Tap a number to see the cases behind it.</p>
+              `<h2 class="pane-h">How often we were wrong</h2>
+              <p class="pane-lede">${esc(wrongLine)}</p>
               <div id="metrics" class="metrics"></div>`,
             )}
             ${pane(
               "about",
               `<h2 class="pane-h">How a case is made</h2>
-              <ol class="flow">${flow.map(([k, v], i) => `<li><span class="flow-n">${i + 1}</span><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ol>
+              <ol class="flow">${flow.map(([k, v]) => `<li><b>${esc(k)}:</b> <span>${esc(v)}</span></li>`).join("")}</ol>
               <h3 class="pane-sub">Why you can trust it — or check it</h3>
-              <p class="pane-lede">Automatic rules watch open satellite data. Each case is written up in plain words from the measurements — by a fixed template or, where the case says so, by AI — and a separate AI reviewer checks it. Nothing is published without a second, independent signal and a reviewer’s approval, and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
-              <h3 class="pane-sub">False alarms</h3>
-              <p class="pane-lede">${esc(fpLine)}</p>
+              <p>Automatic rules watch open satellite data. Each case is written up in plain words from the measurements — by a fixed template or, where the case says so, by AI — and a separate AI reviewer checks it. Nothing is published without a second, independent signal and a reviewer’s approval, and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
+              <p>To check the whole record yourself, run this on any computer with Node 20 or newer. It downloads the record from this site and tests every signature and every rule.</p>
+              ${cmdline(verifyCommand(c), c.baseUrl ? "" : ' data-base-cmd=""')}
+              <h3 class="pane-sub">When we are wrong</h3>
+              <p>${esc(wrongLine)}</p>
               <h3 class="pane-sub" id="challenge">Named in a case? Think it’s wrong?</h3>
-              <p class="pane-lede">${esc(REPLY_TEXT)}</p>
-              <p class="pane-lede">If a case turns out wrong, it is marked “Turned out wrong” — in public — and it stays on this site.</p>
-              <p class="pane-links">${s.site.trust ? `<a class="link" href="trust.html">How we decide →</a>` : ""}<a class="link" href="developers/">For developers →</a><a class="link" href="watch/">Every case →</a></p>`,
+              <p>${esc(REPLY_TEXT)}</p>
+              <p>If a case turns out wrong, it is marked “Turned out wrong” — in public — and it stays on this site.</p>
+              <p class="pane-links">${s.site.trust ? `<a class="link" href="trust.html">How we decide</a>` : ""}<a class="link" href="watch/">Every case</a><a class="link" href="developers/">For developers</a><a class="link" href="#sources">Data sources and credits</a></p>`,
             )}
           </div>
-        </aside>
+        </div>
       </section>
       <section class="wrap wrap--wide seo" aria-label="About ${esc(SITE.name)}">
         ${situationStatic(situation)}
-        <div><h2 class="strip-h">What the watch has found</h2><p class="strip-lede">${nPub} published case${nPub === 1 ? "" : "s"} and ${local.length - nPub} still being checked, in forests, fire, gas flaring, methane, oceans, ice, air and weather. <a class="link" href="watch/">See every case</a>.</p></div>
-        <div><h2 class="strip-h">How a case is made</h2><p class="strip-lede">${flow.map(([k, v]) => `${esc(k)}: ${esc(v)}.`).join(" ")}</p></div>
-        <div><h2 class="strip-h">World pulse</h2><p class="strip-lede">How the planet is doing — good news and bad: wildlife, forests, oceans, air and the energy we use, as long-running open indicators.</p></div>
+        <div><h2 class="strip-h">What the watch has found</h2><p>${standing.length} published case${standing.length === 1 ? "" : "s"} that stand${standing.length === 1 ? "s" : ""}, in forests, fire, gas flaring, methane, oceans, ice, air and weather. <a class="link" href="watch/">See every case</a>.</p></div>
+        <div><h2 class="strip-h">How a case is made</h2><p>${flow.map(([k, v]) => `${esc(k)}: ${esc(v)}.`).join(" ")}</p></div>
+        <div><h2 class="strip-h">World pulse</h2><p>How the planet is doing — good news and bad: wildlife, forests, oceans, air and the energy we use, as long-running open indicators.</p></div>
       </section>
     </main>
     ${siteFoot(c)}`;
@@ -595,10 +664,10 @@ export function developersPage(c: Ctx): { head: string; body: string } {
   const r = (p: string) => rel(c, p);
   const link = (p: string, label: string, what: string) => `<li><a class="link" href="${r(p)}">${esc(label)}</a><span>${esc(what)}</span></li>`;
   const body = `${siteTop(c, "developers")}
-    <main class="wrap wrap--narrow site-watch">
+    <main class="wrap page" id="main" tabindex="-1">
       <header class="page-head">
         <h1 class="page-h">For developers</h1>
-        <p class="band-lede">Verify it yourself, pull the data feeds, read the schema. No account and no trust in this website needed.</p>
+        <p class="page-lede">Verify it yourself, pull the data feeds, read the schema. No account and no trust in this website needed.</p>
       </header>
       ${section(
         "Verify it yourself",
@@ -615,7 +684,8 @@ export function developersPage(c: Ctx): { head: string; body: string } {
       ${section(
         "Data feeds & API",
         `<ul class="dev-links">
-          ${link("feed.json", "feed.json", "published cases (JSON Feed)")}
+          ${c.baseUrl ? FEEDS.map((f) => link(`feeds/${f.name}.xml`, `feeds/${f.name}.xml`, `${f.title}, to follow in a feed reader (Atom)`) + link(`feeds/${f.name}.json`, `feeds/${f.name}.json`, `the same as JSON Feed`)).join("") : ""}
+          ${link("feed.json", "feed.json", "every public case with its full record (JSON)")}
           ${link("feed.geojson", "feed.geojson", "published cases as GeoJSON")}
           ${link("api/ledger.json", "api/ledger.json", "every finding, public or not")}
           ${link("api/stats.json", "api/stats.json", "counts and false-positive rate per rule")}
@@ -628,11 +698,17 @@ export function developersPage(c: Ctx): { head: string; body: string } {
         </ul>`,
       )}
       ${section("Source code", `<p class="section-lede">Source code: coming.</p>`)}
-      <p class="band-note">Every case page also carries its own inclusion proof, checked in your browser, under “Technical details”.</p>
+      <p class="page-note">Every case page also carries its own inclusion proof, checked in your browser, under “Technical details”.</p>
     </main>
     ${siteFoot(c)}`;
   return { head: head(c, { title: `For developers · ${SITE.name}`, description: `Verify every ${SITE.name} case yourself: the signed ledger, three commands, data feeds, API and schema.` }), body };
 }
+
+/** BreadcrumbList from the landing down to this page; [] without a base URL (items must be absolute). */
+const breadcrumbs = (c: Ctx, trail: [string, string][]): unknown[] =>
+  c.baseUrl
+    ? [{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [[SITE.name, ""] as [string, string], ...trail].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: abs(c, path) })) }]
+    : [];
 
 function datasetLd(c: Ctx, orgId: string): Record<string, unknown> {
   return {
@@ -660,45 +736,43 @@ function datasetLd(c: Ctx, orgId: string): Record<string, unknown> {
 
 export function watchIndexPage(c: Ctx, findings: Finding[]): { head: string; body: string } {
   const s = c.stats;
-  const isPublic = (f: Finding) => PUBLIC_STATUSES.includes(f.status);
-  const pub = findings.filter(isPublic);
-  const live = findings.filter((f) => isPublic(f) || f.status === "candidate" || f.status === "confirmed");
-  const rows = findings.map((f) => `<li class="case-item${isPublic(f) ? "" : " is-unpublished"}">${caseRow(f, `case/${f.findingId}/`)}</li>`).join("");
   const orgId = `${c.baseUrl ?? SITE.organization.url}#org`;
-  const crumbs = c.baseUrl
-    ? {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: SITE.name, item: abs(c, "") },
-          { "@type": "ListItem", position: 2, name: "Cases", item: abs(c, "watch/") },
-        ],
-      }
-    : null;
-  const unpublished = findings.length - pub.length;
+  const inGroup = (g: MapGroup) => findings.filter((f) => groupOf(f.status) === g).sort(bySeen);
+  const nStand = inGroup("published").length;
+  const LEDE: Record<MapGroup, string> = {
+    published: "Seen by satellite, confirmed by a second check, reviewed, and still standing.",
+    withdrawn: "Published once, then taken back. They no longer stand; each one says why.",
+    dropped: "Turned out wrong on a closer look, before anything was published.",
+    expired: "No second check confirmed them in time, or they fell short of our current standard. Never published.",
+    checking: "Seen once, waiting for a second check or a review. Not published.",
+  };
+  // What was published is listed openly; the rest is folded, never hidden.
+  const groups = TALLY.map(([g, label]) => {
+    const list = inGroup(g);
+    if (!list.length) return "";
+    const pub = g === "published" || g === "withdrawn";
+    const rows = `<p class="group-lede">${esc(LEDE[g])}</p><ul class="rows">${list.map((f) => `<li${pub ? "" : ' class="is-unpublished"'}>${caseRow(f, `case/${f.findingId}/`)}</li>`).join("")}</ul>`;
+    const h = `${esc(label)} <span class="section-n">${list.length.toLocaleString("en-US")}</span>`;
+    return pub ? `<section class="case-group" id="${g}"><h2 class="group-h">${h}</h2>${rows}</section>` : `<details class="case-group" id="${g}"><summary><h2 class="group-h">${h}</h2></summary>${rows}</details>`;
+  }).join("");
   const body = `${siteTop(c, "cases")}
-    <main class="wrap wrap--narrow site-watch">
+    <main class="wrap page" id="main" tabindex="-1">
       <header class="page-head">
         <h1 class="page-h">Cases</h1>
-        <p class="band-lede">Every published finding with its evidence, independent confirmation, review trail and a proof against the signed ledger. Unpublished findings — candidates, false positives, expired — stay in the ledger too.</p>
+        <p class="page-lede">Every case the watch has opened. The published ones come with their evidence, the second check, the review and a proof that nothing was changed later. The ones we did not publish stay here too, marked as what they are.</p>
+        ${tallyHtml(s, "")}
+        ${pauseNotice(findings, s)}
       </header>
-      <section class="cases-map" aria-label="Where the cases are">${worldFigure(live, "", live.filter(isPublic).length)}</section>
-      <div class="watch-head">
-        <div class="ledger-strip">
-          <div class="ledger-nums"><span class="ledger-num" data-stat="published"><b>${pub.length}</b> <span class="stat-k">published</span></span><span class="ledger-num" data-stat="all"><b>${findings.length}</b> <span class="stat-k">in ledger</span></span><span class="ledger-num"><b>${s.ledger.size}</b> entries</span></div>
-          ${s.ledger.root ? `<div class="ledger-root"><span class="ledger-root-k">Root</span><code class="hash" title="${esc(s.ledger.root)}">${esc(s.ledger.root.slice(0, 10))}…</code>${copyBtn(s.ledger.root)}</div>` : ""}
-        </div>
-        ${unpublished ? `<button class="vis-toggle" type="button" role="switch" aria-checked="false" aria-controls="case-list" hidden><span class="vis-knob"></span><span class="vis-label">Include ${unpublished} unpublished — candidates, false positives, expired</span></button>` : ""}
-      </div>
-      <ul class="case-list list--public" id="case-list">${rows}</ul>
-      ${pub.length ? "" : `<div class="empty empty--watch only-public"><div class="empty-orb"></div><h2 class="empty-title">Nothing published yet</h2><p class="empty-text">${findings.length ? `The ledger holds ${findings.length} finding${findings.length === 1 ? "" : "s"}; none has passed independent confirmation and human review yet. Switch on “Include unpublished” to see them — including the ones that turned out wrong.` : "The sweep hasn’t opened a finding yet."}</p></div>`}
+      <section class="cases-map" aria-label="Where the cases are">${worldFigure([...inGroup("withdrawn"), ...inGroup("published")].filter(isPlace), "", rel(c, "earth.webp"))}</section>
+      ${groups}
+      ${nStand || s.byStatus.retracted ? "" : `<div class="empty"><h2 class="empty-title">Nothing published yet</h2><p class="empty-text">${findings.length ? `The ledger holds ${findings.length} finding${findings.length === 1 ? "" : "s"}; none has passed independent confirmation and human review yet.` : "The sweep hasn’t opened a finding yet."}</p></div>`}
     </main>
     ${siteFoot(c)}`;
   return {
     head: head(c, {
       title: `Cases · ${SITE.name}`,
-      description: `${pub.length} published environmental case${pub.length === 1 ? "" : "s"} — each with its evidence, independent confirmation, human review and a proof against a signed, append-only ledger.`,
-      jsonld: [datasetLd(c, orgId), ...(crumbs ? [crumbs] : [])],
+      description: `${nStand} published environmental case${nStand === 1 ? "" : "s"} — each with its evidence, independent confirmation, human review and a proof against a signed, append-only ledger.`,
+      jsonld: [datasetLd(c, orgId), ...breadcrumbs(c, [["Cases", "watch/"]])],
     }),
     body,
   };
@@ -851,7 +925,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   if (f.retracted) {
     const by = d.links?.replacedBy;
     banners.push(
-      `<p class="banner banner--danger"><b>${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${time(f.retracted.at, plainDay(f.retracted.at))}.</b> ${esc(plainText(f.retracted.reason))}${by ? ` Read instead: ${link(by)}.` : ""} What was published is kept below as a record. It no longer stands.</p>`,
+      `<p class="banner banner--withdrawn"><b>${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${time(f.retracted.at, plainDay(f.retracted.at))}.</b> ${esc(plainText(f.retracted.reason))}${by ? ` Read instead: ${link(by)}.` : ""} What was published is kept below as a record. It no longer stands.</p>`,
     );
   }
   for (const old of d.links?.replaces ?? []) banners.push(`<p class="banner banner--muted">This case replaces an earlier one, which was withdrawn: ${link(old)}.</p>`);
@@ -889,15 +963,14 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   const evSince = sinceGroups.map((g) => evidenceHtml(g.latest, false, g.count));
   const ctxHtml = contextHtml(f, doubts);
   const hist = [...f.history].reverse().map((h) => tl(h.at, `${words(h.kind)} → ${words(h.status)}`, plainActor(h.actor))).join("");
-  const badge = f.retracted?.supersededBy ? `<span class="status-badge status--retracted"><span class="status-dot"></span>Replaced</span>` : plainStatus(f.status);
+  const badge = `<span class="status-badge"><span class="key key--${groupOf(f.status)}"></span>${esc(statusWord(f))}</span>`;
 
-  // Map first (at least half the screen, the case area outlined), the words below. Readers with
-  // JavaScript are taken into the same case on the live map (web/src/site/main.ts); this page is
-  // what crawlers and no-JS readers get.
+  // The page stands on its own: it needs neither the map nor a script to be read. The picture of the
+  // place comes first (beside the text on a wide screen), and one link opens the case on the live map.
   const body = `${siteTop(c, "cases")}
-    <div class="case-map">${heroHtml(f)}</div>
-    <main class="wrap wrap--narrow site-watch">
-      <nav class="crumbs" aria-label="Breadcrumb"><a class="btn btn--ghost btn--back" href="../../">All cases</a></nav>
+    <main class="wrap case-layout" id="main" tabindex="-1">
+      <nav class="crumbs" aria-label="Breadcrumb"><a class="link" href="../../">All cases</a><a class="link needs-js" href="../../../#case=${esc(f.findingId)}">See it on the live map</a></nav>
+      <div class="case-map">${heroHtml(f)}</div>
       <article class="case" itemscope itemtype="https://schema.org/Report" data-case="${esc(f.findingId)}">
         <header class="case-head">
           <div class="case-top">${badge}</div>
@@ -939,7 +1012,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     headline: clip(title, 110),
     description: plainText(f.summary),
     url: abs(c, c.path) ?? undefined,
-    image: abs(c, SITE.ogImage) ?? undefined,
+    image: caseImage(f, 1200, 630).url,
     datePublished: published ?? f.createdAt,
     dateCreated: f.createdAt,
     dateModified: f.updatedAt,
@@ -949,17 +1022,20 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     keywords: [f.rule.name, ...(f.aoi?.tags ?? [])].join(", "),
     isBasedOn: [...new Set([...account.evidence, ...(account.signal ? [account.signal] : [])].map((x) => safeUrl(x.href)).filter(Boolean))],
     isPartOf: { "@id": `${abs(c, "watch/") ?? "watch/"}#dataset` },
-    ...(f.narration ? { creativeWorkStatus: f.retracted ? "Withdrawn" : isPublic ? "Published" : "Draft" } : {}),
+    creativeWorkStatus: f.retracted ? "Withdrawn" : isPublic ? "Published" : "Draft",
+    ...(f.retracted ? { correction: { "@type": "CorrectionComment", text: plainText(f.retracted.reason), datePublished: f.retracted.at } } : {}),
   };
   return {
     head: head(c, {
-      title: `${title} · ${SITE.name}`,
-      description: plainText(f.summary),
+      // A withdrawn case stays findable, but says so wherever its title travels: search results, link previews.
+      title: `${f.retracted ? `${f.retracted.supersededBy ? "Replaced" : "Withdrawn"}: ` : ""}${title} · ${SITE.name}`,
+      description: f.retracted ? `${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${plainDay(f.retracted.at)}: ${plainText(f.retracted.reason)}` : plainText(f.summary),
+      image: caseImage(f, 1200, 630).url,
       type: "article",
       noindex: !isPublic,
       publishedTime: published,
       modifiedTime: f.updatedAt,
-      jsonld: [report],
+      jsonld: [report, ...breadcrumbs(c, [["Cases", "watch/"], [clip(title, 110), c.path]])],
     }),
     body,
   };
@@ -990,16 +1066,31 @@ function whySentence(f: Finding, pub: FindingEvent | undefined, evidence: readon
   }
 }
 
-function heroHtml(f: Finding): string {
+/**
+ * A satellite picture around the case: the cloud-free Sentinel-2 mosaic (10 m) where the case is a
+ * place, NASA's Blue Marble where it is a wide region. Fires stay coarse on purpose (map-data.ts).
+ */
+function caseImage(f: Finding, width: number, height: number): { url: string; box: [number, number, number, number]; credit: string } {
   const [w, s, e, n] = f.bbox;
+  const k = width / height;
   const cx = (w + e) / 2;
   const cy = (s + n) / 2;
-  const spanLon = Math.min(60, Math.max(2.4, (e - w) * 4, ((n - s) * 4 * 16) / 9));
-  const spanLat = (spanLon * 9) / 16;
-  const W = cx - spanLon / 2;
-  const E = cx + spanLon / 2;
-  const S = cy - spanLat / 2;
-  const N = cy + spanLat / 2;
+  const stretch = Math.cos((Math.min(80, Math.abs(cy)) * Math.PI) / 180); // a degree of longitude is shorter away from the equator
+  const least = f.rule.name === "fires_in_protected" ? 2.4 : 0.3;
+  const spanLat = Math.min(180, 360 / k, Math.max(least, (n - s) * 1.8, ((e - w) * 1.8 * stretch) / k));
+  const spanLon = Math.min(360, (spanLat * k) / stretch);
+  const S = Math.min(90 - spanLat, Math.max(-90, cy - spanLat / 2));
+  const W = Math.min(180 - spanLon, Math.max(-180, cx - spanLon / 2));
+  const box: [number, number, number, number] = [W, S, W + spanLon, S + spanLat];
+  const sharp = spanLat <= 8 && least < 1;
+  const [base, layer, credit] = sharp
+    ? ["https://tiles.maps.eox.at/wms", "s2cloudless-2025", "Cloud-free Sentinel-2 mosaic 2025, EOX"]
+    : ["https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi", "BlueMarble_NextGeneration", "NASA Blue Marble"];
+  return { url: `${base}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=${layer}&STYLES=&SRS=EPSG:4326&BBOX=${box.map((v) => v.toFixed(4)).join(",")}&WIDTH=${width}&HEIGHT=${height}&FORMAT=image/jpeg`, box, credit };
+}
+
+function heroHtml(f: Finding): string {
+  const { url, box: [W, S, E, N], credit } = caseImage(f, 800, 450);
   const px = (lon: number, lat: number) => `${(((lon - W) / (E - W)) * 800).toFixed(1)},${(((N - lat) / (N - S)) * 450).toFixed(1)}`;
   let shapes = "";
   const g = f.geometry;
@@ -1009,9 +1100,8 @@ function heroHtml(f: Finding): string {
     const [x, y] = px(g.coordinates[0]!, g.coordinates[1]!).split(",");
     shapes += `<circle cx="${x}" cy="${y}" r="18"/><circle cx="${x}" cy="${y}" r="5"/>`;
   }
-  const q = `SERVICE=WMS&amp;REQUEST=GetMap&amp;VERSION=1.1.1&amp;LAYERS=BlueMarble_NextGeneration&amp;STYLES=&amp;SRS=EPSG:4326&amp;BBOX=${[W, S, E, N].map((v) => v.toFixed(4)).join(",")}&amp;WIDTH=800&amp;HEIGHT=450&amp;FORMAT=image/jpeg`;
   const where = f.aoi?.name ?? "the finding";
-  return `<figure class="case-hero"><img class="case-hero-img" src="https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${q}" width="800" height="450" alt="${esc(`Cloud-free satellite view around ${where}, with the finding area outlined`)}" decoding="async" fetchpriority="high" /><svg class="case-hero-geom" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shapes}</svg><figcaption class="case-hero-cap"><span>${esc(`${fmtLat(cy)} ${fmtLon(cx)}`)}</span><span>NASA Blue Marble via GIBS · outline = finding area</span></figcaption></figure>`;
+  return `<figure class="case-hero"><img class="case-hero-img" src="${esc(url)}" width="800" height="450" alt="${esc(`Cloud-free satellite view around ${where}, with the finding area outlined`)}" decoding="async" fetchpriority="high" /><svg class="case-hero-geom${f.retracted ? " case-hero-geom--withdrawn" : ""}" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shapes}</svg><figcaption class="case-hero-cap"><span>${esc(`${fmtLat((S + N) / 2)} ${fmtLon((W + E) / 2)}`)}</span><span>${esc(credit)}. Not an image of the event; the outline is the area of the case.</span></figcaption></figure>`;
 }
 
 function stepperHtml(f: Finding): string {
@@ -1025,7 +1115,7 @@ function stepperHtml(f: Finding): string {
     if (f.tier < 3) future = future.filter((x) => x !== "notified");
   }
   const li = (st: string, state: string) =>
-    `<li class="step step--${state} status--${safeStatus(st)}"${state === "current" ? ' aria-current="step"' : ""}><span class="step-dot"></span><span class="step-label">${esc(words(st))}</span></li>`;
+    `<li class="step step--${state}"${state === "current" ? ' aria-current="step"' : ""}><span class="step-dot"></span><span class="step-label">${esc(words(st))}</span></li>`;
   return `<ol class="steps" aria-label="Case lifecycle">${taken.map((st, i) => li(st, i === taken.length - 1 ? "current" : "done")).join("")}${future.map((st) => li(st, "future")).join("")}</ol>`;
 }
 
@@ -1182,7 +1272,7 @@ export function trustPage(c: Ctx, md: string): { head: string; body: string } {
   return {
     head: head(c, { title: `${title} · ${SITE.name}`, description: firstPara.replace(/[#*`>_[\]]/g, "") }),
     body: `${siteTop(c, "trust")}
-    <main class="wrap wrap--narrow prose">${renderMarkdown(md)}</main>
+    <main class="wrap page prose" id="main" tabindex="-1">${renderMarkdown(md)}</main>
     ${siteFoot(c)}`,
   };
 }

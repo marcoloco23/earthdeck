@@ -1,5 +1,5 @@
-// The landing's interactive globe — the lazy chunk with MapLibre, started as soon as the page loads
-// (web/src/site/main.ts) and laid over the static night image in the same box. It shares one state
+// The landing's interactive globe: the lazy chunk with MapLibre, started once the page has painted
+// (web/src/site/main.ts) and laid over the still globe in the same box. It shares one state
 // with the panel (web/src/site/hub.ts): the panel filters, opens cases and switches modes; the map
 // clusters and colours the cases, flies to what is selected, draws the case outline and its
 // evidence overlay, and runs the live layers.
@@ -14,32 +14,32 @@ import maplibregl, { type GeoJSONSource, type MapLayerMouseEvent } from "maplibr
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./explore.css";
 import { el, reducedMotion } from "../../ui";
-import { BASEMAP_LABELS_BELOW, basemaps, basemapStyle, captionAt, mountBasemapCaption, registerLiveImagery } from "../../layers/basemap";
+import { BASEMAP_LABELS_BELOW, basemapStyle, mountBasemapCaption, registerLiveImagery } from "../../layers/basemap";
 import { addLayer, stormsLayer, WEATHER_LAYERS, type LayerHandle, type RasterSpec } from "../../layers/weather";
 import { layerGroups, onLayerGroup, registerLayerGroup, type LayerGroup, type RegisteredLayer } from "../../layers/registry";
 import type { Hub } from "../hub";
 import {
   CLUSTER_PROPERTIES,
+  DEFAULT_VIEW,
   EASE_IN_OUT,
-  WINDOWS,
   caseFeatures,
+  clusterGroup,
   dayOf,
   defaultOverlays,
   endMsOf,
   firstDay,
+  fmtDay,
   isGlobal,
   isVisible,
   search,
   topicOfCase,
   windowRange,
-  windowStats,
   type Hit,
   type Kind,
   type MapCase,
   type MapData,
   type Metrics,
   type View,
-  type Win,
 } from "./model";
 
 // Every module in web/src/layers/ runs once, so a layer group registers itself just by existing there.
@@ -54,45 +54,30 @@ const FALLBACK_STYLE = "https://tiles.openfreemap.org/styles/dark";
 const SST_ANOMALY: RasterSpec = {
   kind: "raster",
   id: "cl-sst",
-  title: "Ocean heat vs. normal",
+  title: "Ocean heat: red warmer than usual, blue cooler",
   tiles: [`${GIBS}/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`],
   maxzoom: 7,
   opacity: 0.7,
   attribution: "NASA EOSDIS GIBS · GHRSST MUR (JPL)",
   publicSafe: true,
-  note: "Sea-surface temperature compared with the usual for the date, latest day (about a day behind) — red warmer, blue cooler.",
+  note: "Sea-surface temperature against the average for the date. Latest day, about a day behind.",
 };
 
+const STORMS_FILE = "api/storms.json";
+
 const DAY_MS = 86_400_000;
-const WIN_LABEL: Record<Win, string> = { 30: "30 d", 90: "90 d", 365: "1 yr", 0: "All" };
 /** How close fly-to gets, per case type: fires stay coarse (the pin is a cluster centroid on purpose). */
 const MAX_ZOOM: Record<Kind, number> = { forest: 11.5, fire: 7.5, flaring: 9, "flaring-stopped": 9, methane: 7, other: 8 };
-const WORLD = { center: [-20, 12] as [number, number] };
+const WORLD = DEFAULT_VIEW.center;
 /** The link named a camera (`#map:…&c=…`): keep it rather than fitting the globe to the screen. */
 const decodedCamera = () => location.hash.startsWith("#map:") && /[&:]c=/.test(location.hash);
 
-// Colours mirror the CSS tokens (styles.css: --st-*; site.css: --tp-*).
-const ST = { published: "#ff9f5a", checking: "#9aa6b8", dropped: "#5d6878" };
-const TP: Record<string, string> = {
-  forest: "#4ade9b",
-  fire: "#ff6b3d",
-  flaring: "#f2c94c",
-  methane: "#c4a5ff",
-  ocean: "#38bdf8",
-  ice: "#e0f2fe",
-  air: "#a8a29e",
-  weather: "#7dd3fc",
-  trend: "#2dd4bf",
-  good: "#bef264",
-  quake: "#fb7185",
-  other: "#9aa6b8",
-};
-const INK = "#07090d";
+// What became of a case, as on the panel's tally (base.css, --o-*; the dark set, the map is always
+// dark). A false alarm or an open case is hollow, so it never reads as something that stands.
+const ST = { published: "#ff9f5a", withdrawn: "#ab98f2", other: "#c3d0d4" };
+const INK = "#050c10";
+const LIGHT = "#eaf3f4";
 
-const fmtDay = (iso: string) => {
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-};
 const shift = (iso: string, days: number) => dayOf(Date.parse(iso) + days * DAY_MS);
 
 interface Options {
@@ -124,8 +109,9 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   const live = el("p", "sr-only");
   live.setAttribute("aria-live", "polite");
   xp.append(mapBox, top, bar, tip, live);
-  figure.classList.add("is-live");
   figure.appendChild(xp);
+  // The still globe gives way once the live one has something to show.
+  const goLive = () => figure.classList.add("is-live");
 
   let map: maplibregl.Map;
   const liveSat = registerLiveImagery(maplibregl);
@@ -139,25 +125,41 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       bearing: v0.bearing,
       maxPitch: 60,
       keyboard: false, // arrows cycle cases instead (see the keyboard section)
-      attributionControl: { compact: true },
+      attributionControl: false, // added below, in its own order
       fadeDuration: 150,
     });
   } catch {
-    xp.remove(); // no WebGL: the static image and its pins stay
-    figure.classList.remove("is-live");
+    xp.remove(); // no WebGL: the still globe and its pins stay
     return;
   }
   // Test hook (browser tests project a case to screen pixels); read-only use, nothing secret.
   (xp as HTMLElement & { xpMap?: maplibregl.Map }).xpMap = map;
+  map.once("load", goLive);
+  window.setTimeout(goLive, 4000); // slow tiles: a half-drawn live map beats a still one that ignores you
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-  let caption = mountBasemapCaption(map, { live: liveSat });
-  const capList = basemaps(new Date(), liveSat);
-  const capBox = document.getElementById("imagery-cap");
-  const syncCap = () => {
-    if (capBox) capBox.textContent = `Base imagery here: ${captionAt(map.getZoom(), capList)}.`;
-  };
-  map.on("zoomend", syncCap);
-  syncCap();
+  const caption = mountBasemapCaption(map, { live: liveSat });
+  // …and, above that line, which live layers are drawn over it (Planet switches one on by itself).
+  const drawn = el("p", "layers-on");
+  xp.querySelector(".bm-caption")?.before(drawn);
+
+  // Credits open when the reader asks, never by themselves: MapLibre unfolds the box whenever a layer
+  // brings a new credit, which used to cover the time bar. (The footer lists them all too.)
+  const credits = xp.querySelector<HTMLDetailsElement>(".maplibregl-ctrl-attrib");
+  if (credits) {
+    const OPEN = "maplibregl-compact-show";
+    let asked = false;
+    credits.querySelector("summary")?.addEventListener("click", () => (asked = !credits.classList.contains(OPEN)), { capture: true });
+    const fold = () => {
+      if (!credits.classList.contains(OPEN)) asked = false;
+      else if (!asked) {
+        credits.classList.remove(OPEN);
+        credits.removeAttribute("open");
+      }
+    };
+    new MutationObserver(fold).observe(credits, { attributes: true, attributeFilter: ["class"] });
+    fold();
+  }
 
   // Basemap fallback: GIBS failing before any tile arrives → OpenFreeMap (keyless vector).
   let baseLoaded = false;
@@ -185,27 +187,31 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       });
     }
   });
-  void caption;
 
-  // ---- the cases: clustered at low zoom, coloured by status, ringed by topic ---------------------------
+  // ---- the cases: clustered at low zoom, coloured by what became of them ---------------------------------
   const all = caseFeatures(local); // stable numeric ids, so hover/selection survive re-filtering
   const fidOf = new Map(all.features.map((f) => [f.properties.id, f.id]));
   const visible = () => {
     const end = endMsOf(hub.get(), data.generatedAt);
     return local.filter((c) => isVisible(c, hub.get(), end, only));
   };
+  /** The markers to draw: what the filters let through, and always the selected case (a link can name any). */
+  const markers = (vis: MapCase[]) => {
+    const ids = new Set(vis.map((c) => c.id)).add(hub.get().sel ?? "");
+    return { type: "FeatureCollection", features: all.features.filter((f) => ids.has(f.properties.id)) } as GeoJSON.FeatureCollection;
+  };
   function addCaseLayers(): void {
     if (map.getSource("cases")) return;
-    const vis = new Set(visible().map((c) => c.id));
     map.addSource("cases", {
       type: "geojson",
-      data: { type: "FeatureCollection", features: all.features.filter((f) => vis.has(f.properties.id)) } as GeoJSON.FeatureCollection,
+      data: markers(visible()),
       cluster: true,
       clusterRadius: 42,
       clusterMaxZoom: 6,
       clusterProperties: CLUSTER_PROPERTIES as unknown as Record<string, unknown>,
     });
-    const clusterColor = ["case", [">", ["get", "pub"], 0], ST.published, [">", ["get", "chk"], 0], ST.checking, ST.dropped] as unknown as string;
+    // = clusterGroup() in model.ts: a status colour only when the whole cluster has that status.
+    const clusterColor = ["case", ["==", ["get", "pub"], ["get", "point_count"]], ST.published, ["==", ["get", "wd"], ["get", "point_count"]], ST.withdrawn, ST.other] as unknown as string;
     map.addLayer({
       id: "cl",
       type: "circle",
@@ -215,7 +221,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
         "circle-color": clusterColor,
         "circle-opacity": 0.9,
         "circle-radius": ["step", ["get", "point_count"], 13, 10, 16, 50, 20, 200, 25],
-        "circle-stroke-color": ["case", ["boolean", ["feature-state", "hover"], false], "#e7ecf3", "rgba(7, 9, 13, 0.85)"],
+        "circle-stroke-color": ["case", ["boolean", ["feature-state", "hover"], false], LIGHT, "rgba(5, 12, 16, 0.85)"],
         "circle-stroke-width": 2,
       },
     });
@@ -224,7 +230,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       type: "symbol",
       source: "cases",
       filter: ["has", "point_count"],
-      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-allow-overlap": true },
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 12.5, "text-allow-overlap": true },
       paint: { "text-color": INK },
     });
     const hot = ["boolean", ["feature-state", "hover"], false];
@@ -234,11 +240,11 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       source: "cases",
       filter: ["!", ["has", "point_count"]],
       paint: {
-        "circle-radius": ["+", ["case", ["==", ["get", "pub"], 1], 6.5, 4.5], ["case", hot, 2.5, 0]] as unknown as number,
-        "circle-color": ["match", ["get", "g"], "published", ST.published, "checking", ST.checking, "rgba(0,0,0,0)"] as unknown as string,
-        "circle-stroke-color": ["match", ["get", "t"], ...Object.entries(TP).flat(), TP.other] as unknown as string,
-        "circle-stroke-width": ["case", ["==", ["get", "g"], "dropped"], 1.5, 2] as unknown as number,
-        "circle-stroke-opacity": 0.95,
+        "circle-radius": ["+", 6, ["case", hot, 2.5, 0]] as unknown as number,
+        "circle-color": ["match", ["get", "g"], "published", ST.published, INK] as unknown as string,
+        "circle-opacity": ["match", ["get", "g"], "published", 1, 0.55] as unknown as number,
+        "circle-stroke-color": ["case", hot, LIGHT, ["match", ["get", "g"], "published", INK, "withdrawn", ST.withdrawn, ST.other]] as unknown as string,
+        "circle-stroke-width": 2,
       },
     });
     map.addLayer({
@@ -246,15 +252,14 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       type: "circle",
       source: "cases",
       filter: ["==", ["get", "id"], hub.get().sel ?? ""],
-      paint: { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#e7ecf3", "circle-stroke-width": 2 },
+      paint: { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": LIGHT, "circle-stroke-width": 2 },
     });
   }
   function applyFilter(): void {
     const vis = visible();
-    const ids = new Set(vis.map((c) => c.id));
-    (map.getSource("cases") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: all.features.filter((f) => ids.has(f.properties.id)) } as GeoJSON.FeatureCollection);
-    syncStats();
-    timeLabel.textContent = `${hub.get().win ? `${fmtDay(dayOf(windowRange(hub.get().win, endMs())[0]! + 1))} – ` : "Up to "}${fmtDay(dayOf(endMs()))} · ${vis.length} case${vis.length === 1 ? "" : "s"}`;
+    (map.getSource("cases") as GeoJSONSource | undefined)?.setData(markers(vis));
+    const from = windowRange(hub.get().win, endMs())[0];
+    timeLabel.textContent = `${from === null ? "Up to" : `${fmtDay(dayOf(from + 1))} to`} ${fmtDay(dayOf(endMs()))}: ${vis.length} on the map`;
   }
 
   // Hover: the headline in a small tip; the panel row lights up too.
@@ -317,8 +322,9 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       hub.emit("hot", { id: String(f.properties?.id ?? "") });
     } else {
       const n = Number(f.properties?.point_count ?? 0);
+      const what = clusterGroup(f.properties as { point_count: number; pub?: number; wd?: number });
       const pub = Number(f.properties?.pub ?? 0);
-      showTip(e, `${n} cases${pub ? ` · ${pub} published` : ""} — click to zoom in`);
+      showTip(e, `${n} ${what === "mixed" ? "" : `${what} `}cases${what === "mixed" && pub ? `, ${pub} published` : ""}. Click to zoom in.`);
     }
   });
   map.getCanvas().addEventListener("mouseleave", clearHover);
@@ -355,34 +361,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     hub.set({ sel: id, open: true, overlays: c ? defaultOverlays(c) : [] }, { push: !hub.get().open });
   }
 
-  // ---- stats chips follow the time window ------------------------------------------------------------
   const endMs = () => endMsOf(hub.get(), data.generatedAt);
-  const statNodes = [...document.querySelectorAll<HTMLElement>(".nums [data-stat]")].map((n) => ({
-    n,
-    v: n.querySelector<HTMLElement>("dd"),
-    k: n.querySelector<HTMLElement>("dt"),
-    html: n.querySelector<HTMLElement>("dd")?.innerHTML ?? "",
-    label: n.querySelector<HTMLElement>("dt")?.textContent ?? "",
-  }));
-  function syncStats(): void {
-    const v = hub.get();
-    const whole = v.win === 0 && v.end === null;
-    const st = windowStats(local, v.win, endMs());
-    for (const s of statNodes) {
-      if (!s.v) continue;
-      if (whole) s.v.innerHTML = s.html; // our own server-rendered markup, restored verbatim
-      else if (s.n.dataset.stat === "published") s.v.textContent = String(st.published);
-      else if (s.n.dataset.stat === "fp") {
-        s.v.textContent = String(st.falsePositives);
-        if (st.decided) s.v.append(el("span", "num-of", ` of ${st.decided}`));
-      }
-      if (s.k) {
-        s.k.textContent = s.label;
-        // The changing part sits in a fixed-width slot so the chips don't shuffle during replay.
-        if (!whole) s.k.append(el("span", "num-when", `· ${v.win ? WIN_LABEL[v.win] : `to ${fmtDay(dayOf(endMs()))}`}`));
-      }
-    }
-  }
 
   // ---- camera: follow the camera into the URL; fly where the panel points -------------------------------
   map.on("moveend", () => {
@@ -392,32 +371,27 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   for (const ev of ["pointerdown", "wheel", "keydown"] as const) xp.addEventListener(ev, () => hub.touch(), { passive: true });
 
   /**
-   * What the chrome covers — the panel (or the phone's sheet), the chips and search on top, the time
-   * bar below — as the map's own padding, so the globe sits in the part you can see and every
-   * fly-to lands there.
+   * What the chrome covers (search on top, the time bar or the phone's sheet below), as the map's own
+   * padding, so the globe sits in the part you can see and every fly-to lands there. Measured from the
+   * box the still globe sits in (landing.css, .stage), so the two globes are in the same place.
    */
-  function insets(): maplibregl.PaddingOptions {
-    const panel = document.getElementById("panel");
-    const w = xp.clientWidth;
-    const h = xp.clientHeight;
-    if (w < 900) {
-      const sheetTop = panel ? panel.getBoundingClientRect().top - xp.getBoundingClientRect().top : h;
-      return { top: 84, left: 0, right: 0, bottom: Math.max(0, Math.min(h * 0.8, h - sheetTop)) };
-    }
-    const folded = !hub.get().panel || !panel;
-    return { top: 96, left: 0, bottom: 64, right: folded ? 0 : Math.min(w * 0.5, (panel?.offsetWidth ?? 0) + 24) };
+  const stage = figure.querySelector<HTMLElement>(".stage");
+  function insets(): { top: number; left: number; right: number; bottom: number } {
+    if (!stage) return { top: 0, left: 0, right: 0, bottom: 0 };
+    const [a, b] = [xp.getBoundingClientRect(), stage.getBoundingClientRect()];
+    return { top: b.top - a.top, left: b.left - a.left, right: a.right - b.right, bottom: a.bottom - b.bottom };
   }
   /** Whole-Earth zoom for the visible area: the globe about 90 % of it (≈142 px across at zoom 0). */
   function worldZoom(): number {
     const p = insets();
-    const d = 0.9 * Math.min(xp.clientWidth - (p.left ?? 0) - (p.right ?? 0), xp.clientHeight - (p.top ?? 0) - (p.bottom ?? 0));
-    return Math.max(0.6, Math.min(3, Math.log2(Math.max(120, d) / 142)));
+    const d = 0.9 * Math.min(xp.clientWidth - p.left - p.right, xp.clientHeight - p.top - p.bottom);
+    return Math.max(0.3, Math.min(3, Math.log2(Math.max(120, d) / 142)));
   }
-  const world = () => ({ center: WORLD.center, zoom: worldZoom(), pitch: 0, bearing: 0 });
+  const world = () => ({ center: WORLD, zoom: worldZoom(), pitch: 0, bearing: 0 });
   const syncInsets = (animate: boolean) => (animate && !reducedMotion() ? map.easeTo({ padding: insets(), duration: 300, easing: EASE_IN_OUT }) : map.setPadding(insets()));
   map.setPadding(insets());
   if (!decodedCamera() && !v0.open) map.jumpTo({ zoom: worldZoom() });
-  addEventListener("resize", () => syncInsets(false));
+  map.on("resize", () => syncInsets(false)); // the window, or the panel folding away
   hub.on("inset", () => syncInsets(true));
 
   function fly(t: { bbox?: [number, number, number, number]; maxZoom?: number; center?: [number, number]; zoom?: number; pitch?: number; bearing?: number }): void {
@@ -447,8 +421,8 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   const searchBox = el("div", "xp-search");
   const input = el("input", "xp-input");
   input.type = "search";
-  input.placeholder = matchMedia("(max-width: 899px)").matches ? "Search places" : "Search a place or lat, lon";
-  input.setAttribute("aria-label", "Search watched places, cases or coordinates");
+  input.placeholder = matchMedia("(max-width: 899px)").matches ? "Search a place" : "Search a place, or lat, lon";
+  input.setAttribute("aria-label", "Search watched places, cases, or a latitude and longitude");
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-expanded", "false");
   input.setAttribute("aria-autocomplete", "list");
@@ -554,22 +528,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     }, 300); // after the hub has written the URL
   });
 
-  // ---- time: window · scrubber · replay ----------------------------------------------------------------
-  const seg = el("div", "xp-seg");
-  seg.setAttribute("role", "radiogroup");
-  seg.setAttribute("aria-label", "Time window");
-  const segBtns = WINDOWS.map((w) => {
-    const b = el("button", "xp-seg-b", WIN_LABEL[w]);
-    b.type = "button";
-    b.setAttribute("role", "radio");
-    b.addEventListener("click", () => {
-      hub.touch();
-      stopReplay();
-      hub.set({ win: w });
-    });
-    seg.appendChild(b);
-    return [w, b] as const;
-  });
+  // ---- time: scrubber + replay (the window itself is a menu in the panel) ------------------------------
   const span = Math.max(1, Math.round((Date.parse(latestDay) - Date.parse(startDay)) / DAY_MS));
   const range = el("input", "xp-range");
   range.type = "range";
@@ -586,9 +545,8 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   });
   const replayBtn = btn("xp-btn--replay", "Replay", "Play the cases in the order they were seen");
   const timeLabel = el("span", "xp-time-l");
-  bar.append(seg, range, replayBtn, timeLabel);
+  bar.append(replayBtn, range, timeLabel);
   function syncTime(v: View): void {
-    for (const [w, b] of segBtns) b.setAttribute("aria-checked", String(v.win === w));
     const i = v.end ? Math.round((Date.parse(v.end) - Date.parse(startDay)) / DAY_MS) : span;
     range.value = String(Math.max(0, Math.min(span, i)));
     range.setAttribute("aria-valuetext", fmtDay(v.end ?? latestDay));
@@ -690,9 +648,10 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       const feats: GeoJSON.Feature[] = [{ type: "Feature", geometry: c.geometry as GeoJSON.Geometry, properties: {} }];
       for (const p of c.points ?? []) feats.push({ type: "Feature", geometry: { type: "Point", coordinates: p }, properties: { site: 1 } });
       map.addSource("sel", { type: "geojson", data: { type: "FeatureCollection", features: feats } });
+      const tone = c.group === "published" ? ST.published : c.group === "withdrawn" ? ST.withdrawn : ST.other;
       const poly = ["any", ["==", ["geometry-type"], "Polygon"], ["==", ["geometry-type"], "MultiPolygon"]] as unknown as maplibregl.FilterSpecification;
-      map.addLayer({ id: "sel-fill", type: "fill", source: "sel", filter: poly, paint: { "fill-color": "#ff9f5a", "fill-opacity": 0.1 } }, below());
-      map.addLayer({ id: "sel-line", type: "line", source: "sel", filter: poly, paint: { "line-color": "#ffb784", "line-width": 2 } }, below());
+      map.addLayer({ id: "sel-fill", type: "fill", source: "sel", filter: poly, paint: { "fill-color": tone, "fill-opacity": 0.1 } }, below());
+      map.addLayer({ id: "sel-line", type: "line", source: "sel", filter: poly, paint: { "line-color": tone, "line-width": 2 } }, below());
       map.addLayer({ id: "sel-pts", type: "circle", source: "sel", filter: ["==", ["get", "site"], 1], paint: { "circle-radius": 4, "circle-color": "#4ade9b", "circle-stroke-color": INK, "circle-stroke-width": 1 } }, below());
       ovLayers.push("sel-fill", "sel-line", "sel-pts", "sel");
     } catch {
@@ -701,6 +660,13 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   }
 
   // ---- live layers: every registered group, as toggles in the Live panel ----------------------------------------
+  const storms = stormsLayer(async () => {
+    const r = await fetch(`${root}${STORMS_FILE}`);
+    if (!r.ok) throw new Error("no cyclone snapshot in this export");
+    const j = (await r.json()) as GeoJSON.FeatureCollection;
+    if (!Array.isArray(j.features)) throw new Error("bad cyclone snapshot");
+    return { type: "FeatureCollection", features: j.features };
+  });
   registerLayerGroup({
     id: "weather",
     label: "Weather",
@@ -709,13 +675,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       WEATHER_LAYERS.clouds,
       WEATHER_LAYERS.precip,
       WEATHER_LAYERS.wind,
-      stormsLayer(async () => {
-        const r = await fetch(`${root}api/storms.json`);
-        if (!r.ok) throw new Error("no cyclone snapshot in this export");
-        const j = (await r.json()) as GeoJSON.FeatureCollection;
-        if (!Array.isArray(j.features)) throw new Error("bad cyclone snapshot");
-        return { type: "FeatureCollection", features: j.features };
-      }),
+      { ...storms, file: STORMS_FILE },
     ],
   });
   registerLayerGroup({ id: "climate", label: "Climate", order: 20, layers: [SST_ANOMALY] });
@@ -723,9 +683,11 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   const liveState = new Map<string, boolean>();
   const specs = new Map<string, RegisteredLayer>();
   const rows = new Map<string, { cb: HTMLInputElement; row: HTMLElement }>();
+  const syncDrawn = () => (drawn.textContent = [...liveState].filter(([, on]) => on).map(([id]) => specs.get(id)?.title ?? "").filter(Boolean).join("; "));
   /** Show or hide one live layer, adding it on first use. `quiet` = not the reader's choice (no URL). */
   async function setLive(id: string, on: boolean, quiet = false): Promise<void> {
     liveState.set(id, on);
+    syncDrawn();
     const r = rows.get(id);
     if (r) r.cb.checked = on;
     if (!quiet) {
@@ -747,10 +709,11 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     } catch (err) {
       console.warn(`${spec.title} unavailable:`, err);
       liveState.set(id, false);
+      syncDrawn();
       if (r) {
         r.cb.checked = false;
         r.row.classList.add("is-error");
-        r.row.querySelector(".lg-note")!.textContent = `${spec.note} — unavailable right now.`;
+        r.row.querySelector(".lg-note")!.textContent = `Not available right now. ${spec.note}`;
       }
     } finally {
       r?.row.classList.remove("is-loading");
@@ -761,10 +724,13 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     if (!groupsBox) return;
     groupsBox.querySelector(".pane-note")?.remove();
     groupsBox.querySelector(`[data-group="${CSS.escape(g.id)}"]`)?.remove();
+    // A layer whose data this edition of the site does not carry is not offered at all.
+    const layers = g.layers.filter((s) => s.publicSafe && (!s.file || !data.files || data.files.includes(s.file)));
+    if (!layers.length) return;
     const fs = el("fieldset", "lg-group");
     fs.dataset.group = g.id;
     fs.appendChild(el("legend", "pane-sub", g.label));
-    for (const spec of g.layers.filter((s) => s.publicSafe)) {
+    for (const spec of layers) {
       specs.set(spec.id, spec);
       const row = el("label", "lg-row");
       const cb = el("input");
@@ -804,7 +770,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   let saved: { center: [number, number]; zoom: number; pitch: number; bearing: number } | null = null;
   hub.subscribe((v, prev, origin) => {
     if (origin === "camera") return;
-    if (v.groups !== prev.groups || v.topics !== prev.topics || v.win !== prev.win || v.end !== prev.end) {
+    if (v.groups !== prev.groups || v.topics !== prev.topics || v.win !== prev.win || v.end !== prev.end || v.sel !== prev.sel) {
       syncTime(v);
       applyFilter();
     }
@@ -862,7 +828,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       e.preventDefault();
       hub.touch();
       const vis = visible();
-      if (!vis.length) return announce("No cases in this view — widen the time window or switch a filter on.");
+      if (!vis.length) return announce("No cases in this view. Widen the time window or change a filter.");
       const i = vis.findIndex((c) => c.id === v.sel);
       const fwd = e.key === "ArrowRight" || e.key === "ArrowDown";
       const next = vis[i < 0 ? (fwd ? 0 : vis.length - 1) : (i + (fwd ? 1 : vis.length - 1)) % vis.length]!;
@@ -876,10 +842,6 @@ export function mountExplorer({ figure, data, hub }: Options): void {
 
   // ---- go --------------------------------------------------------------------------------------------------
   map.on("load", () => {
-    // Credits stay one tap away (ⓘ) instead of a two-line strip over the map; the footer lists them all too.
-    const attrib = xp.querySelector<HTMLDetailsElement>("details.maplibregl-ctrl-attrib");
-    attrib?.classList.remove("maplibregl-compact-show");
-    attrib?.removeAttribute("open");
     addCaseLayers();
     applyFilter();
     drawOverlays();

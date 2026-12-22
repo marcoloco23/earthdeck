@@ -6,12 +6,13 @@
 //   mountBasemapCaption(map);                            // "what am I looking at" note, per zoom
 //
 // Keyless only by default. Sources (verified live 2026-09-27):
-//   z0–9   NASA GIBS VIIRS SNPP Corrected Reflectance true colour, one day (Level9 = 375 m) — public
-//          domain. Yesterday UTC (two days back before 06 UTC): "today" is mostly black until the
-//          day's passes are processed, and a JPEG can't be transparent where there is no data yet.
-//          Live on top (`live: true`): the newer days' passes so far (VIIRS SNPP + NOAA-20), fetched
-//          through the `gibs-live://` protocol, which turns GIBS's no-data black transparent in the
-//          browser — so the globe fills in with today as the satellites pass, no deploy or job needed.
+//   z0–9   NASA GIBS VIIRS NOAA-20 Corrected Reflectance true colour, by day (Level9 = 375 m) — public
+//          domain. (Not SNPP: GIBS has had no SNPP true colour since Nov 2026, checked 2026-12-22.)
+//          With `live: true` the last complete UTC day (yesterday; two days back before 06 UTC) and
+//          the passes since are drawn over NASA's cloud-free Blue Marble, through the `gibs-live://`
+//          protocol, which turns GIBS's no-data black transparent in the browser. So a missing day,
+//          a gap or the polar night shows the Blue Marble, never a black hole, and the globe fills in
+//          with today as the satellite passes. Without it (old browsers): the last complete day alone.
 //   z6–14  EOxCloudless (Sentinel-2 cloudless) 2025, 10 m, whole Earth — CC BY-NC-SA 4.0, free for
 //          non-commercial use with the attribution below, verbatim (https://cloudless.eox.at/license-non-commercial).
 //          The 2016 layer (`s2cloudless_3857`) is CC BY 4.0 if the site ever becomes commercial.
@@ -38,8 +39,10 @@ export interface BasemapEntry {
   caption: string;
   /** Name of a key this layer needs (env / config); the layer is skipped when it is absent. */
   requiresKey?: string;
-  /** Partial newer-day layers drawn right above this one (bottom → top), same zoom span. */
-  overlays?: { id: string; tiles: string[] }[];
+  /** Dated layers with holes, drawn right above this one (bottom → top), same zoom span. */
+  overlays?: { id: string; tiles: string[]; maxzoom: number }[];
+  /** The caption while none of the overlays has a single tile to show. */
+  bareCaption?: string;
 }
 
 const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
@@ -57,9 +60,11 @@ const fmtDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(
 
 /** URL scheme whose tiles get GIBS's no-data black made transparent (see `registerLiveImagery`). */
 export const LIVE_SCHEME = "gibs-live";
-const LIVE_SATS = ["VIIRS_SNPP", "VIIRS_NOAA20"] as const;
-const gibsTile = (sat: string, day: string, scheme = "https") =>
-  `${scheme}://${GIBS.slice("https://".length)}/${sat}_CorrectedReflectance_TrueColor/default/${day}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`;
+/** One day of true colour from NOAA-20 (daily passes, whole Earth). */
+export const dayTiles = (day: string, scheme = "https") =>
+  `${scheme}://${GIBS.slice("https://".length)}/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${day}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`;
+const BLUE_MARBLE = `${GIBS}/BlueMarble_ShadedRelief_Bathymetry/default/2004-08/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg`;
+const OVERLAY = "bm-day-";
 
 /** The UTC days after the complete base day, up to today (oldest first): today's passes, and yesterday's
  *  too before 06 UTC — the partial days drawn over the base. */
@@ -76,16 +81,19 @@ export function liveDays(now: Date): string[] {
 /** Bottom → top. Later entries fade in over earlier ones as you zoom in. `live` adds today's passes. */
 export function basemaps(now: Date = new Date(), live = false): BasemapEntry[] {
   const day = gibsDay(now);
-  const overlays = live ? liveDays(now).flatMap((d) => LIVE_SATS.map((sat) => ({ id: `bm-live-${d}-${sat}`, tiles: [gibsTile(sat, d, LIVE_SCHEME)] }))) : undefined;
+  const daily: BasemapEntry = { id: "bm-gibs", tiles: [dayTiles(day)], maxzoom: 9, attribution: `NASA EOSDIS GIBS, VIIRS ${day}`, caption: `Satellite view, ${fmtDay(day)} (NASA)` };
   return [
-    {
-      id: "bm-gibs",
-      tiles: [gibsTile("VIIRS_SNPP", day)],
-      maxzoom: 9,
-      attribution: live ? `NASA EOSDIS GIBS · VIIRS ${day} + today` : `NASA EOSDIS GIBS · VIIRS ${day}`,
-      caption: live ? `Satellite view today (NASA), rest from ${fmtDay(day)}` : `Daily satellite view, ${fmtDay(day)} (NASA)`,
-      ...(overlays ? { overlays } : {}),
-    },
+    !live
+      ? daily
+      : {
+          ...daily,
+          tiles: [BLUE_MARBLE],
+          maxzoom: 8,
+          attribution: `NASA EOSDIS GIBS, VIIRS ${day} to today, over Blue Marble`,
+          caption: `Satellite view, ${fmtDay(day)} to today (NASA)`,
+          bareCaption: "NASA Blue Marble, not a recent image",
+          overlays: [day, ...liveDays(now)].map((d) => ({ id: `${OVERLAY}${d}`, tiles: [dayTiles(d, LIVE_SCHEME)], maxzoom: 9 })),
+        },
     {
       id: "bm-eox",
       tiles: [`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${EOX_YEAR}_3857/default/g/{z}/{y}/{x}.jpg`],
@@ -129,7 +137,11 @@ export function activeAt(zoom: number, list: BasemapEntry[]): BasemapEntry | und
   return on;
 }
 
-export const captionAt = (zoom: number, list: BasemapEntry[]): string => activeAt(zoom, list)?.caption ?? "";
+/** What the reader is looking at; `daily` = at least one dated tile has arrived. */
+export function captionAt(zoom: number, list: BasemapEntry[], daily = true): string {
+  const b = activeAt(zoom, list);
+  return (daily ? undefined : b?.bareCaption) ?? b?.caption ?? "";
+}
 
 /** Raster layers: each drawn from its fade start, and dropped (no more fetching) once the next one is opaque.
  *  An entry's overlays sit right above it with the same zoom span. */
@@ -260,7 +272,7 @@ export function basemapStyle(opts: BasemapOptions = {}): StyleSpecification {
   const sources: Record<string, SourceSpecification> = {};
   for (const b of list) {
     sources[b.id] = { type: "raster", tiles: b.tiles, tileSize: 256, maxzoom: b.maxzoom, attribution: b.attribution };
-    for (const o of b.overlays ?? []) sources[o.id] = { type: "raster", tiles: o.tiles, tileSize: 256, maxzoom: b.maxzoom };
+    for (const o of b.overlays ?? []) sources[o.id] = { type: "raster", tiles: o.tiles, tileSize: 256, maxzoom: o.maxzoom };
   }
   sources[LABEL_SRC] = {
     type: "vector",
@@ -276,25 +288,34 @@ export function basemapStyle(opts: BasemapOptions = {}): StyleSpecification {
 }
 
 /**
- * A small map-corner note naming the imagery in view ("Daily satellite view, Sep 26 (NASA)" /
- * "Cloud-free mosaic, Sentinel-2 2025 (EOX)"), updated as the zoom crosses a fade midpoint.
+ * A small map-corner note naming the imagery in view ("Satellite view, Sep 26 to today (NASA)" /
+ * "Cloud-free mosaic, Sentinel-2 2025 (EOX)"), updated as the zoom crosses a fade midpoint. Until a
+ * dated tile has really arrived it says what is on screen: the undated Blue Marble.
  */
 export function mountBasemapCaption(map: MlMap, opts: BasemapOptions = {}): IControl {
   const list = availableBasemaps(basemaps(opts.now, opts.live), opts.keys);
   const box = map.getContainer().ownerDocument.createElement("div"); // (no DOM lib in the test build)
   box.className = "maplibregl-ctrl bm-caption";
+  let daily = false;
+  const seen = (e: { sourceId?: string; tile?: { state?: string } }) => {
+    if (daily || !e.sourceId?.startsWith(OVERLAY) || e.tile?.state !== "loaded") return;
+    daily = true;
+    sync();
+  };
   const sync = () => {
-    const t = captionAt(map.getZoom(), list);
+    const t = captionAt(map.getZoom(), list, daily);
     if (box.textContent !== t) box.textContent = t;
   };
   const ctrl: IControl = {
     onAdd() {
       sync();
       map.on("zoom", sync);
+      map.on("sourcedata", seen);
       return box;
     },
     onRemove() {
       map.off("zoom", sync);
+      map.off("sourcedata", seen);
       box.remove();
     },
   };

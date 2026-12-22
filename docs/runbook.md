@@ -121,19 +121,16 @@ the fallback, within its own small allowance. If every call fails, test the key 
 
 ## GDELT 429
 
-**Symptom.** Cases have no "In the news" headlines. No alarm: headlines are context, not evidence, and the
-export succeeds without them.
+"In the news" is off: `watch export` looks nothing up unless it is given `--news`. In a test on 2026-12-22, GDELT
+answered 5 of 6 requests with 429 although they were about 20 seconds apart, so most cases would never get headlines.
 
-**Confirm.**
+**If you switch it on** (add `--news` to the export arguments in `cliArgs`, `src/runner/core.ts`): one 429 stops the
+lookups for that export and the next export tries again. No alarm: headlines are context, not evidence, and the
+export succeeds without them. The log line is `GDELT rate limit — no more lookups this export`:
 
 ```bash
 aws $P logs tail $LOG --since 1d --filter-pattern '"news:"' --format short
 ```
-
-`GDELT rate limit — no more lookups this export` is the 429.
-
-**Fix.** None needed. One 429 stops the lookups for that export and the next export tries again. If it never
-recovers, add `--no-news` to the export arguments in `cliArgs` (`src/runner/core.ts`).
 
 ## FIRMS throttling
 

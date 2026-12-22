@@ -1,326 +1,263 @@
-/* The interactive map (lazy chunk, with MapLibre's own CSS). It sits over the static world image
-   in the same box — no layout shift — and uses the site's tokens (styles.css, landing.css). The
-   markers are map layers (clustered circles), not DOM. */
+/* The live map's own controls, over the globe (always dark). Layout around it: ../landing.css. */
 
-.world.is-live .world-scroll {
-  visibility: hidden;
-}
-.world.is-live .world-cap {
-  display: none;
-}
 .xp {
   position: absolute;
   inset: 0;
-  outline: none;
+  color: #eaf3f4;
+  font-size: var(--fs-m);
   opacity: 0;
-  animation: xp-in 320ms var(--ease-out) forwards;
+  transition: opacity 400ms ease;
+  --glass: rgb(12 26 32 / 0.92);
+  --rim: #7f979e;
+  --focus: #86d4e4;
+}
+.world.is-live .xp {
+  opacity: 1;
 }
 .xp:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--accent-line);
-}
-@keyframes xp-in {
-  to {
-    opacity: 1;
-  }
+  outline-offset: -4px;
 }
 .xp-map {
   position: absolute;
   inset: 0;
-  background: #04050b;
+  background: var(--space);
 }
-.xp .maplibregl-ctrl-attrib {
-  font-size: var(--fs-10);
-  background: rgb(7 9 13 / 0.7);
-  color: var(--fg-3);
+.xp .maplibregl-map {
+  font: inherit;
 }
-.xp .maplibregl-ctrl-attrib a {
-  color: var(--fg-2);
+.xp .maplibregl-canvas:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ---- corner: zoom, credits, what the picture is. All of it stands above the time bar. */
+.xp .maplibregl-ctrl-bottom-right {
+  bottom: 4rem;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+}
+.xp .maplibregl-ctrl-bottom-right > .maplibregl-ctrl {
+  margin: 0 0.75rem 0.5rem 0;
 }
 .xp .maplibregl-ctrl-group {
-  background: var(--glass, rgb(12 16 22 / 0.88));
-  border: 1px solid var(--line-2);
+  overflow: hidden;
+  border: 1px solid var(--rim);
+  border-radius: 6px;
+  background: var(--glass);
   box-shadow: none;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+}
+.xp .maplibregl-ctrl-group button {
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .xp .maplibregl-ctrl-group button + button {
-  border-top-color: var(--line-2);
+  border-top: 1px solid rgb(127 151 158 / 0.5);
 }
-.xp .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(0.85);
+.xp .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
 }
-.xp .bm-caption {
-  padding: 2px 8px;
-  border-radius: var(--r-1);
-  background: rgb(7 9 13 / 0.6);
-  color: var(--fg-2);
-  font-size: var(--fs-11);
+.xp .layers-on {
+  margin: 0 0.75rem 0.25rem 0;
 }
-
-/* hover tip: the headline, over the marker */
-.xp-tip {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  max-width: 260px;
-  padding: 5px 9px;
-  border-radius: var(--r-2);
-  background: var(--bg-3);
-  border: 1px solid var(--line-2);
-  box-shadow: var(--e-3);
-  color: var(--fg-1);
-  font-size: var(--fs-12);
-  line-height: 1.35;
-  pointer-events: none;
-}
-.xp-tip[hidden] {
+.xp .layers-on:empty {
   display: none;
 }
+.xp .layers-on,
+.xp .bm-caption {
+  max-width: 19rem;
+  padding: 0.15rem 0.5rem;
+  background: var(--glass);
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}
+.xp .maplibregl-ctrl-attrib.maplibregl-compact {
+  box-sizing: border-box;
+  min-height: 24px;
+  max-width: 20rem;
+  background: var(--glass);
+  color: #eaf3f4;
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.xp .maplibregl-ctrl-attrib a {
+  color: #86d4e4;
+  text-decoration: underline;
+}
+.xp .maplibregl-ctrl-attrib-button {
+  background-color: #dfe9eb;
+}
 
-/* ---- toolbar: under the number chips, left of the panel */
+/* ---- top: search, whole Earth, copy link */
 .xp-top {
   position: absolute;
-  top: 54px;
-  left: 12px;
-  right: calc(var(--panel-w, 404px) + 28px);
+  z-index: 3;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
   pointer-events: none;
+}
+.is-folded .xp-top {
+  left: 4.5rem;
 }
 .xp-top > * {
   pointer-events: auto;
 }
 .xp-search {
   position: relative;
-  flex: 0 1 280px;
+  flex: 0 1 20rem;
   min-width: 0;
+}
+.xp-input,
+.xp-btn {
+  height: 2.75rem;
+  border: 1px solid var(--rim);
+  border-radius: 6px;
+  background: var(--glass);
+  color: #eaf3f4;
 }
 .xp-input {
   width: 100%;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--glass-line, var(--line-2));
-  background: var(--glass, rgb(12 16 22 / 0.88));
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  color: var(--fg-1);
-  font: inherit;
-  font-size: 16px; /* no zoom-on-focus on iOS */
-  outline: none;
-  transition: border-color var(--dur-hover) ease;
-}
-@media (min-width: 900px) {
-  .xp-input {
-    font-size: var(--fs-13);
-  }
-}
-.xp-input:focus-visible {
-  border-color: var(--accent-line);
+  padding: 0 0.85rem;
+  font-size: 1rem; /* 16px: iOS does not zoom the page on focus */
+  -webkit-appearance: none;
+  appearance: none;
 }
 .xp-input::placeholder {
-  color: var(--fg-3);
+  color: #b7cacf;
+  opacity: 1;
 }
 .xp-results {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 0.25rem);
   left: 0;
   right: 0;
-  z-index: 5;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-  border-radius: var(--r-3);
-  background: var(--bg-3);
-  border: 1px solid var(--line-2);
-  box-shadow: var(--e-3);
+  max-height: 50vh;
+  overflow-y: auto;
+  border: 1px solid var(--rim);
+  border-radius: 6px;
+  background: #0c1a20;
 }
 .xp-hit {
-  display: grid;
-  gap: 1px;
-  padding: 6px 8px;
-  border-radius: var(--r-1);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
   cursor: pointer;
 }
+.xp-hit + .xp-hit {
+  border-top: 1px solid #2a454e;
+}
 .xp-hit.is-active {
-  background: var(--bg-4);
+  background: #1b343d;
 }
 .xp-hit--none {
-  color: var(--fg-3);
+  color: #b7cacf;
   cursor: default;
 }
 .xp-hit-l {
-  color: var(--fg-1);
-  font-size: var(--fs-13);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: block;
+  line-height: 1.35;
 }
 .xp-hit-s {
-  color: var(--fg-3);
-  font-size: var(--fs-11);
+  color: #b7cacf;
+  font-size: var(--fs-s);
 }
 .xp-tools {
   display: flex;
-  gap: 6px;
+  gap: 0.5rem;
 }
 .xp-btn {
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--glass-line, var(--line-2));
-  background: var(--glass, rgb(12 16 22 / 0.88));
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  color: var(--fg-2);
-  font: inherit;
-  font-size: var(--fs-12);
+  padding: 0 0.9rem;
   white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--dur-hover) ease, background-color var(--dur-hover) ease, transform var(--dur-press) var(--ease-out);
 }
 .xp-btn:active {
-  transform: scale(0.97);
+  background: #1b343d;
 }
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) {
   .xp-btn:hover {
-    color: var(--fg-1);
-    background: var(--bg-3);
+    background: #1b343d;
   }
 }
-.xp-btn:focus-visible,
-.xp-seg-b:focus-visible,
-.xp-chip:focus-visible {
-  outline: 2px solid var(--accent-line);
-  outline-offset: 1px;
-}
 
-/* ---- time bar: bottom left, clear of the panel */
+/* ---- bottom: time */
 .xp-time {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  width: min(600px, calc(100% - var(--panel-w, 404px) - 120px));
-  padding: 6px 8px;
-  border-radius: var(--r-3);
-  background: var(--glass, rgb(12 16 22 / 0.88));
-  border: 1px solid var(--glass-line, var(--line-2));
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  gap: 1rem;
+  height: 4rem;
+  padding-inline: 0.75rem;
 }
-.xp-seg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: var(--r-2);
-  background: rgb(7 9 13 / 0.55);
-}
-.xp-seg-b {
-  min-width: 36px;
-  height: 24px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--r-1);
-  background: none;
-  color: var(--fg-3);
-  font: inherit;
-  font-size: var(--fs-12);
-  cursor: pointer;
-  transition: color var(--dur-hover) ease, background-color var(--dur-hover) ease;
-}
-.xp-seg-b[aria-checked="true"] {
-  background: var(--bg-4);
-  color: var(--fg-1);
+.xp-btn--replay {
+  min-width: 5.25rem;
 }
 .xp-range {
-  flex: 1 1 120px;
-  min-width: 100px;
-  height: 24px;
+  flex: 1;
+  min-width: 4rem;
+  height: 2.75rem;
   margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-.xp-time .xp-btn {
-  height: 26px;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-/* labels that change (Replay/Pause, Copy link/Copied/Copy failed) get a fixed slot: nothing moves */
-.xp-btn--replay {
-  min-width: 72px;
-  text-align: center;
-}
-.xp-btn--share {
-  min-width: 96px;
-  text-align: center;
+  accent-color: #ff9f5a;
 }
 .xp-time-l {
-  flex: 1 0 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--fs-11);
-  color: var(--fg-3);
-  font-variant-numeric: tabular-nums;
+  min-width: 14.5rem;
+  text-align: right;
 }
 
-/* overlay chips (they live in the panel's case view) */
-.xp-chip {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line-2);
-  background: none;
-  color: var(--fg-2);
-  font: inherit;
-  font-size: var(--fs-12);
-  cursor: pointer;
-  transition: color var(--dur-hover) ease, background-color var(--dur-hover) ease, border-color var(--dur-hover) ease, transform var(--dur-press) var(--ease-out);
-}
-.xp-chip:active {
-  transform: scale(0.97);
-}
-.xp-chip[aria-pressed="true"] {
-  color: var(--fg-1);
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
+.xp-tip {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  max-width: 17rem;
+  padding: 0.4rem 0.65rem;
+  background: #eaf3f4;
+  color: #0b2027;
+  font-size: var(--fs-s);
+  line-height: 1.4;
+  pointer-events: none;
 }
 
-/* phone: the sheet owns the bottom; search under the chips; controls above the sheet */
 @media (max-width: 899px) {
   .xp-top {
-    top: 44px;
-    left: 8px;
-    right: 8px;
+    top: 0.5rem;
   }
   .xp-search {
-    flex: 1 1 140px;
+    flex: 1;
   }
-  .xp-btn {
-    padding: 0 10px;
-  }
-  .xp-btn--share {
-    display: none; /* the address bar's share sheet does this on a phone; the hash is always current */
-  }
-  .xp-time {
-    display: none; /* the time window stays a desktop tool; filters live in the sheet */
+  .xp-btn--share,
+  .xp .maplibregl-ctrl-compass {
+    display: none;
   }
   .xp .maplibregl-ctrl-bottom-right {
-    bottom: calc(100% - var(--sheet-y, 52%) + 4px);
+    bottom: var(--sheet-h);
   }
-  .xp .maplibregl-ctrl-group:not(:empty) {
-    display: none; /* pinch and two-finger drag instead */
+  .xp .maplibregl-ctrl-group button {
+    width: 2.75rem;
+    height: 2.75rem;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xp {
-    animation-duration: 1ms;
+  /* The time bar needs the room only a lowered sheet leaves. */
+  .xp-time {
+    display: none;
+  }
+  .hero:has(.panel[data-snap="peek"]) .xp-time {
+    display: flex;
+    bottom: var(--sheet-h);
+  }
+  .hero:has(.panel[data-snap="peek"]) .stage,
+  .hero:has(.panel[data-snap="peek"]) .xp .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--sheet-h) + 4rem);
+  }
+  .xp-time-l {
+    min-width: 0;
+    max-width: 9rem;
+    font-size: var(--fs-s);
+    line-height: 1.3;
   }
 }

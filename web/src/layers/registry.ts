@@ -20,6 +20,8 @@ export interface CustomLayer {
   note: string;
   attribution?: string;
   publicSafe: boolean;
+  /** Data file the export must have written (see MapData.files) for the public site to offer this layer. */
+  file?: string;
   add(map: MlMap, opts?: { visible?: boolean; beforeId?: string }): Promise<LayerHandle>;
 }
 export type RegisteredLayer = LayerSpec | CustomLayer;

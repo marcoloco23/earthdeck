@@ -1,9 +1,12 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
-// The public site bundle — one page template (web/site/index.html), one small script, one
-// stylesheet. MapLibre ships only in the lazy `explore` chunk (web/src/site/map/explore.ts),
-// fetched when a reader reaches for the map, never before. `earthdeck watch export` fills the
-// template with each server-rendered page and copies assets/ + public files next to the ledger.
+// The public site bundle: two page templates, each with one small script. index.html is the
+// landing (panel + map), page.html every other page (web/src/site/page.ts, no map code). MapLibre
+// is its own chunk, fetched by the landing after its first paint, never by another page.
+// `earthdeck watch export` fills the templates with each server-rendered page and copies assets/ +
+// public files next to the ledger. test/site-bundle.test.ts holds the size budget.
+const page = (name: string) => fileURLToPath(new URL(`web/site/${name}.html`, import.meta.url));
 export default defineConfig({
   root: "web/site",
   base: "./",
@@ -11,6 +14,10 @@ export default defineConfig({
     outDir: "../../dist/site",
     emptyOutDir: true,
     sourcemap: false,
-    chunkSizeWarningLimit: 1100, // the lazy MapLibre chunk (~270 kB gz); the entry stays ~11 kB gz
+    chunkSizeWarningLimit: 1100, // MapLibre itself, ~250 kB gz
+    rollupOptions: {
+      input: { index: page("index"), page: page("page") },
+      output: { manualChunks: (id) => (id.includes("/maplibre-gl/") ? "maplibre" : undefined) },
+    },
   },
 });

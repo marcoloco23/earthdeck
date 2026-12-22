@@ -1,0 +1,108 @@
+// Browser test (not part of the offline `pnpm test`): the public site's layout on a phone and a
+// desktop. Same setup as marker-click.e2e.mjs: a served export and a Playwright browser.
+//   E2E_BASE=http://127.0.0.1:8080 pnpm test:e2e
+
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const BASE = process.env.E2E_BASE ?? "http://127.0.0.1:8080";
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const WAIT = { timeout: 90_000 };
+let browser;
+before(async () => (browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] })));
+after(() => browser?.close());
+
+async function open(path, size) {
+  const context = await browser.newContext(size);
+  const page = await context.newPage();
+  page.setDefaultTimeout(WAIT.timeout);
+  await page.goto(`${BASE}/${path}`, { waitUntil: "load", timeout: WAIT.timeout });
+  return page;
+}
+const mapReady = (page) => page.waitForFunction(() => document.querySelector(".xp")?.xpMap?.getLayer("pt"), null, WAIT);
+const aCase = async () => (await (await fetch(`${BASE}/api/map.json`)).json()).cases.find((c) => c.group === "published").id;
+
+test("credits never cover Replay, folded or open, with the ocean-heat layer on", { timeout: 240_000 }, async () => {
+  const page = await open("#map:v=1&m=p&l=cl-sst", DESKTOP);
+  await mapReady(page);
+  await page.waitForFunction(() => /GHRSST/.test(document.querySelector(".maplibregl-ctrl-attrib-inner")?.textContent ?? ""), null, WAIT);
+  const look = () =>
+    page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      const [a, b] = [r(".maplibregl-ctrl-attrib"), r(".xp-btn--replay")];
+      const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      return {
+        open: document.querySelector(".maplibregl-ctrl-attrib").classList.contains("maplibregl-compact-show"),
+        overlap: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+        onTop: document.elementFromPoint(c.x, c.y)?.classList.contains("xp-btn--replay"),
+      };
+    });
+  assert.deepEqual(await look(), { open: false, overlap: false, onTop: true }, "a new layer's credit does not unfold the box");
+  await page.click(".maplibregl-ctrl-attrib-button");
+  assert.deepEqual(await look(), { open: true, overlap: false, onTop: true }, "the reader can open it, and it stays clear of the time bar");
+  await page.context().close();
+});
+
+test("Live offers only layers whose data this edition carries", { timeout: 240_000 }, async () => {
+  const { files } = await (await fetch(`${BASE}/api/map.json`)).json();
+  const page = await open("#map:v=1&m=l", DESKTOP);
+  await page.waitForSelector(".lg-row", WAIT);
+  const titles = await page.$$eval(".lg-title", (n) => n.map((x) => x.textContent));
+  for (const [file, title] of [["api/storms.json", "Tropical cyclones"], ["api/marine/fishing.json", "Fishing effort (30 days)"]]) assert.equal(titles.includes(title), files.includes(file), title);
+  assert.equal(await page.$$eval(".lg-group", (n) => n.filter((g) => !g.querySelector(".lg-row")).length), 0, "no empty group");
+  await page.context().close();
+});
+
+test("phone: no page is wider than the screen", { timeout: 240_000 }, async () => {
+  for (const path of ["", "watch/", `watch/case/${await aCase()}/`, "developers/", "trust.html"]) {
+    const page = await open(path, PHONE);
+    const [w, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w <= 390 && inner === 390, `${path || "landing"} is ${w}px wide`);
+    await page.context().close();
+  }
+});
+
+test("phone: the controls are in sight, big enough and not covered; the sheet can be read to its end", { timeout: 240_000 }, async () => {
+  const page = await open("", PHONE);
+  await mapReady(page);
+  await page.waitForSelector(".pick", WAIT);
+  const bad = await page.evaluate(() => {
+    const out = [];
+    for (const s of [".mode", ".panel-toggle", ".tally-b", ".xp-input", ".xp-btn--world", ".maplibregl-ctrl-zoom-in", ".maplibregl-ctrl-zoom-out"])
+      for (const n of document.querySelectorAll(s)) {
+        const r = n.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (r.width < 44 || r.height < 44) out.push(`${s} ${Math.round(r.width)}×${Math.round(r.height)}`);
+        if (!n.contains(top) && !top?.contains(n)) out.push(`${s} is covered by ${top?.className}`);
+      }
+    for (const n of document.querySelectorAll("input:not([type=range]):not([type=checkbox]), select, textarea")) if (parseFloat(getComputedStyle(n).fontSize) < 16) out.push(`${n.className} would zoom the page`);
+    return out;
+  });
+  assert.deepEqual(bad, []);
+  // Half open: the last line of the panel can be scrolled into view.
+  const last = await page.evaluate(() => {
+    const b = document.getElementById("panel-body");
+    b.scrollTop = b.scrollHeight;
+    return document.querySelector(".last-check").getBoundingClientRect().bottom;
+  });
+  assert.ok(last <= 844, `the end of the list sits at ${Math.round(last)}px`);
+  await page.tap(".panel-toggle");
+  await page.waitForFunction(() => document.getElementById("panel").getBoundingClientRect().top < 80, null, WAIT);
+  await page.context().close();
+});
+
+test("a case page stands on its own: no redirect, no map code", { timeout: 240_000 }, async () => {
+  // As a person's browser: the site once sent those, but not headless ones, away from this page.
+  const context = await browser.newContext({ ...PHONE, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
+  const page = await context.newPage();
+  const scripts = [];
+  page.on("request", (r) => r.resourceType() === "script" && scripts.push(r.url()));
+  const url = `${BASE}/watch/case/${await aCase()}/`;
+  await page.goto(url, { waitUntil: "load", timeout: WAIT.timeout });
+  await page.waitForTimeout(1000);
+  assert.equal(page.url(), url);
+  assert.deepEqual(scripts.filter((s) => /maplibre|explore/.test(s)), []);
+  await context.close();
+});
