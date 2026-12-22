@@ -51,6 +51,8 @@ export interface EonetEvent {
   coordinates: [number, number] | null; // [lon, lat] of the latest geometry point
   magnitude: string | null;
   link: string;
+  /** Outline of an event drawn as a polygon (every flood), as [west, south, east, north]; absent for points. */
+  extent?: BBox;
 }
 
 /** A normalized FIRMS active-fire detection. */

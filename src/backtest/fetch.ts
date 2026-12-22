@@ -55,6 +55,8 @@ interface CacheEntry {
   contentType: string | null;
   fetchedAt: string;
   body: string;
+  /** Set for binary answers (gzipped files), which text would corrupt. */
+  encoding?: "base64";
 }
 
 export interface CallCount {
@@ -155,8 +157,9 @@ export class GuardedFetch {
     if (this.o.pace !== false) await this.wait(v.provider);
     count.network++;
     const res = await this.inner(input, init);
-    const text = await res.text();
-    const entry: CacheEntry = { url: redactUrl(url), method, status: res.status, contentType: res.headers.get("content-type"), fetchedAt: new Date(this.realNow()).toISOString(), body: text };
+    const binary = url.endsWith(".gz");
+    const text = binary ? Buffer.from(await res.arrayBuffer()).toString("base64") : await res.text();
+    const entry: CacheEntry = { url: redactUrl(url), method, status: res.status, contentType: res.headers.get("content-type"), fetchedAt: new Date(this.realNow()).toISOString(), body: text, ...(binary ? { encoding: "base64" as const } : {}) };
     const settled = v.cache === "file" || v.latest <= new Date(this.realNow() - SETTLED_DAYS * 86_400_000).toISOString().slice(0, 10);
     if (res.status === 200 && settled && looksLikeData(v.provider, text)) writeEntry(file, entry);
     return respond(entry);
@@ -177,7 +180,8 @@ function looksLikeData(provider: Provider, body: string): boolean {
 }
 
 function respond(e: CacheEntry): Response {
-  return new Response(e.body, { status: e.status, headers: e.contentType ? { "content-type": e.contentType } : {} });
+  const body = e.status === 204 ? null : e.encoding ? Buffer.from(e.body, e.encoding) : e.body; // a 204 may not carry a body
+  return new Response(body, { status: e.status, headers: e.contentType ? { "content-type": e.contentType } : {} });
 }
 
 function readEntry(file: string): CacheEntry | null {

@@ -7,7 +7,8 @@
 // afterwards. A move `confirmed → published` takes one of two routes:
 //
 //   autonomous (any `model:` actor; a `reviewer:` actor that passes `gates`):
-//     - an independent second signal (`confirmed`), unchanged;
+//     - an independent second signal (`confirmed`), or (policy 2026-12-22-published-statistics)
+//       the publisher's release record of a yearly statistic, labelled `statistic`;
 //     - a `narrated` event — by a model, or (policy 2026-12-22-template-narration) by a
 //       fixed `template:<rule>@<version>` that writes from the evidence alone — and after it a
 //       `reviewed` event with `verdict: "publish"` by a DIFFERENT identity (a `model:<id>`
@@ -43,16 +44,18 @@ export const CANDIDATE_TTL_DAYS = 180;
 export const NOTICE_PRIVATE_HOURS = 72;
 export const NOTICE_PUBLIC_DAYS = 30;
 /** The publication policy new `gates`-carrying publish moves are made under (TRUST.md). */
-export const PUBLISH_POLICY_VERSION = "2026-12-22-template-narration";
+export const PUBLISH_POLICY_VERSION = "2026-12-22-published-statistics";
 /**
  * Every policy version this ledger has published under. History is never rewritten: a publish
  * move stays valid under the policy it names, so the list only ever grows.
  */
-export const PUBLISH_POLICIES: Readonly<Record<string, { templateNarration: boolean }>> = {
+export const PUBLISH_POLICIES: Readonly<Record<string, { templateNarration: boolean; publishedStatistic: boolean }>> = {
   /** A model narrates, a different identity reviews. */
-  "2026-09-26-autonomous": { templateNarration: false },
+  "2026-09-26-autonomous": { templateNarration: false, publishedStatistic: false },
   /** As above, and a fixed template may narrate instead of a model; the review stays a model or a human. */
-  "2026-12-22-template-narration": { templateNarration: true },
+  "2026-12-22-template-narration": { templateNarration: true, publishedStatistic: false },
+  /** As above, and an official yearly statistic may rest on its publisher's release record instead of a second signal. */
+  "2026-12-22-published-statistics": { templateNarration: true, publishedStatistic: true },
 };
 
 // ---- Building blocks ---------------------------------------------------------------------
@@ -249,7 +252,7 @@ export const eventPayload = z.discriminatedUnion("kind", [
     kind: z.literal("confirmed"),
     /** The independent second signal — different sensor physics, provider, or a later revisit. */
     signal: evidence,
-    independence: z.enum(["sensor", "provider", "revisit", "method", "human"]),
+    independence: z.enum(["sensor", "provider", "revisit", "method", "human", "statistic"]),
   }),
   base.extend({
     kind: z.literal("status_changed"),
@@ -611,6 +614,7 @@ function checkAutonomousPublish(f: Finding, actorId: string, g: Gates, at: strin
   const policy = Object.hasOwn(PUBLISH_POLICIES, g.policy) ? PUBLISH_POLICIES[g.policy] : undefined;
   if (!policy) throw new Error(`unknown publish policy "${g.policy}" (this ledger enforces ${PUBLISH_POLICY_VERSION})`);
   if (f.narration?.actor.startsWith("template:") && !policy.templateNarration) throw new Error(`policy ${g.policy} does not allow a template-written narration (use ${PUBLISH_POLICY_VERSION})`);
+  if (f.confirmed?.independence === "statistic" && !policy.publishedStatistic) throw new Error(`policy ${g.policy} does not allow a published statistic without a second signal (use ${PUBLISH_POLICY_VERSION})`);
   const { missing } = publishGates(f, at);
   // A human (reviewer:) actor may publish tier 3 through the same gates; a model may not.
   const blocking = actorId.startsWith("reviewer:") ? missing.filter((m) => !m.startsWith("tier 3")) : missing;

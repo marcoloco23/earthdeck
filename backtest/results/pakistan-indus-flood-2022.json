@@ -22,6 +22,12 @@
       "url": "https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods",
       "publisher": "Agence France-Presse via Manila Bulletin",
       "supports": "Wire coverage of the emergency, 26–27 August 2022."
+    },
+    {
+      "title": "Kotri Barrage to pass peak of high flood today",
+      "url": "https://www.dawn.com/news/1708050",
+      "publisher": "Dawn",
+      "supports": "Measured flow: Sukkur Barrage passed its flood peak of 579,753 cusecs (16,400 m³/s) on 25 August 2022."
     }
   ],
   "place": {
@@ -35,53 +41,43 @@
   },
   "onset": "2022-06-14",
   "onsetNote": null,
-  "notes": "Same thresholds as the river points on the live watchlist. The onset is the start of the national flood season; the flood wave on the Indus main stem reached this point in late August, so the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.",
+  "notes": "Same test as the river points on the live watchlist: flow above every day of the same season in 20 earlier years, confirmed by a recorded flood nearby (there is no open gauge here). The river itself was not at a record: the peak measured at Sukkur, 579,753 cusecs, was about half of the 1.13 million cusecs of August 2010, and in the GloFAS model six of the 20 earlier years carried more water at the same time of year. What was at a record was the rain: Sindh and Balochistan had their wettest August on record. pakistan-sindh-rain-2022 replays that. The onset is the start of the national flood season; the lag against 'widely reported' is the one to read. The window starts on 1 August to stay inside the free flood API's limits.",
   "widelyReported": "2022-08-25",
   "window": {
     "from": "2022-08-01",
     "to": "2022-09-12",
     "stepHours": 24
   },
-  "outcome": "caught",
-  "pass": true,
-  "detected": true,
-  "firstOpened": "2022-09-01",
-  "firstConfirmed": "2022-09-02",
+  "outcome": "missed",
+  "pass": false,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
   "lagDays": {
-    "openedVsOnset": 79,
-    "confirmedVsOnset": 80,
-    "openedVsReported": 7,
-    "confirmedVsReported": 8
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
   },
-  "secondSignal": {
-    "independence": "revisit",
-    "source": "glofas-v4",
-    "datetime": "2022-09-02T00:00:00Z",
-    "summary": "Still 2.78× the period mean on 2022-09-02 (11507 m³/s)."
-  },
+  "secondSignal": null,
   "rules": [
     {
       "rule": "indicator_threshold",
-      "version": "1.0",
-      "status": "confirmed",
-      "firstOpened": "2022-09-01",
-      "firstConfirmed": "2022-09-02",
-      "firstObservedAt": "2022-09-01",
-      "title": "Indus at Sukkur Barrage (Sindh, Pakistan) is running high: 11,694 m³/s, 2.83× its 10-year average",
-      "secondSignal": {
-        "independence": "revisit",
-        "source": "glofas-v4",
-        "datetime": "2022-09-02T00:00:00Z",
-        "summary": "Still 2.78× the period mean on 2022-09-02 (11507 m³/s)."
-      },
+      "version": "2.0",
+      "status": "quiet",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
       "baseline": null,
       "cases": {
-        "opened": 1,
-        "confirmed": 1,
+        "opened": 0,
+        "confirmed": 0,
         "expired": 0
       },
       "sweeps": {
-        "ran": 33,
+        "ran": 43,
         "gaps": 0,
         "skipped": 0
       },
@@ -91,51 +87,22 @@
   "notBacktestable": [],
   "caveats": [
     {
-      "source": "eonet",
-      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
-    },
-    {
       "source": "glofas-discharge",
       "reason": "past days are the consolidated GloFAS reanalysis, not the forecast issued on the day."
-    },
-    {
-      "source": "noaa-oni",
-      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
     }
   ],
   "apiCalls": {
-    "noaa-cpc": {
-      "network": 0,
-      "cached": 1,
-      "distinct": 0
-    },
-    "eonet": {
-      "network": 0,
-      "cached": 3,
-      "distinct": 3
-    },
     "open-meteo": {
       "network": 0,
-      "cached": 33,
-      "distinct": 33
+      "cached": 903,
+      "distinct": 903
     }
   },
   "sweeps": {
     "planned": 43,
-    "run": 33,
-    "stoppedEarly": "every expected rule confirmed"
+    "run": 43,
+    "stoppedEarly": null
   },
-  "timeline": [
-    {
-      "day": "2022-09-01",
-      "rule": "indicator_threshold",
-      "what": "opened"
-    },
-    {
-      "day": "2022-09-02",
-      "rule": "indicator_threshold",
-      "what": "confirmed"
-    }
-  ],
-  "ranAt": "2026-12-22T17:16:41.684Z"
+  "timeline": [],
+  "ranAt": "2026-12-22T17:52:52.674Z"
 }

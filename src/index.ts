@@ -12,6 +12,7 @@ import { registerGeoTools } from "./tools/geo.js";
 import { registerOceanTools } from "./tools/ocean.js";
 import { registerIndicatorTools } from "./tools/indicators.js";
 import { registerClimateTools } from "./tools/climate.js";
+import { registerSeasonalTools } from "./tools/seasonal.js";
 import { registerQuakeTools } from "./tools/quakes.js";
 import { registerEarthdataTools } from "./tools/earthdata.js";
 import { registerForestTools } from "./tools/forest.js";
@@ -77,6 +78,7 @@ export function buildServer(): McpServer {
   registerOceanTools(server);
   registerIndicatorTools(server);
   registerClimateTools(server);
+  registerSeasonalTools(server);
   registerQuakeTools(server);
   registerEarthdataTools(server);
   registerForestTools(server);

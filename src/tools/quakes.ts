@@ -1,12 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { quakes } from "../clients/usgs.js";
+import { emscQuakes, quakes } from "../clients/usgs.js";
 import { pushCard } from "../dashboard/push.js";
 import { safe } from "../result.js";
 import type { BBox } from "../types.js";
 import { addDays, isoDate, newId, nowIso } from "../util.js";
 
 const USGS_SOURCE = "USGS Earthquake Hazards Program (FDSN event service)";
+const EMSC_SOURCE = "European-Mediterranean Seismological Centre (FDSN event service)";
 
 /** Register the earthquake tool: quakes (USGS, no key). */
 export function registerQuakeTools(server: McpServer): void {
@@ -27,12 +28,14 @@ export function registerQuakeTools(server: McpServer): void {
         minMagnitude: z.number().min(0).max(10).optional().describe("Magnitude floor (default 4.5)."),
         days: z.number().int().min(1).max(365).optional().describe("Look back this many days (default 7)."),
         limit: z.number().int().min(1).max(500).optional().describe("Max events (default 100)."),
+        network: z.enum(["usgs", "emsc"]).optional().describe("Catalog: usgs (default) or emsc, a separate agency, to cross-check an event."),
       },
     },
-    async ({ bbox, minMagnitude, days, limit }) =>
+    async ({ bbox, minMagnitude, days, limit, network }) =>
       safe(async () => {
         const start = addDays(isoDate(0), -(days ?? 7));
-        const list = await quakes({
+        const source = network === "emsc" ? EMSC_SOURCE : USGS_SOURCE;
+        const list = await (network === "emsc" ? emscQuakes : quakes)({
           bbox: bbox as BBox | undefined,
           minMagnitude: minMagnitude ?? 4.5,
           start,
@@ -59,11 +62,11 @@ export function registerQuakeTools(server: McpServer): void {
             })),
             total: list.length,
             maxMag: strongest?.mag ?? null,
-            source: USGS_SOURCE,
+            source,
           },
         });
         return {
-          source: USGS_SOURCE,
+          source,
           window: { from: start, to: isoDate(0) },
           count: list.length,
           strongest: strongest

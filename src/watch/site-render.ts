@@ -297,7 +297,7 @@ export function siteFoot(c: Ctx): string {
           <li><b>NOAA</b> — ONI (CPC), OISST, Mauna Loa CO₂ (GML), Coral Reef Watch. U.S. Government work, public domain.</li>
           <li><b>EOG</b> — VIIRS Nightfire, Earth Observation Group, Payne Institute, Colorado School of Mines. Monthly and annual aggregates only.</li>
         </ul>
-        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a second, independent signal and a separate review. ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
+        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a separate review and a second, independent signal (yearly statistics from official publishers are the exception and say so). ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
       </div>
     </footer>`;
 }
@@ -564,7 +564,7 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
               `<h2 class="pane-h">How a case is made</h2>
               <ol class="flow">${flow.map(([k, v], i) => `<li><span class="flow-n">${i + 1}</span><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("")}</ol>
               <h3 class="pane-sub">Why you can trust it — or check it</h3>
-              <p class="pane-lede">Automatic rules watch open satellite data. Each case is written up in plain words from the measurements — by a fixed template or, where the case says so, by AI — and a separate AI reviewer checks it. Nothing is published without a second, independent signal and a reviewer’s approval, and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
+              <p class="pane-lede">Automatic rules watch open satellite data. Each case is written up in plain words from the measurements — by a fixed template or, where the case says so, by AI — and a separate AI reviewer checks it. Nothing is published without a reviewer’s approval and a second, independent signal (yearly statistics from official publishers are the exception, and say so), and every step is written to a signed record that can’t be edited or deleted — so anyone can check it.</p>
               <h3 class="pane-sub">False alarms</h3>
               <p class="pane-lede">${esc(fpLine)}</p>
               <h3 class="pane-sub" id="challenge">Named in a case? Think it’s wrong?</h3>
@@ -755,6 +755,7 @@ const INDEPENDENCE: Record<string, string> = {
   revisit: "the same source again, on a later date",
   method: "the same data, checked a second way",
   human: "a person",
+  statistic: "no second measurement; the publisher's own release record",
 };
 
 /** The independence a reader is told: the label the confirmation carries, downgraded when the second signal is the first one's own source. */
@@ -765,14 +766,14 @@ function independenceOf(f: Finding): string | null {
   return same && (label === "sensor" || label === "provider") ? "revisit" : label;
 }
 
-/** Rules whose cases are forecasts: current only while new advisories keep arriving. */
-const FORECAST_RULES = new Set(["weather_extreme"]);
+/** Rule versions whose cases are forecasts without an end date of their own: current only while new advisories keep arriving. */
+const FORECAST_RULES = new Set(["weather_extreme@1.0"]);
 const FORECAST_STALE_MS = 2 * 86_400_000;
 
 /** A sentence saying a time-limited case is over, or "" while it is current (or not time-limited). */
 function expiredNote(f: Finding, a: Account, now: string): string {
   if (a.validUntil) return a.validUntil < now ? `This was a time-limited observation. It was valid until ${plainDay(a.validUntil)} and has expired; it is kept as a record.` : "";
-  if (!FORECAST_RULES.has(f.rule.name)) return "";
+  if (!FORECAST_RULES.has(`${f.rule.name}@${f.rule.version}`)) return "";
   const last = [...a.evidence, ...a.since].map((x) => x.datetime).sort().pop();
   return last && Date.parse(now) - Date.parse(last) > FORECAST_STALE_MS ? `This was a forecast. The last advisory on record is dated ${plainDay(last)}; the forecast has expired and is kept as a record.` : "";
 }
@@ -806,6 +807,8 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   const s = c.stats;
   const isPublic = PUBLIC_STATUSES.includes(f.status);
   const pubEv = d.events.find((e) => e.kind === "status_changed" && e.to === "published");
+  /** Why a published case was closed: for a forecast, what actually happened. */
+  const closed = f.status === "resolved" ? d.events.find((e) => e.kind === "status_changed" && e.to === "resolved") : undefined;
   const published = pubEv?.at;
   const where = f.aoi?.name ? plainPlace(f.aoi.name) : f.aoi?.id;
   const [w, so, e, n] = f.bbox;
@@ -828,7 +831,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     ...(ha !== null ? [`<li><b>Area:</b> ${esc(plainArea(ha))}</li>`] : []),
     ...(lv !== null ? [`<li><b>Nature’s work at stake:</b> about ${esc(fmtUsd(lv))} a year (a rough estimate of what this land does for people — clean water, carbon, food).</li>`] : []),
     ...collapseEvidence(account.evidence).map((g) => seenRow(g, seen, "first")),
-    ...(account.signal ? [seenRow({ first: account.signal, latest: account.signal, count: 1, from: account.signal.datetime, to: account.signal.datetime }, seen, "first", `Second check (${INDEPENDENCE[indep ?? ""] ?? "a second signal"}): ${sourceName(account.signal.source)}`)] : []),
+    ...(account.signal ? [seenRow({ first: account.signal, latest: account.signal, count: 1, from: account.signal.datetime, to: account.signal.datetime }, seen, "first", indep === "statistic" ? `Release record: ${sourceName(account.signal.source)}` : `Second check (${INDEPENDENCE[indep ?? ""] ?? "a second signal"}): ${sourceName(account.signal.source)}`)] : []),
   ];
   const sinceGroups = acct.narration ? collapseEvidence(acct.since) : [];
   const sinceLast = acct.since.map((x) => x.datetime).sort().pop();
@@ -863,7 +866,8 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   } else if (acct.corrected && !f.retracted) {
     banners.push(`<p class="banner banner--muted"><b>Corrected on ${time(acct.corrected.at, plainDay(acct.corrected.at))}.</b> ${esc(plainText(acct.corrected.reason))} The text below is the corrected version${acct.reviewedAt ? `, reviewed on ${plainDay(acct.reviewedAt)}` : ""}.</p>`);
   }
-  const over = expiredNote(f, acct, s.generatedAt);
+  const outcome = closed?.kind === "status_changed" && closed.reason ? `Closed on ${plainDay(closed.at)}. ${plainText(closed.reason)}` : "";
+  const over = outcome || expiredNote(f, acct, s.generatedAt);
   if (over && !f.retracted) banners.push(`<p class="banner banner--muted">${esc(over)}</p>`);
   // A case a reviewer closed (a recheck, a correction) says so in the reviewer's words; the stock sentence would be wrong for it.
   const closedBy = isPublic ? undefined : [...d.events].reverse().find((e) => e.kind === "status_changed" && e.to === f.status && e.actor.startsWith("reviewer:") && e.reason);
@@ -877,7 +881,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     ["Rule", `${f.rule.name} v${f.rule.version}`],
     ["Tier", `T${f.tier}`],
     ...(f.aoi?.tags?.length ? ([["Tags", f.aoi.tags.join(", ")]] as [string, string][]) : []),
-    ["Confirmed", f.confirmed ? `Yes — by ${INDEPENDENCE[indep ?? ""] ?? indep}, ${plainDay(f.confirmed.at)}` : "Not yet — single signal"],
+    ["Confirmed", indep === "statistic" ? `Published statistic — ${INDEPENDENCE.statistic}` : f.confirmed ? `Yes — by ${INDEPENDENCE[indep ?? ""] ?? indep}, ${plainDay(f.confirmed.at)}` : "Not yet — single signal"],
     ...(f.attribution ? ([["Subject", `${f.attribution.subject.kind}: ${f.attribution.subject.name}`]] as [string, string][]) : []),
     ...(f.attribution?.party ? ([["Party", `${f.attribution.party.name} (via ${f.attribution.party.registry.name}; ${f.attribution.reviewers.length} reviewers)`]] as [string, string][]) : []),
     ["Rule FP rate", formatRate(s.falsePositiveRate.byRule[f.rule.name])],
@@ -886,7 +890,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     ["Opened", `${plainDay(f.createdAt)} by ${plainActor(f.createdBy)}`],
   ];
   const techGroups = collapseEvidence(account.evidence);
-  const ev = [...techGroups.map((g) => evidenceHtml(g.first, false, g.count)), ...(account.signal ? [evidenceHtml(account.signal, true, 1)] : [])];
+  const ev = [...techGroups.map((g) => evidenceHtml(g.first, false, g.count)), ...(account.signal ? [evidenceHtml(account.signal, true, 1, indep === "statistic" ? "Release record" : "Second check")] : [])];
   const evSince = sinceGroups.map((g) => evidenceHtml(g.latest, false, g.count));
   const ctxHtml = contextHtml(f, doubts);
   const hist = [...f.history].reverse().map((h) => tl(h.at, `${words(h.kind)} → ${words(h.status)}`, plainActor(h.actor))).join("");
@@ -984,6 +988,8 @@ function whySentence(f: Finding, pub: FindingEvent | undefined, evidence: readon
       return `The same source showed it again on a later date (${second}). That is a repeat observation, not a second, separate source. Then ${checked}`;
     case "method":
       return `The same data was checked a second way (${second}). That is a cross-check, not a second, separate source. Then ${checked}`;
+    case "statistic":
+      return `This is a published statistic, not something our rules detected (${first}). The check behind it is the source's own release record, not a second measurement. Then ${checked}`;
     case "human":
       return `A person confirmed the first signal (${first}), and ${checked}`;
     default:
@@ -1030,14 +1036,14 @@ function stepperHtml(f: Finding): string {
   return `<ol class="steps" aria-label="Case lifecycle">${taken.map((st, i) => li(st, i === taken.length - 1 ? "current" : "done")).join("")}${future.map((st) => li(st, "future")).join("")}</ol>`;
 }
 
-function evidenceHtml(e: Evidence, confirming: boolean, count: number): string {
+function evidenceHtml(e: Evidence, confirming: boolean, count: number, role = "Second check"): string {
   const vals = e.values && Object.keys(e.values).length
     ? `<div class="chips">${Object.entries(e.values).map(([k, v]) => `<span class="chip chip--num"><span class="chip-k">${esc(humanKey(k))}</span> ${esc(plainNumber(v))}</span>`).join("")}</div>`
     : "";
   const href = safeUrl(e.href);
   const similar = count > 1 ? `<span class="evidence-flag">${esc(`1 of ${count} readings of this kind — all are in the case JSON`)}</span>` : "";
   const asked = e.asOf ? ` · source asked ${esc(plainDay(e.asOf))}` : "";
-  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? '<span class="evidence-flag">Second check</span>' : ""}${similar}</div>${e.summary ? `<p class="evidence-sum">${esc(plainText(e.summary))}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime, plainDay(e.datetime))}${asked} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
+  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? `<span class="evidence-flag">${role}</span>` : ""}${similar}</div>${e.summary ? `<p class="evidence-sum">${esc(plainText(e.summary))}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime, plainDay(e.datetime))}${asked} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
 }
 
 /** Baseline, climate and event context. Notes already said in the caveat list (`said`) are not repeated. */
@@ -1095,7 +1101,7 @@ function whyHtml(f: Finding, pub: FindingEvent | undefined): string {
   const sources = [...new Set(f.evidence.map((x) => x.source))];
   const items = [
     check(f.evidence.length > 0, `Evidence — ${f.evidence.length} piece${f.evidence.length === 1 ? "" : "s"} from ${sources.join(", ")}`),
-    check(f.confirmed !== null, f.confirmed ? `Second check — ${INDEPENDENCE[independenceOf(f) ?? ""] ?? f.confirmed.independence} (${f.confirmed.signal.source}), ${plainDay(f.confirmed.at)}` : "Second check — not yet"),
+    check(f.confirmed !== null, independenceOf(f) === "statistic" ? `Published statistic — ${INDEPENDENCE.statistic} (${f.confirmed!.signal.source})` : f.confirmed ? `Second check — ${INDEPENDENCE[independenceOf(f) ?? ""] ?? f.confirmed.independence} (${f.confirmed.signal.source}), ${plainDay(f.confirmed.at)}` : "Second check — not yet"),
     check(
       approvers.length >= needed,
       needed === 0 ? "Human approval — not required at tier 0" : `Human approval — ${approvers.length} of ${needed} needed at tier ${f.tier}`,

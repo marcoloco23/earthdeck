@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { events as eonetEvents } from "../clients/nasa.js";
 import { OPEN_METEO_ATTRIBUTION } from "../clients/openmeteo.js";
-import { activeStorms, categoryLabel, matchEonet, stormTouchesBBox, type Storm } from "../clients/storms.js";
+import { activeStorms, categoryLabel, matchEonet, modelLow, stormTouchesBBox, stormTrack, type Storm } from "../clients/storms.js";
 import { weatherReport, type WeatherReport } from "../clients/weather.js";
 import { pushCard } from "../dashboard/push.js";
 import { safe } from "../result.js";
@@ -164,5 +164,30 @@ export function registerWeatherTools(server: McpServer): void {
           dashboard: pushed ? "pushed" : "dashboard offline",
         };
       }),
+  );
+
+  server.registerTool(
+    "storm_track",
+    {
+      title: "Where a tropical cyclone went (NASA EONET)",
+      description: "The recorded path and wind speeds of one tropical cyclone, found by name and/or by where its centre was on a date. Use it after a forecast has run out to see what happened. No key.",
+      inputSchema: {
+        name: z.string().optional(),
+        near: z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180), t: z.string() }).optional().describe("The storm's centre at a time (RFC 3339); matched within 300 km and one day."),
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      },
+    },
+    async (a) => safe(async () => ({ source: "NASA EONET v3, severe storms", track: await stormTrack(a) })),
+  );
+
+  server.registerTool(
+    "model_low",
+    {
+      title: "Does ECMWF's weather model show a storm here?",
+      description: "Lowest sea-level pressure and strongest wind within 1.5 degrees of a point at one hour, from ECMWF's global model (via Open-Meteo, no key). A check on a storm advisory that does not come from the advisory's own forecast centre.",
+      inputSchema: { lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180), at: z.string().describe("RFC 3339 time, at most about 3 months back.") },
+    },
+    async ({ lat, lon, at }) => safe(async () => ({ source: "ECMWF IFS 0.25° via Open-Meteo.com (CC-BY 4.0)", ...(await modelLow(lat, lon, at)) })),
   );
 }

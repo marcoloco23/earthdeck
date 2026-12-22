@@ -36,5 +36,5 @@
     }
   ],
   "expected": "should_detect",
-  "notes": "The rule's test is 'below the lowest tenth of 1981–2010 for this day', not 'a new record'. Extent had been below that line for months, so the rule is expected to fire at the start of the window: a negative lag here means the rule flags a weaker, longer-lasting condition than the record itself."
+  "notes": "The rule's test is 'the lowest extent on record for this day of the year, by 0.2 million km² or more', confirmed by a second centre's own series. That is not the same as the lowest extent of any day, which is the record reported on 14 February. Extent was at a record low for the date weeks earlier, so a negative lag is expected; the window opens on 15 January, so an earlier first day would not show."
 }

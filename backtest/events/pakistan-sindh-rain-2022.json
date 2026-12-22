@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "pakistan-sindh-rain-2022",
+  "kind": "event",
+  "title": "Pakistan floods 2022: the rain over upper Sindh",
+  "summary": "Monsoon flooding in Pakistan began in mid-June 2022, affected about 33 million people and killed more than 1,700. A state of emergency was declared on 25 August. Sindh had its wettest August on record, with seven to eight times the usual rain.",
+  "citations": [
+    {
+      "title": "2022 Pakistan floods",
+      "publisher": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/2022_Pakistan_floods",
+      "supports": "Floods from 14–15 June 2022 (onset); state of emergency declared 25 August 2022 (date widely reported); 33 million affected, 1,739 deaths."
+    },
+    {
+      "title": "Pakistan declares emergency as millions affected by floods",
+      "publisher": "Agence France-Presse via Manila Bulletin",
+      "url": "https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods",
+      "supports": "Wire coverage of the emergency, 26–27 August 2022."
+    },
+    {
+      "title": "Climate change likely increased extreme monsoon rainfall, flooding highly vulnerable communities in Pakistan",
+      "publisher": "World Weather Attribution",
+      "url": "https://www.worldweatherattribution.org/climate-change-likely-increased-extreme-monsoon-rain",
+      "supports": "Sindh and Balochistan had their wettest August on record; Sindh had 7 to 8 times its usual monthly rain."
+    }
+  ],
+  "place": {
+    "name": "Sukkur and Larkana (Sindh, Pakistan)",
+    "bbox": [
+      68.6,
+      27.43,
+      69.1,
+      27.93
+    ]
+  },
+  "onset": "2022-06-14",
+  "widelyReported": "2022-08-25",
+  "window": {
+    "from": "2022-07-01",
+    "to": "2022-09-12",
+    "stepHours": 24
+  },
+  "rules": [
+    {
+      "name": "weather_extreme",
+      "params": {
+        "hazards": [
+          "rain"
+        ],
+        "mm": 35
+      }
+    }
+  ],
+  "expected": "should_detect",
+  "notes": "Added after the river test missed the same disaster. The rain line is set the way the live watchlist sets it for each city: the wettest day of a typical year at this grid cell (median of 2012 to 2021, 34 mm). A case also needs a day wetter than every same-season day of the last ten years, and ERA5 has to show the rain too. The onset is the start of the national flood season. ERA5 is published about six days late, so a confirmation cannot come sooner than that. Reading the result: the case of 6 July is an earlier wet day that ERA5 did not confirm, and it expired. The confirmed case opened on 19 August, six days before the emergency."
+}

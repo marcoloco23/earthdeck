@@ -178,7 +178,7 @@ export function computeLevel(findings: readonly Finding[], ind: IndicatorInputs,
   }
 
   // W1 — any newly confirmed case in the last 7 days.
-  const week = findings.filter((f) => live(f) && f.confirmed && within(f.confirmed.at, now, 7 * 24));
+  const week = findings.filter((f) => live(f) && f.confirmed && f.confirmed.independence !== "statistic" && within(f.confirmed.at, now, 7 * 24));
   if (week.length) reasons.push({ code: "new_confirmed", level: "watch", text: `${week.length} case${week.length === 1 ? "" : "s"} confirmed by a second, independent signal in the last 7 days.`, caseIds: week.map((f) => f.findingId) });
 
   // W2 — a world-pulse indicator leaving its own p10–p90 band.

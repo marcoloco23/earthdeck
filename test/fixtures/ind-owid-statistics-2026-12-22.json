@@ -1,0 +1,358 @@
+{
+ "global-living-planet-index": {
+  "slug": "global-living-planet-index",
+  "label": "Living Planet Index (wildlife populations)",
+  "betterWhen": "up",
+  "upstream": "WWF / ZSL Living Planet Report",
+  "unit": "(1970 = 1)",
+  "lastUpdated": "2026-09-30",
+  "nextUpdate": "2028-09-29",
+  "citation": "World Wildlife Fund and Zoological Society of London (2026) – with minor processing by Our World in Data",
+  "csvUrl": "https://ourworldindata.org/grapher/global-living-planet-index.csv?v=1&csvType=filtered&useColumnShortNames=true&country=OWID_WRL",
+  "metadataUrl": "https://ourworldindata.org/grapher/global-living-planet-index.metadata.json?v=1&csvType=filtered&useColumnShortNames=true",
+  "step": 1e-8,
+  "direction": "worsening",
+  "series": [
+   {
+    "year": 2012,
+    "v": 0.30888888
+   },
+   {
+    "year": 2013,
+    "v": 0.30741027
+   },
+   {
+    "year": 2014,
+    "v": 0.30736378
+   },
+   {
+    "year": 2015,
+    "v": 0.3019732
+   },
+   {
+    "year": 2016,
+    "v": 0.29261172
+   },
+   {
+    "year": 2017,
+    "v": 0.29020223
+   },
+   {
+    "year": 2018,
+    "v": 0.289072
+   },
+   {
+    "year": 2019,
+    "v": 0.28707987
+   },
+   {
+    "year": 2020,
+    "v": 0.27831283
+   },
+   {
+    "year": 2021,
+    "v": 0.27222174
+   },
+   {
+    "year": 2022,
+    "v": 0.26767933
+   }
+  ]
+ },
+ "red-list-index": {
+  "slug": "red-list-index",
+  "label": "Red List Index (species survival)",
+  "betterWhen": "up",
+  "upstream": "IUCN / BirdLife via UN SDG 15.5.1",
+  "unit": "index",
+  "lastUpdated": "2026-07-31",
+  "nextUpdate": "2027-07-31",
+  "citation": "BirdLife International and IUCN – processed by Our World in Data",
+  "csvUrl": "https://ourworldindata.org/grapher/red-list-index.csv?v=1&csvType=filtered&useColumnShortNames=true&country=OWID_WRL",
+  "metadataUrl": "https://ourworldindata.org/grapher/red-list-index.metadata.json?v=1&csvType=filtered&useColumnShortNames=true",
+  "step": 0.01,
+  "direction": "worsening",
+  "series": [
+   {
+    "year": 2015,
+    "v": 0.77
+   },
+   {
+    "year": 2016,
+    "v": 0.77
+   },
+   {
+    "year": 2017,
+    "v": 0.76
+   },
+   {
+    "year": 2018,
+    "v": 0.76
+   },
+   {
+    "year": 2019,
+    "v": 0.76
+   },
+   {
+    "year": 2020,
+    "v": 0.76
+   },
+   {
+    "year": 2021,
+    "v": 0.75
+   },
+   {
+    "year": 2022,
+    "v": 0.75
+   },
+   {
+    "year": 2023,
+    "v": 0.75
+   },
+   {
+    "year": 2024,
+    "v": 0.75
+   },
+   {
+    "year": 2025,
+    "v": 0.74
+   }
+  ]
+ },
+ "fish-stocks-within-sustainable-levels": {
+  "slug": "fish-stocks-within-sustainable-levels",
+  "label": "Fish stocks within sustainable levels",
+  "betterWhen": "up",
+  "upstream": "FAO SOFIA",
+  "unit": "%",
+  "lastUpdated": "2026-11-23",
+  "nextUpdate": "2027-11-23",
+  "citation": "Food and Agriculture Organization of the United Nations (2026) – with major processing by Our World in Data",
+  "csvUrl": "https://ourworldindata.org/grapher/fish-stocks-within-sustainable-levels.csv?v=1&csvType=filtered&useColumnShortNames=true&country=OWID_WRL",
+  "metadataUrl": "https://ourworldindata.org/grapher/fish-stocks-within-sustainable-levels.metadata.json?v=1&csvType=filtered&useColumnShortNames=true",
+  "step": 0.01,
+  "direction": "worsening",
+  "series": [
+   {
+    "year": 2013,
+    "v": 68
+   },
+   {
+    "year": 2014,
+    "v": 67.33
+   },
+   {
+    "year": 2015,
+    "v": 66.67
+   },
+   {
+    "year": 2016,
+    "v": 66.26
+   },
+   {
+    "year": 2017,
+    "v": 65.85
+   },
+   {
+    "year": 2018,
+    "v": 65.21
+   },
+   {
+    "year": 2019,
+    "v": 64.57
+   },
+   {
+    "year": 2020,
+    "v": 63.45
+   },
+   {
+    "year": 2021,
+    "v": 64.5
+   },
+   {
+    "year": 2023,
+    "v": 62.4
+   }
+  ]
+ },
+ "seawater-ph": {
+  "slug": "seawater-ph",
+  "label": "Ocean surface pH (Station ALOHA)",
+  "betterWhen": "up",
+  "upstream": "Hawaii Ocean Time-series (Univ. of Hawaii)",
+  "unit": "pH",
+  "lastUpdated": "2026-12-10",
+  "nextUpdate": "2027-02-08",
+  "citation": "School of Ocean & Earth Science & Technology – Hawaii Ocean Time-series (2026) – with major processing by Our World in Data",
+  "csvUrl": "https://ourworldindata.org/grapher/seawater-ph.csv?v=1&csvType=filtered&useColumnShortNames=true&country=Hawaii",
+  "metadataUrl": "https://ourworldindata.org/grapher/seawater-ph.metadata.json?v=1&csvType=filtered&useColumnShortNames=true",
+  "step": 0.000001,
+  "direction": "worsening",
+  "series": [
+   {
+    "year": 2014,
+    "v": 8.068949
+   },
+   {
+    "year": 2015,
+    "v": 8.067791
+   },
+   {
+    "year": 2016,
+    "v": 8.068066
+   },
+   {
+    "year": 2017,
+    "v": 8.062525
+   },
+   {
+    "year": 2018,
+    "v": 8.067057
+   },
+   {
+    "year": 2019,
+    "v": 8.053736
+   },
+   {
+    "year": 2020,
+    "v": 8.051694
+   },
+   {
+    "year": 2021,
+    "v": 8.053855
+   },
+   {
+    "year": 2022,
+    "v": 8.045435
+   },
+   {
+    "year": 2023,
+    "v": 8.037277
+   },
+   {
+    "year": 2024,
+    "v": 8.042414
+   }
+  ]
+ },
+ "tree-cover-loss": {
+  "slug": "tree-cover-loss",
+  "label": "Tree cover loss",
+  "betterWhen": "down",
+  "upstream": "Global Forest Watch (Hansen / UMD)",
+  "unit": "hectares",
+  "lastUpdated": "2025-08-26",
+  "nextUpdate": "2027-01-22",
+  "citation": "Global Forest Watch (2025) – with major processing by Our World in Data",
+  "csvUrl": "https://ourworldindata.org/grapher/tree-cover-loss.csv?v=1&csvType=filtered&useColumnShortNames=true&country=OWID_WRL",
+  "metadataUrl": "https://ourworldindata.org/grapher/tree-cover-loss.metadata.json?v=1&csvType=filtered&useColumnShortNames=true",
+  "step": 1,
+  "direction": "worsening",
+  "series": [
+   {
+    "year": 2014,
+    "v": 23616708
+   },
+   {
+    "year": 2015,
+    "v": 19571718
+   },
+   {
+    "year": 2016,
+    "v": 29610414
+   },
+   {
+    "year": 2017,
+    "v": 29308080
+   },
+   {
+    "year": 2018,
+    "v": 24710662
+   },
+   {
+    "year": 2019,
+    "v": 24135086
+   },
+   {
+    "year": 2020,
+    "v": 25756608
+   },
+   {
+    "year": 2021,
+    "v": 25229724
+   },
+   {
+    "year": 2022,
+    "v": 22774828
+   },
+   {
+    "year": 2023,
+    "v": 28231408
+   },
+   {
+    "year": 2024,
+    "v": 29559676
+   }
+  ]
+ },
+ "marine-protected-areas": {
+  "slug": "marine-protected-areas",
+  "label": "Marine protected areas",
+  "betterWhen": "up",
+  "upstream": "UNEP-WCMC via World Bank",
+  "unit": "% of territorial waters",
+  "lastUpdated": "2026-07-27",
+  "nextUpdate": "2027-01-23",
+  "citation": "Protected Planet WDPA and WD-OECM data, UNEP-WCMC and IUCN, via World Bank (2026) – processed by Our World in Data",
+  "csvUrl": "https://ourworldindata.org/grapher/marine-protected-areas.csv?v=1&csvType=filtered&useColumnShortNames=true&country=OWID_WRL",
+  "metadataUrl": "https://ourworldindata.org/grapher/marine-protected-areas.metadata.json?v=1&csvType=filtered&useColumnShortNames=true",
+  "step": 0.000001,
+  "direction": "improving",
+  "series": [
+   {
+    "year": 2015,
+    "v": 9.006208
+   },
+   {
+    "year": 2016,
+    "v": 11.405332
+   },
+   {
+    "year": 2017,
+    "v": 11.719787
+   },
+   {
+    "year": 2018,
+    "v": 13.203227
+   },
+   {
+    "year": 2019,
+    "v": 13.882518
+   },
+   {
+    "year": 2020,
+    "v": 14.212876
+   },
+   {
+    "year": 2021,
+    "v": 13.466414
+   },
+   {
+    "year": 2022,
+    "v": 13.704245
+   },
+   {
+    "year": 2023,
+    "v": 13.679682
+   },
+   {
+    "year": 2024,
+    "v": 14.014829
+   },
+   {
+    "year": 2025,
+    "v": 17.464169
+   }
+  ]
+ }
+}

@@ -34,7 +34,7 @@ interface CaseOpts {
   title?: string;
   aoi?: string;
   signal?: Evidence;
-  independence?: "sensor" | "provider" | "revisit" | "method";
+  independence?: "sensor" | "provider" | "revisit" | "method" | "statistic";
   text?: string;
   first?: Evidence;
 }
@@ -187,6 +187,23 @@ test("a forecast says when it expired; the second check is named for what it was
   assert.match(same, /Second check \(the same source again, on a later date\)/);
   assert.match(same, /That is a repeat observation, not a second, separate source\./);
   assert.ok(!same.includes("different data provider"));
+});
+
+test("a published statistic is never called confirmed; a case its rule closed says why", async () => {
+  const l = Ledger.open(mkdtempSync(join(tmpdir(), "earthdeck-page-stat-")));
+  const release: Evidence = { id: "owid-release", kind: "document", source: "owid-grapher-metadata", datetime: "2026-09-26T00:00:00Z", method: { name: "release_record", version: "1.0" }, summary: "Release record." };
+  publish(l, STANDS, { rule: "indicator_trend", signal: release, independence: "statistic" });
+  publish(l, FORECAST, { rule: "weather_extreme" });
+  l.append({ kind: "status_changed", findingId: FORECAST, actor: "system:weather_extreme@2.0", from: "published", to: "resolved", reason: "The storm turned away and never entered the watched area.", at: "2026-10-05T06:00:00Z" });
+  const out = join(mkdtempSync(join(tmpdir(), "earthdeck-page-stat-out-")), "site");
+  await exportSite({ out, ledgerDir: l.dir, baseUrl: "https://vital.example.org", siteDir: null, pulse: "off", now: NOW });
+  const page = (id: string) => readFileSync(join(out, `watch/case/${id}/index.html`), "utf8");
+  const stat = page(STANDS);
+  assert.match(stat, /This is a published statistic, not something our rules detected/);
+  assert.match(stat, /Release record: Our World in Data/);
+  assert.deepEqual(stat.match(/.{60}(Second check|Yes — by|agreed with the first signal).{80}/g), null);
+  assert.match(page(FORECAST), /Closed on 5 Oct 2026\. The storm turned away and never entered the watched area\./);
+  assert.ok(!page(FORECAST).includes("This was a forecast."), "the outcome replaces the stock sentence");
 });
 
 test("readable: no raw floats, timestamps, tile numbers or bare coordinates in what a reader sees; jargon explained once", async () => {
