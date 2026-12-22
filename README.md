@@ -171,6 +171,7 @@ earthdeck dashboard        # → open the Watch tab
 
 earthdeck ledger verify --remote https://<site>          # a stranger's check: the published log, key and checkpoint
 earthdeck recheck --published --rule forest_loss --dry-run   # would today's rule still confirm these cases? reports only
+earthdeck recheck --status candidate --rule forest_loss --max-calls 30 --dry-run --emit proposed.json   # bulk: propose expiries; resumable (--after <id>)
 earthdeck reproduce <case.json | case url | id>          # re-ask the sources: match / drift / not reproducible
 earthdeck corrections apply <file.json> --reviewer <handle> --dry-run   # retract / supersede / expire / renarrate, reviewed and idempotent
 ```
@@ -178,8 +179,15 @@ earthdeck corrections apply <file.json> --reviewer <handle> --dry-run   # retrac
 Corrections are appended, never edits: TRUST.md ("Correcting a published case") says what a
 reader is shown; `schema/README.md` documents the evidence fields `reproduce` reads. In
 production the ledger's only writer is the runner, so a corrections file goes through it:
-`earthdeck corrections payload <file> --reviewer <handle> [--dry-run]` prints the payload
-for the `corrections` job.
+`scripts/run-job.sh corrections <file> --reviewer <handle> [--dry-run]` sends it
+(`earthdeck corrections payload …` prints the same payload).
+
+`recheck` judges a case as the sweep would judge it today. Where a rule can ask its sources
+about a past day (fires in protected areas, gas flaring), the rule's first test is run again
+on the case's own days from the archive, then its second signal — so a case of an earlier
+rule version is judged under the current one. For other rules only the second check runs.
+A source that cannot answer for those days is "cannot be rechecked", never "nothing there".
+`--around-km N` asks about the case's own point when an older case covers a whole watch area.
 
 **The sweep (M2)** — `src/watch/`: a deterministic **Watch Kernel** (no LLM) runs every
 AOI × rule in `watchlists/*.json`, journals every tool call, opens a *candidate* with the

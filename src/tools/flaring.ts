@@ -43,9 +43,10 @@ export function registerFlaringTools(server: McpServer): void {
         minTempK: z.number().min(0).max(3000).optional().describe("Lowest mean temperature at which a registry record counts as a flare, K (default 1400)."),
         detections: z.boolean().optional().describe("Return every detection of each cluster (position, time, radiant power). Default false: long."),
         limit: z.number().int().min(1).max(200).optional().describe(`Max persistent clusters returned (default ${FLARING_DEFAULTS.limit}).`),
+        archive: z.boolean().optional().describe("For a window in the past: days the live feeds no longer hold come from FIRMS's reprocessed archive; an error if a satellite has no data for some day. Default false."),
       },
     },
-    async ({ bbox, days, endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, minTempK, detections, limit }) =>
+    async ({ bbox, days, endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, minTempK, detections, limit, archive }) =>
       safe(async () => {
         const key = firmsMapKey();
         if (!key) {
@@ -57,7 +58,7 @@ export function registerFlaringTools(server: McpServer): void {
         const area = (box[2] - box[0]) * (box[3] - box[1]);
         if (area > MAX_AREA_DEG2) throw new OverviewError(`bbox too large for flaring (${area.toFixed(1)} deg² > ${MAX_AREA_DEG2}); narrow it to a basin or field.`);
 
-        const r = await flaringReport(key, box, { days, end: endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, minTempK, detections, limit });
+        const r = await flaringReport(key, box, { days, end: endDate, minFrp, minNights, clusterKm, sources, vnf, vnfYear, minTempK, detections, limit, archive });
 
         const pushed = await pushCard({
           id: newId(),

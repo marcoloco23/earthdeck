@@ -474,7 +474,8 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.fullName, alternateName: SITE.name, url: abs(c, "") ?? undefined, description: SITE.description, publisher: { "@id": orgId } },
     datasetLd(c, orgId),
   ];
-  const isPub = (f: Finding) => PUBLIC_STATUSES.includes(f.status);
+  // A withdrawn case keeps its page and its place in the ledger list, but it is not a published case any more.
+  const isPub = (f: Finding) => PUBLIC_STATUSES.includes(f.status) && f.status !== "retracted";
   const global = (f: Finding) => isGlobalCase({ bbox: f.bbox, aoiId: f.aoi?.id, indicator: indicatorOf(f) });
   // What's live: published cases plus the open ones still being checked or reviewed. Places go on
   // the map and in the Cases list; planet-wide cases (world trends, sea ice) live in Planet.

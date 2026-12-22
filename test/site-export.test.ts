@@ -130,7 +130,7 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   // The public site is anonymous: no owner name, handle, personal host, email or repo link —
   // even though --contact was passed. (ledger/** is the signed log itself: base64 signatures
   // could spell anything, and its bytes are what verification checks, so it is left out here.)
-  for (const f of files.filter((x) => /\.(html|json|geojson|xml|txt|md)$/.test(x) && !x.startsWith("ledger/"))) {
+  for (const f of files.filter((x) => /\.(html|json|geojson|xml|txt|md|mjs)$/.test(x) && !x.startsWith("ledger/"))) {
     const text = readFileSync(join(out, f), "utf8");
     assert.ok(!/marc|sperzel|marcoloco|github\.com|mailto:|reply@example\.org/i.test(text), `${f} is not anonymous`);
     assert.ok(!/[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}/i.test(text), `${f} holds an email address`);
@@ -327,6 +327,9 @@ test("stats: published false-positive rate per rule + living value", () => {
   assert.deepEqual(s.falsePositiveRate.byRule.methane_anomaly, { falsePositives: 1, decided: 2, rate: 0.5 });
   assert.deepEqual(s.falsePositiveRate.overall, { falsePositives: 3, decided: 6, rate: 0.5 });
   assert.equal(s.cases.public, 2); // notified + resolved
+  // A withdrawn case stays on the site but is not counted as published.
+  const after = computeStats([...findings, as(pub, "retracted"), as(pub, "published")], { size: 0, root: null, checkpoint: null }, null, {}, new Date("2026-09-26T00:00:00Z"));
+  assert.deepEqual([after.cases.public, after.cases.withdrawn, after.byRule.forest_loss!.public], [3, 1, 3]);
   assert.equal(s.byTier["1"], 6);
   assert.deepEqual(s.byRule.forest_loss, { total: 5, public: 2, versions: ["1.0"] });
   assert.equal(s.livingValue?.usdPerYear, 2e6);

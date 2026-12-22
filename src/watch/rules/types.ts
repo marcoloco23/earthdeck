@@ -131,6 +131,9 @@ export interface Rule {
   rechecksSuperseded?: boolean;
   /** The cases describe another time than the sweep (last year's statistic): attach no El Niño state or current events. */
   noSweepContext?: boolean;
+  /** `detect` asks its sources about the day in `ctx.now`, whatever its age (always so with `rechecksSuperseded`):
+   *  `earthdeck recheck` then judges a case again from its first test on, not only from its second signal. */
+  detectsPastDates?: boolean;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;
