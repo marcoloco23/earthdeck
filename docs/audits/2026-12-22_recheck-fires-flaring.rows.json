@@ -407,8 +407,8 @@
         ]
       },
       "decision": "renarrate",
-      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-27 to 2026-09-25): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.05 km away. It was lit on 18 of the 30 nights (the headline said 16), and it was lit again on 2026-12-21.",
-      "comparedWithAudit": "Agrees with the audit (text: wrongly 'unregistered'). Asked about the whole watch area, today's rule answers about another, registered flare 7.8 km away; the result here is for this case's own point (--around-km 3)."
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-27 to 2026-09-25): 'unregistered' is out of date. The flare registry's site catalogue, published on 2026-10-01 and not consulted when this page was written, lists a site 0.05 km away; the yearly flare summaries for 2023 and 2024 still do not. The source was lit on 18 of the 30 nights (the headline said 16), and it was lit again on 2026-12-21.",
+      "comparedWithAudit": "Agrees with the audit (text: 'unregistered' is out of date — the catalogue that lists the site was published on 2026-10-01, after the observation; the case was published on 2026-10-01). Asked about the whole watch area, today's rule answers about another, registered flare 7.8 km away; the result here is for this case's own point (--around-km 3)."
     },
     {
       "findingId": "01a0e057-5df5-72ea-99ec-701f14064045",
@@ -442,8 +442,8 @@
         ]
       },
       "decision": "renarrate",
-      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.07 km away, seen in 3 earlier years. It was lit on 26 of the 30 nights (the headline said 25), and it was lit again on 2026-12-21.",
-      "comparedWithAudit": "Agrees with the audit (text: wrongly 'unregistered'). Whole-area answer was about another flare 16.8 km away; result here is for this case's own point."
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): 'unregistered' is out of date. The flare registry's site catalogue, published on 2026-10-01 and not consulted when this page was written, lists a site 0.07 km away, seen in 3 of the years 2012 to 2025; the yearly flare summaries for 2023 and 2024 still do not. The source was lit on 26 of the 30 nights (the headline said 25), and it was lit again on 2026-12-21.",
+      "comparedWithAudit": "Agrees with the audit (text: 'unregistered' is out of date since the 2026-10-01 catalogue). Whole-area answer was about another flare 16.8 km away; result here is for this case's own point."
     },
     {
       "findingId": "01a0f114-f624-709a-8b39-f3ae6bd11bca",
@@ -477,8 +477,8 @@
         ]
       },
       "decision": "renarrate",
-      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-30 to 2026-09-28): this heat source is not unregistered. The flare registry's site catalogue lists a site 0.33 km away, seen in 13 earlier years. It was lit on 19 of the 30 nights (the headline said 17), and it was lit again on 2026-12-21. 'Near Irkutsk' means the region, not the city.",
-      "comparedWithAudit": "Agrees with the audit (text: wrongly 'unregistered', place). Whole-area answer was about another flare 24.3 km away; result here is for this case's own point."
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-30 to 2026-09-28): 'unregistered' is out of date. The flare registry's site catalogue, published on 2026-10-01 and not consulted when this page was written, lists a site 0.33 km away, seen in 13 of the years 2012 to 2025; the yearly flare summaries for 2023 and 2024 still do not. The source was lit on 19 of the 30 nights (the headline said 17), and it was lit again on 2026-12-21. 'Near Irkutsk' means the region, not the city.",
+      "comparedWithAudit": "Agrees with the audit (text: 'unregistered' is out of date since the 2026-10-01 catalogue; place). Whole-area answer was about another flare 24.3 km away; result here is for this case's own point."
     },
     {
       "findingId": "01a0e076-ca82-765c-a1e3-cb1bc20f0356",
@@ -512,7 +512,7 @@
         ]
       },
       "decision": "renarrate",
-      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the heat source is real, lit on 25 of the 30 nights, but it does not sit outside the flare registry. The registry's site catalogue lists a site 0.07 km away. It is in no yearly flare summary for 2023 or 2024.",
+      "reason": "Checked again on 2026-12-22 for the same 30 nights (2026-08-28 to 2026-09-26): the heat source is real, lit on 25 of the 30 nights, but 'outside the flare registry' is out of date. The registry's site catalogue, published on 2026-10-01 and not consulted when this page was written, lists a site 0.07 km away. It is still in no yearly flare summary for 2023 or 2024.",
       "comparedWithAudit": "Agrees with the audit (text: 'outside the flare registry' is out of date). The first test passes under the current rule; its second signal (a later pass within the last 2 nights) was not found today, and the rule sets no deadline for one, so the recheck gives no verdict — the text correction rests on the first test and the registry. Whole-area answer was about another source 45.7 km away."
     },
     {
