@@ -41,7 +41,8 @@ export async function runAnalystCli(args: string[]): Promise<void> {
   }
   const caps = capsFromEnv();
   const max = opt("--max") ? Number(opt("--max")) : caps.analystCases;
-  if (!Number.isInteger(max) || max < 1) throw new Error("--max must be a positive integer");
+  // 0 is the paused state (AnalystCasesPerDay=0): no case is taken up, replies and the briefing still run.
+  if (!Number.isInteger(max) || max < 0) throw new Error("--max must be a whole number, 0 or more");
   const dryRun = args.includes("--dry-run");
   const dir = ledgerDir();
   const ledger = Ledger.open(dir, { createKey: !dryRun });

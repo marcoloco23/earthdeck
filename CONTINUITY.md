@@ -88,6 +88,23 @@ remaining weak published cases (7 fires, 5 flaring, 3 fishing, 1 air) and re-nar
 cap 100/day); site design pass; rename to TerraKeep; a reviewer key (free Groq/OpenRouter or funded Anthropic)
 before publishing is un-paused (`AnalystCasesPerDay` is 0).
 
+**Progress 2026-12-22 night (deployed 20:09 UTC, main at #26 + this PR):** #23 indicator_threshold / mpa_fishing /
+weather_extreme / indicator_trend 2.0 (own-history tests, cited closure laws, policy
+`2026-12-22-published-statistics`); #22 backtest harness (`backtest/`, pinned clock, leak guard); #24 recheck runs
+`detect` at the case's own date; #25 site pass (split bundles, phone sheet, light theme, feeds under `/feeds/`,
+"In the news" off by default); #26 forest_loss 2.0 and fires_in_protected 3.0 judge "unusual against the place's
+own earlier years" instead of the ring ratio (ring is context only). Applied to the ledger:
+`docs/audits/2026-12-22_recheck-fires-flaring.applied.json` (12 retractions). Live: 8,444 entries, 72 published.
+**Open decisions / next:** (1) `docs/audits/2026-12-22_indicators.proposed.json` (15 withdrawals) not applied —
+LPI 2020 names LPI 2022 as its replacement, resolve first. (2) Published but true-and-ordinary under today's
+rules: 6 fire cases, Cameia, forest bra-27-117 — owner decision pending. (3) 8 flaring cases with wrong text
+cannot be re-narrated (1.0 superseded); withdraw-and-re-report once publishing resumes.
+(4) `docs/audits/2026-12-22_forest-candidates.proposed.json` is obsolete: forest 2.0 expires 1.0 candidates itself.
+(5) GFW quota: fires 3.0 adds a `fire_history` call per busy area-day; cache or sub-cap needed (GFW hit 400/400
+on 2026-12-22). (6) Site: "every case needs a second source" sentence ignores the statistics exception; index
+meta says "human review". (7) Machine: `/usr/local/bin/shasum` (Intel Homebrew perl) hangs; run
+`PATH=/usr/bin:$PATH scripts/deploy.sh`. (8) Reviewer key still missing; publishing paused.
+
 Read-only production access: `/opt/homebrew/bin/aws --profile personal --region us-east-1 …`
 (state bucket `earthdeck-state-185692190330`, logs `/aws/lambda/earthdeck`, 30-day retention).
 
