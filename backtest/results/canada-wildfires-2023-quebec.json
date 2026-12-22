@@ -1,0 +1,146 @@
+{
+  "id": "canada-wildfires-2023-quebec",
+  "title": "Canada wildfires 2023: the Quebec outbreak at Lebel-sur-Quévillon",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "At the beginning of June 2023 scores of new fires, many lit by lightning, broke out across Quebec; more than 150 were active by 5 June. About 2,000 residents of Lebel-sur-Quévillon were ordered out on the evening of Friday 2 June. Smoke from these fires reached New York on 6 and 7 June, where air quality was the worst of any large city in the world.",
+  "citations": [
+    {
+      "title": "Fires Burn Across Quebec",
+      "url": "https://science.nasa.gov/earth/earth-observatory/fires-burn-across-quebec-151430/",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Scores of new fires at the beginning of June 2023, some lit by lightning; more than 150 active on 5 June (onset)."
+    },
+    {
+      "title": "Forest fires in Northern Quebec: Another 2,000 evacuated from their homes",
+      "url": "https://montreal.ctvnews.ca/forest-fires-in-northern-quebec-another-2-000-evacuated-from-their-homes-1.6426008",
+      "publisher": "CTV News Montreal",
+      "supports": "Mandatory evacuation of about 2,000 residents of Lebel-sur-Quévillon on a Friday evening (2 June 2023)."
+    },
+    {
+      "title": "Smoke Smothers the Northeast",
+      "url": "https://science.nasa.gov/earth/earth-observatory/smoke-smothers-the-northeast-151433/",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Quebec smoke over the north-eastern United States; New York's record particulate readings on 6 and 7 June 2023 (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Forest around Lebel-sur-Quévillon (Quebec, Canada)",
+    "bbox": [
+      -77.8,
+      48.8,
+      -76.4,
+      49.6
+    ]
+  },
+  "onset": "2023-06-01",
+  "onsetNote": null,
+  "widelyReported": "2023-06-06",
+  "window": {
+    "from": "2023-05-25",
+    "to": "2023-06-12",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2023-06-02",
+  "firstConfirmed": "2023-06-03",
+  "lagDays": {
+    "openedVsOnset": 1,
+    "confirmedVsOnset": 2,
+    "openedVsReported": -4,
+    "confirmedVsReported": -3
+  },
+  "secondSignal": {
+    "independence": "revisit",
+    "source": "firms-viirs_noaa20_nrt",
+    "datetime": "2023-06-03T00:00:00Z",
+    "summary": "95 hot detections again on a later pass (2023-06-03)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2023-06-02",
+      "firstConfirmed": "2023-06-03",
+      "firstObservedAt": "2023-06-02",
+      "title": "Fire cluster inside Forest around Lebel-sur-Quévillon (Quebec, Canada): 139 hot detections",
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "firms-viirs_noaa20_nrt",
+        "datetime": "2023-06-03T00:00:00Z",
+        "summary": "95 hot detections again on a later pass (2023-06-03)."
+      },
+      "baseline": {
+        "metric": "hot detections per deg²",
+        "ringKm": 30,
+        "aoiValue": 124.107,
+        "regionalValue": 97.464,
+        "ratio": 1.273
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 10,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 22,
+      "distinct": 13
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 3,
+      "distinct": 3
+    }
+  },
+  "sweeps": {
+    "planned": 19,
+    "run": 10,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2023-06-02",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2023-06-03",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T16:47:35.262Z"
+}

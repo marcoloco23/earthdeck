@@ -1,0 +1,136 @@
+{
+  "id": "sao-felix-do-xingu-deforestation-2025",
+  "title": "Deforestation at São Félix do Xingu, dry season 2025",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "São Félix do Xingu (Pará) is one of the most cleared municipalities of the Brazilian Amazon. Imazon's quarterly report for April to June 2025 ranked the Triunfo do Xingu Environmental Protection Area, which lies between São Félix do Xingu and Altamira, as the protected area under the most deforestation pressure in the Amazon (15 cells with clearing inside it); it has led that ranking for years. Clearing peaks in the dry season, June to September.",
+  "citations": [
+    {
+      "title": "Terra Indígena Munduruku volta a ser pressionada pelo desmatamento",
+      "url": "https://agenciabrasil.ebc.com.br/meio-ambiente/noticia/2025-10/terra-indigena-munduruku-volta-ser-pressionada-pelo-desmatamento",
+      "publisher": "Agência Brasil",
+      "supports": "Published 10 October 2025: Imazon's 'Ameaça e Pressão' report for April–June 2025; APA Triunfo do Xingu the most pressured protected area, 15 cells (date widely reported)."
+    },
+    {
+      "title": "Menos de três meses após retirada de garimpeiros, desmatamento volta a ameaçar TI Munduruku",
+      "url": "https://www.brasildefato.com.br/2025/10/09/menos-de-tres-meses-apos-retirada-de-garimpeiros-desmatamento-volta-a-ameacar-ti-munduruku/",
+      "publisher": "Brasil de Fato",
+      "supports": "APA Triunfo do Xingu, between Altamira and São Félix do Xingu, most pressured protected area in April–June 2025."
+    },
+    {
+      "title": "The Amazon ends 2024 with a 7% drop in deforestation, but a 497% increase in degradation",
+      "url": "https://imazon.org.br/en/imprensa/the-amazon-ends-2024-with-a-7-drop-in-deforestation-but-a-497-increase-in-degradation/",
+      "publisher": "Imazon",
+      "supports": "São Félix do Xingu led Imazon's 2024 ranking of municipalities by forest degradation."
+    }
+  ],
+  "place": {
+    "name": "São Félix do Xingu (PA)",
+    "bbox": [
+      -52.4,
+      -6.9,
+      -51.9,
+      -6.4
+    ]
+  },
+  "onset": null,
+  "onsetNote": "Clearing here is chronic and seasonal; no single start date is documented. The question is whether the rule opens and confirms a case during the 2025 dry season.",
+  "widelyReported": "2025-10-10",
+  "window": {
+    "from": "2025-07-01",
+    "to": "2025-09-30",
+    "stepHours": 168
+  },
+  "outcome": "opened_not_confirmed",
+  "pass": false,
+  "detected": true,
+  "firstOpened": "2025-07-01",
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": -101,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "forest_loss",
+      "version": "1.0",
+      "status": "opened",
+      "firstOpened": "2025-07-01",
+      "firstConfirmed": null,
+      "firstObservedAt": "2025-07-01",
+      "title": "Forest loss, São Félix do Xingu (PA): 229.58 ha in 90 d",
+      "secondSignal": null,
+      "baseline": {
+        "metric": "alert ha per deg², ring without the area itself",
+        "ringKm": 25,
+        "aoiValue": 918.32,
+        "regionalValue": 2229.008,
+        "ratio": 0.412
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 14,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "gee-mapbiomas",
+      "reason": "this map was not published before 2025-09-01; the simulated date is 2025-07-01"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "gfw-integrated-alerts",
+      "reason": "today's alert layer is filtered by alert date: confidence upgrades and late-arriving alerts (the audit measured +63 % to +169 % backfill) are included, so a replay sees more, and sooner, than the live sweep did."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "gfw": {
+      "network": 0,
+      "cached": 4,
+      "distinct": 4
+    }
+  },
+  "sweeps": {
+    "planned": 14,
+    "run": 14,
+    "stoppedEarly": null
+  },
+  "timeline": [
+    {
+      "day": "2025-07-01",
+      "rule": "forest_loss",
+      "what": "opened"
+    }
+  ],
+  "ranAt": "2026-12-22T16:47:36.005Z"
+}

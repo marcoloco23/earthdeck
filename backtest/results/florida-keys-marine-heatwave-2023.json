@@ -1,0 +1,140 @@
+{
+  "id": "florida-keys-marine-heatwave-2023",
+  "title": "Florida Keys marine heatwave and coral bleaching, summer 2023",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "Sea-surface temperature in the Florida Keys crossed the bleaching threshold in mid-June 2023, weeks earlier than in past bleaching years. NOAA Coral Reef Watch issued a bleaching warning on 14 June, Alert Level 1 on 6 July and Alert Level 2, its highest, on 16 July; alerts stayed active through September. Corals were bleaching and dying by mid-July, in the hottest water of the satellite record.",
+  "citations": [
+    {
+      "title": "Too hot to handle? The impact of the 2023 marine heatwave on Florida Keys coral",
+      "url": "https://www.frontiersin.org/articles/10.3389/fmars.2024.1489273/full",
+      "publisher": "Frontiers in Marine Science (Neely et al., 2024)",
+      "supports": "Bleaching warning 14 June 2023, Alert Level 1 on 6 July, Alert Level 2 on 16 July (onset = the warning)."
+    },
+    {
+      "title": "Florida Keys coral reefs are already bleaching as water temperatures hit record highs, scientists say",
+      "url": "https://www.nbcnews.com/science/environment/florida-keys-coral-reefs-are-already-bleaching-water-temperatures-hit-rcna95619",
+      "publisher": "Associated Press via NBC News",
+      "supports": "Published 21 July 2023: bleaching weeks earlier than normal, surface water about 91 °F (date widely reported)."
+    },
+    {
+      "title": "Extreme ocean temperatures are affecting Florida's coral reef",
+      "url": "https://nesdis.noaa.gov/news/extreme-ocean-temperatures-are-affecting-floridas-coral-reef",
+      "publisher": "NOAA NESDIS",
+      "supports": "All of the Florida Keys at Alert Level 2 in August 2023; record satellite sea-surface temperatures."
+    }
+  ],
+  "place": {
+    "name": "Florida Keys reef tract (USA)",
+    "bbox": [
+      -81.5,
+      24,
+      -80.5,
+      25
+    ]
+  },
+  "onset": "2023-06-14",
+  "onsetNote": null,
+  "widelyReported": "2023-07-21",
+  "window": {
+    "from": "2023-06-01",
+    "to": "2023-07-31",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2023-07-11",
+  "firstConfirmed": "2023-07-12",
+  "lagDays": {
+    "openedVsOnset": 27,
+    "confirmedVsOnset": 28,
+    "openedVsReported": -10,
+    "confirmedVsReported": -9
+  },
+  "secondSignal": {
+    "independence": "revisit",
+    "source": "noaa-oisst-v2.1",
+    "datetime": "2023-07-11T00:00:00Z",
+    "summary": "Still 1.82 °C above normal on 2023-07-11 (6 days running)."
+  },
+  "rules": [
+    {
+      "rule": "indicator_threshold",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2023-07-11",
+      "firstConfirmed": "2023-07-12",
+      "firstObservedAt": "2023-07-10",
+      "title": "Marine heatwave at Florida Keys reef tract (USA): the sea surface is 1.6 °C warmer than normal, 5 days running",
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "noaa-oisst-v2.1",
+        "datetime": "2023-07-11T00:00:00Z",
+        "summary": "Still 1.82 °C above normal on 2023-07-11 (6 days running)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 42,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "noaa-oisst",
+      "reason": "the archive holds the final analysis; the preliminary value published a day after each date (and replaced two weeks later) can differ by a few tenths of a degree."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "noaa-oisst": {
+      "network": 0,
+      "cached": 84,
+      "distinct": 43
+    }
+  },
+  "sweeps": {
+    "planned": 61,
+    "run": 42,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2023-07-11",
+      "rule": "indicator_threshold",
+      "what": "opened"
+    },
+    {
+      "day": "2023-07-12",
+      "rule": "indicator_threshold",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T16:47:35.720Z"
+}

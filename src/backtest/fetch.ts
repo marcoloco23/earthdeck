@@ -58,8 +58,12 @@ interface CacheEntry {
 }
 
 export interface CallCount {
+  /** Requests sent to the provider in this run. */
   network: number;
+  /** Requests answered from the local cache. */
   cached: number;
+  /** Distinct requests asked for: what a run with an empty cache sends. */
+  distinct: number;
 }
 
 export class GuardedFetch {
@@ -74,6 +78,7 @@ export class GuardedFetch {
   private readonly inner: typeof fetch;
   private readonly realNow: () => number;
   private readonly lastHit = new Map<Provider, number>();
+  private readonly asked = new Set<string>();
   private original: typeof fetch | null = null;
 
   constructor(private readonly o: GuardedFetchOptions) {
@@ -121,8 +126,12 @@ export class GuardedFetch {
       return this.inner(input, init);
     }
 
-    const count = (this.counts[v.provider] ??= { network: 0, cached: 0 });
+    const count = (this.counts[v.provider] ??= { network: 0, cached: 0, distinct: 0 });
     const file = join(this.o.cacheDir, v.provider, `${createHash("sha256").update(`${method}\n${redactUrl(url)}\n${body ?? ""}`).digest("hex")}.json`);
+    if (!this.asked.has(file)) {
+      this.asked.add(file);
+      count.distinct++;
+    }
     const hit = readEntry(file);
     if (hit) {
       // A whole-history file serves a simulated day only if it was fetched after that day.

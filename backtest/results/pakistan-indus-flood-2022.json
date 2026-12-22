@@ -1,0 +1,140 @@
+{
+  "id": "pakistan-indus-flood-2022",
+  "title": "Pakistan floods 2022: the Indus at Sukkur Barrage",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "Monsoon flooding in Pakistan began in mid-June 2022, affected about 33 million people and killed more than 1,700. A state of emergency was declared on 25 August. On the Indus the flood wave passed Sukkur Barrage in the last days of August with every gate open.",
+  "citations": [
+    {
+      "title": "Flooded Sindh awaits another deluge from north",
+      "url": "https://www.dawn.com/news/1707315",
+      "publisher": "Dawn",
+      "supports": "29 August 2022: Sukkur Barrage with all gates open for the flood; the government has declared an emergency."
+    },
+    {
+      "title": "2022 Pakistan floods",
+      "url": "https://en.wikipedia.org/wiki/2022_Pakistan_floods",
+      "publisher": "Wikipedia",
+      "supports": "Floods from 14–15 June 2022 (onset); state of emergency declared 25 August 2022 (date widely reported); 33 million affected, 1,739 deaths."
+    },
+    {
+      "title": "Pakistan declares emergency as millions affected by floods",
+      "url": "https://mb.com.ph/2022/08/27/pakistan-declares-emergency-as-millions-affected-by-floods",
+      "publisher": "Agence France-Presse via Manila Bulletin",
+      "supports": "Wire coverage of the emergency, 26–27 August 2022."
+    }
+  ],
+  "place": {
+    "name": "Indus at Sukkur Barrage (Sindh, Pakistan)",
+    "bbox": [
+      68.6,
+      27.43,
+      69.1,
+      27.93
+    ]
+  },
+  "onset": "2022-06-14",
+  "onsetNote": null,
+  "widelyReported": "2022-08-25",
+  "window": {
+    "from": "2022-08-01",
+    "to": "2022-09-12",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2022-09-01",
+  "firstConfirmed": "2022-09-02",
+  "lagDays": {
+    "openedVsOnset": 79,
+    "confirmedVsOnset": 80,
+    "openedVsReported": 7,
+    "confirmedVsReported": 8
+  },
+  "secondSignal": {
+    "independence": "revisit",
+    "source": "glofas-v4",
+    "datetime": "2022-09-02T00:00:00Z",
+    "summary": "Still 2.78× the period mean on 2022-09-02 (11507 m³/s)."
+  },
+  "rules": [
+    {
+      "rule": "indicator_threshold",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2022-09-01",
+      "firstConfirmed": "2022-09-02",
+      "firstObservedAt": "2022-09-01",
+      "title": "Indus at Sukkur Barrage (Sindh, Pakistan) is running high: 11,694 m³/s, 2.83× its 10-year average",
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "glofas-v4",
+        "datetime": "2022-09-02T00:00:00Z",
+        "summary": "Still 2.78× the period mean on 2022-09-02 (11507 m³/s)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 33,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "glofas-discharge",
+      "reason": "past days are the consolidated GloFAS reanalysis, not the forecast issued on the day."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 3,
+      "distinct": 3
+    },
+    "open-meteo": {
+      "network": 1,
+      "cached": 32,
+      "distinct": 33
+    }
+  },
+  "sweeps": {
+    "planned": 43,
+    "run": 33,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2022-09-01",
+      "rule": "indicator_threshold",
+      "what": "opened"
+    },
+    {
+      "day": "2022-09-02",
+      "rule": "indicator_threshold",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T16:47:35.964Z"
+}

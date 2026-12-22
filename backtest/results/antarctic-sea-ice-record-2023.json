@@ -1,0 +1,134 @@
+{
+  "id": "antarctic-sea-ice-record-2023",
+  "title": "Antarctic sea ice record low, February 2023",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "On 13 February 2023 Antarctic sea-ice extent fell to 1.91 million km², below the previous satellite-era record low of 1.92 million km² set on 25 February 2022. It reached its minimum of 1.79 million km² on 21 February 2023.",
+  "citations": [
+    {
+      "title": "Antarctic sea ice extent sets a new record low",
+      "url": "https://nsidc.org/sea-ice-today/analyses/antarctic-sea-ice-extent-sets-new-record-low",
+      "publisher": "National Snow and Ice Data Center",
+      "supports": "Published 14 February 2023: extent fell to 1.91 million km² on 13 February, below the 2022 record (onset and date widely reported)."
+    },
+    {
+      "title": "Antarctic Sea Ice Reaches Another Record Low",
+      "url": "https://science.nasa.gov/earth/earth-observatory/antarctic-sea-ice-reaches-another-record-low-151093/",
+      "publisher": "NASA Earth Observatory",
+      "supports": "Minimum of 1.79 million km² on 21 February 2023."
+    }
+  ],
+  "place": {
+    "name": "Antarctic sea ice",
+    "bbox": [
+      -180,
+      -90,
+      180,
+      -50
+    ]
+  },
+  "onset": "2023-02-13",
+  "onsetNote": null,
+  "widelyReported": "2023-02-14",
+  "window": {
+    "from": "2023-01-15",
+    "to": "2023-02-28",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2023-01-15",
+  "firstConfirmed": "2023-01-16",
+  "lagDays": {
+    "openedVsOnset": -29,
+    "confirmedVsOnset": -28,
+    "openedVsReported": -30,
+    "confirmedVsReported": -29
+  },
+  "secondSignal": {
+    "independence": "revisit",
+    "source": "nsidc-g02135-v4",
+    "datetime": "2023-01-15T00:00:00Z",
+    "summary": "Antarctic extent still below p10 on a later day: 3.355 M km² vs p10 4.306 M km² (2023-01-15)."
+  },
+  "rules": [
+    {
+      "rule": "indicator_threshold",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2023-01-15",
+      "firstConfirmed": "2023-01-16",
+      "firstObservedAt": "2023-01-14",
+      "title": "Antarctic sea ice is below the lowest tenth of past years — 3.40 M km², 1.02 M km² under the p10 line",
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "nsidc-g02135-v4",
+        "datetime": "2023-01-15T00:00:00Z",
+        "summary": "Antarctic extent still below p10 on a later day: 3.355 M km² vs p10 4.306 M km² (2023-01-15)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 2,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    },
+    {
+      "source": "nsidc-sea-ice",
+      "reason": "the file holds today's (final, reprocessed) extents; the near-real-time value published on the day can differ in the second decimal."
+    }
+  ],
+  "apiCalls": {
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "nsidc": {
+      "network": 0,
+      "cached": 4,
+      "distinct": 2
+    }
+  },
+  "sweeps": {
+    "planned": 45,
+    "run": 2,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2023-01-15",
+      "rule": "indicator_threshold",
+      "what": "opened"
+    },
+    {
+      "day": "2023-01-16",
+      "rule": "indicator_threshold",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T16:47:35.230Z"
+}

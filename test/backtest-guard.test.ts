@@ -168,7 +168,7 @@ test("fetch: a second identical request is answered from the cache; the key is n
   assert.equal(a, CSV);
   assert.equal(b, CSV);
   assert.equal(sent.length, 1);
-  assert.deepEqual(net.snapshot(), { firms: { network: 1, cached: 1 } });
+  assert.deepEqual(net.snapshot(), { firms: { network: 1, cached: 1, distinct: 1 } });
   const files = readdirSync(join(cacheDir, "firms"));
   assert.equal(files.length, 1);
   const stored = readFileSync(join(cacheDir, "firms", files[0]!), "utf8");
@@ -208,6 +208,7 @@ test("fetch: the per-provider budget stops further requests; cache hits stay fre
   await assert.rejects(net.fetch(`${FIRMS}/1/2023-08-10`), BudgetSpent);
   assert.equal(net.budgetSpent, "firms");
   assert.equal(sent.length, 2);
+  assert.deepEqual(net.snapshot().firms, { network: 2, cached: 1, distinct: 3 }); // distinct = what an empty cache would need
 });
 
 test("fetch: errors, error text served as 200, and data still arriving are not cached", async (t) => {

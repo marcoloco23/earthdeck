@@ -1,0 +1,152 @@
+{
+  "id": "amazon-fires-2019-dia-do-fogo",
+  "title": "Amazon fires 2019: the \"Day of Fire\" at Novo Progresso and Jamanxim National Forest",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "On 10 and 11 August 2019 fire detections along the BR-163 in south-west Pará jumped: INPE counted 124 fires in the municipality of Novo Progresso on the 10th and 203 on the 11th, after ranchers and land-grabbers had agreed on a 'Dia do Fogo'. Jamanxim National Forest, west of the road, was among the most burned protected areas of 2019. Ten days later smoke darkened São Paulo and the fires became a world story.",
+  "citations": [
+    {
+      "title": "'Dia do fogo' em 2019 gerou poucas multas ambientais",
+      "url": "https://diariodonordeste.verdesmares.com.br/ultima-hora/pais/dia-do-fogo-em-2019-gerou-poucas-multas-ambientais-1.2975830",
+      "publisher": "Diário do Nordeste",
+      "supports": "INPE counts for Novo Progresso: 124 fires on 10 August 2019, 203 on the 11th (onset)."
+    },
+    {
+      "title": "Amazônia: semanas depois de 'dia do fogo', floresta ainda queima no Pará",
+      "url": "https://www.nationalgeographicbrasil.com/meio-ambiente/2019/08/amazonia-floresta-dia-do-fogo-para-novo-progresso-ibama-queimadas-incendio",
+      "publisher": "National Geographic Brasil",
+      "supports": "Jamanxim National Forest (Novo Progresso) among the protected areas most affected by the 2019 fires."
+    },
+    {
+      "title": "Amazon rainforest fires leave São Paulo in the dark",
+      "url": "https://news.mongabay.com/2019/08/amazon-rainforest-fires-leave-sao-paulo-in-the-dark/",
+      "publisher": "Mongabay",
+      "supports": "Smoke darkened São Paulo on the afternoon of 19 August 2019 and drew worldwide attention."
+    },
+    {
+      "title": "Tens Of Thousands Of Fires Ravage Brazilian Amazon, Where Deforestation Has Spiked",
+      "url": "https://www.npr.org/2019/08/21/753140642/tens-of-thousands-of-fires-ravage-brazilian-amazon-where-deforestation-has-spike",
+      "publisher": "NPR",
+      "supports": "Major international coverage on 21 August 2019 (date widely reported)."
+    }
+  ],
+  "place": {
+    "name": "Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil)",
+    "bbox": [
+      -56,
+      -7.6,
+      -55.2,
+      -6.8
+    ]
+  },
+  "onset": "2019-08-10",
+  "onsetNote": null,
+  "widelyReported": "2019-08-21",
+  "window": {
+    "from": "2019-07-20",
+    "to": "2019-08-25",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2019-07-23",
+  "firstConfirmed": "2019-07-26",
+  "lagDays": {
+    "openedVsOnset": -18,
+    "confirmedVsOnset": -15,
+    "openedVsReported": -29,
+    "confirmedVsReported": -26
+  },
+  "secondSignal": {
+    "independence": "revisit",
+    "source": "firms-viirs_noaa20_nrt",
+    "datetime": "2019-07-26T00:00:00Z",
+    "summary": "63 hot detections again on a later pass (2019-07-26)."
+  },
+  "rules": [
+    {
+      "rule": "fires_in_protected",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2019-07-23",
+      "firstConfirmed": "2019-07-26",
+      "firstObservedAt": "2019-07-23",
+      "title": "Fire cluster inside Jamanxim National Forest / BR-163 at Novo Progresso (PA, Brazil): 7 hot detections",
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "firms-viirs_noaa20_nrt",
+        "datetime": "2019-07-26T00:00:00Z",
+        "summary": "63 hot detections again on a later pass (2019-07-26)."
+      },
+      "baseline": {
+        "metric": "hot detections per deg²",
+        "ringKm": 30,
+        "aoiValue": 10.938,
+        "regionalValue": 5.547,
+        "ratio": 1.972
+      },
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 7,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 15,
+      "distinct": 11
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 5,
+      "distinct": 5
+    }
+  },
+  "sweeps": {
+    "planned": 37,
+    "run": 7,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2019-07-23",
+      "rule": "fires_in_protected",
+      "what": "opened"
+    },
+    {
+      "day": "2019-07-26",
+      "rule": "fires_in_protected",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T16:47:35.201Z"
+}

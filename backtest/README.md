@@ -25,6 +25,8 @@ node dist/cli.js backtest --all --offline                          # no network:
 | `--full-window` | Keep sweeping after the expected rule has confirmed (default: stop there, to save requests). Controls always run their whole window. |
 | `--verbose` | Print the kernel's log line per sweep. |
 
+Offline runs still need the provider keys to be set (`--env-file=.env`): the kernel skips a rule whose key is missing, and such an event is reported as `not_run`. The key values are not used and nothing is sent.
+
 Re-running after a rule change costs nothing for requests already in the cache. The cache is keyed by method, URL (keys redacted) and body; it never stores headers or credentials. A dated response is cached only when its newest day is more than three days old, so data that is still arriving is fetched again.
 
 ## How it works
@@ -105,7 +107,8 @@ Rules for a good event: every date comes from a cited source; the window opens b
 - `secondSignal`: what confirmed the case (independence, source, date, sentence).
 - `rules[]`: per rule, its status, cases, the sweeps it ran, failed or was skipped in, and why.
 - `notBacktestable[]`, `caveats[]`: sources that could not answer for these dates, and limits on those that could.
-- `apiCalls`: requests per provider, sent and answered from cache.
+- `apiCalls`: per provider, `distinct` requests the replay asked for (what a run with an empty cache sends), and how many this run `network`-sent or answered from `cached`.
+- `rules[].baseline`: the first case's value against the ring around the area, when the rule measured one.
 - `timeline[]`: what changed on which simulated day.
 
 An unexpected result is a finding about the rule, not a failure of the run.

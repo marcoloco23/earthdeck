@@ -222,7 +222,7 @@ test("replay: a denied provider means 'not run'; a spent budget means 'incomplet
   assert.equal(seen.length, 0); // never asked
   assert.match(denied.rules[0]!.problems[0]!.message, /quota:firms/);
 
-  const net = { snapshot: () => ({ firms: { network: 3, cached: 0 } }), budgetSpent: "firms" as const, offlineMisses: 0 };
+  const net = { snapshot: () => ({ firms: { network: 3, cached: 0, distinct: 3 } }), budgetSpent: "firms" as const, offlineMisses: 0 };
   const cut = await run(event(), world(null).call, { net });
   assert.equal(cut.outcome, "incomplete");
   assert.equal(cut.pass, null);
@@ -250,13 +250,14 @@ test("replay: a fresh tool caller per sweep (rules memoise per sweep on its iden
 test("report: totals, tables, lag columns and the 'could not be replayed' section", async () => {
   const caught = await run(event(), world("2023-08-08").call);
   const control = await run(event({ id: "test-control", title: "Quiet | place", kind: "control", expected: "should_not_detect", onset: null, onsetNote: "control", widelyReported: null }), world("2023-08-07").call);
-  const blind: EventResult = { ...(await run(event({ id: "test-blind" }), world(null).call)), outcome: "not_backtestable", pass: null, notBacktestable: [{ source: "open-meteo-forecast", reason: "forecasts as issued are not served" }], apiCalls: { firms: { network: 4, cached: 2 } } };
+  const blind: EventResult = { ...(await run(event({ id: "test-blind" }), world(null).call)), outcome: "not_backtestable", pass: null, notBacktestable: [{ source: "open-meteo-forecast", reason: "forecasts as issued are not served" }], apiCalls: { firms: { network: 4, cached: 2, distinct: 5 } } };
 
   const s = summarize([control, blind, caught], { fires_in_protected: "1.0" }, "2026-12-22T12:00:00Z");
   assert.equal(s.schema, REPORT_SCHEMA);
   assert.deepEqual(s.totals.shouldDetect, { total: 2, caught: 1, openedNotConfirmed: 0, missed: 0, notJudged: 1 });
   assert.deepEqual(s.totals.shouldNotDetect, { total: 1, quiet: 0, falseCandidates: 0, falseConfirmations: 1, notJudged: 0 });
-  assert.deepEqual(s.totals.apiCalls, { firms: { network: 4, cached: 2 } });
+  assert.deepEqual(s.totals.apiCalls, { firms: { network: 4, cached: 2, distinct: 5 } });
+  assert.match(renderMarkdown(s), /API requests needed\*\* \(distinct requests[^)]*\): firms 5\./);
   assert.deepEqual(s.notBacktestable, [{ source: "open-meteo-forecast", reason: "forecasts as issued are not served", events: ["test-blind"] }]);
   assert.deepEqual(s.events.map((e) => e.expected), ["should_detect", "should_detect", "should_not_detect"]); // events first, controls last
 

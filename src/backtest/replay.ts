@@ -31,6 +31,8 @@ export interface RuleResult {
   firstObservedAt: string | null;
   title: string | null;
   secondSignal: { independence: string; source: string; datetime: string; summary: string } | null;
+  /** The first case's value against its surroundings, when the rule measured one. */
+  baseline: { metric: string; ringKm: number; aoiValue: number; regionalValue: number; ratio: number | null } | null;
   cases: { opened: number; confirmed: number; expired: number };
   /** Sweeps in which the rule ran / failed (a coverage gap) / was skipped (key or budget). */
   sweeps: { ran: number; gaps: number; skipped: number };
@@ -200,6 +202,7 @@ export async function replayEvent(event: BacktestEvent, aoi: WatchAoi, o: Replay
         firstObservedAt: first?.observedAt.slice(0, 10) ?? null,
         title: (firstConf ?? first)?.title ?? null,
         secondSignal: sig ? { independence: sig.independence, source: sig.signal.source, datetime: sig.signal.datetime, summary: sig.signal.summary ?? "" } : null,
+        baseline: first?.context?.baseline ?? null,
         cases: { opened: mine.length, confirmed: mine.filter((f) => f.confirmed).length, expired: mine.filter((f) => expired.has(f.findingId)).length },
         sweeps: { ran: t.ran, gaps: t.gaps, skipped: t.skipped },
         problems,
@@ -220,8 +223,8 @@ export async function replayEvent(event: BacktestEvent, aoi: WatchAoi, o: Replay
     const after = o.net?.snapshot() ?? {};
     const apiCalls: Record<string, CallCount> = {};
     for (const [p, c] of Object.entries(after)) {
-      const b = (before as Record<string, CallCount>)[p] ?? { network: 0, cached: 0 };
-      const d = { network: c!.network - b.network, cached: c!.cached - b.cached };
+      const b = (before as Record<string, CallCount>)[p] ?? { network: 0, cached: 0, distinct: 0 };
+      const d = { network: c!.network - b.network, cached: c!.cached - b.cached, distinct: c!.distinct - b.distinct };
       if (d.network || d.cached) apiCalls[p] = d;
     }
     const placeName = "name" in event.place ? event.place.name : aoi.name;

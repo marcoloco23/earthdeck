@@ -31,9 +31,10 @@ export function summarize(events: EventResult[], rules: Record<string, string>, 
   const apiCalls: Record<string, CallCount> = {};
   for (const e of events)
     for (const [p, c] of Object.entries(e.apiCalls)) {
-      const t = (apiCalls[p] ??= { network: 0, cached: 0 });
+      const t = (apiCalls[p] ??= { network: 0, cached: 0, distinct: 0 });
       t.network += c.network;
       t.cached += c.cached;
+      t.distinct += c.distinct ?? c.network;
     }
   const nb = new Map<string, { source: string; reason: string; events: string[] }>();
   for (const e of events)
@@ -75,8 +76,9 @@ const lag = (v: number | null): string => (v === null ? "–" : v > 0 ? `+${v}` 
 const cell = (s: string | null | undefined): string => (s ?? "–").replace(/\|/g, "\\|").replace(/\s+/g, " ");
 const calls = (c: Record<string, CallCount>): string =>
   Object.entries(c)
-    .filter(([p]) => p !== "auth")
-    .map(([p, v]) => `${p} ${v.network}${v.cached ? ` (+${v.cached} cached)` : ""}`)
+    .map(([p, v]) => [p, v.distinct ?? v.network] as const)
+    .filter(([p, n]) => p !== "auth" && n > 0) // 0: an earlier event of the same run already asked for it
+    .map(([p, n]) => `${p} ${n}`)
     .join(", ") || "–";
 
 export function renderMarkdown(s: BacktestSummary): string {
@@ -87,7 +89,7 @@ export function renderMarkdown(s: BacktestSummary): string {
   L.push(`Generated ${s.generatedAt.slice(0, 16).replace("T", " ")} UTC by \`earthdeck backtest\`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).`, "");
   L.push(`- **Documented events (${d.total}):** ${d.caught} caught (opened and confirmed by a second signal), ${d.openedNotConfirmed} opened but never confirmed, ${d.missed} missed, ${d.notJudged} could not be judged.`);
   L.push(`- **Controls and known non-events (${q.total}):** ${q.quiet} stayed quiet, ${q.falseCandidates} opened a false candidate, ${q.falseConfirmations} confirmed a false case, ${q.notJudged} could not be judged.`);
-  L.push(`- **API requests sent:** ${calls(s.totals.apiCalls)}.`, "");
+  L.push(`- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): ${calls(s.totals.apiCalls)}.`, "");
   L.push("Lag is in days, counted from the documented start of the event and from the day it was widely reported, to the simulated day our sweep acted (negative = before). “Opened” is a candidate; “confirmed” is what could have been published.", "");
 
   const table = (rows: EventResult[], controls: boolean) => {
@@ -131,6 +133,7 @@ export function renderMarkdown(s: BacktestSummary): string {
       const bits = [`status ${r.status.replace(/_/g, " ")}`, `${r.cases.opened} case(s) opened, ${r.cases.confirmed} confirmed, ${r.cases.expired} expired`, `ran in ${r.sweeps.ran} sweep(s), failed in ${r.sweeps.gaps}, skipped in ${r.sweeps.skipped}`];
       L.push(`- \`${r.rule}@${r.version ?? "?"}\`: ${bits.join("; ")}.`);
       if (r.title) L.push(`  - First case: “${r.title}” — opened ${r.firstOpened}, data dated ${r.firstObservedAt}${r.firstConfirmed ? `, confirmed ${r.firstConfirmed}` : ", not confirmed"}.`);
+      if (r.baseline) L.push(`  - Against its surroundings (${r.baseline.ringKm} km ring, ${r.baseline.metric}): ${r.baseline.aoiValue} here, ${r.baseline.regionalValue} around${r.baseline.ratio != null ? `, ratio ${r.baseline.ratio}` : ""}.`);
       if (r.secondSignal) L.push(`  - Second signal (${r.secondSignal.independence}, ${r.secondSignal.source}): ${r.secondSignal.summary}`);
       for (const p of r.problems.slice(0, 3)) L.push(`  - ${p.kind === "gap" ? "Failed" : "Skipped"} in ${p.sweeps} sweep(s): ${p.message}`);
     }

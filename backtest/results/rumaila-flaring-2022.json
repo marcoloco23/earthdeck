@@ -1,0 +1,153 @@
+{
+  "id": "rumaila-flaring-2022",
+  "title": "Gas flaring at the Rumaila oil field, Basra (BBC investigation, September 2022)",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "Rumaila, Iraq's largest oil field, flares more gas than any other oil site in the world according to satellite data. On 30 September 2022 a BBC News Arabic investigation ('Under Poisoned Skies') reported flares within two miles of homes, measured benzene in nearby communities and described high childhood leukaemia rates in North Rumaila. The flaring is continuous and years old.",
+  "citations": [
+    {
+      "title": "BP in oil field where 'cancer is rife'",
+      "url": "https://www.the-star.co.ke/news/world/2022-09-30-bp-in-oil-field-where-cancer-is-rife/",
+      "publisher": "The Star (Kenya), reprinting BBC News",
+      "supports": "Published 30 September 2022: Rumaila flares more gas than any other oil site; flares less than two miles from towns (date widely reported)."
+    },
+    {
+      "title": "How a BBC investigation exposed the impact of gas flaring on Iraqi communities",
+      "url": "https://gijn.org/stories/how-a-bbc-investigation-exposed-the-impact-of-gas-flaring-on-iraqi-communities/",
+      "publisher": "Global Investigative Journalism Network",
+      "supports": "The investigation's methods: air monitoring near four fields including Rumaila, and the leaked health ministry report."
+    },
+    {
+      "title": "Big Oil in Iraq",
+      "url": "https://projects.unearthed.greenpeace.org/big-oil-iraq/",
+      "publisher": "Unearthed (Greenpeace UK)",
+      "supports": "Flaring at Rumaila and the companies' unreported emissions."
+    }
+  ],
+  "place": {
+    "name": "Rumaila field (Basra, Iraq)",
+    "bbox": [
+      47,
+      30.2,
+      47.6,
+      30.8
+    ]
+  },
+  "onset": null,
+  "onsetNote": "Flaring at Rumaila is chronic: there is no start date. The question is whether the rule sees it at all in the days before the investigation was published.",
+  "widelyReported": "2022-09-30",
+  "window": {
+    "from": "2022-09-20",
+    "to": "2022-09-30",
+    "stepHours": 24
+  },
+  "outcome": "caught",
+  "pass": true,
+  "detected": true,
+  "firstOpened": "2022-09-20",
+  "firstConfirmed": "2022-09-21",
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": -10,
+    "confirmedVsReported": -9
+  },
+  "secondSignal": {
+    "independence": "revisit",
+    "source": "firms-viirs_noaa20_nrt+viirs_noaa21_nrt",
+    "datetime": "2022-09-21T00:00:00Z",
+    "summary": "Night-time heat with FRP ≥ 5 MW again at the flagged cluster on a later pass (2022-09-21)."
+  },
+  "rules": [
+    {
+      "rule": "flaring",
+      "version": "1.0",
+      "status": "confirmed",
+      "firstOpened": "2022-09-20",
+      "firstConfirmed": "2022-09-21",
+      "firstObservedAt": "2022-09-20",
+      "title": "Persistent flaring near Rumaila field (Basra, Iraq): 17 cluster(s), up to 30 nights",
+      "secondSignal": {
+        "independence": "revisit",
+        "source": "firms-viirs_noaa20_nrt+viirs_noaa21_nrt",
+        "datetime": "2022-09-21T00:00:00Z",
+        "summary": "Night-time heat with FRP ≥ 5 MW again at the flagged cluster on a later pass (2022-09-21)."
+      },
+      "baseline": null,
+      "cases": {
+        "opened": 1,
+        "confirmed": 1,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 2,
+        "gaps": 0,
+        "skipped": 0
+      },
+      "problems": []
+    }
+  ],
+  "notBacktestable": [
+    {
+      "source": "eog-vnf-annual",
+      "reason": "the 2024 flare summary was published 2025-07-30, after the simulated date 2022-09-20"
+    }
+  ],
+  "caveats": [
+    {
+      "source": "eonet",
+      "reason": "EONET does not say when an event was entered; an event counts as known from its first dated position, so a curator's delay is not modelled."
+    },
+    {
+      "source": "firms",
+      "reason": "no VIIRS_NOAA21 data is served for 2022-08 (sensor not flying yet, or outside the archive); the query returned nothing for it."
+    },
+    {
+      "source": "firms",
+      "reason": "no VIIRS_NOAA21 data is served for 2022-09 (sensor not flying yet, or outside the archive); the query returned nothing for it."
+    },
+    {
+      "source": "firms",
+      "reason": "VIIRS_NOAA20_SP (reprocessed archive) stands in for VIIRS_NOAA20_NRT, which keeps only recent weeks; counts can differ slightly from what the live feed showed."
+    },
+    {
+      "source": "noaa-oni",
+      "reason": "the file holds today's values: past seasons were later revised (ERSST updates, moving 30-year base), so a replay reads the revised number."
+    }
+  ],
+  "apiCalls": {
+    "firms": {
+      "network": 0,
+      "cached": 34,
+      "distinct": 31
+    },
+    "noaa-cpc": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 0
+    },
+    "eonet": {
+      "network": 0,
+      "cached": 1,
+      "distinct": 1
+    }
+  },
+  "sweeps": {
+    "planned": 11,
+    "run": 2,
+    "stoppedEarly": "every expected rule confirmed"
+  },
+  "timeline": [
+    {
+      "day": "2022-09-20",
+      "rule": "flaring",
+      "what": "opened"
+    },
+    {
+      "day": "2022-09-21",
+      "rule": "flaring",
+      "what": "confirmed"
+    }
+  ],
+  "ranAt": "2026-12-22T16:47:35.997Z"
+}

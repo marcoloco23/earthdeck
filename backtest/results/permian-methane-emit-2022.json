@@ -1,0 +1,90 @@
+{
+  "id": "permian-methane-emit-2022",
+  "title": "Permian Basin methane super-emitter seen by NASA EMIT, August 2022",
+  "kind": "event",
+  "expected": "should_detect",
+  "summary": "NASA's EMIT instrument on the International Space Station recorded a methane plume about 3 km long south-east of Carlsbad, New Mexico, in the Permian Basin, in August 2022. NASA estimated about 18,300 kg of methane per hour and published it on 25 October 2022.",
+  "citations": [
+    {
+      "title": "Methane 'Super-Emitters' Mapped by NASA's New Earth Space Mission",
+      "url": "https://www.jpl.nasa.gov/news/methane-super-emitters-mapped-by-nasas-new-earth-space-mission/",
+      "publisher": "NASA Jet Propulsion Laboratory",
+      "supports": "Published 25 October 2022: plume about 2 miles long south-east of Carlsbad, about 18,300 kg per hour (date widely reported)."
+    },
+    {
+      "title": "EMIT Spots Methane Hotspots (PIA25592)",
+      "url": "https://science.nasa.gov/photojournal/emit-spots-methane-hotspots",
+      "publisher": "NASA Science Photojournal",
+      "supports": "The data were collected by EMIT in August 2022."
+    }
+  ],
+  "place": {
+    "name": "Permian Basin — Delaware sub-basin (TX/NM, USA)",
+    "bbox": [
+      -104.2,
+      31.4,
+      -103.2,
+      32.4
+    ]
+  },
+  "onset": null,
+  "onsetNote": "NASA gives the month (August 2022), not the day, and Permian super-emitters recur; no onset day is documented.",
+  "widelyReported": "2022-10-25",
+  "window": {
+    "from": "2022-08-10",
+    "to": "2022-09-10",
+    "stepHours": 24
+  },
+  "outcome": "not_run",
+  "pass": null,
+  "detected": false,
+  "firstOpened": null,
+  "firstConfirmed": null,
+  "lagDays": {
+    "openedVsOnset": null,
+    "confirmedVsOnset": null,
+    "openedVsReported": null,
+    "confirmedVsReported": null
+  },
+  "secondSignal": null,
+  "rules": [
+    {
+      "rule": "methane_anomaly",
+      "version": "1.0",
+      "status": "not_run",
+      "firstOpened": null,
+      "firstConfirmed": null,
+      "firstObservedAt": null,
+      "title": null,
+      "secondSignal": null,
+      "baseline": null,
+      "cases": {
+        "opened": 0,
+        "confirmed": 0,
+        "expired": 0
+      },
+      "sweeps": {
+        "ran": 0,
+        "gaps": 0,
+        "skipped": 32
+      },
+      "problems": [
+        {
+          "kind": "skipped",
+          "message": "quota:cdse",
+          "sweeps": 32
+        }
+      ]
+    }
+  ],
+  "notBacktestable": [],
+  "caveats": [],
+  "apiCalls": {},
+  "sweeps": {
+    "planned": 32,
+    "run": 32,
+    "stoppedEarly": null
+  },
+  "timeline": [],
+  "ranAt": "2026-12-22T16:47:35.969Z"
+}
