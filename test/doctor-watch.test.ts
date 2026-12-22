@@ -33,7 +33,10 @@ test("doctor watch: seeded ledger, keys, repo watchlists, heartbeat", () => {
   assert.equal(failed, false, lines.join("\n"));
   assert.match(lines[0]!, /^    ✓ Ledger\s+.* — 8 entries, 3 findings, [\d.]+ KB, verify OK$/);
   assert.ok(lines.some((l) => /^    ✓ Rule forest_loss\s+keys present \(GFW_API_KEY, CDSE_CLIENT_ID, CDSE_CLIENT_SECRET\)$/.test(l)));
-  assert.ok(lines.some((l) => /^    ✓ Analyst \(narrate\/review\/publish\)\s+ANTHROPIC_API_KEY present$/.test(l)));
+  assert.ok(lines.some((l) => /^    ✓ Analyst \(narrate\/review\/publish\)\s+ANTHROPIC_API_KEY present \(reviewer: anthropic\)$/.test(l)));
+  // The reviewer's key is the chosen provider's: an Anthropic key does not serve a free-tier reviewer.
+  const free = watchChecks({ ledgerDir: dir, watchlistsPath: "watchlists", env: { ...env, EARTHDECK_REVIEW_PROVIDER: "openrouter" }, now: Date.parse("2026-09-26T13:00:00Z") });
+  assert.ok(free.lines.some((l) => /^    · Analyst \(narrate\/review\/publish\)\s+missing OPENROUTER_API_KEY/.test(l)));
   assert.ok(lines.some((l) => /^    ✓ Watchlists\s+\d+ watchlist\(s\), \d+ AOIs \(\d+ control\)/.test(l)));
   assert.match(lines[lines.length - 1]!, /^    ✓ Last sweep\s+2026-09-26T10:00:00.000Z \(3.0 h ago\) — 4 pairs, 1 opened, 1 confirmed, 0 gaps, 2 skipped$/);
 });

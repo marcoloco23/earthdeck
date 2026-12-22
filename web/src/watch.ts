@@ -41,7 +41,7 @@ export interface Finding {
   confirmed: null | { at: string; independence: string; signal: Evidence };
   evidence: Evidence[];
   attribution: null | { subject: { kind: string; name: string }; party?: { name: string; registry: { name: string; url: string } }; reviewers: string[] };
-  narration: null | { text: string; model: { id: string }; reviewedBy?: string };
+  narration: null | { text: string; model?: { id: string }; template?: { name: string; version: string }; reviewedBy?: string };
   reviews: { actor: string; decision: string; tier: number; note?: string; at: string }[];
   notifications: { to: { kind: string; name: string; channel?: string }; publicAt: string; at: string }[];
   replies: { from: string; text: string; receivedAt: string }[];
@@ -282,7 +282,7 @@ export function initWatch(
     if (f.narration) {
       const n = el("div", "narration");
       n.appendChild(el("p", "", f.narration.text));
-      n.appendChild(el("div", "disclosure", `AI-drafted (${f.narration.model.id})${f.narration.reviewedBy ? `, reviewed by ${f.narration.reviewedBy}` : " — not yet human-reviewed"}`));
+      n.appendChild(el("div", "disclosure", `${f.narration.template ? `Template-written (${f.narration.template.name} v${f.narration.template.version}, no AI)` : `AI-drafted (${f.narration.model?.id ?? "model"})`}${f.narration.reviewedBy ? `, reviewed by ${f.narration.reviewedBy}` : " — not yet human-reviewed"}`));
       page.appendChild(section("Explanation", [n]));
     }
 

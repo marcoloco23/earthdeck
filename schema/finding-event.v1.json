@@ -28,7 +28,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -462,7 +462,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -602,7 +602,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -749,7 +749,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -807,7 +807,7 @@
               "properties": {
                 "narratedBy": {
                   "type": "string",
-                  "pattern": "^(reviewer|model):\\S"
+                  "pattern": "^(reviewer|model|template):\\S"
                 },
                 "reviewedBy": {
                   "minItems": 1,
@@ -868,7 +868,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -1015,7 +1015,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -1053,6 +1053,24 @@
               ],
               "additionalProperties": false
             },
+            "template": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "name",
+                "version"
+              ],
+              "additionalProperties": false
+            },
             "promptSha256": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
@@ -1083,7 +1101,6 @@
             "prev",
             "kind",
             "text",
-            "model",
             "promptSha256",
             "evidenceRefs"
           ],
@@ -1110,7 +1127,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -1186,7 +1203,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -1296,7 +1313,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -1362,7 +1379,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [
@@ -1418,7 +1435,7 @@
             },
             "actor": {
               "type": "string",
-              "pattern": "^(system|reviewer|model):[^\\s].*$"
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
             },
             "prev": {
               "anyOf": [

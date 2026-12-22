@@ -5,6 +5,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { REVIEW_PROVIDERS } from "./analyst/providers.js";
 import { cdseCreds, climateTraceBase, firmsMapKey, geeCreds, gfwApiKey, ledgerDir, overpassUrl, SERVER_VERSION, USER_AGENT } from "./config.js";
 import { Ledger } from "./ledger/store.js";
 import { readHeartbeat } from "./watch/journal.js";
@@ -217,7 +218,14 @@ export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; faile
     );
   }
 
-  line(env.ANTHROPIC_API_KEY ? "✓" : "·", "Analyst (narrate/review/publish)", env.ANTHROPIC_API_KEY ? "ANTHROPIC_API_KEY present" : "missing ANTHROPIC_API_KEY — `earthdeck analyst` can't run");
+  // The analyst narrates with fixed templates; only its reviewer needs a model, from the chosen provider.
+  const reviewer = (env.EARTHDECK_REVIEW_PROVIDER ?? "anthropic").toLowerCase();
+  const reviewKey = Object.hasOwn(REVIEW_PROVIDERS, reviewer) ? REVIEW_PROVIDERS[reviewer]!.key : undefined;
+  line(
+    reviewKey && env[reviewKey] ? "✓" : "·",
+    "Analyst (narrate/review/publish)",
+    !reviewKey ? `EARTHDECK_REVIEW_PROVIDER "${reviewer}" is not one of ${Object.keys(REVIEW_PROVIDERS).join(", ")}` : env[reviewKey] ? `${reviewKey} present (reviewer: ${reviewer})` : `missing ${reviewKey} — \`earthdeck analyst\` can't run (reviewer: ${reviewer})`,
+  );
 
   if (!existsSync(wlPath)) {
     line("·", "Watchlists", `none at ./${wlPath} — \`earthdeck watch\` needs --watchlist`);
