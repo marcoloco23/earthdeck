@@ -13,7 +13,8 @@ import { runBacktestCli } from "../src/backtest/cli.js";
 import { backtestEvent, eventAoi, loadEvents, parseEvent, type BacktestEvent } from "../src/backtest/event.js";
 import { replayEvent, stepInstants, type EventResult } from "../src/backtest/replay.js";
 import { renderMarkdown, REPORT_SCHEMA, summarize, writeEventResult, writeSummary } from "../src/backtest/report.js";
-import { RULES, ToolError, type ToolCall } from "../src/watch/rules/index.js";
+import { RULES, defineRule, ToolError, type Rule, type ToolCall } from "../src/watch/rules/index.js";
+import { dayStart, type RuleContext } from "../src/watch/rules/types.js";
 
 // ---- event files --------------------------------------------------------------------------
 
@@ -28,7 +29,7 @@ const VALID = {
   onset: "2023-08-08",
   widelyReported: "2023-08-09",
   window: { from: "2023-08-06", to: "2023-08-12" },
-  rules: [{ name: "fires_in_protected", params: { dayRange: 2, minFrp: 20, minDetections: 5 } }],
+  rules: [{ name: "test_fire", params: { minDetections: 5 } }],
   expected: "should_detect",
 };
 const event = (over: Record<string, unknown> = {}): BacktestEvent => parseEvent({ ...VALID, ...over });
@@ -92,7 +93,53 @@ test("stepInstants: the end of each day, inclusive, at the step given", () => {
 // ---- replay -------------------------------------------------------------------------------
 
 type Fire = { lat: number; lon: number; frp: number; acqDate: string; acqTime: string };
+type Fires = { fires: Fire[] };
 const blaze = (day: string, n = 6): Fire[] => Array.from({ length: n }, (_, i) => ({ lat: 10.2 + i * 0.01, lon: 10.2, frp: 40, acqDate: day, acqTime: "1200" }));
+
+// A small rule with the shape of the real ones, so these tests do not move when a production
+// rule changes: detect on a tool pull (memoised per sweep on the caller's identity, as the real
+// rules do), confirm by another provider or by a later pass. It runs through the real kernel.
+const memo = new WeakMap<ToolCall, Map<string, Promise<unknown>>>();
+function shared(ctx: RuleContext, tool: string, args: Record<string, unknown>): Promise<unknown> {
+  const scope = (ctx.call as ToolCall & { base?: ToolCall }).base ?? ctx.call;
+  const m = memo.get(scope) ?? new Map<string, Promise<unknown>>();
+  memo.set(scope, m);
+  const key = `${tool} ${JSON.stringify(args)}`;
+  if (!m.has(key)) m.set(key, ctx.call(tool, args));
+  return m.get(key)!;
+}
+const testFire: Rule = defineRule({
+  name: "test_fire",
+  version: "1.0",
+  tier: 1,
+  description: "Test rule: a cluster of fire detections.",
+  blindSpots: ["It is a test rule."],
+  requires: ["FIRMS_MAP_KEY"],
+  ringKm: 0,
+  defaults: { minDetections: 5 },
+  async detect(ctx) {
+    const r = (await shared(ctx, "fires_in", { bbox: ctx.aoi.bbox, dayRange: 2 })) as Fires;
+    if (r.fires.length < Number(ctx.params.minDetections ?? 5)) return null;
+    const latest = r.fires.map((f) => f.acqDate).sort().pop()!;
+    const values = { detections: r.fires.length };
+    return {
+      title: `Fire cluster: ${r.fires.length} detections`,
+      summary: "A cluster of detections.",
+      observedAt: dayStart(latest),
+      evidence: [{ id: `firms-test-${ctx.aoi.id}-${latest}`, kind: "alert", source: "firms-test", datetime: dayStart(latest), method: { name: "fires_in", version: "1.0", params: {} }, summary: `${r.fires.length} detections.`, values }],
+      values,
+    };
+  },
+  async confirm(ctx, candidate) {
+    const ev = (await ctx.call("events", { bbox: ctx.aoi.bbox, days: 14 })) as { events: { id: string; title: string }[] };
+    if (ev.events[0]) return { independence: "provider", signal: { id: `eonet-${ev.events[0].id}`, kind: "record", source: "nasa-eonet", datetime: ctx.now, method: { name: "events", version: "1.0", params: {} }, summary: `EONET: ${ev.events[0].title}.` } };
+    const later = ((await ctx.call("fires_in", { bbox: ctx.aoi.bbox, dayRange: 1 })) as Fires).fires.filter((f) => dayStart(f.acqDate) > candidate.observedAt);
+    if (later.length < 3) return null;
+    const day = later[0]!.acqDate;
+    return { independence: "revisit", signal: { id: `firms-test-${ctx.aoi.id}-${day}-revisit`, kind: "alert", source: "firms-test", datetime: dayStart(day), method: { name: "fires_in", version: "1.0", params: {} }, summary: `${later.length} detections again (${day}).`, values: { detections: later.length } } };
+  },
+});
+const TEST_RULES = new Map([[testFire.name, testFire]]);
 
 /** Scripted tools standing in for FIRMS and EONET: a fire that burns from `start` on. Records every call with the clock it saw. */
 function world(start: string | null, o: { eonetFrom?: string } = {}) {
@@ -108,15 +155,16 @@ function world(start: string | null, o: { eonetFrom?: string } = {}) {
         const d = new Date(Date.parse(`${today}T00:00:00Z`) - i * 86_400_000).toISOString().slice(0, 10);
         if (start && d >= start) fires.push(...blaze(d));
       }
-      return { count: fires.length, source: "VIIRS_NOAA20_NRT", fires };
+      return { fires };
     }
     if (tool === "events") return { events: o.eonetFrom && today >= o.eonetFrom ? [{ id: "EONET_1", title: "Wildfire", category: "Wildfires", lastDate: `${today}T00:00:00Z`, link: "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_1" }] : [] };
+    // The kernel's own context pulls (ENSO phase and the like) are optional: let them fail.
     throw new ToolError(tool, "not scripted");
   };
   return { call, seen };
 }
 
-const run = (e: BacktestEvent, call: ToolCall, extra: Partial<Parameters<typeof replayEvent>[2]> = {}) => replayEvent(e, eventAoi(e), { rules: RULES, call, hasKey: () => true, ...extra });
+const run = (e: BacktestEvent, call: ToolCall, extra: Partial<Parameters<typeof replayEvent>[2]> = {}) => replayEvent(e, eventAoi(e), { rules: TEST_RULES, call, hasKey: () => true, ...extra });
 
 test("replay: a fire is opened on the day it starts and confirmed by the next pass; the clock is pinned for every call", async () => {
   const envBefore = process.env.EARTHDECK_LEDGER_DIR;
@@ -132,16 +180,16 @@ test("replay: a fire is opened on the day it starts and confirmed by the next pa
   assert.deepEqual(r.lagDays, { openedVsOnset: 0, confirmedVsOnset: 1, openedVsReported: -1, confirmedVsReported: 0 });
   assert.equal(r.secondSignal?.independence, "revisit");
   assert.deepEqual(r.timeline, [
-    { day: "2023-08-08", rule: "fires_in_protected", what: "opened" },
-    { day: "2023-08-09", rule: "fires_in_protected", what: "confirmed" },
+    { day: "2023-08-08", rule: "test_fire", what: "opened" },
+    { day: "2023-08-09", rule: "test_fire", what: "confirmed" },
   ]);
   // Stopped once confirmed: 6, 7, 8, 9 August, not the 10th–12th.
   assert.deepEqual(r.sweeps, { planned: 7, run: 4, stoppedEarly: "every expected rule confirmed" });
-  assert.equal(r.rules[0]!.version, RULES.get("fires_in_protected")!.version);
+  assert.equal(r.rules[0]!.version, "1.0");
   assert.deepEqual(r.rules[0]!.sweeps, { ran: 4, gaps: 0, skipped: 0 });
 
   // Every tool call saw a pinned clock inside the window, never the real one.
-  assert.ok(seen.length > 0);
+  assert.ok(seen.filter((s) => s.tool === "fires_in").length >= 4);
   for (const s of seen) assert.match(s.pinned ?? "", /^2023-08-0[6-9]T23:59:59\.000Z$/);
   // Isolation: tools saw a scratch ledger, not the real one; afterwards the env is back and the scratch is gone.
   const scratch = new Set(seen.map((s) => s.ledgerEnv));
@@ -190,10 +238,11 @@ test("replay: opened but never confirmed", async () => {
   // One day of fire only: no later pass, no EONET event.
   const oneDay: ToolCall = async (tool, args) => {
     if (tool === "events") return { events: [] };
+    if (tool !== "fires_in") throw new ToolError(tool, "not scripted");
     const days = Number((args as { dayRange?: number }).dayRange ?? 1);
     const today = asOfDay()!;
     const inWindow = today === "2023-08-08" || (days >= 2 && today === "2023-08-09");
-    return { count: 0, source: "x", fires: inWindow ? blaze("2023-08-08") : [] };
+    return { fires: inWindow ? blaze("2023-08-08") : [] };
   };
   const r = await run(event(), oneDay);
   assert.equal(r.outcome, "opened_not_confirmed");
@@ -231,18 +280,24 @@ test("replay: a denied provider means 'not run'; a spent budget means 'incomplet
 });
 
 test("replay: a fresh tool caller per sweep (rules memoise per sweep on its identity)", async () => {
-  // The flaring rule shares one tool pull between detect and confirm within a sweep; if the
-  // harness reused one caller across days, day 2 would be served day 1's answer.
-  const days: string[] = [];
-  const call: ToolCall = async (tool) => {
-    if (tool !== "flaring") throw new ToolError(tool, "not scripted");
-    days.push(asOfDay()!);
-    return { window: { from: "x", to: asOfDay()!, days: 30 }, counts: { persistentClusters: 0, hotNightDetections: 0 }, clusters: [], vnf: {}, provenance: { sensors: ["VIIRS_NOAA20"] } };
-  };
-  const e = event({ rules: [{ name: "flaring", params: {} }], window: { from: "2023-08-06", to: "2023-08-08" } });
-  const r = await run(e, call);
-  assert.equal(r.outcome, "missed");
-  assert.deepEqual(days, ["2023-08-06", "2023-08-07", "2023-08-08"]);
+  // If the harness handed the kernel one caller for the whole replay, the rule's per-sweep
+  // memo would serve day 1's (empty) answer on every later day and the fire would be missed.
+  const { call, seen } = world("2023-08-08");
+  const r = await run(event(), call);
+  assert.equal(r.outcome, "caught");
+  assert.deepEqual([...new Set(seen.filter((s) => s.tool === "fires_in").map((s) => s.pinned!.slice(0, 10)))], ["2023-08-06", "2023-08-07", "2023-08-08", "2023-08-09"]);
+});
+
+test("replay: the shipped events run through the production rule table", async () => {
+  // Every rule an event names is registered, and the harness reaches it through the kernel:
+  // with no tool scripted, each rule fails as a coverage gap or stays quiet — nothing opens.
+  const e = loadEvents("backtest/events").find((x) => x.id === "maui-lahaina-fire-2023")!;
+  const short = { ...e, window: { ...e.window, to: e.window.from } };
+  const r = await replayEvent(short, eventAoi(short), { rules: RULES, hasKey: () => true, call: async (tool) => Promise.reject(new ToolError(tool, "not scripted")) });
+  assert.equal(r.rules[0]!.rule, "fires_in_protected");
+  assert.equal(r.rules[0]!.version, RULES.get("fires_in_protected")!.version);
+  assert.equal(r.detected, false);
+  assert.deepEqual(r.rules[0]!.sweeps, { ran: 0, gaps: 1, skipped: 0 });
 });
 
 // ---- report -------------------------------------------------------------------------------
@@ -252,7 +307,7 @@ test("report: totals, tables, lag columns and the 'could not be replayed' sectio
   const control = await run(event({ id: "test-control", title: "Quiet | place", kind: "control", expected: "should_not_detect", onset: null, onsetNote: "control", widelyReported: null }), world("2023-08-07").call);
   const blind: EventResult = { ...(await run(event({ id: "test-blind" }), world(null).call)), outcome: "not_backtestable", pass: null, notBacktestable: [{ source: "open-meteo-forecast", reason: "forecasts as issued are not served" }], apiCalls: { firms: { network: 4, cached: 2, distinct: 5 } } };
 
-  const s = summarize([control, blind, caught], { fires_in_protected: "1.0" }, "2026-12-22T12:00:00Z");
+  const s = summarize([control, blind, caught], { test_fire: "1.0" }, "2026-12-22T12:00:00Z");
   assert.equal(s.schema, REPORT_SCHEMA);
   assert.deepEqual(s.totals.shouldDetect, { total: 2, caught: 1, openedNotConfirmed: 0, missed: 0, notJudged: 1 });
   assert.deepEqual(s.totals.shouldNotDetect, { total: 1, quiet: 0, falseCandidates: 0, falseConfirmations: 1, notJudged: 0 });
@@ -262,8 +317,8 @@ test("report: totals, tables, lag columns and the 'could not be replayed' sectio
   assert.deepEqual(s.events.map((e) => e.expected), ["should_detect", "should_detect", "should_not_detect"]); // events first, controls last
 
   const md = renderMarkdown(s);
-  assert.match(md, /\| A fire \(2023-08-06 … 2023-08-12\) \| fires_in_protected@1\.0 \| caught \| 2023-08-08 \| 2023-08-09 \| 0 \/ -1 \| \+1 \/ 0 \| revisit: firms-viirs_noaa20_nrt \|/);
-  assert.match(md, /\| Quiet \\\| place \(2023-08-06 … 2023-08-12\) \| fires_in_protected@1\.0 \| FALSE CONFIRMATION \| 2023-08-07 \|/);
+  assert.match(md, /\| A fire \(2023-08-06 … 2023-08-12\) \| test_fire@1\.0 \| caught \| 2023-08-08 \| 2023-08-09 \| 0 \/ -1 \| \+1 \/ 0 \| revisit: firms-test \|/);
+  assert.match(md, /\| Quiet \\\| place \(2023-08-06 … 2023-08-12\) \| test_fire@1\.0 \| FALSE CONFIRMATION \| 2023-08-07 \|/);
   assert.match(md, /## What could not be replayed\n\n- \*\*open-meteo-forecast\*\* — forecasts as issued are not served \(test-blind\)/);
   assert.match(md, /\[Report\]\(https:\/\/example\.org\/report\)/);
 
@@ -271,7 +326,7 @@ test("report: totals, tables, lag columns and the 'could not be replayed' sectio
   try {
     writeEventResult(dir, caught);
     writeEventResult(dir, control);
-    const written = writeSummary(dir, { fires_in_protected: "1.0" });
+    const written = writeSummary(dir, { test_fire: "1.0" });
     assert.equal(written.totals.events, 2);
     assert.deepEqual(readdirSync(dir).sort(), ["summary.json", "summary.md", "test-control.json", "test-fire.json"]);
     assert.equal(JSON.parse(readFileSync(join(dir, "summary.json"), "utf8")).schema, REPORT_SCHEMA);

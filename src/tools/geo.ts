@@ -1,9 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { geocode } from "../clients/geo.js";
+import { areaAt, areaLabel, geocode } from "../clients/geo.js";
+import { industrialHeatNear } from "../clients/industry.js";
 import { safe } from "../result.js";
 
-/** Register the geocoding helper. geo_resolve (OSM Nominatim, no key). */
+/** Register the geocoding helpers. geo_resolve, place_at (OSM Nominatim + Overpass, no key). */
 export function registerGeoTools(server: McpServer): void {
   server.registerTool(
     "geo_resolve",
@@ -18,5 +19,34 @@ export function registerGeoTools(server: McpServer): void {
       },
     },
     async ({ place }) => safe(() => geocode(place)),
+  );
+
+  server.registerTool(
+    "place_at",
+    {
+      title: "What administrative area is this point in, and is there hot industry nearby?",
+      description:
+        "Reverse of geo_resolve: the county/state/country a coordinate lies in (OpenStreetMap; never a " +
+        "facility or operator name). With industryKm it also looks for mapped industry that makes steady " +
+        "heat without being a gas flare (steel, cement, glass, smelters, coal power) and volcanoes within " +
+        "that distance. label is null at sea. No API key.",
+      inputSchema: {
+        lat: z.number().min(-90).max(90),
+        lon: z.number().min(-180).max(180),
+        industryKm: z.number().min(0.1).max(10).optional().describe("Also search this radius for hot industry (km)."),
+      },
+    },
+    async ({ lat, lon, industryKm }) =>
+      safe(async () => {
+        const area = await areaAt(lat, lon);
+        return {
+          lat,
+          lon,
+          label: areaLabel(area),
+          area,
+          ...(industryKm ? { industry: await industrialHeatNear(lat, lon, industryKm) } : {}),
+          credit: "© OpenStreetMap contributors, ODbL 1.0",
+        };
+      }),
   );
 }

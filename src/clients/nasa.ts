@@ -7,6 +7,7 @@ import { addDays, assertBBox, clampWidth, heightFor } from "../util.js";
 const WORLDVIEW_SNAPSHOT = "https://wvs.earthdata.nasa.gov/api/v1/snapshot";
 const EONET_EVENTS = "https://eonet.gsfc.nasa.gov/api/v3/events";
 const FIRMS_AREA = "https://firms.modaps.eosdis.nasa.gov/api/area/csv";
+
 const FIRMS_AVAILABILITY = "https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv";
 
 /** NASA FIRMS data sources (near-real-time). */
@@ -16,6 +17,10 @@ export const FIRMS_SOURCES = [
   "VIIRS_NOAA21_NRT",
   "MODIS_NRT",
 ] as const;
+
+/** A satellite's whole record: `firesOn` picks the archive (`_SP`) or live (`_NRT`) feed by date. */
+export const FIRMS_PLATFORMS = ["VIIRS_NOAA20", "VIIRS_NOAA21", "VIIRS_SNPP", "MODIS"] as const;
+export type FirmsPlatform = (typeof FIRMS_PLATFORMS)[number];
 
 /**
  * Friendly view name → ordered GIBS layer ids (first = bottom). No API key needed.
@@ -208,51 +213,57 @@ export async function fires(
   return parseFiresCsv(text);
 }
 
-// ---- FIRMS as of a past date ------------------------------------------------------------
+let availability: { day: string; ranges: Map<string, [from: string, to: string]> } | null = null;
 
-export interface FirmsAvailability {
-  id: string;
-  from: string;
-  to: string;
+/** First and last day each FIRMS source serves; fetched once per process and UTC day. */
+async function firmsAvailability(mapKey: string): Promise<Map<string, [string, string]>> {
+  const day = new Date().toISOString().slice(0, 10);
+  if (availability?.day === day) return availability.ranges;
+  const res = await fetch(`${FIRMS_AVAILABILITY}/${mapKey}/all`, { headers: { "user-agent": USER_AGENT } });
+  const text = await res.text();
+  if (!res.ok || !text.startsWith("data_id")) throw new OverviewError(`FIRMS data availability failed (${res.status})`, res.status, text.slice(0, 300));
+  const ranges = new Map(text.trim().split(/\r?\n/).slice(1).map((l) => l.split(",")).map(([id, from, to]) => [id!, [from!, to!]] as [string, [string, string]]));
+  availability = { day, ranges };
+  return ranges;
 }
 
-/** Parse FIRMS `data_availability` CSV (data_id,min_date,max_date). */
-export function parseFirmsAvailability(csv: string): FirmsAvailability[] {
-  const out: FirmsAvailability[] = [];
-  for (const line of csv.trim().split(/\r?\n/).slice(1)) {
-    const [id, from, to] = line.split(",").map((c) => c.trim());
-    if (id && /^\d{4}-\d{2}-\d{2}$/.test(from ?? "") && /^\d{4}-\d{2}-\d{2}$/.test(to ?? "")) out.push({ id, from: from!, to: to! });
-  }
-  if (out.length === 0) throw new OverviewError(`unexpected FIRMS availability response: ${csv.slice(0, 120)}`);
-  return out;
-}
-
-let availability: Promise<FirmsAvailability[]> | null = null;
-
-/** Which dates each FIRMS dataset serves (one request per process). */
-export function firmsAvailability(mapKey: string): Promise<FirmsAvailability[]> {
-  availability ??= (async () => {
-    const res = await fetch(`${FIRMS_AVAILABILITY}/${mapKey}/ALL`, { headers: { "user-agent": USER_AGENT } });
-    const text = await res.text();
-    if (!res.ok) throw new OverviewError(`FIRMS availability request failed (${res.status})`, res.status, text.slice(0, 300));
-    return parseFirmsAvailability(text);
-  })().catch((err: unknown) => {
-    availability = null;
-    throw err;
-  });
-  return availability;
-}
-
-/** Test hook: forget the availability table. */
-export function _resetFirmsAvailability(): void {
+/** Test hook: forget the cached availability table. */
+export function resetFirmsAvailability(): void {
   availability = null;
 }
 
+/**
+ * One satellite's detections for `dayRange` days from `date`, whatever their age: the live feed
+ * only goes back a couple of months, older days come from the reprocessed archive. `sources`
+ * says which feeds were asked, for which days; empty = FIRMS has no data for that satellite
+ * then, which is not the same as "no fire".
+ */
+export async function firesOn(mapKey: string, platform: FirmsPlatform, bbox: BBox, date: string, dayRange: number): Promise<{ sources: { source: string; date: string; dayRange: number }[]; fires: FireDetection[] }> {
+  const ranges = await firmsAvailability(mapKey);
+  const sources: { source: string; date: string; dayRange: number }[] = [];
+  const out: FireDetection[] = [];
+  let from = date;
+  const last = addDays(date, dayRange - 1);
+  for (const source of [`${platform}_SP`, `${platform}_NRT`]) {
+    const [min, max] = ranges.get(source) ?? ["9999", "0000"];
+    const a = from > min ? from : min;
+    const b = last < max ? last : max;
+    if (a > b) continue;
+    const days = Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1;
+    sources.push({ source, date: a, dayRange: days });
+    out.push(...(await fires(mapKey, bbox, { source, date: a, dayRange: days })));
+    from = addDays(b, 1);
+  }
+  return { sources, fires: out };
+}
+
+// ---- FIRMS as of a past date ------------------------------------------------------------
+
 /** Pure: the dataset that serves `source`'s sensor on `day` — the feed asked for, else its archive twin (`_SP`). */
-export function firmsDatasetFor(source: string, day: string, table: readonly FirmsAvailability[]): string | null {
+export function firmsDatasetFor(source: string, day: string, ranges: ReadonlyMap<string, readonly [string, string]>): string | null {
   for (const id of [source, source.replace(/_NRT$/, "_SP")]) {
-    const a = table.find((r) => r.id === id);
-    if (a && day >= a.from && day <= a.to) return id;
+    const r = ranges.get(id);
+    if (r && day >= r[0] && day <= r[1]) return id;
   }
   return null;
 }
@@ -266,13 +277,13 @@ export function firmsDatasetFor(source: string, day: string, table: readonly Fir
 async function firesAsOf(mapKey: string, area: string, source: string, dayRange: number, date: string | undefined, instant: string): Promise<FireDetection[]> {
   const today = instant.slice(0, 10);
   const start = date ?? addDays(today, -(dayRange - 1));
-  const table = await firmsAvailability(mapKey);
+  const ranges = await firmsAvailability(mapKey);
   const at = Date.parse(instant);
   const out: FireDetection[] = [];
   for (let i = 0; i < dayRange; i++) {
     const day = addDays(start, i);
     if (day > today) break;
-    const dataset = firmsDatasetFor(source, day, table);
+    const dataset = firmsDatasetFor(source, day, ranges);
     if (!dataset) {
       asOfCaveat("firms", `no ${source.replace(/_NRT$/, "")} data is served for ${day.slice(0, 7)} (sensor not flying yet, or outside the archive); the query returned nothing for it.`);
       continue;

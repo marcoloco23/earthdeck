@@ -61,7 +61,7 @@ export async function runWatch(args: string[]): Promise<void> {
   out(`quota ${quota.day} before: ${usage()}`);
   const report = await sweep({ watchlists, rules: RULES, ledger, journal, call, dryRun, maxPairs, onlyRules, delayMs, shard, deadline, quota, log: out });
   out("");
-  out(`sweep ${report.sweepId}: ${report.pairs} pairs · ${report.created.length} opened · ${report.confirmed.length} confirmed · ${report.evidenceAdded.length} evidence added · ${report.expired.length} expired · ${report.gaps.length} gaps · ${report.skipped.length} skipped`);
+  out(`sweep ${report.sweepId}: ${report.pairs} pairs · ${report.created.length} opened · ${report.confirmed.length} confirmed · ${report.evidenceAdded.length} evidence added · ${report.expired.length} expired · ${report.rejected.length} rejected on re-check · ${report.gaps.length} gaps · ${report.skipped.length} skipped`);
   for (const s of report.skipped) out(`  ○ ${s.rule} @ ${s.aoi}: ${s.reason}`);
   for (const g of report.gaps) out(`  ✗ ${g.rule} @ ${g.aoi}: ${g.message}`);
   if (report.budgetExhausted) out(`budget exhausted: ${report.budgetExhausted.done} of ${report.budgetExhausted.total} pairs done`);

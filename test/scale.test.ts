@@ -38,7 +38,9 @@ function setup() {
 function recorder(fn: (tool: string, args: Record<string, unknown>) => unknown = () => quiet) {
   const calls: { tool: string; aoi: string }[] = [];
   const call: ToolCall = async (tool, args) => {
-    calls.push({ tool, aoi: String((args.bbox as number[])[0]) });
+    // The fires rule asks for the box and the land around it: the middle says which AOI (all 0.5° wide).
+    const [w, , e] = args.bbox as [number, number, number, number];
+    calls.push({ tool, aoi: String(Math.round(((w + e) / 2 - 0.25) * 100) / 100) });
     return fn(tool, args);
   };
   return { call, calls };

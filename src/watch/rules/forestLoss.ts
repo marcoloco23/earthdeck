@@ -120,10 +120,14 @@ export const forestLoss = defineRule({
         const aoiValue = r.areaHa / bboxArea(ctx.aoi.bbox);
         const regionalValue = Math.max(0, rr.areaHa - r.areaHa) / (bboxArea(ring.bbox) - bboxArea(ctx.aoi.bbox));
         baseline = { metric: RING_METRIC, ringKm: ring.km, aoiValue: round3(aoiValue), regionalValue: round3(regionalValue), ratio: regionalValue > 0 ? round3(aoiValue / regionalValue) : null };
-      } catch {
-        /* baseline is context, never a blocker */
+      } catch (err) {
+        // The surroundings decide whether this is a hotspot, so a failed read is a gap to retry, not a quiet area.
+        throw err instanceof Error ? err : new Error(String(err));
       }
     }
+    // Loss at the regional rate can never be confirmed (see `confirm`), and an open case blocks its area for
+    // months: do not open one.
+    if (!isHotspot(baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5))) return null;
 
     return {
       title: `Forest loss${ctx.aoi.name ? `, ${ctx.aoi.name}` : ""}: ${r.areaHa} ha in ${days} d`,

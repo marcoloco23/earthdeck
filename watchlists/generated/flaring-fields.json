@@ -27,7 +27,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -36,7 +35,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -67,7 +65,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -76,7 +73,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -107,7 +103,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -116,7 +111,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -147,7 +141,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -156,7 +149,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -187,7 +179,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -196,7 +187,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -227,7 +217,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -236,7 +225,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -267,7 +255,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -276,7 +263,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -307,7 +293,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -316,7 +301,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -347,7 +331,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -356,7 +339,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -387,7 +369,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -396,7 +377,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -427,7 +407,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -436,7 +415,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -467,7 +445,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -476,7 +453,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -507,7 +483,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -516,7 +491,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -547,7 +521,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -556,7 +529,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -587,7 +559,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -596,7 +567,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -627,7 +597,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -636,7 +605,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -667,7 +635,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -676,7 +643,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -707,7 +673,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -716,7 +681,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -747,7 +711,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -756,7 +719,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -787,7 +749,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -796,7 +757,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -827,7 +787,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -836,7 +795,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -867,7 +825,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -876,7 +833,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -907,7 +863,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -916,7 +871,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -947,7 +901,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -956,7 +909,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -987,7 +939,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -996,7 +947,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1027,7 +977,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1036,7 +985,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1067,7 +1015,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1076,7 +1023,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1107,7 +1053,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1116,7 +1061,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1147,7 +1091,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1156,7 +1099,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1187,7 +1129,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1196,7 +1137,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1227,7 +1167,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1236,7 +1175,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1267,7 +1205,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1276,7 +1213,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1307,7 +1243,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1316,7 +1251,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1347,7 +1281,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1356,7 +1289,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1387,7 +1319,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1396,7 +1327,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1427,7 +1357,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1436,7 +1365,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1467,7 +1395,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1476,7 +1403,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1507,7 +1433,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1516,7 +1441,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1547,7 +1471,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1556,7 +1479,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1587,7 +1509,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1596,7 +1517,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1627,7 +1547,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1636,7 +1555,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1667,7 +1585,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1676,7 +1593,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1707,7 +1623,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1716,7 +1631,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1747,7 +1661,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1756,7 +1669,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1787,7 +1699,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1796,7 +1707,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1827,7 +1737,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1836,7 +1745,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1867,7 +1775,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1876,7 +1783,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1907,7 +1813,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1916,7 +1821,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1947,7 +1851,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1956,7 +1859,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -1987,7 +1889,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -1996,7 +1897,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2027,7 +1927,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2036,7 +1935,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2067,7 +1965,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2076,7 +1973,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2107,7 +2003,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2116,7 +2011,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2147,7 +2041,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2156,7 +2049,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2187,7 +2079,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2196,7 +2087,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2227,7 +2117,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2236,7 +2125,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2267,7 +2155,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2276,7 +2163,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2307,7 +2193,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2316,7 +2201,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2347,7 +2231,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2356,7 +2239,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }
@@ -2387,7 +2269,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         },
@@ -2396,7 +2277,6 @@
           "params": {
             "days": 30,
             "minFrp": 5,
-            "minNights": 5,
             "clusterKm": 1
           }
         }

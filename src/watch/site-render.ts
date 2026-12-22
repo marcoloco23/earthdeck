@@ -696,7 +696,7 @@ const MAIN_PATH = ["candidate", "confirmed", "published", "notified", "resolved"
 const NOT_PUBLIC: Record<string, string> = {
   candidate: "Not published yet: only one source has seen this so far. We wait for a second, separate one before anything goes up.",
   confirmed: "Not published yet: a second, separate source agreed, and it is now waiting for a reviewer.",
-  expired: "Never published: no second source confirmed it in time, so it was dropped — but it stays on this site.",
+  expired: "Never published: no second source confirmed it in time, or it did not meet our current, stricter standard, so it was dropped — but it stays on this site.",
   false_positive: "Never published: on a closer look it turned out wrong. It stays on this site so mistakes are counted, not hidden.",
 };
 const CHANGE_MIND =

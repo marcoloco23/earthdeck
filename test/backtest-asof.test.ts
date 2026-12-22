@@ -10,12 +10,12 @@ import { forestChange } from "../src/clients/forestchange.js";
 import { landCoverMix, type GeeClient } from "../src/clients/gee.js";
 import { integratedAlerts } from "../src/clients/gfw.js";
 import { fetchCo2, fetchGistemp, fetchOni, fetchSeaIce, oniPublished } from "../src/clients/indicators.js";
-import { _resetFirmsAvailability, events, eventsAsOf, fires, firmsDatasetFor, parseFirmsAvailability, type RawEvent } from "../src/clients/nasa.js";
+import { events, eventsAsOf, fires, firmsDatasetFor, resetFirmsAvailability, type RawEvent } from "../src/clients/nasa.js";
 import { airQuality, archiveDaily, riverDischarge } from "../src/clients/openmeteo.js";
 import { fetchIndicator } from "../src/clients/owid.js";
 import { activeStorms } from "../src/clients/storms.js";
 import { quakes } from "../src/clients/usgs.js";
-import { vnfAnnual, vnfPublished } from "../src/clients/vnf.js";
+import { flareRegistry, registryPublished } from "../src/clients/vnf.js";
 import { forecastPoint } from "../src/clients/weather.js";
 import { isoDate, nowIso } from "../src/util.js";
 import { jsonResponse, mockFetch, textResponse } from "./helpers.js";
@@ -71,18 +71,18 @@ const HEAD = "latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satelli
 const row = (date: string, hhmm: string, frp = 30) => `-7.1,-55.5,340,0.5,0.5,${date},${hhmm},N20,VIIRS,n,2,290,${frp},N`;
 
 test("firmsDatasetFor: the live feed where it reaches, else its archive twin, else nothing", () => {
-  const table = parseFirmsAvailability(AVAIL);
+  const table = new Map(AVAIL.split("\n").slice(1).map((l) => l.split(",")).map(([id, from, to]) => [id!, [from!, to!]] as [string, [string, string]]));
   assert.equal(firmsDatasetFor("VIIRS_NOAA20_NRT", "2026-11-05", table), "VIIRS_NOAA20_NRT");
   assert.equal(firmsDatasetFor("VIIRS_NOAA20_NRT", "2019-08-10", table), "VIIRS_NOAA20_SP");
+  assert.equal(firmsDatasetFor("VIIRS_NOAA20_SP", "2019-08-10", table), "VIIRS_NOAA20_SP"); // an archive feed asked for by name
   assert.equal(firmsDatasetFor("VIIRS_NOAA20_NRT", "2017-08-10", table), null); // before the sensor
   assert.equal(firmsDatasetFor("VIIRS_NOAA21_NRT", "2022-09-20", table), null);
-  assert.throws(() => parseFirmsAvailability("Invalid MAP_KEY."), /unexpected FIRMS availability/);
 });
 
 test("fires as of a past day: one dated archive request per day, nothing after the instant", async (t) => {
   pin(t, "2019-08-10T12:00:00Z");
-  _resetFirmsAvailability();
-  t.after(_resetFirmsAvailability);
+  resetFirmsAvailability();
+  t.after(resetFirmsAvailability);
   const mock = mockFetch((url) => {
     if (url.includes("/data_availability/")) return textResponse(AVAIL);
     const day = url.split("/").pop()!;
@@ -100,8 +100,8 @@ test("fires as of a past day: one dated archive request per day, nothing after t
 
 test("fires as of a past day: an explicit later date is cut at the simulated day; a sensor not yet flying returns nothing", async (t) => {
   pin(t, "2022-09-20T23:59:59Z");
-  _resetFirmsAvailability();
-  t.after(_resetFirmsAvailability);
+  resetFirmsAvailability();
+  t.after(resetFirmsAvailability);
   const mock = mockFetch((url) => (url.includes("/data_availability/") ? textResponse(AVAIL) : textResponse([HEAD, row(url.split("/").pop()!, "0100")].join("\n"))));
   t.after(mock.restore);
   const out = await fires("KEY", [47, 30.2, 47.6, 30.8], { dayRange: 5, date: "2022-09-19", source: "VIIRS_NOAA20_NRT" });
@@ -165,13 +165,13 @@ test("forest alerts as of a past day: the SQL is bounded at the simulated day", 
 
 // ---- annual and whole-history files ---------------------------------------------------------
 
-test("VNF annual summary: refused before its publication date", async (t) => {
-  assert.equal(vnfPublished(2023, "https://eogdata.mines.edu/x/VIIRS_Global_flaring_d.7_slope_0.029353_2023_v20230614_web.kml"), "2023-06-14");
-  assert.equal(vnfPublished(2023, "https://eogdata.mines.edu/x/flares_2023.kml"), "2024-12-31");
+test("flare registry: refused before it existed, and nothing is read or fetched", async (t) => {
+  assert.equal(registryPublished([{ name: "2023_flare_summary_v20240314_npp.kml" }]), "2026-01-01"); // the catalogue (2012–2025) is the newest part
+  assert.equal(registryPublished([{ name: "2026_flare_summary_v20270801_j01.kml" }]), "2027-08-01");
   pin(t, "2022-09-20T23:59:59Z");
   const mock = mockFetch(() => textResponse("<kml/>"));
   t.after(mock.restore);
-  await assert.rejects(vnfAnnual(2024), notBacktestable("eog-vnf-annual"));
+  await assert.rejects(flareRegistry(), notBacktestable("eog-flare-registry"));
   assert.equal(mock.calls.length, 0);
 });
 
