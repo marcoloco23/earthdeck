@@ -95,6 +95,12 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
     /A second, different satellite agrees: Sentinel-2 optical images show the vegetation greenness index \(NDVI\) fell by 0\.21 .* 95% and 91% free of cloud\./,
   ],
   [
+    "forest_loss / pixel test on Earth Engine",
+    { rule: "forest_loss", params: { days: 90, minConfidence: "high" }, values: { alerts: 420, ha: 38.2, highest_ha: 12.5 }, context: { ...ring("alert ha per deg²", 2.1) }, confirm: { independence: "revisit", source: "earth-engine", values: { alertedDeltaNdvi: -0.31, controlDeltaNdvi: -0.04, netDeltaNdvi: -0.27, confirmedLossHa: 62.4, alertedPixels: 900, radarAndOpticalPixels: 310, validPctA: 99, validPctB: 97 } } },
+    /covered 38\.2 hectares in the watch area at Test Valley/,
+    /A separate check on later satellite passes agrees\. Sentinel-2 optical images from before and after were compared on the alerted ground itself\. Its greenness index \(NDVI\) fell by 0\.31, while forest beside it that had no alerts fell by 0\.04 over the same dates, so the season does not explain it\. About 62 hectares lost vegetation\. Radar and optical alert systems both flagged 310 of the 900 alerted pixels\./,
+  ],
+  [
     "fires_in_protected / later pass",
     { rule: "fires_in_protected", params: { dayRange: 7, minFrp: 10 }, values: { detections: 23, maxFrp: 85.4 }, confirm: { independence: "revisit", source: "firms-viirs", values: { detections: 4 } } },
     /\(VIIRS\) recorded 23 strong heat detections inside the watch area at Test Valley in the 7 days to 26 September 2026\. Each gave off at least 10 megawatts of radiant heat; the strongest reached 85\.4 megawatts\./,

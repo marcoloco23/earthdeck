@@ -27,6 +27,10 @@ const WINDOW = { dateFrom: "2026-06-28", dateTo: "2026-09-26", asOf: "2026-10-20
 test("forest change: composites sit strictly outside the alert window and never pass asOf", () => {
   assert.deepEqual(compositeWindows(WINDOW), { before: { from: "2026-04-29", to: "2026-06-27" }, after: { from: "2026-09-27", to: "2026-10-20" } });
   assert.equal(compositeWindows({ ...WINDOW, asOf: "2027-01-01" }).after.to, "2026-11-25");
+  // The negative test reads the same season a year earlier, on this year's alerted pixels.
+  assert.deepEqual(compositeWindows({ ...WINDOW, yearsBack: 1 }), { before: { from: "2025-04-29", to: "2025-06-27" }, after: { from: "2025-09-27", to: "2025-10-20" } });
+  const now = JSON.stringify(cellStatsExpression([BOX], WINDOW).values.newAlerts);
+  assert.equal(JSON.stringify(cellStatsExpression([BOX], { ...WINDOW, yearsBack: 1 }).values.newAlerts), now, "same alert mask");
 });
 
 test("forest change: the fullest cells become boxes, stable on ties, clipped to the area", () => {
@@ -70,15 +74,15 @@ test("forest change: per-cell sums → hectares, means, valid %", () => {
     ],
     "alert",
   );
-  assert.deepEqual(s, { ha: 10, ndviBefore: 0.85, ndviAfter: 0.3, delta: -0.55, droppedHa: 7.4, validPctBefore: 100, validPctAfter: 80 });
-  assert.deepEqual(surfaceStats([], "ref"), { ha: 0, ndviBefore: null, ndviAfter: null, delta: null, droppedHa: 0, validPctBefore: 0, validPctAfter: 0 });
+  assert.deepEqual(s, { pixels: 250, clearPixels: 200, ha: 10, ndviBefore: 0.85, ndviAfter: 0.3, delta: -0.55, droppedHa: 7.4, validPctBefore: 100, validPctAfter: 80 });
+  assert.deepEqual(surfaceStats([], "ref"), { pixels: 0, clearPixels: 0, ha: 0, ndviBefore: null, ndviAfter: null, delta: null, droppedHa: 0, validPctBefore: 0, validPctAfter: 0 });
 });
 
 test("forest change: two requests; one when nothing is alerted; refuses a window without later scenes", async (t) => {
   const answers: unknown[] = [
     { cell: { "1001": 40 } },
     {
-      stats: [{ type: "Feature", properties: { alert_n: 312.8, alert_okB: 312.8, alert_okA: 312.8, alert_ok: 312.8, alert_before: 236.2, alert_after: 62.3, alert_drop: 238.8, ref_n: 7000, ref_okB: 7000, ref_okA: 7000, ref_ok: 7000, ref_before: 5224.6, ref_after: 4925.7, ref_drop: 86 } }],
+      stats: [{ type: "Feature", properties: { alert_n: 312.8, alert_okB: 312.8, alert_okA: 312.8, alert_ok: 312.8, alert_before: 236.2, alert_after: 62.3, alert_drop: 238.8, alert_radar: 120, alert_optical: 290, alert_both: 97.2, alert_fire: 156.4, ref_n: 7000, ref_okB: 7000, ref_okA: 7000, ref_ok: 7000, ref_before: 5224.6, ref_after: 4925.7, ref_drop: 86 } }],
       scenesBefore: ["20260501T135121_20260501T135124_T22MCT"],
       scenesAfter: ["20261001T135131_20261001T135137_T22MCT"],
       layers: [["sa_20261216"], ["12_22_SA"]],
@@ -93,6 +97,9 @@ test("forest change: two requests; one when nothing is alerted; refuses a window
   assert.equal(r.alerted.delta, -0.556);
   assert.equal(r.reference.delta, -0.043);
   assert.equal(r.netDelta, -0.513);
+  assert.deepEqual(r.overlap, { radarPixels: 120, opticalPixels: 290, bothPixels: 97 }, "pixels flagged by radar and optical both, not systems per box");
+  assert.deepEqual([r.alerted.pixels, r.alerted.clearPixels, r.reference.pixels, r.firePct], [313, 313, 7000, 50]);
+  assert.match(r.computedAt, /^\d{4}-\d\d-\d\dT/);
   assert.deepEqual(r.alertLayers, ["sa_20261216", "12_22_SA"]);
   assert.deepEqual(r.method, { name: "gee_forest_change", version: "1.0" });
   const none = await forestChange(BOX, WINDOW, c);

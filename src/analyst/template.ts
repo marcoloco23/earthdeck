@@ -110,6 +110,17 @@ const ndvi = (k: Case) =>
     : `Sentinel-2 optical images show the vegetation greenness index (NDVI) ${k.c.deltaNdvi < 0 ? "fell" : "rose"} by ${n(k.c.deltaNdvi, 3)} over the same area` +
       (k.c.validPctA !== undefined && k.c.validPctB !== undefined ? `, in images that were ${n(k.c.validPctA, 0)}% and ${n(k.c.validPctB, 0)}% free of cloud` : "");
 
+/** The pixel test: the alerted ground itself against forest beside it that had no alerts, same dates. */
+const pixelTest = (k: Case) =>
+  k.c.alertedDeltaNdvi === undefined || k.c.controlDeltaNdvi === undefined || k.c.confirmedLossHa === undefined
+    ? null
+    : `Sentinel-2 optical images from before and after were compared on the alerted ground itself. Its greenness index (NDVI) ${k.c.alertedDeltaNdvi < 0 ? "fell" : "rose"} by ${n(Math.abs(k.c.alertedDeltaNdvi), 3)}, ` +
+      `while forest beside it that had no alerts ${k.c.controlDeltaNdvi < 0 ? "fell" : "rose"} by ${n(Math.abs(k.c.controlDeltaNdvi), 3)} over the same dates, so the season does not explain it. ` +
+      `About ${n(k.c.confirmedLossHa, 0)} hectares lost vegetation` +
+      (k.c.radarAndOpticalPixels !== undefined && k.c.alertedPixels !== undefined && k.c.radarAndOpticalPixels > 0
+        ? `. Radar and optical alert systems both flagged ${n(k.c.radarAndOpticalPixels, 0)} of the ${n(k.c.alertedPixels, 0)} alerted pixels`
+        : "");
+
 // ---- The templates ---------------------------------------------------------------------------
 
 function forestLoss(k: Case): Draft {
@@ -124,7 +135,7 @@ function forestLoss(k: Case): Draft {
       `The alerts come from Global Forest Watch, which combines several satellite alert systems. It counted ${n(v.alerts, 0)} alert pixels` +
       `${typeof p.minConfidence === "string" ? ` of ${p.minConfidence} confidence or better` : ""}.`,
     extra: [v.highest_ha !== undefined && `Of the area, ${n(v.highest_ha)} hectares carry the highest confidence.`, baseline(k.f)],
-    second: k.ind === "sensor" && ndvi(k) ? `A second, different satellite agrees: ${ndvi(k)}.` : null,
+    second: k.ind === "sensor" && ndvi(k) ? `A second, different satellite agrees: ${ndvi(k)}.` : pixelTest(k) ? `A separate check on later satellite passes agrees. ${pixelTest(k)}.` : null,
     limits:
       "This shows that tree cover was lost. It does not show why, or by whom: fire, storm damage, drought, legal harvesting and plantation cycles can look the same from space. " +
       "The alerts cover the tropics only and can run one to two weeks behind.",
@@ -132,7 +143,7 @@ function forestLoss(k: Case): Draft {
       ["Alerted area (hectares)", v.ha, e],
       ["Alert pixels (count)", v.alerts, e],
       ["Highest-confidence area (hectares)", v.highest_ha, e],
-      ...(k.sig ? ([["Greenness (NDVI) change", c.deltaNdvi, k.sig], ["Cloud-free pixels, earlier images (%)", c.validPctA, k.sig], ["Cloud-free pixels, later images (%)", c.validPctB, k.sig]] as KeyNumber[]) : []),
+      ...(k.sig ? ([["Greenness (NDVI) change", c.deltaNdvi, k.sig], ["Greenness (NDVI) change on alerted ground", c.alertedDeltaNdvi, k.sig], ["Greenness (NDVI) change on forest beside it", c.controlDeltaNdvi, k.sig], ["Vegetation lost (hectares)", c.confirmedLossHa, k.sig], ["Cloud-free pixels, earlier images (%)", c.validPctA, k.sig], ["Cloud-free pixels, later images (%)", c.validPctB, k.sig]] as KeyNumber[]) : []),
     ],
     caveats: [enso && /ni[ñn]o/i.test(enso.phase) && `An ${enso.phase} was under way when this was seen (index ${n(enso.oni)} °C): drought can lower greenness without any clearing.`],
   };

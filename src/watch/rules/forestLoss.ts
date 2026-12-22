@@ -1,10 +1,10 @@
 // forest_loss@1.0 — primary: GFW integrated deforestation alerts (GLAD-L + GLAD-S2 + RADD)
 // over the last N days; confirmation: later Sentinel-2 passes show the alerted pixels lost
 // their canopy while un-alerted forest beside them did not (Earth Engine, `forest_change`).
-// Fallback when Earth Engine can't answer: the older whole-box NDVI comparison (Copernicus),
-// only where the alerts cover enough of the box for its mean to move. Baseline: alert density
-// in a neighbourhood ring, so a quiet AOI next to a loud region — or the reverse — is visible
-// in the finding itself.
+// Fallback when Earth Engine can't answer: a whole-box NDVI comparison (Copernicus), only where
+// the alerts cover enough of the box for its mean to move, and against the same season a year
+// earlier. Baseline: alert density in the ring around the area. Only a hotspot (≥ minHotspotRatio
+// times its surroundings) can be confirmed; anything less is the regional rate.
 //
 // The version stays 1.0 on purpose: detection is unchanged, and the finding key includes the
 // version, so a bump would orphan every open case. The confirming signal names its own method.
@@ -16,7 +16,7 @@ import type { Evidence } from "../../ledger/schema.js";
 import type { BBox } from "../../types.js";
 import { addDays, isoDate } from "../../util.js";
 import { QuotaExceeded } from "../quota.js";
-import { bboxArea, bboxPolygon, dayStart, defineRule, num, ringBBox, type Candidate, type Confirmation, type RuleContext } from "./types.js";
+import { bboxArea, bboxPolygon, dayStart, defineRule, num, ringBBox, sceneIds, type Candidate, type Confirmation, type RuleContext } from "./types.js";
 
 const GFW_MAX_AREA_DEG2 = 4; // forest_alerts caps the AOI at 4 deg²
 
@@ -42,6 +42,11 @@ function flattenConfidence(bc: AlertsResult["byConfidence"]): Record<string, num
   return out;
 }
 
+// What minNetDrop has to beat, measured live 2026-12-22 (yearsBack: 1): the same check on the same
+// alerted pixels one year earlier, before anything was alerted there, on 59 areas and 12 control
+// windows. With enough clear pixels (n = 70) the season alone gave a net change between −0.092 and
+// +0.092, never a confirmation; the same areas in 2026 went down to −0.53.
+
 /** Days of scenes after the alert window before the first check (≥ 2 Sentinel-2 revisits). */
 const MIN_AFTER_DAYS = 10;
 
@@ -51,8 +56,8 @@ interface CompareResult {
   validPctA: number;
   validPctB: number;
   delta: { meanChange: number };
-  provenanceA?: { scenes?: string[] };
-  provenanceB?: { scenes?: string[] };
+  provenanceA?: { scenes?: { id: string }[] };
+  provenanceB?: { scenes?: { id: string }[] };
 }
 
 export const forestLoss = defineRule({
@@ -73,7 +78,7 @@ export const forestLoss = defineRule({
   // Sentinel-2 passes every ~5 days; once the after-composite is full only a revised alert layer changes the answer.
   recheckDays: (observedAt, now) => (Date.parse(now) - Date.parse(observedAt) <= COMPOSITE_DAYS * 86_400_000 ? 5 : 30),
   ringKm: 25,
-  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.2, minLossHa: 40 },
+  defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.2, minLossHa: 40, minHotspotRatio: 1.5 },
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
@@ -99,21 +104,22 @@ export const forestLoss = defineRule({
         source: "gfw-integrated-alerts",
         datetime: observedAt,
         href: "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts",
-        method: { name: "forest_alerts", version: "1.0", params: args },
-        summary: `${r.alertCount} alerts (≥ ${String(p.minConfidence)} confidence), ${r.areaHa} ha, ${r.window.from}…${r.window.to}.${r.note ? ` ${r.note}` : ""}`,
+        // GFW adds alerts to past days for weeks, so a total only holds as of a moment.
+        method: { name: "forest_alerts", version: "1.0", params: { ...args, endDate: r.window.to, asOf: ctx.now } },
+        summary: `${r.alertCount} alerts (≥ ${String(p.minConfidence)} confidence), ${r.areaHa} ha, ${r.window.from}…${r.window.to}, as of ${ctx.now.slice(0, 10)}.${r.note ? ` ${r.note}` : ""}`,
         values: { alerts: r.alertCount, ha: r.areaHa, ...flattenConfidence(r.byConfidence), ...livingValues },
       },
     ];
 
-    // Regional baseline: alert density (ha per deg²) in a ring around the AOI vs the AOI.
+    // Regional baseline: alert density (ha per deg²) in the ring around the AOI (AOI excluded) vs the AOI.
     let baseline: Candidate["baseline"];
     const ring = fitRing(ctx.aoi.bbox, forestLoss.ringKm);
     if (ring) {
       try {
         const rr = (await ctx.call("forest_alerts", { ...args, bbox: ring.bbox })) as AlertsResult;
         const aoiValue = r.areaHa / bboxArea(ctx.aoi.bbox);
-        const regionalValue = rr.areaHa / bboxArea(ring.bbox);
-        baseline = { metric: "alert ha per deg²", ringKm: ring.km, aoiValue: round3(aoiValue), regionalValue: round3(regionalValue), ratio: regionalValue > 0 ? round3(aoiValue / regionalValue) : null };
+        const regionalValue = Math.max(0, rr.areaHa - r.areaHa) / (bboxArea(ring.bbox) - bboxArea(ctx.aoi.bbox));
+        baseline = { metric: RING_METRIC, ringKm: ring.km, aoiValue: round3(aoiValue), regionalValue: round3(regionalValue), ratio: regionalValue > 0 ? round3(aoiValue / regionalValue) : null };
       } catch {
         /* baseline is context, never a blocker */
       }
@@ -137,6 +143,7 @@ export const forestLoss = defineRule({
 
   async confirm(ctx, candidate): Promise<Confirmation | null> {
     const p = { ...forestLoss.defaults, ...ctx.params };
+    if (!isHotspot(candidate.baseline, ctx.aoi.bbox, num(p.minHotspotRatio, 1.5))) return null; // the regional rate, not a hotspot
     let first: unknown;
     try {
       return await confirmOnAlertedPixels(ctx, p, candidate);
@@ -155,6 +162,20 @@ export const forestLoss = defineRule({
   },
 });
 
+const RING_METRIC = "alert ha per deg², ring without the area itself";
+
+/** Alert density at least `min` times the surrounding ring's. Unknown surroundings are not a hotspot. */
+export function isHotspot(b: Candidate["baseline"], bbox: BBox, min: number): boolean {
+  if (!b) return false;
+  let around = b.regionalValue;
+  if (b.metric !== RING_METRIC) {
+    // Cases opened before 2026-12-22 averaged the area into its own ring, which caps the ratio; take it out.
+    const [own, all] = [bboxArea(bbox), bboxArea(ringBBox(bbox, b.ringKm))];
+    around = Math.max(0, (b.regionalValue * all - b.aoiValue * own) / (all - own));
+  }
+  return b.aoiValue > 0 && b.aoiValue >= min * around;
+}
+
 type ConfirmInput = Parameters<typeof forestLoss.confirm>[1];
 
 /** Earth Engine: did the alerted pixels lose canopy, beyond what the forest beside them did? */
@@ -164,7 +185,7 @@ async function confirmOnAlertedPixels(ctx: RuleContext, p: Record<string, unknow
   if (asOf < addDays(dateTo, MIN_AFTER_DAYS)) return null; // too few later passes yet
   const args = { query: "forest_change", bbox: ctx.aoi.bbox, dateFrom: addDays(dateTo, -num(p.days, 90)), dateTo, asOf };
   const c = (await ctx.call("gee_query", args)) as ForestChange;
-  const { alerted: a, reference: r } = c;
+  const { alerted: a, reference: r, overlap: o } = c;
   if (a.delta === null || r.delta === null || c.netDelta === null) return null; // no alerted or no clear pixels
   if (Math.min(a.validPctBefore, a.validPctAfter) < num(p.minValidPct, 60)) return null; // clouds — try again later
   if (c.netDelta > -num(p.minNetDrop, 0.2)) return null; // the forest beside it changed as much: season or haze
@@ -180,18 +201,29 @@ async function confirmOnAlertedPixels(ctx: RuleContext, p: Record<string, unknow
       collection: S2_SR,
       datetime: dayStart(c.after.to),
       href: "https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED",
-      // Everything needed to recompute it: cells, windows, scene ids and the alert layers used.
-      method: { ...c.method, params: { ...args, before: c.before, after: c.after, cells: c.cells, scenes: c.scenes, alertLayers: c.alertLayers, source: c.source } },
+      // Everything needed to recompute it: cells, windows, scene ids, the alert layers used and when.
+      method: { ...c.method, params: { ...args, before: c.before, after: c.after, cells: c.cells, scenes: c.scenes, alertLayers: c.alertLayers, computedAt: c.computedAt, source: c.source } },
       summary:
         `Later satellite passes: in the ${c.cells.length} cells (~2 km) with the most alerts, ${a.ha} ha of alerted forest went from NDVI ${a.ndviBefore} ` +
         `(${c.before.from}…${c.before.to}) to ${a.ndviAfter} (${c.after.from}…${c.after.to}), a change of ${a.delta}; forest without alerts in the same cells changed ${r.delta}. ` +
-        `${a.droppedHa} ha lost at least ${PIXEL_DROP} NDVI. Clear views of ${a.validPctBefore}% / ${a.validPctAfter}% of alerted pixels (Cloud Score+ masked medians, ${c.scenes.before.length} / ${c.scenes.after.length} scenes).`,
+        `${a.droppedHa} ha lost at least ${PIXEL_DROP} NDVI. Clear views of ${a.validPctBefore}% / ${a.validPctAfter}% of alerted pixels (Cloud Score+ masked medians, ${c.scenes.before.length} / ${c.scenes.after.length} scenes). ` +
+        `Of ${a.pixels} alerted pixels, radar flagged ${o.radarPixels}, optical ${o.opticalPixels}, both ${o.bothPixels}. ` +
+        `Fire was detected (MODIS, 1 km) over ${c.firePct}% of them. Alert layers as of ${c.computedAt.slice(0, 10)}.`,
       values: {
         ndviBefore: a.ndviBefore!,
         ndviAfter: a.ndviAfter!,
-        deltaNdvi: a.delta,
-        referenceDeltaNdvi: r.delta,
+        // Not `deltaNdvi`: that key means "over the whole area" to the narration.
+        alertedDeltaNdvi: a.delta,
+        controlDeltaNdvi: r.delta,
         netDeltaNdvi: c.netDelta,
+        alertedPixels: a.pixels,
+        alertedClearPixels: a.clearPixels,
+        controlPixels: r.pixels,
+        controlClearPixels: r.clearPixels,
+        radarPixels: o.radarPixels,
+        opticalPixels: o.opticalPixels,
+        radarAndOpticalPixels: o.bothPixels,
+        firePct: c.firePct,
         checkedAlertHa: a.ha,
         confirmedLossHa: a.droppedHa,
         validPctA: a.validPctBefore,
@@ -201,7 +233,7 @@ async function confirmOnAlertedPixels(ctx: RuleContext, p: Record<string, unknow
   };
 }
 
-/** Copernicus: mean NDVI of the whole watch box, before vs after. */
+/** Copernicus: mean NDVI of the whole watch box, before vs after, beyond the same dates a year earlier. */
 async function confirmOnWholeBox(ctx: RuleContext, p: Record<string, unknown>, candidate: ConfirmInput): Promise<Confirmation | null> {
   const dateB = candidate.observedAt.slice(0, 10);
   const dateA = addDays(dateB, -(num(p.days, 90) + 45));
@@ -210,7 +242,11 @@ async function confirmOnWholeBox(ctx: RuleContext, p: Record<string, unknown>, c
   const minValid = Math.min(c.validPctA, c.validPctB);
   if (minValid < num(p.minValidPct, 60)) return null; // clouds — try again next sweep
   if (c.delta.meanChange > -num(p.ndviDrop, 0.1)) return null;
-  const scenes = [...(c.provenanceA?.scenes ?? []), ...(c.provenanceB?.scenes ?? [])];
+  const y = (await ctx.call("eo_compare", { ...args, dateA: addDays(dateA, -365), dateB: addDays(dateB, -365) })) as CompareResult;
+  if (Math.min(y.validPctA, y.validPctB) < num(p.minValidPct, 60)) return null; // no usable control year
+  const net = round3(c.delta.meanChange - y.delta.meanChange);
+  if (net > -num(p.ndviDrop, 0.1)) return null; // last year's season did the same
+  const scenes = sceneIds(c.provenanceA, c.provenanceB);
   return {
     independence: "sensor",
     signal: {
@@ -218,9 +254,9 @@ async function confirmOnWholeBox(ctx: RuleContext, p: Record<string, unknown>, c
       kind: "scene",
       source: "sentinel-2-l2a",
       datetime: dayStart(dateB),
-      method: { name: "eo_compare", version: "1.0", params: args },
-      summary: `Median-composite NDVI changed ${c.delta.meanChange.toFixed(3)} (${dateA} → ${dateB}); valid pixels ${c.validPctA}% / ${c.validPctB}%.${scenes.length ? ` Scenes: ${scenes.slice(0, 6).join(", ")}` : ""}`,
-      values: { deltaNdvi: c.delta.meanChange, validPctA: c.validPctA, validPctB: c.validPctB },
+      method: { name: "eo_compare", version: "1.0", params: { ...args, controlYearsBack: 1, scenes, computedAt: ctx.now } },
+      summary: `Median-composite NDVI changed ${c.delta.meanChange.toFixed(3)} (${dateA} → ${dateB}), against ${y.delta.meanChange.toFixed(3)} over the same dates a year earlier; valid pixels ${c.validPctA}% / ${c.validPctB}%.${scenes.length ? ` Scenes: ${scenes.slice(0, 6).join(", ")}` : ""}`,
+      values: { deltaNdvi: c.delta.meanChange, yearEarlierDeltaNdvi: y.delta.meanChange, netDeltaNdvi: net, validPctA: c.validPctA, validPctB: c.validPctB },
     },
   };
 }

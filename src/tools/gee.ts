@@ -34,9 +34,10 @@ export function registerGeeTools(server: McpServer): void {
         dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("dynamic-world / forest_change window start"),
         dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("dynamic-world / forest_change window end"),
         asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("forest_change: last day scenes may come from (default today)"),
+        yearsBack: z.number().int().min(0).max(5).optional().describe("forest_change negative test: same alerted pixels and season, N years earlier — must show no loss"),
       },
     },
-    async ({ query, bbox, dataset, year, dateFrom, dateTo, asOf }) =>
+    async ({ query, bbox, dataset, year, dateFrom, dateTo, asOf, yearsBack }) =>
       safe(async () => {
         const box = bbox as BBox;
         let out: Record<string, unknown>;
@@ -55,7 +56,7 @@ export function registerGeeTools(server: McpServer): void {
           metrics = [{ label: "Mean AGB", value: `${r.meanAgbTHa ?? "n/a"} t/ha`, sub: "GEDI L4B, 1 km" }];
         } else if (query === "forest_change") {
           const to = dateTo ?? isoDate(30);
-          const r = await forestChange(box, { dateFrom: dateFrom ?? addDays(to, -90), dateTo: to, asOf: asOf ?? isoDate(0) });
+          const r = await forestChange(box, { dateFrom: dateFrom ?? addDays(to, -90), dateTo: to, asOf: asOf ?? isoDate(0), yearsBack });
           out = { query, bbox: box, ...r };
           title = `Forest change · net NDVI ${r.netDelta ?? "n/a"} on ${r.alerted.ha} ha of alerts`;
           metrics = [
