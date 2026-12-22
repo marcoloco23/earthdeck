@@ -17,7 +17,7 @@ import { OverviewError } from "../src/errors.js";
 import { applyEvent, PUBLISH_POLICY_VERSION, type Finding, type FindingEvent, type Status } from "../src/ledger/schema.js";
 import { Ledger } from "../src/ledger/store.js";
 import { uuidv7 } from "../src/util.js";
-import { Journal } from "../src/watch/journal.js";
+import { Journal, readJournal } from "../src/watch/journal.js";
 import { QuotaGovernor } from "../src/watch/quota.js";
 import { jsonResponse, mockFetch, type CapturedCall } from "./helpers.js";
 
@@ -140,8 +140,8 @@ const MODELS = { narrator: anthropicProvider("sk-test", "claude-opus-5"), review
 /** The default: no narrator model (the template writes), the cheapest Claude reviews. */
 const HAIKU = { reviewer: reviewProvider({ ANTHROPIC_API_KEY: "sk-test" }) };
 const haikuReview = (verdict = "publish") => withText(REVIEW_FIXTURE, JSON.parse(review(verdict).content[1]!.text!), "claude-haiku-5-5");
-const journalRecs = (j: Journal) => readFileSync(join(j.dir, "journal.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
-const journalKinds = (j: Journal) => readFileSync(join(j.dir, "journal.jsonl"), "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { kind: string }).kind);
+const journalRecs = (j: Journal) => readJournal(j.dir).trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+const journalKinds = (j: Journal) => readJournal(j.dir).trim().split("\n").map((l) => (JSON.parse(l) as { kind: string }).kind);
 
 test("analyst: happy path — narrate (Opus), review (Sonnet), publish with gates", async (t) => {
   const l = new PolicyLedger();
@@ -374,7 +374,7 @@ test("analyst: daily USD cap stops the run and journals analyst_spend; the daily
   assert.equal(r.published.length, 2);
   assert.equal(m.api.length, 4);
   assert.ok(lines.some((s) => /daily analyst budget spent/.test(s)));
-  const recs = readFileSync(join(j.dir, "journal.jsonl"), "utf8").trim().split("\n").map((s) => JSON.parse(s) as { kind: string; dayUsd?: number; limitUsd?: number });
+  const recs = readJournal(j.dir).trim().split("\n").map((s) => JSON.parse(s) as { kind: string; dayUsd?: number; limitUsd?: number });
   const spend = recs.filter((x) => x.kind === "analyst_spend");
   assert.equal(spend.length, 4);
   assert.ok(Math.abs(spend.at(-1)!.dayUsd! - r.costUsd) < 1e-6);

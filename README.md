@@ -234,11 +234,12 @@ their alerts in IUCN Ia/Ib/II areas or LandMark lands; Climate TRACE places basi
 estimates at a basin centroid, so a methane box is a window around that point; national
 "OtherBasins" residuals and offshore basins are dropped. Sweep with
 `earthdeck watch --once --watchlist watchlists/generated` (`--max` caps pairs; lists are in
-rank order). Re-run weekly — `doctor` flags output older than 14 days.
+rank order). In production a scheduled job re-runs it twice a month and merges the result (see
+[infra/README.md](infra/README.md#generated-watchlists)); locally, `doctor` flags output older than 14 days.
 
 **Analyst (autonomous publishing)** — `src/analyst/`: `earthdeck analyst --once` takes
 confirmed findings (round-robin by rule, most novel first; `--max` defaults to the daily
-case cap) through three steps, each journaled (`analyst_*` in `<ledger>/watch/journal.jsonl`,
+case cap) through three steps, each journaled (`analyst_*` in `<ledger>/watch/journal/<day>.jsonl`,
 with provider, token usage and cost per model call):
 
 1. **Narrate — a fixed template, no model** (`template.ts`, actor `template:<rule>@<version>`):

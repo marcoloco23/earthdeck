@@ -47,23 +47,26 @@ test("countRefusals: real provider refusals count; our own caps, outages and gap
     call("ocean_temp", "ToolError: ocean_temp: ERDDAP latest-date probe failed (403)"), // not a governed provider
     JSON.stringify({ kind: "gap", rule: "forest_loss", message: "eo_compare: Copernicus Process failed (403)" }), // same event as its tool_call
     JSON.stringify({ kind: "analyst_call", message: "Anthropic API 400 (invalid_request_error): Your credit balance is too low to access the Anthropic API." }),
+    JSON.stringify({ kind: "analyst_call", provider: "groq", message: "groq API 429: Rate limit reached" }),
     JSON.stringify({ kind: "analyst_call", message: "Anthropic API 529 (overloaded_error): Overloaded" }),
     "torn line with \"message\"",
   ].join("\n");
-  assert.deepEqual(countRefusals(journal), { cdse: 2, gfw_fishing: 1, anthropic: 1 });
+  assert.deepEqual(countRefusals(journal), { cdse: 2, gfw_fishing: 1, anthropic: 1, groq: 1 });
 });
 
 test("outcomeSince counts only what the job added to the ledger dir", () => {
   const dir = mkdtempSync(join(tmpdir(), "earthdeck-metrics-"));
-  mkdirSync(join(dir, "watch"));
+  mkdirSync(join(dir, "watch/journal"), { recursive: true });
   const refusal = `${JSON.stringify({ kind: "tool_call", tool: "eo_compare", message: "Copernicus Process failed (403)" })}\n`;
   writeFileSync(join(dir, "entries.jsonl"), `${EVENTS.slice(0, 2).join("\n")}\n`);
-  writeFileSync(join(dir, "watch/journal.jsonl"), refusal);
+  writeFileSync(join(dir, "watch/journal/2026-12-20.jsonl"), refusal);
+  writeFileSync(join(dir, "watch/journal/2026-12-21.jsonl"), refusal);
   writeFileSync(join(dir, "watch/quota.json"), JSON.stringify({ "2026-12-21": { analystUsd: 1 } }));
   const b = baseline(dir, 2);
   assert.deepEqual(outcomeSince(dir, b), { opened: 0, confirmed: 0, published: 0, modelSpendUsd: 0, refused: {} });
   appendFileSync(join(dir, "entries.jsonl"), `${EVENTS[2]}\n`);
-  appendFileSync(join(dir, "watch/journal.jsonl"), refusal + refusal);
+  appendFileSync(join(dir, "watch/journal/2026-12-21.jsonl"), refusal);
+  appendFileSync(join(dir, "watch/journal/2026-12-22.jsonl"), refusal); // the job ran over midnight
   writeFileSync(join(dir, "watch/quota.json"), JSON.stringify({ "2026-12-21": { analystUsd: 1.25 } }));
   assert.deepEqual(outcomeSince(dir, b), { opened: 0, confirmed: 0, published: 1, modelSpendUsd: 0.25, refused: { cdse: 2 } });
   rmSync(dir, { recursive: true, force: true });
