@@ -228,13 +228,13 @@ export interface FlareRegistry {
 
 let registry: Promise<FlareRegistry> | null = null;
 
-/** The catalogue covers 2012–2025, so it cannot have existed before 2026 (its exact release day is not on the file). */
-const CATALOGUE_KNOWN_FROM = "2026-01-01";
+/** Publication date of the site catalogue (Zenodo record 23091822, MYC25Q4). */
+export const CATALOGUE_PUBLISHED = "2026-10-01";
 
-/** Pure: the day the whole registry existed — the newest `vYYYYMMDD` among its annual files, or the catalogue's year. */
+/** Pure: the day the whole registry existed — the newest `vYYYYMMDD` among its annual files, or the catalogue's. */
 export function registryPublished(files: readonly Pick<RegistryFile, "name">[] = Object.values(VNF_ANNUAL)): string {
-  const days = files.map((f) => /_v(\d{4})(\d{2})(\d{2})[_.]/.exec(f.name)).map((m) => (m ? `${m[1]}-${m[2]}-${m[3]}` : CATALOGUE_KNOWN_FROM));
-  return [CATALOGUE_KNOWN_FROM, ...days].sort().pop()!;
+  const days = files.map((f) => /_v(\d{4})(\d{2})(\d{2})[_.]/.exec(f.name)).map((m) => (m ? `${m[1]}-${m[2]}-${m[3]}` : CATALOGUE_PUBLISHED));
+  return [CATALOGUE_PUBLISHED, ...days].sort().pop()!;
 }
 
 /** All registry files or none: a verdict on "known" or "new" needs every one of them. */

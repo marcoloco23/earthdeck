@@ -288,7 +288,7 @@ async function firesAsOf(mapKey: string, area: string, source: string, dayRange:
       asOfCaveat("firms", `no ${source.replace(/_NRT$/, "")} data is served for ${day.slice(0, 7)} (sensor not flying yet, or outside the archive); the query returned nothing for it.`);
       continue;
     }
-    if (dataset !== source) asOfCaveat("firms", `${dataset} (reprocessed archive) stands in for ${source}, which keeps only recent weeks; counts can differ slightly from what the live feed showed.`);
+    if (dataset.endsWith("_SP")) asOfCaveat("firms", `${dataset} (reprocessed archive) stands in for the live feed of the time, which keeps only recent weeks; counts can differ slightly from what it showed.`);
     const res = await fetch(`${FIRMS_AREA}/${mapKey}/${dataset}/${area}/1/${day}`, { headers: { "user-agent": USER_AGENT } });
     const text = await res.text();
     if (!res.ok) throw new OverviewError(`FIRMS request failed (${res.status})`, res.status, text.slice(0, 300));

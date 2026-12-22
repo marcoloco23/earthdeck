@@ -59,6 +59,21 @@ test("guard: a flare summary is judged by its version stamp", () => {
   assertRefused(get("https://eogdata.mines.edu/wwwdata/x/flares_2023.kml"), "eog-vnf", /no version date/);
 });
 
+test("guard: reference layers — boundaries and place names pass; the map needs a date; the flare catalogue only once published", () => {
+  assertPass(post("https://data-gis.unep-wcmc.org/server/rest/services/ProtectedSites/The_World_Database_of_Protected_Areas/FeatureServer/1/query", "where=site_id%3D1"), "wdpa");
+  assertPass(get("https://nominatim.openstreetmap.org/reverse?lat=30.5&lon=47.3&zoom=8&format=jsonv2"), "osm");
+  const overpass = (q: string) => post("https://overpass-api.de/api/interpreter", new URLSearchParams({ data: q }).toString());
+  assertRefused(overpass("[out:json][timeout:25];node(1);out;"), "osm", /today's map/);
+  assertPass(overpass('[out:json][date:"2023-08-10T23:59:59Z"][timeout:25];node(1);out;'), "osm");
+  assertRefused(overpass('[out:json][date:"2023-08-11T00:00:00Z"][timeout:25];node(1);out;'), "osm", /after the simulated instant/);
+  const catalogue = "https://zenodo.org/records/23091822/files/annual_flare_site_records.csv?download=1";
+  assertRefused(get(catalogue), "zenodo", /published 2026-10-01/);
+  assertPass(judgeRequest({ url: catalogue, method: "GET", body: null }, "2026-10-05T23:59:59Z"), "zenodo");
+  assertRefused(judgeRequest({ url: "https://zenodo.org/records/1/files/x.csv", method: "GET", body: null }, "2026-10-05T23:59:59Z"), "zenodo", /only the pinned/);
+  // The Internet Archive copies of the annual summaries are placed by hand, never fetched.
+  assertRefused(get("https://web.archive.org/web/20260411015636id_/https://eogdata.mines.edu/x.kml"), "other", /no as-of rule/);
+});
+
 test("guard: whole-history files pass as files (the client cuts them, tested per client)", () => {
   for (const [url, provider] of [
     ["https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt", "noaa-cpc"],

@@ -3,7 +3,7 @@
 // scratch ledger in a temp directory. No rule logic lives here — whatever a rule does on a live
 // sweep it does here, through the same tools; only the clock and the network door differ.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { drainAsOfNotes, NOT_BACKTESTABLE, pinClock, type AsOfNote } from "../clock.js";
@@ -104,6 +104,9 @@ export async function replayEvent(event: BacktestEvent, aoi: WatchAoi, o: Replay
   const scratch = mkdtempSync(join(tmpdir(), "earthdeck-backtest-"));
   const realLedger = resolve(ledgerDir());
   if (resolve(scratch) === realLedger) throw new Error("backtest: scratch ledger resolved to the real ledger directory");
+  // The flare registry's hash-pinned files live beside the ledger (clients/flareRegistry.ts). They are
+  // reference data, not ledger state: the scratch ledger gets its own copy.
+  if (existsSync(join(realLedger, "registry"))) cpSync(join(realLedger, "registry"), join(scratch, "registry"), { recursive: true });
   // Tools that read "the ledger" (ledger_list) must see the scratch one, never the real one.
   const savedEnv = { e: process.env.EARTHDECK_LEDGER_DIR, o: process.env.OVERVIEW_LEDGER_DIR, k: process.env.EARTHDECK_LEDGER_KEY };
   process.env.EARTHDECK_LEDGER_DIR = scratch;

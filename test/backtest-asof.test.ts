@@ -10,12 +10,15 @@ import { forestChange } from "../src/clients/forestchange.js";
 import { landCoverMix, type GeeClient } from "../src/clients/gee.js";
 import { integratedAlerts } from "../src/clients/gfw.js";
 import { fetchCo2, fetchGistemp, fetchOni, fetchSeaIce, oniPublished } from "../src/clients/indicators.js";
-import { events, eventsAsOf, fires, firmsDatasetFor, resetFirmsAvailability, type RawEvent } from "../src/clients/nasa.js";
+import { reverseGeocode } from "../src/clients/geo.js";
+import { industrialHeatNear } from "../src/clients/industry.js";
+import { events, eventsAsOf, fires, firesOn, firmsDatasetFor, resetFirmsAvailability, type RawEvent } from "../src/clients/nasa.js";
 import { airQuality, archiveDaily, riverDischarge } from "../src/clients/openmeteo.js";
 import { fetchIndicator } from "../src/clients/owid.js";
 import { activeStorms } from "../src/clients/storms.js";
 import { quakes } from "../src/clients/usgs.js";
 import { flareRegistry, registryPublished } from "../src/clients/vnf.js";
+import { pointsInAreas, resetWdpaMemory } from "../src/clients/wdpa.js";
 import { forecastPoint } from "../src/clients/weather.js";
 import { isoDate, nowIso } from "../src/util.js";
 import { jsonResponse, mockFetch, textResponse } from "./helpers.js";
@@ -112,6 +115,24 @@ test("fires as of a past day: an explicit later date is cut at the simulated day
   assert.equal(mock.calls.filter((c) => c.url.includes("/api/area/")).length, 2); // no request for NOAA-21
 });
 
+test("firesOn as of a past day (the rules' path): a satellite by name is served by its archive, day by day, cut at the instant", async (t) => {
+  pin(t, "2019-08-10T12:00:00Z");
+  resetFirmsAvailability();
+  t.after(resetFirmsAvailability);
+  const mock = mockFetch((url) => {
+    if (url.includes("/data_availability/")) return textResponse(AVAIL);
+    const day = url.split("/").pop()!;
+    return textResponse([HEAD, row(day, "0430"), row(day, "1630")].join("\n"));
+  });
+  t.after(mock.restore);
+  // Asked for 9–12 Aug: nothing after the simulated 10 Aug noon is requested or returned.
+  const out = await firesOn("KEY", "VIIRS_NOAA20", [-56, -7.6, -55.2, -6.8], "2019-08-09", 4);
+  const area = mock.calls.filter((c) => c.url.includes("/api/area/")).map((c) => c.url.split("/csv/KEY/")[1]);
+  assert.deepEqual(area, ["VIIRS_NOAA20_SP/-56,-7.6,-55.2,-6.8/1/2019-08-09", "VIIRS_NOAA20_SP/-56,-7.6,-55.2,-6.8/1/2019-08-10"]);
+  assert.deepEqual(out.fires.map((f) => `${f.acqDate} ${f.acqTime}`), ["2019-08-09 0430", "2019-08-09 1630", "2019-08-10 0430"]);
+  assert.ok(drainAsOfNotes().some((n) => n.source === "firms" && n.kind === "caveat" && /stands in/.test(n.reason)));
+});
+
 test("fires unpinned: the production request is unchanged", async (t) => {
   const mock = mockFetch(() => textResponse(HEAD));
   t.after(mock.restore);
@@ -166,13 +187,54 @@ test("forest alerts as of a past day: the SQL is bounded at the simulated day", 
 // ---- annual and whole-history files ---------------------------------------------------------
 
 test("flare registry: refused before it existed, and nothing is read or fetched", async (t) => {
-  assert.equal(registryPublished([{ name: "2023_flare_summary_v20240314_npp.kml" }]), "2026-01-01"); // the catalogue (2012–2025) is the newest part
+  assert.equal(registryPublished([{ name: "2023_flare_summary_v20240314_npp.kml" }]), "2026-10-01"); // the site catalogue is the newest part
   assert.equal(registryPublished([{ name: "2026_flare_summary_v20270801_j01.kml" }]), "2027-08-01");
   pin(t, "2022-09-20T23:59:59Z");
   const mock = mockFetch(() => textResponse("<kml/>"));
   t.after(mock.restore);
   await assert.rejects(flareRegistry(), notBacktestable("eog-flare-registry"));
   assert.equal(mock.calls.length, 0);
+});
+
+// ---- reference layers: protected-area boundaries, the map, place names ---------------------
+
+const square = (x: number, y: number) => ({ type: "Polygon" as const, coordinates: [[[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x, y]]] });
+const WDPA = {
+  features: [
+    { properties: { site_id: 1, name: "Old Forest", desig_eng: "National Forest", status_yr: 2006 }, geometry: square(0, 0) },
+    { properties: { site_id: 2, name: "New Park", desig_eng: "National Park", status_yr: 2021 }, geometry: square(0, 0) },
+    { properties: { site_id: 3, name: "Undated", desig_eng: "Reserve", status_yr: 0 }, geometry: square(0, 0) },
+  ],
+};
+
+test("protected areas as of a past day: an area designated later is left out; unpinned, the request and answer are unchanged", async (t) => {
+  const mock = mockFetch((url) => (url.endsWith("/query") ? jsonResponse(WDPA) : jsonResponse({ copyrightText: "[October 2026]" })));
+  t.after(mock.restore);
+  t.after(resetWdpaMemory);
+  const q = { points: [[0.5, 0.5]] as [number, number][], boxes: [[0, 0, 1, 1]] as [number, number, number, number][] };
+  const live = await pointsInAreas(q);
+  assert.deepEqual(live.areas.map((a) => a.name), ["Old Forest", "New Park", "Undated"]);
+  assert.doesNotMatch(new URLSearchParams(mock.calls[0]!.body!).get("outFields")!, /status_yr/);
+
+  pin(t, "2019-08-10T23:59:59Z");
+  const then = await pointsInAreas(q);
+  assert.deepEqual(then.areas.map((a) => a.name), ["Old Forest", "Undated"]);
+  assert.match(new URLSearchParams(mock.calls.filter((c) => c.url.endsWith("/query"))[1]!.body!).get("outFields")!, /status_yr/);
+  assert.ok(drainAsOfNotes().some((n) => n.source === "wdpa" && n.kind === "caveat"));
+});
+
+test("mapped industry as of a past day: Overpass is asked for the map of that instant; place names carry a caveat", async (t) => {
+  const mock = mockFetch((url) => (url.includes("nominatim") ? jsonResponse({ address: { country: "Iraq", country_code: "iq" } }) : jsonResponse({ elements: [] })));
+  t.after(mock.restore);
+  const data = () => new URLSearchParams(mock.calls.at(-1)!.body!).get("data")!;
+  await industrialHeatNear(30.5, 47.3, 2);
+  assert.doesNotMatch(data(), /\[date:/);
+
+  pin(t, "2022-09-20T23:59:59Z");
+  await industrialHeatNear(30.5, 47.3, 2);
+  assert.match(data(), /^\[out:json\]\[date:"2022-09-20T23:59:59(\.000)?Z"\]\[timeout:25\];/);
+  await reverseGeocode(30.5, 47.3);
+  assert.ok(drainAsOfNotes().some((n) => n.source === "nominatim" && n.kind === "caveat"));
 });
 
 const ONI = [" SEAS  YR   TOTAL   ANOM", "  OND 2022  25.80  -0.90", "  NDJ 2022  25.70  -0.80", "  DJF 2023  25.90  -0.70", "  JFM 2023  26.50  -0.40"].join("\n");

@@ -26,6 +26,9 @@ export type Provider =
   | "usgs"
   | "gfw-fishing"
   | "emit"
+  | "wdpa"
+  | "osm"
+  | "zenodo"
   | "auth"
   | "dashboard"
   | "other";
@@ -97,6 +100,21 @@ export function judgeRequest(req: OutboundRequest, instant: string, dashboardUrl
     if (!m) return refuse("eog-vnf", "this flare summary carries no version date, so when it was published is unknown");
     const published = `${m[1]}-${m[2]}-${m[3]}`;
     return published <= today ? { ok: true, provider: "eog-vnf", cache: "file" } : refuse("eog-vnf", `this flare summary was published ${published}, after the simulated day ${today}`);
+  }
+
+  // Reference layers, not observations. Boundaries: today's lines, the client drops areas designated later.
+  if (host === "data-gis.unep-wcmc.org") return { ok: true, provider: "wdpa", cache: "file", maxAgeMs: 30 * 86_400_000 };
+  // Place names only (no dates in them); the map itself must be asked as of a date.
+  if (host === "nominatim.openstreetmap.org") return { ok: true, provider: "osm", cache: "file" };
+  if (u.pathname.endsWith("/api/interpreter")) {
+    const m = /\[date:"([^"]+)"\]/.exec(new URLSearchParams(req.body ?? "").get("data") ?? "");
+    if (!m) return refuse("osm", "an Overpass query without [date:…] reads today's map");
+    return Date.parse(m[1]!) <= Date.parse(instant) ? { ok: true, provider: "osm", cache: "file" } : refuse("osm", `the Overpass query asks for the map of ${m[1]}, after the simulated instant`);
+  }
+  // The flare site catalogue 2012–2025 (pinned by hash in clients/flareRegistry.ts), published 2026-10-01.
+  if (host === "zenodo.org") {
+    if (!u.pathname.startsWith("/records/23091822/")) return refuse("zenodo", "only the pinned flare catalogue has a known publication date");
+    return today >= "2026-10-01" ? { ok: true, provider: "zenodo", cache: "file" } : refuse("zenodo", `the flare site catalogue was published 2026-10-01, after the simulated day ${today}`);
   }
 
   // Whole-history files: the client drops rows after the simulated day.

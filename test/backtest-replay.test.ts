@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { asOf, asOfDay } from "../src/clock.js";
@@ -277,6 +277,30 @@ test("replay: a denied provider means 'not run'; a spent budget means 'incomplet
   assert.equal(cut.pass, null);
   assert.equal(cut.sweeps.run, 1);
   assert.match(cut.sweeps.stoppedEarly ?? "", /call budget for firms/);
+});
+
+test("replay: the flare registry's pinned files are copied beside the scratch ledger; the real folder is not the one used", async (t) => {
+  const real = mkdtempSync(join(tmpdir(), "bt-real-ledger-"));
+  mkdirSync(join(real, "registry"));
+  writeFileSync(join(real, "registry", "pinned.kml.gz"), "x");
+  const saved = process.env.EARTHDECK_LEDGER_DIR;
+  process.env.EARTHDECK_LEDGER_DIR = real;
+  t.after(() => {
+    if (saved === undefined) delete process.env.EARTHDECK_LEDGER_DIR;
+    else process.env.EARTHDECK_LEDGER_DIR = saved;
+    rmSync(real, { recursive: true, force: true });
+  });
+  const seen = new Set<string>();
+  const call: ToolCall = async (tool) => {
+    const dir = process.env.EARTHDECK_LEDGER_DIR!;
+    seen.add(`${dir !== real} ${existsSync(join(dir, "registry", "pinned.kml.gz"))}`);
+    if (tool === "fires_in") return { fires: [] };
+    throw new ToolError(tool, "not scripted");
+  };
+  await run(event(), call);
+  assert.deepEqual([...seen], ["true true"]);
+  assert.equal(process.env.EARTHDECK_LEDGER_DIR, real);
+  assert.deepEqual(readdirSync(real), ["registry"]); // nothing was written to the real ledger
 });
 
 test("replay: a fresh tool caller per sweep (rules memoise per sweep on its identity)", async () => {
