@@ -118,6 +118,16 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     }
   }
 
+  // Unpublished cases of a superseded rule version are closed, not carried over: the new version
+  // judges the place from scratch when its pair comes up.
+  for (const f of o.ledger.list({ status: ["candidate", "confirmed"] })) {
+    if (!superseded(f)) continue;
+    const reason = `opened under ${f.rule.name}@${f.rule.version}, whose checks were replaced; the place is judged again under ${f.rule.name}@${o.rules.get(f.rule.name)!.version}`;
+    if (!report.dryRun) o.ledger.append({ kind: "status_changed", findingId: f.findingId, actor: `system:kernel@1.0`, from: f.status, to: "expired", reason, at: now });
+    report.expired.push(f.findingId);
+    o.journal.append({ t: now, sweepId, kind: "expired", findingId: f.findingId, message: reason });
+  }
+
   const pairs: { aoi: WatchAoi; ruleName: string; params: Record<string, unknown> }[] = [];
   for (const wl of o.watchlists)
     for (const aoi of wl.aois)
@@ -161,9 +171,17 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
 
   /** The non-terminal finding this rule already has on the AOI, if any. */
   function openFinding(rule: Rule, aoiId: string): Finding | undefined {
-    const id = o.journal.findingFor(Journal.findingKey(rule.name, rule.version, aoiId));
-    const f = id ? o.ledger.get(id) : undefined;
-    return f && !TERMINAL_STATUSES.includes(f.status) ? f : undefined;
+    for (const version of [rule.version, ...(rule.supersedes ?? [])]) {
+      const id = o.journal.findingFor(Journal.findingKey(rule.name, version, aoiId));
+      const f = id ? o.ledger.get(id) : undefined;
+      if (f && !TERMINAL_STATUSES.includes(f.status) && !superseded(f)) return f;
+    }
+    return undefined;
+  }
+
+  /** An unpublished case of a rule version that its successor replaced. */
+  function superseded(f: Finding): boolean {
+    return (f.status === "candidate" || f.status === "confirmed") && o.rules.get(f.rule.name)?.supersedes?.includes(f.rule.version) === true;
   }
 
   /** If `reason` ("quota:<provider>", "; "-joined) is a spent monthly quota, record that gap once per sweep. */
@@ -245,7 +263,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       return;
     }
     const call = callFor(rule.name);
-    const ctx: RuleContext = { aoi, params, now, since: o.journal.watermark(aoi.id, rule.name), call };
+    const ctx: RuleContext = { aoi, params, now, since: o.journal.watermark(aoi.id, rule.name), call, open, cases: o.ledger.list().filter((f) => f.rule.name === rule.name && !TERMINAL_STATUSES.includes(f.status) && !superseded(f)) };
     const key = Journal.findingKey(rule.name, rule.version, aoi.id);
     const actor = `system:${rule.name}@${rule.version}`;
 
@@ -280,7 +298,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       o.journal.append({ t: now, sweepId, kind: "candidate", aoi: aoi.id, rule: rule.name, values: candidate.values });
 
       const withinCooldown = open && Date.parse(now) - Date.parse(open.updatedAt) < aoi.cooldownDays * 86_400_000;
-      if (open && withinCooldown) {
+      if (open && (withinCooldown || candidate.followUp)) {
         // Same story continuing: add evidence to the open case, don't open a duplicate.
         const fresh = candidate.evidence.filter((e) => !open.evidence.some((x) => x.id === e.id));
         if (fresh.length && !report.dryRun) o.ledger.append({ kind: "evidence_added", findingId: open.findingId, actor, evidence: fresh, at: now });
@@ -306,7 +324,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       }
       if (enso) context.enso = enso;
       try {
-        const ev = (await call("events", { bbox: ringBBox(aoi.bbox, 100), days: 30, limit: 20 })) as { events: { id: string; title: string; category: string }[] };
+        const ev = (await call("events", { bbox: ringBBox(candidate.bbox ?? aoi.bbox, 100), days: 30, limit: 20 })) as { events: { id: string; title: string; category: string }[] };
         context.events = ev.events.slice(0, 20).map((e) => ({ id: e.id, title: e.title, category: e.category }));
       } catch {
         context.notes!.push("EONET context unavailable at sweep time");
@@ -325,9 +343,9 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
         summary: candidate.summary,
         tier: rule.tier,
         geometry: candidate.geometry ?? bboxPolygon(aoi.bbox),
-        bbox: aoi.bbox,
+        bbox: candidate.bbox ?? aoi.bbox,
         // Case tags = the AOI tags + what the rule learned about this candidate (e.g. new-flare, improvement).
-        aoi: { id: aoi.id, name: aoi.name, tags: [...(aoi.control ? [...aoi.tags, "control"] : aoi.tags), ...(candidate.tags ?? [])] },
+        aoi: { id: aoi.id, name: candidate.place ?? aoi.name, tags: [...(aoi.control ? [...aoi.tags, "control"] : aoi.tags), ...(candidate.tags ?? [])] },
         observedAt: candidate.observedAt,
         evidence: candidate.evidence,
         context,

@@ -2,7 +2,7 @@
 // detector, the *independent* signal that confirms it, the neighbourhood it baselines
 // against, and — required — what it cannot see. No LLM is involved in any of this.
 
-import type { Evidence, Geometry } from "../../ledger/schema.js";
+import type { Evidence, Finding, Geometry } from "../../ledger/schema.js";
 import type { BBox } from "../../types.js";
 import type { WatchAoi } from "../watchlist.js";
 
@@ -30,6 +30,10 @@ export interface RuleContext {
   /** Last time this AOI×rule was swept successfully, or null. */
   since: string | null;
   call: ToolCall;
+  /** The case this rule already has open on the AOI, if any. */
+  open?: Finding;
+  /** This rule's cases that are still open, on every AOI (its own included). */
+  cases?: readonly Finding[];
 }
 
 export interface Candidate {
@@ -46,6 +50,12 @@ export interface Candidate {
   notes?: string[];
   /** Case-type tags for the finding on top of the AOI's (e.g. "new-flare", "improvement"). */
   tags?: string[];
+  /** Where the candidate itself is, when that is more exact than the AOI's name. */
+  place?: string;
+  /** The candidate's own extent, when smaller than the AOI's box. */
+  bbox?: BBox;
+  /** More about the source of the AOI's open case: always added to it, whatever its cooldown. */
+  followUp?: boolean;
 }
 
 export interface Confirmation {
@@ -57,6 +67,11 @@ export interface Confirmation {
 export interface Rule {
   name: string;
   version: string;
+  /**
+   * Earlier versions whose checks no longer count. Their unpublished cases are closed at the next
+   * sweep and the places judged afresh under this version; a published one stays the AOI's open case.
+   */
+  supersedes?: string[];
   tier: 0 | 1 | 2 | 3;
   description: string;
   /** Required. What this rule cannot see, in plain words. */

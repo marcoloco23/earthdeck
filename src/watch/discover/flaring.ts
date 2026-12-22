@@ -7,6 +7,7 @@
 
 import type { BBox } from "../../types.js";
 import { adminLabel, type AdminPlace } from "../../clients/geo.js";
+import { mirroredText } from "../../clients/flareRegistry.js";
 import { parseVnfKml, VNF_ANNUAL, VNF_DEFAULT_YEAR, type VnfSite } from "../../clients/vnf.js";
 import type { WatchAoi, Watchlist } from "../watchlist.js";
 import { aoiId, bboxArea, clusterSingleLinkage, coordToken, padKm, pointsBBox, round, snapOut } from "./geo.js";
@@ -18,7 +19,8 @@ export const FIELD_PAD_KM = 10;
 export const FLARING_MAX_DEG2 = 25;
 /** Grid cell for splitting an oversized field: 4.5° + 2 × 10 km pad stays under 25 deg² up to ~45° lat. */
 const SPLIT_CELL_DEG = 4.5;
-export const FLARING_PARAMS = { days: 30, minFrp: 5, minNights: 5, clusterKm: 1 } as const;
+/** Persistence thresholds are the rule's own (a watchlist that repeats them would pin old ones). */
+export const FLARING_PARAMS = { days: 30, minFrp: 5, clusterKm: 1 } as const;
 
 export interface FlaringRaw {
   year: number;
@@ -30,7 +32,7 @@ export interface FlaringRaw {
 export async function fetchFlaring(http: DiscoverHttp, year = VNF_DEFAULT_YEAR): Promise<FlaringRaw> {
   const spec = VNF_ANNUAL[year];
   if (!spec) throw new Error(`no VNF annual summary for ${year}`);
-  const kml = await http.text("eog-vnf", spec.url);
+  const kml = mirroredText(spec) ?? (await http.text("eog-vnf", spec.url));
   return { year, sensor: spec.sensor, url: spec.url, sites: parseVnfKml(kml) };
 }
 
