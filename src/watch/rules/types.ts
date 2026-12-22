@@ -112,6 +112,9 @@ export interface Rule {
   /** With `supersedes`: instead of being closed unread, each unpublished case is judged again on its original
    *  dates when its pair comes up, then closed with what was found, or re-issued. `detect` must work for any past `now`. */
   rechecksSuperseded?: boolean;
+  /** `detect` asks its sources about the day in `ctx.now`, whatever its age (always so with `rechecksSuperseded`):
+   *  `earthdeck recheck` then judges a case again from its first test on, not only from its second signal. */
+  detectsPastDates?: boolean;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;

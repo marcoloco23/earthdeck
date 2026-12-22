@@ -576,8 +576,9 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
     ["about", "About"],
   ];
   const pane = (id: string, inner: string) => `<section class="pane${id === "cases" ? " is-on" : ""}" id="pane-${id}" role="tabpanel" aria-labelledby="tab-${id}">${inner}</section>`;
+  const caughtInTime = !findings.some((f) => f.status === "false_positive" && publishedAt(f));
   const wrongLine = fp.decided
-    ? `Of the ${fp.decided} cases we could settle so far, ${fp.falsePositives} turned out to be false alarms. Our own second check caught them before anything went public — and they stay on this site, counted, not hidden.${nWithdrawn ? ` Of the ${s.cases.public} cases we did publish, ${nWithdrawn} ${nWithdrawn === 1 ? "has" : "have"} been withdrawn since. They stay online, marked as withdrawn, with the reason.` : ""}`
+    ? `Of the ${fp.decided} cases we could settle so far, ${fp.falsePositives} turned out to be false alarms. ${caughtInTime ? "Our own second check caught them before anything went public — and they stay" : "They stay"} on this site, counted, not hidden.${nWithdrawn ? ` Of the ${s.cases.public + nWithdrawn} cases we did publish, ${nWithdrawn} ${nWithdrawn === 1 ? "has" : "have"} been withdrawn since. They stay online, marked as withdrawn, with the reason.` : ""}`
     : "No case has been settled yet, so there is no false-alarm rate to show. When there is, it is shown here — counted, not hidden.";
 
   const body = `${siteTop(c, "landing")}
