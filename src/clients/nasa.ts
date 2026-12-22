@@ -248,6 +248,10 @@ function normalizeEvent(e: RawEvent): EonetEvent {
     const [lon, lat] = last.coordinates as number[];
     if (typeof lon === "number" && typeof lat === "number") coordinates = [lon, lat];
   }
+  const ring = last?.type === "Polygon" && Array.isArray(last.coordinates) ? (last.coordinates as unknown[][])[0] : undefined;
+  const pts = (Array.isArray(ring) ? ring : []).filter((p): p is [number, number] => Array.isArray(p) && typeof p[0] === "number" && typeof p[1] === "number");
+  const edge = (i: 0 | 1, pick: (a: number, b: number) => number) => pts.reduce((m, p) => pick(m, p[i]), pts[0]![i]);
+  const extent: BBox | undefined = pts.length ? [edge(0, Math.min), edge(1, Math.min), edge(0, Math.max), edge(1, Math.max)] : undefined;
   const magnitude =
     last?.magnitudeValue != null
       ? `${last.magnitudeValue}${last.magnitudeUnit ? " " + last.magnitudeUnit : ""}`
@@ -261,5 +265,6 @@ function normalizeEvent(e: RawEvent): EonetEvent {
     coordinates,
     magnitude,
     link: e.link,
+    ...(extent ? { extent } : {}),
   };
 }

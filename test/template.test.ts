@@ -173,16 +173,10 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
     /same weather model on a later day: on 3 October 2026 it again showed 120\.5 millimetres in a day\.$/,
   ],
   [
-    "mpa_fishing / inset check",
-    { rule: "mpa_fishing", params: { mpaName: "Phoenix Islands Protected Area", legalNote: "Commercial fishing has been banned in the whole reserve since 2015." }, values: { hours: 312, days: 30, activeDays: 12, flagStates: 3, reserveHours: 540 }, confirm: { independence: "method", source: "gfw-fishing-effort", values: { insetHours: 205, insetSharePct: 66 } } },
-    /about 312 hours of apparent fishing inside Phoenix Islands Protected Area in the 30 days to 26 September 2026\. Vessels were active on 12 of those days and were registered in 3 flag states\..*Global Fishing Watch.*Across the whole reserve the figure was 540 hours\./,
-    /205 of those hours \(66%\) lie well inside the area, away from its edge/,
-  ],
-  [
     "mpa_fishing / later period",
-    { rule: "mpa_fishing", values: { hours: 312, days: 30, activeDays: 12, flagStates: 1 }, confirm: { independence: "revisit", source: "gfw-fishing-effort", values: { hours: 96, days: 14 } } },
-    /inside Test Valley .* registered in 1 flag state\./,
-    /96 more hours of apparent fishing in the 14 days after\./,
+    { rule: "mpa_fishing", params: { mpaName: "Aldabra Group Marine National Park", closure: { law: "Seychelles regulations of March 2025 (S.I. 18 of 2025, regulation 5) prohibit industrial longline fishing in this park.", except: "some subsistence fishing, under conditions.", url: "https://www.gazette.sc/x.pdf", checked: "2026-12-22" } }, place: "Aldabra Group Marine National Park", values: { hours: 124.8, days: 30, activeDays: 6, flagStates: 1, past_hours_max: 0, years_compared: 3 }, confirm: { independence: "revisit", source: "globalfishingwatch-fishing-effort", values: { hours: 953.4, days: 30, activeDays: 25 } } },
+    /about 125 hours of apparent fishing inside Aldabra Group Marine National Park over 30 days, the last of it on 26 September 2026\. Vessels from 1 flag state were active on 6 days\. In the same days of the 3 years before, the most was 0 hours\..*S\.I\. 18 of 2025, regulation 5/,
+    /same source over a later period with no day in common: 953 hours of apparent fishing in the next 30 days, as of 3 October 2026\./,
   ],
   [
     "improvement / fires_absent",
@@ -222,33 +216,39 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   ],
   [
     "indicator_threshold / sea_ice",
-    { rule: "indicator_threshold", params: { indicator: "sea_ice", hemisphere: "antarctic" }, values: { extent_mkm2: 16.842, p10_mkm2: 17.615, below_p10_mkm2: 0.773, anomaly_mkm2: -1.204 }, confirm: { independence: "revisit", source: "nsidc-sea-ice-index", values: { extent_mkm2: 16.9, below_p10_mkm2: 0.701 } } },
-    /^Antarctic sea ice covered 16\.842 million square kilometres on 26 September 2026\. That is 0\.773 million below the line that nine in ten of the reference years stayed above on this date \(17\.615 million\), and 1\.204 million below their average\./,
-    /on 3 October 2026 the ice covered 16\.9 million square kilometres, still 0\.701 million below that line\./,
+    { rule: "indicator_threshold", params: { indicator: "sea_ice", hemisphere: "arctic" }, place: "Arctic sea ice", values: { extent_mkm2: 10.256, previous_low_mkm2: 10.458, previous_low_year: 2025, below_previous_mkm2: 0.203, average_mkm2: 11.947, years_compared: 47 }, confirm: { independence: "provider", source: "osisaf-sea-ice-index-v3", values: { extent_mkm2: 10.378, previous_low_mkm2: 10.541, previous_low_year: 2025 } } },
+    /^Arctic sea ice covered 10\.256 million square kilometres on average over the five days to 26 September 2026\. That is the lowest for the date in the whole satellite record: 0\.203 million below the previous low of 10\.458 million, set in 2025\./,
+    /OSI SAF works out ice cover on its own and also has a record low for the date, 10\.378 million square kilometres against 10\.541 million in 2025\./,
   ],
   [
     "indicator_threshold / marine_heatwave",
-    { rule: "indicator_threshold", params: { indicator: "marine_heatwave" }, values: { sst_c: 30.42, anomaly_c: 2.31, climatology_c: 28.11, threshold_c: 1.5, days_over: 12, max_anomaly_c: 2.87 }, confirm: { independence: "revisit", source: "noaa-oisst", values: { anomaly_c: 2.05, days_over: 15 } } },
-    /sea surface at Test Valley was 30\.42 °C on 26 September 2026, 2\.31 °C warmer than normal for the time of year \(28\.11 °C\)\. It had been at least 1\.5 °C above normal for 12 days in a row, with a peak of 2\.87 °C above normal\./,
-    /on 3 October 2026 the water was still 2\.05 °C above normal, 15 days in a row\./,
+    { rule: "indicator_threshold", params: { indicator: "marine_heatwave" }, values: { sst_c: 26.32, climatology_c: 18.76, anomaly_c: 7.56, days_over: 14, max_anomaly_c: 7.67, threshold_c: 2.88 }, confirm: { independence: "sensor", source: "noaa-oisst-v2.1", values: { sst_c: 24.9, anomaly_c: 6.55, days_compared: 5 } } },
+    /sea surface at Test Valley was 26\.32 °C on 26 September 2026, 7\.56 °C warmer than normal for the time of year \(18\.76 °C\)\. For 14 days in a row it had been over the line for a strong marine heatwave, which on that day was 2\.88 °C above normal\./,
+    /over 5 of the same days it averaged 6\.55 °C above its own normal\. The two share some satellites\./,
   ],
   [
-    "indicator_threshold / river_discharge, later day",
-    { rule: "indicator_threshold", params: { indicator: "river_discharge" }, place: "Ganges at Farakka", values: { discharge_m3s: 48210, mean_m3s: 11320, ratio: 4.26, seasonal_ratio: 1.84 }, confirm: { independence: "revisit", source: "glofas", values: { discharge_m3s: 46900, ratio: 4.14 } } },
-    /^A river model shows a flow of 48,210 cubic metres a second for Ganges at Farakka on 26 September 2026\. That is 4\.26 times the long-term average of 11,320, and 1\.84 times the usual level for the month\./,
-    /on 3 October 2026 the flow was 46,900 cubic metres a second, 4\.14 times the average\./,
+    "indicator_threshold / river_discharge, US gauge",
+    { rule: "indicator_threshold", params: { indicator: "river_discharge" }, place: "Mississippi at Vicksburg", values: { discharge_m3s: 66068, season_high_m3s: 64713, season_high_year: 2011, season_mean_m3s: 29754, seasonal_ratio: 2.22, days_over: 2, years_compared: 20 }, confirm: { independence: "sensor", source: "usgs-water-data", values: { gauge_m3s: 50000, gauge_season_p95_m3s: 47289 } } },
+    /^A river model shows a flow of 66,068 cubic metres a second for Mississippi at Vicksburg on 26 September 2026\. In the same weeks of the last 20 years the model never had more than 64,713, in 2011\. The average for the season is 29,754, so this is 2\.22 times normal\./,
+    /gauge on this river recorded 50,000 cubic metres a second on 3 October 2026\. Nineteen in twenty same-season days in its own record stayed below 47,289\./,
+  ],
+  [
+    "indicator_threshold / river_discharge, German gauge",
+    { rule: "indicator_threshold", params: { indicator: "river_discharge" }, values: { discharge_m3s: 9100, season_high_m3s: 8800, season_high_year: 2011, season_mean_m3s: 2900, seasonal_ratio: 3.14, days_over: 2, years_compared: 20 }, confirm: { independence: "sensor", source: "wsv-pegelonline", values: { gauge_cm: 860, gauge_mean_high_cm: 835 } } },
+    /3\.14 times normal/,
+    /stood at 860 centimetres on 3 October 2026, which its operator, the German waterways service, rates as above mean high water\./,
   ],
   [
     "indicator_threshold / river_discharge, EONET flood",
-    { rule: "indicator_threshold", params: { indicator: "river_discharge" }, values: { discharge_m3s: 48210, mean_m3s: 11320, ratio: 4.26 }, confirm: { independence: "provider", source: "nasa-eonet", values: { flood_km: 37.5 } } },
-    /4\.26 times the long-term average of 11,320\./,
-    /NASA's natural-event tracker \(EONET\) lists an open flood event 37\.5 km away\./,
+    { rule: "indicator_threshold", params: { indicator: "river_discharge" }, values: { discharge_m3s: 47862, season_high_m3s: 45498, season_high_year: 2019, season_mean_m3s: 19850, seasonal_ratio: 2.41, days_over: 2, years_compared: 20 }, confirm: { independence: "provider", source: "nasa-eonet", values: { flood_km: 37.5 } } },
+    /never had more than 45,498, in 2019\./,
+    /NASA's natural-event tracker \(EONET\) lists a flood 37\.5 km away, dated 3 October 2026\./,
   ],
   [
     "indicator_threshold / air_quality",
-    { rule: "indicator_threshold", params: { indicator: "air_quality" }, values: { pm25_daily_ugm3: 162.4, guideline_ugm3: 15, times_guideline: 10.8, days_over: 6, pm25_mean_ugm3: 141.3, pm25_max_ugm3: 188.9 }, confirm: { independence: "revisit", source: "cams", values: { pm25_daily_ugm3: 133.7, days_over: 9 } } },
-    /in Test Valley averaged 162\.4 micrograms per cubic metre on 26 September 2026, 10\.8 times the World Health Organization's daily guideline of 15\. The guideline had been passed on 6 days in a row\. Over the model's last full days the average was 141\.3 and the worst day 188\.9\./,
-    /on 3 October 2026 the level was 133\.7 micrograms per cubic metre, still above the guideline \(9 days in a row\)\./,
+    { rule: "indicator_threshold", params: { indicator: "air_quality" }, values: { pm25_daily_ugm3: 245, pm25_mean_ugm3: 225, days_over: 3, season_mean_ugm3: 99.6, season_p95_ugm3: 158.6, times_usual: 2.5, guideline_ugm3: 15, season_days_over_guideline_pct: 98 }, confirm: { independence: "sensor", source: "openaq-archive", values: { ground_mean_ugm3: 256.9, ground_before_ugm3: 185.1, ground_rise: 1.39, stations: 3 } } },
+    /in Test Valley averaged 245 micrograms per cubic metre on 26 September 2026\. The same weeks of earlier years averaged 99\.6, and nineteen days in twenty stayed at or below 158\.6\. The last 3 days were all far above that line, averaging 225\..* The air here is above it on 98% of days at this time of year, so passing it is not what is new\./,
+    /up to 3 monitors listed by OpenAQ averaged 256\.9 over the same days, 1\.39 times the typical level of 185\.1 in the month before\./,
   ],
   [
     "indicator_threshold / enso, El Niño",
@@ -264,9 +264,9 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   ],
   [
     "indicator_threshold / quake",
-    { rule: "indicator_threshold", params: { indicator: "quake" }, title: "M7.1 earthquake — 85 km SSW of Kodiak, Alaska", place: "Global earthquakes", values: { magnitude: 7.1, depth_km: 22.4 }, confirm: { independence: "method", source: "usgs-fdsn", values: { reviewed: 1, sig: 812 } } },
+    { rule: "indicator_threshold", params: { indicator: "quake" }, title: "M7.1 earthquake — 85 km SSW of Kodiak, Alaska", place: "Global earthquakes", values: { magnitude: 7.1, depth_km: 22.4 }, confirm: { independence: "provider", source: "emsc-seismicportal", values: { emsc_magnitude: 7, distance_km: 11 } } },
     /^A magnitude 7\.1 earthquake struck on 26 September 2026 \(UTC\), 22\.4 km below the surface\. The US Geological Survey gives its location as: 85 km SSW of Kodiak, Alaska\./,
-    /its seismologists have reviewed the event and rate its significance at 812 on their own scale\./,
+    /Europe's earthquake centre \(EMSC\) lists the same earthquake at magnitude 7, 11 km from the US position\./,
   ],
 ];
 
@@ -278,7 +278,7 @@ for (const [name, spec, seenRe, secondRe] of CASES) {
     assert.doesNotMatch(second!, GENERIC, "a known second signal gets its own sentence");
     assert.equal(n.confidence, spec.confirm!.independence === "method" ? "low" : "medium", "a template never claims high confidence");
     assert.ok(n.keyNumbers.some((k) => k.evidenceId === "ev-second") || Object.keys(spec.confirm!.values).every((k) => ["events", "reviewed"].includes(k)), "the second signal's numbers are cited");
-    assert.ok(n.headline.includes(placeOf(finding(spec))) || /Antarctic|El Niño|La Niña|Kodiak|Phoenix Islands/.test(n.headline), "the headline names the place");
+    assert.ok(n.headline.includes(placeOf(finding(spec))) || /Arctic|El Niño|La Niña|Kodiak/.test(n.headline), "the headline names the place");
   });
 }
 

@@ -10,11 +10,12 @@
 
 import { indicator as owidIndicator } from "../clients/owid.js";
 import type { Evidence, Finding } from "../ledger/schema.js";
+import { closureOf } from "../watch/rules/mpaFishing.js";
 import { HAZARD_CODE } from "../watch/rules/weatherExtreme.js";
 import { isControl, narrationSchema, type Narration } from "./checks.js";
 
 /** Bump on any wording change: the version is part of the writer's identity in the ledger. */
-export const TEMPLATE_VERSION = "1.0";
+export const TEMPLATE_VERSION = "1.1";
 
 /** The ledger actor of a template narration: `template:<rule>@<version>`. */
 export const templateActor = (rule: string) => `template:${rule}@${TEMPLATE_VERSION}`;
@@ -357,31 +358,32 @@ function weatherExtreme(k: Case): Draft {
 function mpaFishing(k: Case): Draft {
   const { v, c, e, p } = k;
   const area = typeof p.mpaName === "string" && p.mpaName ? p.mpaName : k.place;
+  const closure = closureOf(p);
+  if (!closure) throw new TemplateError("mpa_fishing: the case names no law that closes the reserve");
+  const asOf = (x: Evidence) => day(String((x.method.params as { asOf?: string } | undefined)?.asOf ?? x.datetime));
   return {
-    headline: [`Fishing activity inside ${area}: ${n(v.hours, 0)} hours in ${n(v.days, 0)} days`, `Fishing activity inside ${area}`],
+    headline: [`Fishing inside ${area}, where commercial fishing is banned: ${n(v.hours, 0)} hours in ${n(v.days, 0)} days`, `Fishing inside ${area}, where commercial fishing is banned`, `Fishing activity inside ${area}`],
     seen:
-      `Ship-tracking data show about ${n(v.hours, 0)} hours of apparent fishing inside ${area} in the ${n(v.days, 0)} days to ${day(e.datetime)}. ` +
-      `Vessels were active on ${n(v.activeDays, 0)} of those days and were registered in ${n(v.flagStates, 0)} flag state${s(v.flagStates)}. ` +
-      "The data come from Global Fishing Watch, which works out fishing from the movements of ships that broadcast their position.",
-    extra: [v.reserveHours !== undefined && v.reserveHours !== v.hours && `Across the whole reserve the figure was ${n(v.reserveHours, 0)} hours.`],
+      `Ship-tracking data show about ${n(v.hours, 0)} hours of apparent fishing inside ${area} over ${n(v.days, 0)} days, the last of it on ${day(e.datetime)}. ` +
+      `Vessels from ${n(v.flagStates, 0)} flag state${s(v.flagStates)} were active on ${n(v.activeDays, 0)} days. ` +
+      `In the same days of the ${n(v.years_compared, 0)} years before, the most was ${n(v.past_hours_max, 0)} hours. ` +
+      `The data come from Global Fishing Watch, as they stood on ${asOf(e)}. ${closure.law}`,
     second:
-      c.insetHours !== undefined
-        ? `The second check uses the same data a different way: ${n(c.insetHours, 0)} of those hours${c.insetSharePct !== undefined ? ` (${n(c.insetSharePct, 0)}%)` : ""} lie well inside the area, away from its edge, so this is not an effect of the boundary line.`
-        : k.ind === "revisit" && c.hours !== undefined
-          ? `The second signal is the same source over a later period: ${n(c.hours, 0)} more hours of apparent fishing in the ${n(c.days, 0)} days after.`
-          : null,
+      k.ind === "revisit" && c.hours !== undefined
+        ? `The second signal is the same source over a later period with no day in common: ${n(c.hours, 0)} hours of apparent fishing in the next ${n(c.days, 0)} days, as of ${asOf(k.sig!)}.`
+        : null,
     limits:
-      "This shows apparent fishing by tracked vessels inside the boundary. It does not prove illegal fishing: some protected areas allow fishing in zones or under licence. " +
-      `${typeof p.legalNote === "string" && p.legalNote ? `${p.legalNote.replace(/[.\s]+$/, "")}. ` : ""}` +
-      "The fishing label is worked out from movement and can be wrong, vessels that do not broadcast are not seen, and a flag state is where a ship is registered, not who owns it.",
+      `This shows apparent fishing, worked out from ship movements. It does not prove an offence: ${closure.except ? `the rules still allow ${closure.except.replace(/\.$/, "")}, and ` : ""}a permit we do not know of is possible. ` +
+      "Vessels that do not broadcast are not seen, and a flag state is where a ship is registered, not who owns it.",
     numbers: [
       ["Apparent fishing (hours)", v.hours, e],
       ["Period (days)", v.days, e],
       ["Days with activity", v.activeDays, e],
       ["Flag states (count)", v.flagStates, e],
-      ["Whole reserve (hours)", v.reserveHours, e],
-      ...(k.sig ? ([["Hours well inside the area", c.insetHours, k.sig], ["Share well inside the area (%)", c.insetSharePct, k.sig], ["Hours in the later period", c.hours, k.sig]] as KeyNumber[]) : []),
+      ["Most in the same days of earlier years (hours)", v.past_hours_max, e],
+      ...(k.sig ? ([["Hours in the later period", c.hours, k.sig]] as KeyNumber[]) : []),
     ],
+    caveats: [`The ban was read from its source on ${day(closure.checked)}. Later changes to the law, and how it is enforced, were not checked.`],
   };
 }
 
@@ -518,25 +520,26 @@ function indicatorThreshold(k: Case): Draft {
     case "sea_ice": {
       const pole = p.hemisphere === "antarctic" ? "Antarctic" : p.hemisphere === "arctic" ? "Arctic" : place;
       return {
-        headline: [`${pole} sea ice is below the lowest tenth of past years: ${n(v.extent_mkm2)} million km²`, `${pole} sea ice is unusually low`],
+        headline: [`${pole} sea ice is at a record low for the date: ${n(v.extent_mkm2)} million km²`, `${pole} sea ice is at a record low for the date`],
         seen:
-          `${pole} sea ice covered ${n(v.extent_mkm2, 3)} million square kilometres on ${day(e.datetime)}. ` +
-          `That is ${n(v.below_p10_mkm2, 3)} million below the line that nine in ten of the reference years stayed above on this date (${n(v.p10_mkm2, 3)} million)` +
-          `${v.anomaly_mkm2 !== undefined ? `, and ${n(v.anomaly_mkm2, 3)} million ${v.anomaly_mkm2 < 0 ? "below" : "above"} their average` : ""}. ` +
+          `${pole} sea ice covered ${n(v.extent_mkm2, 3)} million square kilometres on average over the five days to ${day(e.datetime)}. ` +
+          `That is the lowest for the date in the whole satellite record: ${n(v.below_previous_mkm2, 3)} million below the previous low of ${n(v.previous_low_mkm2, 3)} million, set in ${v.previous_low_year}. ` +
+          `The average of the ${n(v.years_compared, 0)} earlier years compared is ${n(v.average_mkm2, 3)} million. ` +
           "The figures come from the US snow and ice data centre (NSIDC), from satellite microwave sensors.",
         second:
-          k.ind === "revisit" && c.extent_mkm2 !== undefined
-            ? `The second signal is the same record on a later day: on ${day(k.sig!.datetime)} the ice covered ${n(c.extent_mkm2, 3)} million square kilometres, still ${n(c.below_p10_mkm2, 3)} million below that line.`
+          k.ind === "provider" && c.extent_mkm2 !== undefined
+            ? `The second signal is a separate record: Europe's OSI SAF works out ice cover on its own and also has a record low for the date, ${n(c.extent_mkm2, 3)} million square kilometres against ${n(c.previous_low_mkm2, 3)} million in ${c.previous_low_year}. The two use the same kind of satellite sensor and count the area differently.`
             : null,
         limits:
           "This shows unusually little ice area for the date. Area is not thickness or volume: thin new ice counts the same as thick old ice. " +
-          "The reference years are decades old, so a warming world crosses this line more often. It is a signal to look, not a verdict on cause.",
+          "A record for one date can be weather, such as wind packing the ice. It is a signal to look, not a verdict on cause.",
         numbers: [
-          ["Ice extent (million km²)", v.extent_mkm2, e],
-          ["Lowest-tenth line for the date (million km²)", v.p10_mkm2, e],
-          ["Below that line (million km²)", v.below_p10_mkm2, e],
-          ["Against the reference average (million km²)", v.anomaly_mkm2, e],
-          ...(k.sig ? ([["Ice extent on the later day (million km²)", c.extent_mkm2, k.sig], ["Below the line on the later day (million km²)", c.below_p10_mkm2, k.sig]] as KeyNumber[]) : []),
+          ["Ice extent, five-day mean (million km²)", v.extent_mkm2, e],
+          ["Previous low for the date (million km²)", v.previous_low_mkm2, e],
+          ["Year of the previous low", v.previous_low_year, e],
+          ["Below the previous low (million km²)", v.below_previous_mkm2, e],
+          ["Average of earlier years (million km²)", v.average_mkm2, e],
+          ...(k.sig ? ([["Ice extent in the second record (million km²)", c.extent_mkm2, k.sig], ["Previous low in the second record (million km²)", c.previous_low_mkm2, k.sig]] as KeyNumber[]) : []),
         ],
       };
     }
@@ -545,69 +548,78 @@ function indicatorThreshold(k: Case): Draft {
         headline: [`Marine heatwave at ${place}: sea surface ${n(v.anomaly_c, 1)} °C warmer than normal for ${n(v.days_over, 0)} days`, `Marine heatwave at ${place}`],
         seen:
           `The sea surface at ${place} was ${n(v.sst_c)} °C on ${day(e.datetime)}, ${n(v.anomaly_c)} °C warmer than normal for the time of year (${n(v.climatology_c)} °C). ` +
-          `It had been at least ${n(v.threshold_c, 1)} °C above normal for ${n(v.days_over, 0)} days in a row, with a peak of ${n(v.max_anomaly_c)} °C above normal. ` +
-          "The figures come from NOAA's daily sea-surface temperature record, which blends satellite, ship and buoy readings.",
+          `For ${n(v.days_over, 0)} days in a row it had been over the line for a strong marine heatwave, which on that day was ${n(v.threshold_c)} °C above normal. The peak was ${n(v.max_anomaly_c)} °C above normal. ` +
+          "The figures come from NOAA's Coral Reef Watch, from satellites.",
         second:
-          k.ind === "revisit" && c.anomaly_c !== undefined
-            ? `The second signal is the same record on a later day: on ${day(k.sig!.datetime)} the water was still ${n(c.anomaly_c)} °C above normal${c.days_over !== undefined ? `, ${n(c.days_over, 0)} days in a row` : ""}.`
+          k.ind === "sensor" && c.anomaly_c !== undefined
+            ? `The second signal is a separate analysis that also uses ship and buoy readings (NOAA's OISST): over ${n(c.days_compared, 0)} of the same days it averaged ${n(c.anomaly_c)} °C above its own normal. The two share some satellites.`
             : null,
         limits:
-          "This shows lasting warmth at the sea surface, at one grid cell that stands for a whole sea or reef. Normal here means the last ten years, which were already warm. " +
+          "This shows lasting warmth at the sea surface, at one grid cell that stands for a whole sea or reef. Normal here means the same weeks of the last ten years, which were already warm. " +
           "Heat below the first few metres, where corals live, is not measured.",
         numbers: [
           ["Sea-surface temperature (°C)", v.sst_c, e],
           ["Above normal (°C)", v.anomaly_c, e],
           ["Normal for the time of year (°C)", v.climatology_c, e],
-          ["Days in a row above the threshold", v.days_over, e],
+          ["Days in a row over the line", v.days_over, e],
           ["Peak above normal (°C)", v.max_anomaly_c, e],
-          ...(k.sig ? ([["Above normal on the later day (°C)", c.anomaly_c, k.sig]] as KeyNumber[]) : []),
+          ...(k.sig ? ([["Above normal in the second analysis (°C)", c.anomaly_c, k.sig]] as KeyNumber[]) : []),
         ],
       };
     case "river_discharge":
       return {
-        headline: [`${place} is running high: ${n(v.discharge_m3s, 0)} m³/s, ${n(v.ratio)} times its long-term average`, `${place} is running high`],
+        headline: [`${place} is higher than at this time of year in ${n(v.years_compared, 0)} years: ${n(v.discharge_m3s, 0)} m³/s`, `${place} is unusually high for the season`],
         seen:
           `A river model shows a flow of ${n(v.discharge_m3s, 0)} cubic metres a second for ${place} on ${day(e.datetime)}. ` +
-          `That is ${n(v.ratio)} times the long-term average of ${n(v.mean_m3s, 0)}${v.seasonal_ratio !== undefined ? `, and ${n(v.seasonal_ratio)} times the usual level for the month` : ""}. ` +
+          `In the same weeks of the last ${n(v.years_compared, 0)} years the model never had more than ${n(v.season_high_m3s, 0)}, in ${v.season_high_year}. ` +
+          `The average for the season is ${n(v.season_mean_m3s, 0)}, so this is ${n(v.seasonal_ratio)} times normal. ` +
           "The figures come from GloFAS, the Copernicus flood model. They are modelled, not measured at a gauge.",
         second:
-          k.ind === "revisit" && c.discharge_m3s !== undefined
-            ? `The second signal is the same model on a later day: on ${day(k.sig!.datetime)} the flow was ${n(c.discharge_m3s, 0)} cubic metres a second${c.ratio !== undefined ? `, ${n(c.ratio)} times the average` : ""}.`
-            : c.flood_km !== undefined
-              ? `The second signal comes from a different source: NASA's natural-event tracker (EONET) lists an open flood event ${n(c.flood_km, 1)} km away.`
-              : null,
+          c.gauge_m3s !== undefined
+            ? `The second signal is a measurement: the US Geological Survey's gauge on this river recorded ${n(c.gauge_m3s, 0)} cubic metres a second on ${day(k.sig!.datetime)}. Nineteen in twenty same-season days in its own record stayed below ${n(c.gauge_season_p95_m3s, 0)}.`
+            : c.gauge_cm !== undefined
+              ? `The second signal is a measurement: the river gauge nearby stood at ${n(c.gauge_cm, 0)} centimetres on ${day(k.sig!.datetime)}, which its operator, the German waterways service, rates as above mean high water.`
+              : c.flood_km !== undefined
+                ? `The second signal comes from a different source: NASA's natural-event tracker (EONET) lists a flood ${c.flood_km === 0 ? "covering this place" : `${n(c.flood_km, 1)} km away`}, dated ${day(k.sig!.datetime)}.`
+                : null,
         limits:
-          "This shows high flow in a river model. It is not a flood report: the model can miss the main channel and handles dams, diversions and flood banks poorly. " +
-          "Rivers fed by monsoon rain or snowmelt run high every peak season.",
+          "This shows high flow for the season in a river model. It does not show flooding at any one place: the model can miss the main channel and handles dams, diversions and flood banks poorly. " +
+          "A river can be high for the season and still far below its yearly peak.",
         numbers: [
           ["River flow (cubic metres a second)", v.discharge_m3s, e],
-          ["Long-term average (cubic metres a second)", v.mean_m3s, e],
-          ["Flow against the average (times)", v.ratio, e],
-          ["Flow against the usual level for the month (times)", v.seasonal_ratio, e],
-          ...(k.sig ? ([["Flow on the later day (cubic metres a second)", c.discharge_m3s, k.sig], ["Flood event distance (km)", c.flood_km, k.sig]] as KeyNumber[]) : []),
+          ["Highest same-season flow before (cubic metres a second)", v.season_high_m3s, e],
+          ["Year of that flow", v.season_high_year, e],
+          ["Average for the season (cubic metres a second)", v.season_mean_m3s, e],
+          ["Flow against the season's average (times)", v.seasonal_ratio, e],
+          ...(k.sig ? ([["Flow at the gauge (cubic metres a second)", c.gauge_m3s, k.sig], ["Level at the gauge (cm)", c.gauge_cm, k.sig], ["Flood distance (km)", c.flood_km, k.sig]] as KeyNumber[]) : []),
         ],
       };
     case "air_quality":
       return {
-        headline: [`${place}: fine-particle pollution above the WHO guideline for ${n(v.days_over, 0)} days`, `${place}: fine-particle pollution above the WHO guideline`],
+        headline: [`${place}: fine-particle pollution ${n(v.times_usual, 1)} times the usual level for the season`, `${place}: unusually bad air for the season`],
         seen:
-          `Modelled fine-particle pollution in ${place} averaged ${n(v.pm25_daily_ugm3, 1)} micrograms per cubic metre on ${day(e.datetime)}, ` +
-          `${n(v.times_guideline, 1)} times the World Health Organization's daily guideline of ${n(v.guideline_ugm3, 1)}. The guideline had been passed on ${n(v.days_over, 0)} day${s(v.days_over)} in a row. ` +
-          `Over the model's last full days the average was ${n(v.pm25_mean_ugm3, 1)} and the worst day ${n(v.pm25_max_ugm3, 1)}. The figures come from the Copernicus atmosphere model (CAMS), not from ground monitors.`,
+          `Modelled fine-particle pollution in ${place} averaged ${n(v.pm25_daily_ugm3, 1)} micrograms per cubic metre on ${day(e.datetime)}. ` +
+          `The same weeks of earlier years averaged ${n(v.season_mean_ugm3, 1)}, and nineteen days in twenty stayed at or below ${n(v.season_p95_ugm3, 1)}. The last ${n(v.days_over, 0)} days were all far above that line, averaging ${n(v.pm25_mean_ugm3, 1)}. ` +
+          "The figures come from the Copernicus atmosphere model (CAMS).",
+        extra: [
+          v.season_days_over_guideline_pct !== undefined &&
+            `The World Health Organization's daily guideline is ${n(v.guideline_ugm3, 1)}. The air here is above it on ${n(v.season_days_over_guideline_pct, 0)}% of days at this time of year, so passing it is not what is new.`,
+        ],
         second:
-          k.ind === "revisit" && c.pm25_daily_ugm3 !== undefined
-            ? `The second signal is the same model on a later day: on ${day(k.sig!.datetime)} the level was ${n(c.pm25_daily_ugm3, 1)} micrograms per cubic metre, still above the guideline${c.days_over !== undefined ? ` (${n(c.days_over, 0)} days in a row)` : ""}.`
+          k.ind === "sensor" && c.ground_mean_ugm3 !== undefined
+            ? `The second signal is instruments on the ground: ${c.stations === 1 ? "one monitor" : `up to ${n(c.stations, 0)} monitors`} listed by OpenAQ averaged ${n(c.ground_mean_ugm3, 1)} over the same days, ${n(c.ground_rise)} times the typical level of ${n(c.ground_before_ugm3, 1)} in the month before.`
             : null,
         limits:
-          "This shows dirty air in a model whose cells are tens of kilometres wide. It does not show what any one street or monitor measured: the model smooths out city hotspots and can misplace smoke and dust. " +
-          "It covers fine particles only, and the guideline is a health line, not a legal limit.",
+          "This shows unusually dirty air over a model cell tens of kilometres wide, and at a few monitors. It does not show what any one street breathed, or where the smoke or dust came from. " +
+          "The model's record is only a few years long, so normal for the season rests on few years. It covers fine particles only.",
         numbers: [
           ["Fine particles on the day (µg/m³)", v.pm25_daily_ugm3, e],
+          ["Usual level for the season (µg/m³)", v.season_mean_ugm3, e],
+          ["Times the usual level", v.times_usual, e],
+          ["Level nineteen days in twenty stay below (µg/m³)", v.season_p95_ugm3, e],
+          ["Days in a row far above that level", v.days_over, e],
           ["WHO daily guideline (µg/m³)", v.guideline_ugm3, e],
-          ["Times the guideline", v.times_guideline, e],
-          ["Days in a row above the guideline", v.days_over, e],
-          ["Worst day (µg/m³)", v.pm25_max_ugm3, e],
-          ...(k.sig ? ([["Fine particles on the later day (µg/m³)", c.pm25_daily_ugm3, k.sig]] as KeyNumber[]) : []),
+          ...(k.sig ? ([["Ground monitors, same days (µg/m³)", c.ground_mean_ugm3, k.sig], ["Ground monitors, month before (µg/m³)", c.ground_before_ugm3, k.sig]] as KeyNumber[]) : []),
         ],
       };
     case "enso": {
@@ -641,13 +653,13 @@ function indicatorThreshold(k: Case): Draft {
           `A magnitude ${n(v.magnitude, 1)} earthquake struck on ${day(e.datetime)} (UTC)${v.depth_km !== undefined ? `, ${n(v.depth_km, 1)} km below the surface` : ""}. ` +
           `The US Geological Survey gives its location as: ${where}.`,
         second:
-          c.reviewed !== undefined
-            ? `The second check is by the same agency: its seismologists have reviewed the event${c.sig !== undefined ? ` and rate its significance at ${n(c.sig, 0)} on their own scale` : ""}.`
+          c.emsc_magnitude !== undefined
+            ? `The second signal is a separate agency: Europe's earthquake centre (EMSC) lists the same earthquake at magnitude ${n(c.emsc_magnitude, 1)}, ${n(c.distance_km, 0)} km from the US position.`
             : null,
         limits:
           "Magnitude says nothing about damage: depth, building quality and how many people live nearby decide that. " +
-          "The review is the same agency checking its own detection, not a separate network.",
-        numbers: [["Magnitude", v.magnitude, e], ["Depth (km)", v.depth_km, e], ...(k.sig ? ([["Significance (USGS scale)", c.sig, k.sig]] as KeyNumber[]) : [])],
+          "Agencies share many seismic stations, and first estimates of magnitude and depth are often revised.",
+        numbers: [["Magnitude", v.magnitude, e], ["Depth (km)", v.depth_km, e], ...(k.sig ? ([["Magnitude in the second catalogue", c.emsc_magnitude, k.sig]] as KeyNumber[]) : [])],
       };
     }
   }

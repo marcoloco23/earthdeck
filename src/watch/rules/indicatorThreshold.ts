@@ -1,36 +1,47 @@
-// indicator_threshold@1.0 — one generic rule over the zero-key planetary indicators the repo
-// already ingests. The AOI's params pick the indicator; each has its own detector and its own
-// second signal:
+// indicator_threshold@2.0 — one generic rule over zero-key planetary indicators. A case means
+// "unusual for this place at this time of year", judged against the same weeks of earlier years,
+// and it is only confirmed by a different dataset for the same days. The AOI's params pick the
+// indicator:
 //
-//   sea_ice          NSIDC extent below the 1981–2010 p10 for the latest day   → confirm: still below on a later day (revisit)
-//   marine_heatwave  OISST anomaly ≥ minAnomalyC for ≥ minDays at a point       → confirm: still hot on a later day (revisit)
-//   river_discharge  GloFAS discharge ≥ ratio × the period mean at a point       → confirm: an EONET flood event within floodKm (provider), else a later day still high (revisit)
-//   air_quality      CAMS PM2.5 daily mean > WHO 15 µg/m³ for ≥ minDays          → confirm: a later full day still above (revisit)
-//   enso             ONI meets NOAA's event definition (≥ 5 seasons beyond ±0.5) → confirm: OISST at the Niño3.4 centre has the same-sign anomaly (method)
-//   quake            USGS M ≥ minMagnitude inside the AOI bbox                    → confirm: USGS marks it "reviewed" with sig ≥ minSig (method — same provider)
+//   sea_ice          NSIDC 5-day mean extent is the lowest on record for the date, by a margin   → OSI SAF's own record says the same
+//   marine_heatwave  Coral Reef Watch sea surface over the "strong heatwave" line for ≥ minDays   → OISST is as far above its own normal
+//   river_discharge  GloFAS flow above every same-season day of the last `years` years            → a river gauge, else an EONET flood nearby
+//   air_quality      CAMS PM2.5 over the same season's 95th percentile + margin for ≥ minDays     → ground monitors measured the rise too
+//   enso             ONI has just met NOAA's event definition (≥ 5 seasons beyond ±0.5)           → OISST at the Niño3.4 centre has the same sign
+//   quake            USGS M ≥ minMagnitude inside the AOI bbox                                    → EMSC, a separate agency, located it too
 //
-// Persistence confirmations compare data dates, not sweep times: in the sweep that opens the
-// case the data has not moved on, so confirmation always waits for a later observation.
-// Every value is a plain number; titles name places (the AOI), never people or companies.
+// Version 1.0 asked whether a fixed line was crossed (WHO guideline, 1981–2010 p10, 2× the yearly
+// mean). In most watched places those lines are crossed most of the time, and the "second
+// signal" was the same dataset a day later. A chronic state is now only ever a fact inside a
+// case (the share of same-season days over the WHO guideline), never the reason for one.
+//
+// A place without a second source stays a candidate: single-source, never publishable. It
+// expires after maxAgeDays, as does any case whose reading has gone stale.
 
-import type { Evidence, Geometry } from "../../ledger/schema.js";
-import { round } from "../../series.js";
+import type { SeasonalQuery, SeasonalResult } from "../../clients/seasonal.js";
+import { sameSeason, yearsBefore } from "../../clients/seasonal.js";
+import { PUBLIC_STATUSES, type Evidence, type Finding, type Geometry } from "../../ledger/schema.js";
+import { round, type SeriesPoint } from "../../series.js";
 import { addDays } from "../../util.js";
-import { dayStart, defineRule, num, ringBBox, type Candidate, type Confirmation, type RuleContext, type ToolCall } from "./types.js";
+import { dayStart, defineRule, num, ringBBox, type Candidate, type CaseReview, type Confirmation, type RuleContext, type ToolCall } from "./types.js";
+
+const VERSION = "2.0";
 
 export const INDICATOR_KINDS = ["sea_ice", "marine_heatwave", "river_discharge", "air_quality", "enso", "quake"] as const;
 export type IndicatorKind = (typeof INDICATOR_KINDS)[number];
 
 /** Per-indicator defaults (the rule-level `defaults` stay empty so a case's params show only what applies). */
 export const INDICATOR_DEFAULTS: Record<IndicatorKind, Record<string, unknown>> = {
-  sea_ice: { hemisphere: "arctic" },
-  marine_heatwave: { minAnomalyC: 1.5, minDays: 5, baselineYears: 10 },
-  // minSeasonalRatio (optional): also require latest ≥ this × the same calendar month of the
-  // other years — keeps a monsoon peak that is normal for the season from opening a case.
-  river_discharge: { ratio: 2.0, years: 10, floodKm: 200 },
-  air_quality: { minDays: 3, guideline: 15 },
-  enso: { confirmAnomalyC: 0.3, baselineYears: 10 },
-  quake: { minMagnitude: 7.0, minSig: 600, days: 7 },
+  // maxAgeDays: a reading older than this is not confirmed any more, and an unpublished case built on it expires.
+  sea_ice: { hemisphere: "arctic", marginMkm2: 0.2, maxAgeDays: 7 },
+  marine_heatwave: { minAnomalyC: 1.5, minDays: 5, years: 10, maxAgeDays: 10 },
+  // margin 0: the comparison is inside one model, against ~600 same-season days, and needs an outside source anyway.
+  river_discharge: { years: 20, margin: 0, minDays: 2, floodKm: 100, maxAgeDays: 10 },
+  // margin: a global model cell is tens of km wide and easily 25 % off, so a smaller exceedance means nothing.
+  air_quality: { minDays: 3, years: 4, margin: 0.25, guideline: 15, groundRise: 1.25, maxAgeDays: 10 },
+  // maxSeasons: only the first releases after an event is declared are news, not every month it lasts.
+  enso: { confirmAnomalyC: 0.3, baselineYears: 10, maxSeasons: 6, maxAgeDays: 100 },
+  quake: { minMagnitude: 7.0, days: 7, maxAgeDays: 14 },
 };
 
 const NINO34 = { lat: 0, lon: -145 }; // centre of the Niño3.4 box (5°N–5°S, 170°W–120°W)
@@ -38,32 +49,23 @@ const WHO_PM25 = 15;
 
 // ---- tool result shapes (the fields this rule reads) --------------------------------------
 
-interface SeaIceResult {
-  source: string;
-  pole: "north" | "south";
-  latest: { t: string; v: number };
-  anomalyVsAverage: number | null;
-  belowP10: boolean | null;
-  climatologyForDay: { doy: number; average: number; p10: number } | null;
-}
 interface OceanTempResult {
   source: string;
   gridCell: { lat: number; lon: number };
   window: { from: string; to: string; strideDays: number };
   series: { t: string; v: number | null }[];
 }
-interface RiverResult {
+interface MonitorsResult {
   source: string;
-  unit: string;
-  window: { from: string; to: string };
-  latest: { t: string; v: number | null } | null;
-  stats: { mean: number | null };
-  latestVsMean: number | null;
-  series: { t: string; v: number | null }[];
+  days: { t: string; v: number; stations: number }[];
+  exampleUrl: string;
 }
-interface AirResult {
-  source: string;
-  pm25Daily?: { t: string; v: number; hours: number }[];
+interface RiverLevelResult {
+  at: string;
+  levelCm: number;
+  meanHighWaterCm: number | null;
+  state: string;
+  url: string;
 }
 interface EnsoResult {
   source: string;
@@ -93,7 +95,7 @@ interface QuakesResult {
   quakes: QuakeRow[];
 }
 interface EventsResult {
-  events: { id: string; title: string; category: string; lastDate: string | null; coordinates: [number, number] | null; link: string }[];
+  events: { id: string; title: string; category: string; lastDate: string | null; coordinates: [number, number] | null; extent?: [number, number, number, number]; link: string }[];
 }
 
 // ---- shared helpers ----------------------------------------------------------------------
@@ -138,10 +140,32 @@ function shared(ctx: RuleContext, tool: string, args: Record<string, unknown>): 
 }
 
 function method(kind: IndicatorKind, params: P): Evidence["method"] {
-  return { name: "indicator_threshold", version: "1.0", params: { indicator: kind, ...params } };
+  return { name: "indicator_threshold", version: VERSION, params: { indicator: kind, ...params } };
 }
 
 const today = (ctx: RuleContext) => ctx.now.slice(0, 10);
+const ageDays = (ctx: RuleContext, at: string) => (Date.parse(ctx.now) - Date.parse(at)) / 86_400_000;
+const seasonal = (ctx: RuleContext, q: SeasonalQuery) => shared(ctx, "seasonal_history", { ...q }) as Promise<SeasonalResult>;
+
+/** The exact queries behind a comparison, for the evidence: the past-year query is one per year, the latest is kept. */
+const queries = (r: SeasonalResult, q: SeasonalQuery) => ({ dataset: r.dataset, recentUrl: r.recentUrl, historyUrl: r.historyUrls[r.historyUrls.length - 1], years: q.years, halfDays: q.halfDays });
+
+const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+/** Nearest-rank percentile of an unsorted list. */
+function quantile(v: number[], q: number): number {
+  const s = [...v].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))]!;
+}
+const present = (pts: SeriesPoint[]) => pts.filter((p): p is { t: string; v: number } => p.v !== null);
+/** How many of the last days in a row pass `over` (a missing day ends the run). */
+function trailingRun<T extends { t: string }>(days: T[], over: (d: T) => boolean): T[] {
+  const run: T[] = [];
+  for (let i = days.length - 1; i >= 0 && over(days[i]!); i--) {
+    if (run[0] && addDays(days[i]!.t, 1) !== run[0].t) break;
+    run.unshift(days[i]!);
+  }
+  return run;
+}
 const sign = (v: number) => (v >= 0 ? "+" : "−");
 const abs1 = (v: number) => Math.abs(v).toFixed(1);
 
@@ -155,58 +179,80 @@ function kmBetween(a: { lat: number; lon: number }, b: { lat: number; lon: numbe
 
 // ---- sea ice -----------------------------------------------------------------------------
 
-async function seaIce(ctx: RuleContext, p: P) {
-  const pole = p.hemisphere === "antarctic" ? "south" : "north";
-  const r = (await shared(ctx, "sea_ice", { pole })) as SeaIceResult;
-  const c = r.climatologyForDay;
-  if (!c || r.latest?.v == null) throw new Error("sea_ice: no climatology match for the latest day");
-  return { r, c, label: pole === "north" ? "Arctic" : "Antarctic", below: r.latest.v < c.p10 };
+const ICE_YEARS = 50; // back to 1978, the start of both records
+
+/** Five-day mean extent on `date` and the lowest five-day mean of any earlier year on that date. */
+export function iceRecord(r: Pick<SeasonalResult, "recent" | "history">, date: string) {
+  const fiveDay = (pts: SeriesPoint[], end: string, need: number) => {
+    const v = present(pts).filter((p) => p.t <= end && p.t > addDays(end, -5)).map((p) => p.v);
+    return v.length >= need ? mean(v) : null;
+  };
+  const now = fiveDay(r.recent, date, 4);
+  const past = Array.from({ length: ICE_YEARS }, (_, i) => yearsBefore(date, i + 1)).flatMap((d) => {
+    const v = fiveDay(r.history, d, 2); // the first decade has a value every other day
+    return v === null ? [] : [{ year: Number(d.slice(0, 4)), v }];
+  });
+  if (now === null || past.length < 30) return null;
+  const low = past.reduce((a, b) => (b.v < a.v ? b : a));
+  return { extent: round(now, 3), low: round(low.v, 3), lowYear: low.year, below: round(low.v - now, 3), years: past.length, average: round(mean(past.map((p) => p.v)), 3) };
 }
 
+const iceQuery = (p: P, dataset: "nsidc-sea-ice" | "osisaf-sea-ice", end: string): SeasonalQuery => ({ dataset, pole: p.hemisphere === "antarctic" ? "south" : "north", end, recentDays: 7, years: ICE_YEARS, halfDays: 0 });
+
+const iceValues = (x: NonNullable<ReturnType<typeof iceRecord>>) => ({ extent_mkm2: x.extent, previous_low_mkm2: x.low, previous_low_year: x.lowYear, below_previous_mkm2: x.below, average_mkm2: x.average, years_compared: x.years });
+
 async function detectSeaIce(ctx: RuleContext, p: P): Promise<Candidate | null> {
-  const { r, c, label, below } = await seaIce(ctx, p);
-  if (!below) return null;
-  const under = round(c.p10 - r.latest.v, 3);
-  const values = { extent_mkm2: r.latest.v, p10_mkm2: c.p10, anomaly_mkm2: r.anomalyVsAverage ?? round(r.latest.v - c.average, 3), below_p10_mkm2: under };
-  const observedAt = dayStart(r.latest.t);
+  const q = iceQuery(p, "nsidc-sea-ice", today(ctx));
+  const r = await seasonal(ctx, q);
+  const latest = present(r.recent).at(-1);
+  const x = latest ? iceRecord(r, latest.t) : null;
+  if (!latest || !x) throw new Error("sea_ice: no five-day mean for the latest day, or too few earlier years");
+  const margin = num(p.marginMkm2, 0.2);
+  if (x.below < margin) return null;
+  const label = p.hemisphere === "antarctic" ? "Antarctic" : "Arctic";
+  const values = iceValues(x);
+  const observedAt = dayStart(latest.t);
   return {
-    title: `${label} sea ice is below the lowest tenth of past years — ${r.latest.v.toFixed(2)} M km², ${under.toFixed(2)} M km² under the p10 line`,
+    title: `${label} sea ice is at a record low for the date — ${x.extent.toFixed(2)} M km², ${x.below.toFixed(2)} M km² under the old record`,
     summary:
-      `On ${r.latest.t} ${label} sea-ice extent was ${r.latest.v} million km². For this day of the year, 9 in 10 years of 1981–2010 had more ice (the 10th percentile is ${c.p10} M km²); ` +
-      `the 1981–2010 average is ${c.average} M km², so today is ${Math.abs(values.anomaly_mkm2)} M km² ${values.anomaly_mkm2 < 0 ? "below" : "above"} average. ` +
-      `A second, later day still below the line confirms it is not a one-day blip.`,
+      `Over the five days to ${latest.t} ${label} sea-ice extent averaged ${x.extent} million km². That is the lowest for this date in ${x.years + 1} years of satellite records, ` +
+      `${x.below} million km² below the previous low (${x.low}, set in ${x.lowYear}); the average of all earlier years is ${x.average}. ` +
+      `A case needs a margin of at least ${margin} million km²; a second, separately produced record has to agree before it is confirmed.`,
     observedAt,
     evidence: [
       {
-        id: `nsidc-${r.pole}-extent-${r.latest.t}`,
+        id: `nsidc-${q.pole}-extent-${latest.t}`,
         kind: "series",
         source: "nsidc-g02135-v4",
         datetime: observedAt,
-        href: "https://nsidc.org/data/g02135",
-        method: method("sea_ice", { hemisphere: p.hemisphere }),
-        summary: `${label} daily extent ${r.latest.v} M km² on ${r.latest.t}; 1981–2010 p10 for day ${c.doy} = ${c.p10} M km², average ${c.average} M km².`,
+        href: r.recentUrl,
+        method: method("sea_ice", { hemisphere: p.hemisphere, marginMkm2: margin, statistic: "mean of the 5 days ending on the date, same calendar days every year", ...queries(r, q) }),
+        summary: `NSIDC daily extent, five-day mean to ${latest.t}: ${x.extent} M km²; lowest of ${x.years} earlier years ${x.low} (${x.lowYear}).`,
         values,
       },
     ],
     values,
-    notes: [`Dataset: NSIDC Sea Ice Index v4 (G02135), daily extent vs the 1981–2010 day-of-year climatology (5-day trailing mean, passive microwave). Window: ${r.latest.t}.`],
+    notes: [`Dataset: NSIDC Sea Ice Index v4 (G02135), daily extent (area with ≥ 15% ice, passive microwave). Compared with the same calendar days of ${x.years} earlier years since 1978.`],
   };
 }
 
 async function confirmSeaIce(ctx: RuleContext, p: P, c0: Pick<Candidate, "observedAt">): Promise<Confirmation | null> {
-  const { r, c, label, below } = await seaIce(ctx, p);
-  if (!below || dayStart(r.latest.t) <= c0.observedAt) return null;
+  const date = c0.observedAt.slice(0, 10);
+  const q = iceQuery(p, "osisaf-sea-ice", date);
+  const r = await seasonal(ctx, q);
+  const x = iceRecord(r, date);
+  if (!x || x.below <= 0) return null;
   return {
-    independence: "revisit",
+    independence: "provider",
     signal: {
-      id: `nsidc-${r.pole}-extent-${r.latest.t}-persist`,
+      id: `osisaf-${q.pole}-extent-${date}`,
       kind: "series",
-      source: "nsidc-g02135-v4",
-      datetime: dayStart(r.latest.t),
-      href: "https://nsidc.org/data/g02135",
-      method: method("sea_ice", { hemisphere: p.hemisphere }),
-      summary: `${label} extent still below p10 on a later day: ${r.latest.v} M km² vs p10 ${c.p10} M km² (${r.latest.t}).`,
-      values: { extent_mkm2: r.latest.v, p10_mkm2: c.p10, below_p10_mkm2: round(c.p10 - r.latest.v, 3) },
+      source: "osisaf-sea-ice-index-v3",
+      datetime: dayStart(date),
+      href: r.recentUrl,
+      method: method("sea_ice", { hemisphere: p.hemisphere, ...queries(r, q) }),
+      summary: `EUMETSAT OSI SAF, processed separately from NSIDC, also has a record low for the date: ${x.extent} M km² against ${x.low} in ${x.lowYear}, the lowest of ${x.years} earlier years in its own record.`,
+      values: iceValues(x),
     },
   };
 }
@@ -278,89 +324,132 @@ async function sstAnomaly(ctx: RuleContext, pt: { lat: number; lon: number }, re
   return { ...a, gridCell: recent.gridCell, window: { from: recent.window.from, to: recent.window.to }, baseline: { from: base.window.from, to: base.window.to, points: base.series.length }, source: recent.source };
 }
 
+/**
+ * Pure: how each recent day compares with the same time of year in earlier years. `over` is how
+ * far above normal the day must be to count: Hobday et al.'s "strong" marine heatwave (twice the
+ * gap between normal and the 90th percentile), and never less than `minAnomaly`.
+ */
+export function heatDays(r: Pick<SeasonalResult, "recent" | "history">, years: number, halfDays: number, minAnomaly: number) {
+  return present(r.recent).flatMap(({ t, v }) => {
+    const ref = sameSeason(r.history, t, halfDays, years).map((x) => x.v);
+    if (ref.length < 30) return [];
+    const clim = mean(ref);
+    return [{ t, sst: v, clim: round(clim, 2), anomaly: round(v - clim, 2), over: round(Math.max(minAnomaly, 2 * (quantile(ref, 0.9) - clim)), 2) }];
+  });
+}
+
+const HEAT_HALF_DAYS = 8;
+const heatQuery = (p: P, pt: { lat: number; lon: number }, dataset: "crw-sst" | "crw-sst-anomaly" | "oisst-sst", end: string, recentDays: number): SeasonalQuery => ({
+  dataset,
+  ...pt,
+  end,
+  recentDays,
+  years: dataset === "crw-sst-anomaly" ? 0 : num(p.years, 10),
+  halfDays: HEAT_HALF_DAYS,
+});
+
 async function detectHeatwave(ctx: RuleContext, p: P): Promise<Candidate | null> {
   const pt = pointOf(ctx, p);
   const minA = num(p.minAnomalyC, 1.5);
   const minDays = num(p.minDays, 5);
-  const a = await sstAnomaly(ctx, pt, 60, num(p.baselineYears, 10), minA);
-  if (a.streak < minDays) return null;
-  const values = { sst_c: a.latest.sst, climatology_c: a.latest.clim, anomaly_c: a.latest.anomaly, days_over: a.streak, max_anomaly_c: a.maxAnomaly, threshold_c: minA };
-  const observedAt = dayStart(a.latest.t);
+  const fetched = minDays + 9;
+  // One cheap call first: the product's own anomaly uses a cooler, older normal, so a quiet week there is a quiet week here.
+  const gate = present((await seasonal(ctx, heatQuery(p, pt, "crw-sst-anomaly", today(ctx), fetched))).recent);
+  if (!gate.length) throw new Error(`marine_heatwave: no sea-surface data at ${pt.lat}, ${pt.lon}`);
+  if (trailingRun(gate, (d) => d.v >= minA).length < minDays) return null;
+
+  const q = heatQuery(p, pt, "crw-sst", today(ctx), fetched);
+  const r = await seasonal(ctx, q);
+  const days = heatDays(r, q.years, q.halfDays, minA);
+  const latest = days.at(-1);
+  if (!latest) throw new Error("marine_heatwave: too few same-season days in earlier years");
+  const run = trailingRun(days, (d) => d.anomaly >= d.over);
+  if (run.length < minDays) return null;
+  const cell = r.gridCell ?? pt;
+  const from = Number(latest.t.slice(0, 4)) - q.years;
+  const whole = run.length === days.length;
+  const values = { sst_c: latest.sst, climatology_c: latest.clim, anomaly_c: latest.anomaly, days_over: run.length, max_anomaly_c: Math.max(...run.map((d) => d.anomaly)), threshold_c: latest.over };
+  const observedAt = dayStart(latest.t);
   return {
-    title: `Marine heatwave at ${ctx.aoi.name}: the sea surface is ${abs1(a.latest.anomaly)} °C warmer than normal, ${a.wholeWindow ? "at least " : ""}${a.streak} days running`.slice(0, 200),
+    title: `Marine heatwave at ${ctx.aoi.name}: the sea surface is ${abs1(latest.anomaly)} °C warmer than normal, ${whole ? "at least " : ""}${run.length} days running`.slice(0, 200),
     summary:
-      `Sea-surface temperature at ${a.gridCell.lat}, ${a.gridCell.lon} was ${a.latest.sst} °C on ${a.latest.t}, ${a.latest.anomaly} °C above the same time of year in ${a.baseline.from.slice(0, 4)}–${a.baseline.to.slice(0, 4)} (${a.latest.clim} °C). ` +
-      `It has been at least ${minA} °C above normal for ${a.wholeWindow ? `all ${a.streak} days fetched (it began earlier)` : `${a.streak} consecutive days`} (peak ${a.maxAnomaly} °C). Heat this persistent stresses corals, kelp and fisheries; a later day still this warm confirms it.`,
+      `Sea-surface temperature at ${cell.lat}, ${cell.lon} was ${latest.sst} °C on ${latest.t}, ${latest.anomaly} °C above the same time of year in the ${q.years} years since ${from} (${latest.clim} °C). ` +
+      `It has been over the line for a strong marine heatwave (${latest.over} °C above normal on the latest day) for ${whole ? `all ${run.length} days fetched (it began earlier)` : `${run.length} consecutive days`}. ` +
+      `A separate sea-temperature analysis has to show the same heat before the case is confirmed.`,
     observedAt,
     evidence: [
       {
-        id: `oisst-${ctx.aoi.id}-${a.latest.t}`,
+        id: `crw-sst-${ctx.aoi.id}-${latest.t}`,
         kind: "series",
-        source: "noaa-oisst-v2.1",
+        source: "noaa-crw-coraltemp-v3.1",
         datetime: observedAt,
-        href: "https://www.ncei.noaa.gov/products/optimum-interpolation-sst",
-        method: method("marine_heatwave", { minAnomalyC: minA, minDays, baselineYears: num(p.baselineYears, 10), lat: pt.lat, lon: pt.lon }),
-        summary: `OISST ${a.window.from}…${a.window.to} at ${a.gridCell.lat}, ${a.gridCell.lon}: ${a.streak} trailing days ≥ +${minA} °C vs a ±15-day climatology from ${a.baseline.points} points.`,
+        href: r.recentUrl,
+        method: method("marine_heatwave", { minAnomalyC: minA, minDays, ...pt, ...queries(r, q) }),
+        summary: `CoralTemp ${run[0]!.t}…${latest.t} at ${cell.lat}, ${cell.lon}: ${run.length} trailing days over the strong-heatwave line, from the same ±${q.halfDays} days of ${q.years} earlier years.`,
         values,
       },
     ],
     values,
-    geometry: pointGeom(a.gridCell.lat, a.gridCell.lon),
-    notes: [`Dataset: NOAA OISST v2.1 (0.25°, daily, satellite + in-situ) via ERDDAP. Window ${a.window.from}…${a.window.to}; climatology = same ±15 days of ${a.baseline.from.slice(0, 4)}–${a.baseline.to.slice(0, 4)}.`],
+    geometry: pointGeom(cell.lat, cell.lon),
+    notes: [`Dataset: NOAA Coral Reef Watch CoralTemp v3.1 (5 km, daily, satellite). Normal = the same ±${q.halfDays} days of ${q.years} earlier years; line = the larger of ${minA} °C and twice the gap to the 90th percentile (Hobday et al. 2018, category "strong").`],
   };
 }
 
 async function confirmHeatwave(ctx: RuleContext, p: P, c0: Pick<Candidate, "observedAt">): Promise<Confirmation | null> {
   const pt = pointOf(ctx, p);
   const minA = num(p.minAnomalyC, 1.5);
-  const a = await sstAnomaly(ctx, pt, 60, num(p.baselineYears, 10), minA);
-  if (a.latest.anomaly < minA || dayStart(a.latest.t) <= c0.observedAt) return null;
+  const minDays = num(p.minDays, 5);
+  const date = c0.observedAt.slice(0, 10);
+  const q = heatQuery(p, pt, "oisst-sst", date, minDays);
+  const r = await seasonal(ctx, q);
+  const days = heatDays(r, q.years, q.halfDays, minA).filter((d) => d.t > addDays(date, -minDays) && d.t <= date);
+  // At least most of the case's own days must be in the second dataset, and all of those hot.
+  if (days.length < Math.ceil(minDays * 0.6) || days.some((d) => d.anomaly < minA)) return null;
+  const last = days.at(-1)!;
+  const avg = round(mean(days.map((d) => d.anomaly)), 2);
   return {
-    independence: "revisit",
+    independence: "sensor",
     signal: {
-      id: `oisst-${ctx.aoi.id}-${a.latest.t}-persist`,
+      id: `oisst-${ctx.aoi.id}-${last.t}`,
       kind: "series",
       source: "noaa-oisst-v2.1",
-      datetime: dayStart(a.latest.t),
-      href: "https://www.ncei.noaa.gov/products/optimum-interpolation-sst",
-      method: method("marine_heatwave", { minAnomalyC: minA, lat: pt.lat, lon: pt.lon }),
-      summary: `Still ${a.latest.anomaly} °C above normal on ${a.latest.t} (${a.streak} days running).`,
-      values: { anomaly_c: a.latest.anomaly, days_over: a.streak },
+      datetime: dayStart(last.t),
+      href: r.recentUrl,
+      method: method("marine_heatwave", { minAnomalyC: minA, ...pt, ...queries(r, q) }),
+      summary: `OISST, a separate analysis that also uses ship and buoy readings, averaged ${avg} °C above its own normal over ${days.length} of the same days (${days[0]!.t}…${last.t}), at least ${minA} °C on each.`,
+      values: { sst_c: last.sst, anomaly_c: avg, days_compared: days.length },
     },
   };
 }
 
 // ---- river discharge ---------------------------------------------------------------------
 
-async function river(ctx: RuleContext, p: P) {
-  const pt = pointOf(ctx, p);
-  const t = today(ctx);
-  const r = (await shared(ctx, "river_discharge", { lat: pt.lat, lon: pt.lon, start: addDays(t, -Math.round(num(p.years, 10) * 365)) })) as RiverResult;
-  if (r.latest?.v == null || !r.stats.mean) throw new Error("river_discharge: no latest value or period mean");
-  const ratio = r.latestVsMean ?? round(r.latest.v / r.stats.mean, 2);
-  // Same calendar month in the other years of the window: how unusual is it for the season?
-  const month = r.latest.t.slice(5, 7);
-  const year = r.latest.t.slice(0, 4);
-  const same = r.series.filter((s) => s.v !== null && s.t.slice(5, 7) === month && s.t.slice(0, 4) !== year).map((s) => s.v!);
-  const seasonalMean = same.length >= 3 ? same.reduce((a, b) => a + b, 0) / same.length : null;
-  return { pt, r, ratio, seasonalRatio: seasonalMean ? round(r.latest.v / seasonalMean, 2) : null, latest: r.latest as { t: string; v: number }, mean: r.stats.mean };
-}
+const RIVER_HALF_DAYS = 15;
 
 async function detectRiver(ctx: RuleContext, p: P): Promise<Candidate | null> {
-  const k = num(p.ratio, 2);
-  const { pt, r, ratio, seasonalRatio, latest, mean } = await river(ctx, p);
-  if (ratio < k) return null;
-  const minSeasonal = typeof p.minSeasonalRatio === "number" ? p.minSeasonalRatio : null;
-  if (minSeasonal !== null && (seasonalRatio === null || seasonalRatio < minSeasonal)) return null;
-  const values: Record<string, number> = { discharge_m3s: latest.v, mean_m3s: round(mean, 1), ratio, threshold_ratio: k };
-  if (seasonalRatio !== null) values.seasonal_ratio = seasonalRatio;
+  const pt = pointOf(ctx, p);
+  const margin = num(p.margin, 0);
+  const minDays = num(p.minDays, 2);
+  // Up to yesterday: the model's value for today is still a forecast.
+  const q: SeasonalQuery = { dataset: "glofas-discharge", ...pt, end: addDays(today(ctx), -1), recentDays: minDays + 5, years: num(p.years, 20), halfDays: RIVER_HALF_DAYS };
+  const r = await seasonal(ctx, q);
+  const days = present(r.recent).flatMap(({ t, v }) => {
+    const ref = sameSeason(r.history, t, q.halfDays, q.years);
+    const high = ref.reduce((a, b) => (b.v > a.v ? b : a), ref[0]!);
+    return ref.length >= 300 ? [{ t, v: Math.round(v), high, normal: mean(ref.map((x) => x.v)) }] : [];
+  });
+  const latest = days.at(-1);
+  if (!latest) throw new Error("river_discharge: no recent value, or too few same-season days in earlier years");
+  const run = trailingRun(days, (d) => d.v > d.high.v * (1 + margin));
+  if (run.length < minDays) return null;
+  const ratio = round(latest.v / latest.normal, 2);
+  const values = { discharge_m3s: latest.v, season_high_m3s: Math.round(latest.high.v), season_high_year: Number(latest.high.t.slice(0, 4)), season_mean_m3s: Math.round(latest.normal), seasonal_ratio: ratio, days_over: run.length, years_compared: q.years };
   const observedAt = dayStart(latest.t);
   return {
-    title: `${ctx.aoi.name} is running high: ${Math.round(latest.v).toLocaleString("en-US")} m³/s, ${ratio}× its ${num(p.years, 10)}-year average`.slice(0, 200),
+    title: `${ctx.aoi.name} is higher than at this time of year in any of the last ${q.years} years: ${latest.v.toLocaleString("en-US")} m³/s`.slice(0, 200),
     summary:
-      `Modelled river discharge at ${pt.lat}, ${pt.lon} was ${latest.v} m³/s on ${latest.t} — ${ratio}× the ${r.window.from.slice(0, 4)}–${r.window.to.slice(0, 4)} mean of ${round(mean, 1)} m³/s (threshold ${k}×). ` +
-      (seasonalRatio !== null ? `Against the same month in other years it is ${seasonalRatio}×${seasonalRatio < 1.2 ? " — high water for the season, not above it" : ""}. ` : "") +
-      `A flood report nearby (NASA EONET) or a later day still this high confirms it.`,
+      `Modelled river flow at ${pt.lat}, ${pt.lon} was ${latest.v} m³/s on ${latest.t}. In the same weeks of the last ${q.years} years it never passed ${values.season_high_m3s} m³/s (${values.season_high_year}); the average then is ${values.season_mean_m3s}, so this is ${ratio}× normal for the season. ` +
+      `It has been over that line for ${run.length} days. A river gauge or a flood report nearby has to agree before the case is confirmed.`,
     observedAt,
     evidence: [
       {
@@ -368,136 +457,190 @@ async function detectRiver(ctx: RuleContext, p: P): Promise<Candidate | null> {
         kind: "series",
         source: "glofas-v4",
         datetime: observedAt,
-        href: "https://open-meteo.com/en/docs/flood-api",
-        method: method("river_discharge", { ratio: k, years: num(p.years, 10), lat: pt.lat, lon: pt.lon, ...(minSeasonal !== null ? { minSeasonalRatio: minSeasonal } : {}) }),
-        summary: `GloFAS discharge ${latest.v} m³/s on ${latest.t}; period mean ${round(mean, 1)} m³/s (${r.window.from}…${r.window.to}).`,
+        href: r.recentUrl,
+        method: method("river_discharge", { margin, minDays, ...pt, ...queries(r, q) }),
+        summary: `GloFAS flow ${latest.v} m³/s on ${latest.t}; highest same-season day (±${q.halfDays} days) of ${q.years} earlier years ${values.season_high_m3s} m³/s on ${latest.high.t}, mean ${values.season_mean_m3s}.`,
         values,
       },
     ],
     values,
     geometry: pointGeom(pt.lat, pt.lon),
-    notes: [`Dataset: GloFAS river discharge (hydrological model, ~5 km) via Open-Meteo. Window ${r.window.from}…${r.window.to}; mean over the whole window, all seasons.`],
+    notes: [`Dataset: GloFAS river discharge (hydrological model, ~5 km) via Open-Meteo. Compared with the same ±${q.halfDays} days of ${q.years} earlier years, so an ordinary monsoon or snowmelt peak does not count.`],
     tags: ["high-water"],
   };
 }
 
+/** `gauge` param: a measured second source for this river, where an open one exists. */
+interface GaugeParam {
+  network: "usgs" | "wsv";
+  station: string;
+}
+
 async function confirmRiver(ctx: RuleContext, p: P, c0: Pick<Candidate, "observedAt">): Promise<Confirmation | null> {
   const pt = pointOf(ctx, p);
-  const km = num(p.floodKm, 200);
+  const date = c0.observedAt.slice(0, 10);
+  const gauge = p.gauge as GaugeParam | undefined;
+  if (gauge?.network === "usgs") {
+    const q: SeasonalQuery = { dataset: "usgs-discharge", station: gauge.station, end: date, recentDays: 3, years: num(p.years, 20), halfDays: RIVER_HALF_DAYS };
+    const r = await seasonal(ctx, q);
+    const last = present(r.recent).at(-1);
+    const ref = last ? sameSeason(r.history, last.t, q.halfDays, q.years).map((x) => x.v) : [];
+    if (last && ref.length >= 150 && last.v >= quantile(ref, 0.95))
+      return {
+        independence: "sensor",
+        signal: {
+          id: `usgs-${gauge.station}-${last.t}`,
+          kind: "series",
+          source: "usgs-water-data",
+          datetime: dayStart(last.t),
+          href: r.recentUrl,
+          method: method("river_discharge", { gauge, ...queries(r, q) }),
+          summary: `The USGS gauge ${gauge.station} measured ${last.v} m³/s on ${last.t}, above 95% of the same-season days in its own record (${Math.round(quantile(ref, 0.95))} m³/s, ${ref.length} days compared).`,
+          values: { gauge_m3s: last.v, gauge_season_p95_m3s: Math.round(quantile(ref, 0.95)) },
+        },
+      };
+  }
+  if (gauge?.network === "wsv") {
+    const g = (await shared(ctx, "river_level", { station: gauge.station })) as RiverLevelResult;
+    if (g.state === "high" && Math.abs(Date.parse(g.at) - Date.parse(c0.observedAt)) <= 4 * 86_400_000)
+      return {
+        independence: "sensor",
+        signal: {
+          id: `wsv-${gauge.station.toLowerCase()}-${g.at}`,
+          kind: "record",
+          source: "wsv-pegelonline",
+          datetime: g.at,
+          href: g.url,
+          method: method("river_discharge", { gauge }),
+          summary: `The German waterway gauge ${gauge.station} stood at ${g.levelCm} cm on ${g.at}; its operator rates that above mean high water${g.meanHighWaterCm !== null ? ` (${g.meanHighWaterCm} cm)` : ""}.`,
+          values: { gauge_cm: g.levelCm, ...(g.meanHighWaterCm !== null ? { gauge_mean_high_cm: g.meanHighWaterCm } : {}) },
+        },
+      };
+  }
+  const km = num(p.floodKm, 100);
+  const near = 10; // days between the flood report and the reading
   const box: [number, number, number, number] = ringBBox([pt.lon - 0.01, pt.lat - 0.01, pt.lon + 0.01, pt.lat + 0.01], km);
   const ev = (await shared(ctx, "events", { category: "floods", status: "all", bbox: box, days: 30, limit: 50 })) as EventsResult;
-  const flood = ev.events.find((e) => e.coordinates && kmBetween(pt, { lon: e.coordinates[0], lat: e.coordinates[1] }) <= km);
-  if (flood) {
-    const d = kmBetween(pt, { lon: flood.coordinates![0], lat: flood.coordinates![1] });
-    return {
-      independence: "provider",
-      signal: {
-        id: flood.id,
-        kind: "alert",
-        source: "nasa-eonet",
-        datetime: flood.lastDate && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(flood.lastDate) ? flood.lastDate : ctx.now.replace(/\.\d+Z$/, "Z"),
-        href: flood.link?.startsWith("http") ? flood.link : undefined,
-        method: method("river_discharge", { floodKm: km }),
-        summary: `EONET flood event "${flood.title}" ${round(d, 0)} km from the gauge point.`.slice(0, 2000),
-        values: { flood_km: round(d, 1) },
-      },
-    };
-  }
-  const { ratio, seasonalRatio, latest } = await river(ctx, p);
-  const minSeasonal = typeof p.minSeasonalRatio === "number" ? p.minSeasonalRatio : null;
-  if (ratio < num(p.ratio, 2) || (minSeasonal !== null && (seasonalRatio === null || seasonalRatio < minSeasonal)) || dayStart(latest.t) <= c0.observedAt) return null;
+  const floods = ev.events.flatMap((e) => {
+    if (!e.lastDate || Math.abs(Date.parse(e.lastDate) - Date.parse(c0.observedAt)) > near * 86_400_000) return [];
+    // Floods come as outlines: distance is to the nearest edge of the outline's box, 0 inside it.
+    const x = e.extent;
+    const at = x ? { lon: Math.min(Math.max(pt.lon, x[0]), x[2]), lat: Math.min(Math.max(pt.lat, x[1]), x[3]) } : e.coordinates ? { lon: e.coordinates[0], lat: e.coordinates[1] } : null;
+    const d = at ? kmBetween(pt, at) : Infinity;
+    return d <= km ? [{ ...e, lastDate: e.lastDate, d }] : [];
+  });
+  const flood = floods.sort((a, b) => a.d - b.d)[0];
+  if (!flood) return null;
+  const d = flood.d;
   return {
-    independence: "revisit",
+    independence: "provider",
     signal: {
-      id: `glofas-${ctx.aoi.id}-${latest.t}-persist`,
-      kind: "series",
-      source: "glofas-v4",
-      datetime: dayStart(latest.t),
-      href: "https://open-meteo.com/en/docs/flood-api",
-      method: method("river_discharge", { ratio: num(p.ratio, 2), lat: pt.lat, lon: pt.lon }),
-      summary: `Still ${ratio}× the period mean on ${latest.t} (${latest.v} m³/s).`,
-      values: { discharge_m3s: latest.v, ratio },
+      id: flood.id,
+      kind: "alert",
+      source: "nasa-eonet",
+      datetime: new Date(flood.lastDate).toISOString().replace(/\.\d+Z$/, "Z"),
+      href: flood.link?.startsWith("http") ? flood.link : undefined,
+      method: method("river_discharge", { floodKm: km, withinDays: near }),
+      summary: `EONET flood event "${flood.title}" ${round(d, 0)} km from the point, dated within ${near} days of the reading.`.slice(0, 2000),
+      values: { flood_km: round(d, 1) },
     },
   };
 }
 
 // ---- air quality -------------------------------------------------------------------------
 
-/** Pure: trailing run of full days (≥ 18 valid hours) with PM2.5 mean above `guideline`. */
-export function pm25Streak(daily: { t: string; v: number; hours: number }[], guideline: number) {
-  const full = daily.filter((d) => d.hours >= 18);
-  const last = full[full.length - 1];
-  if (!last) return null;
-  let n = 0;
-  for (let i = full.length - 1; i >= 0 && full[i]!.v > guideline; i--) n++;
-  const run = full.slice(full.length - n);
-  return { last, days: n, max: run.length ? Math.max(...run.map((d) => d.v)) : last.v, mean: run.length ? round(run.reduce((s, d) => s + d.v, 0) / run.length, 1) : last.v };
-}
-
-async function air(ctx: RuleContext, p: P) {
-  const pt = pointOf(ctx, p);
-  const r = (await shared(ctx, "air_quality", { lat: pt.lat, lon: pt.lon, pastDays: 7 })) as AirResult;
-  if (!r.pm25Daily) throw new Error("air_quality: result has no pm25Daily (tool too old?)");
-  const s = pm25Streak(r.pm25Daily, num(p.guideline, WHO_PM25));
-  if (!s) throw new Error("air_quality: no full day of PM2.5 data");
-  return { pt, s };
-}
+const AIR_HALF_DAYS = 15;
+const GROUND_BEFORE_DAYS = 30;
 
 async function detectAir(ctx: RuleContext, p: P): Promise<Candidate | null> {
+  const pt = pointOf(ctx, p);
   const minDays = num(p.minDays, 3);
   const g = num(p.guideline, WHO_PM25);
-  const { pt, s } = await air(ctx, p);
-  if (s.days < minDays) return null;
-  const values = { pm25_daily_ugm3: s.last.v, days_over: s.days, guideline_ugm3: g, pm25_mean_ugm3: s.mean, pm25_max_ugm3: s.max, times_guideline: round(s.last.v / g, 1) };
-  const observedAt = dayStart(s.last.t);
+  const margin = num(p.margin, 0.25);
+  // Up to yesterday: today's later hours are a forecast.
+  const q: SeasonalQuery = { dataset: "cams-pm25", ...pt, end: addDays(today(ctx), -1), recentDays: minDays + 7, years: num(p.years, 4), halfDays: AIR_HALF_DAYS };
+  const r = await seasonal(ctx, q);
+  const days = present(r.recent).flatMap(({ t, v }) => {
+    const ref = sameSeason(r.history, t, q.halfDays, q.years).map((x) => x.v);
+    return ref.length >= 45 ? [{ t, v, ref, p95: round(quantile(ref, 0.95), 1) }] : [];
+  });
+  const latest = days.at(-1);
+  if (!latest) throw new Error("air_quality: no full recent day, or too few same-season days in earlier years");
+  const run = trailingRun(days, (d) => d.v > Math.max(d.p95, g) * (1 + margin));
+  if (run.length < minDays) return null;
+  const usual = round(mean(latest.ref), 1);
+  const share = round((100 * latest.ref.filter((v) => v > g).length) / latest.ref.length, 0);
+  const values = {
+    pm25_daily_ugm3: latest.v,
+    pm25_mean_ugm3: round(mean(run.map((d) => d.v)), 1),
+    days_over: run.length,
+    season_mean_ugm3: usual,
+    season_p95_ugm3: latest.p95,
+    times_usual: round(latest.v / usual, 1),
+    guideline_ugm3: g,
+    season_days_over_guideline_pct: share,
+  };
+  const observedAt = dayStart(latest.t);
   return {
-    title: `${ctx.aoi.name}: fine-particle pollution above the WHO limit ${s.days} days running — ${s.last.v} µg/m³, ${values.times_guideline}× the guideline`.slice(0, 200),
+    title: `${ctx.aoi.name}: fine-particle pollution far above normal for the season ${run.length} days running — ${latest.v} µg/m³, ${values.times_usual}× the usual level`.slice(0, 200),
     summary:
-      `Modelled PM2.5 near ${pt.lat}, ${pt.lon} averaged ${s.last.v} µg/m³ on ${s.last.t}; every one of the last ${s.days} full days was above the WHO 24-hour guideline of ${g} µg/m³ ` +
-      `(mean ${s.mean}, worst day ${s.max}). Fine particles reach deep into the lungs; a later day still above the limit confirms the episode.`,
+      `Modelled PM2.5 near ${pt.lat}, ${pt.lon} averaged ${latest.v} µg/m³ on ${latest.t}. The same weeks of earlier years averaged ${usual} µg/m³, and only 1 day in 20 passed ${latest.p95}. The last ${run.length} full days were each at least ${round(margin * 100, 0)}% above that line. ` +
+      `(Being above the WHO 24-hour guideline of ${g} µg/m³ is not the news here: ${share}% of days in this season are.) Ground monitors have to show the rise too before the case is confirmed.`,
     observedAt,
     evidence: [
       {
-        id: `cams-pm25-${ctx.aoi.id}-${s.last.t}`,
+        id: `cams-pm25-${ctx.aoi.id}-${latest.t}`,
         kind: "series",
         source: "cams-global",
         datetime: observedAt,
-        href: "https://open-meteo.com/en/docs/air-quality-api",
-        method: method("air_quality", { minDays, guideline: g, lat: pt.lat, lon: pt.lon }),
-        summary: `CAMS PM2.5 daily means (UTC, ≥ 18 h): ${s.days} trailing day(s) above ${g} µg/m³, latest ${s.last.t} = ${s.last.v}.`,
+        href: r.recentUrl,
+        method: method("air_quality", { minDays, margin, guideline: g, ...pt, ...queries(r, q) }),
+        summary: `CAMS PM2.5 daily means (UTC, ≥ 18 h): ${run.map((d) => `${d.t} ${d.v}`).join(", ").slice(0, 600)} µg/m³. Same ±${q.halfDays} days of earlier years: ${latest.ref.length} days, mean ${usual}, 95th percentile ${latest.p95}.`,
         values,
       },
     ],
     values,
     geometry: pointGeom(pt.lat, pt.lon),
-    notes: [`Dataset: Copernicus CAMS global forecast/analysis (~40 km) via Open-Meteo, hourly PM2.5 averaged to UTC days; last 7 days, forecast hours excluded.`],
+    notes: [`Dataset: Copernicus CAMS global analysis (~40 km) via Open-Meteo, hourly PM2.5 averaged to UTC days. Its record starts in August 2022, so "normal for the season" rests on at most ${q.years} earlier years.`],
   };
 }
 
 async function confirmAir(ctx: RuleContext, p: P, c0: Pick<Candidate, "observedAt">): Promise<Confirmation | null> {
+  const stations = Array.isArray(p.monitors) ? (p.monitors as number[]) : [];
+  if (!stations.length) return null; // no open monitor here: the case stays single-source
+  const minDays = num(p.minDays, 3);
   const g = num(p.guideline, WHO_PM25);
-  const { pt, s } = await air(ctx, p);
-  if (s.days < 1 || dayStart(s.last.t) <= c0.observedAt) return null;
+  const date = c0.observedAt.slice(0, 10);
+  const start = addDays(date, -(minDays - 1));
+  const from = addDays(start, -GROUND_BEFORE_DAYS);
+  const r = (await shared(ctx, "air_monitors", { stations, from, to: date })) as MonitorsResult;
+  const during = r.days.filter((d) => d.t >= start);
+  const before = r.days.filter((d) => d.t < start).map((d) => d.v);
+  if (during.length < minDays || before.length < GROUND_BEFORE_DAYS / 2) return null;
+  const level = round(mean(during.map((d) => d.v)), 1);
+  const usual = round(quantile(before, 0.5), 1);
+  const rise = round(level / usual, 2);
+  if (level <= g || rise < num(p.groundRise, 1.25)) return null;
   return {
-    independence: "revisit",
+    independence: "sensor",
     signal: {
-      id: `cams-pm25-${ctx.aoi.id}-${s.last.t}-persist`,
+      id: `openaq-${ctx.aoi.id}-${date}`,
       kind: "series",
-      source: "cams-global",
-      datetime: dayStart(s.last.t),
-      href: "https://open-meteo.com/en/docs/air-quality-api",
-      method: method("air_quality", { guideline: g, lat: pt.lat, lon: pt.lon }),
-      summary: `Still above ${g} µg/m³ on ${s.last.t}: ${s.last.v} µg/m³ (${s.days} days running).`,
-      values: { pm25_daily_ugm3: s.last.v, days_over: s.days },
+      source: "openaq-archive",
+      datetime: dayStart(date),
+      href: r.exampleUrl,
+      method: method("air_quality", { stations, from, to: date, statistic: "median of the stations' daily means; the days before are summarised by their median" }),
+      summary: `Ground monitors (OpenAQ stations ${stations.join(", ")}) averaged ${level} µg/m³ over the same ${during.length} days, ${rise}× their median of ${usual} over the ${before.length} days before with data.`,
+      values: { ground_mean_ugm3: level, ground_before_ugm3: usual, ground_rise: rise, stations: Math.max(...during.map((d) => d.stations)) },
     },
   };
 }
 
 // ---- ENSO --------------------------------------------------------------------------------
 
-async function detectEnso(ctx: RuleContext, _p: P): Promise<Candidate | null> {
+async function detectEnso(ctx: RuleContext, p: P): Promise<Candidate | null> {
   const r = (await shared(ctx, "enso", { months: 36 })) as EnsoResult;
-  if (!r.meetsEventDefinition || r.phase === "Neutral") return null;
+  if (!r.meetsEventDefinition || r.phase === "Neutral" || r.consecutiveSeasons > num(p.maxSeasons, 6)) return null;
   const dir = r.latest.oni >= 0 ? 1 : -1;
   const start = r.series[r.series.length - r.consecutiveSeasons]?.t ?? `${r.latest.year}`;
   const end = r.series[r.series.length - 1]?.t ?? `${r.latest.year}`;
@@ -518,7 +661,7 @@ async function detectEnso(ctx: RuleContext, _p: P): Promise<Candidate | null> {
         source: "noaa-cpc-oni",
         datetime: observedAt,
         href: "https://origin.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ONI_v5.php",
-        method: method("enso", {}),
+        method: method("enso", { maxSeasons: num(p.maxSeasons, 6), dataUrl: "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt" }),
         summary: `ONI ${r.consecutiveSeasons} consecutive seasons beyond ±0.5 °C, ${start}…${end} (season midpoints); latest ${r.latest.season} ${r.latest.year} = ${r.latest.oni} °C.`,
         values,
       },
@@ -576,7 +719,7 @@ async function detectQuake(ctx: RuleContext, p: P): Promise<Candidate | null> {
       `A magnitude ${top.mag} earthquake struck ${top.place || `inside ${ctx.aoi.name}`} at ${observedAt}${top.depthKm !== null ? `, ${top.depthKm} km deep` : ""}` +
       `${top.tsunami ? "; USGS flagged tsunami potential" : ""}${top.alert ? `; PAGER alert level ${top.alert}` : ""}. ` +
       (hits.length > 1 ? `${hits.length} quakes of M${minMag}+ in the region in the last ${days} days. ` : "") +
-      `Confirmation is USGS's own human review of the event — same provider, different check.`,
+      `A second agency has to list the same earthquake before the case is confirmed.`,
     observedAt,
     evidence: hits.slice(0, 10).map((q) => ({
       id: q.id,
@@ -595,23 +738,28 @@ async function detectQuake(ctx: RuleContext, p: P): Promise<Candidate | null> {
   };
 }
 
-async function confirmQuake(ctx: RuleContext, p: P, c0: Pick<Candidate, "evidence">): Promise<Confirmation | null> {
-  const { hits } = await quakes(ctx, p);
-  const minSig = num(p.minSig, 600);
-  const ids = new Set(c0.evidence.map((e) => e.id));
-  const q = hits.find((h) => ids.has(h.id) && h.status === "reviewed" && (h.sig ?? 0) >= minSig);
+async function confirmQuake(ctx: RuleContext, p: P, c0: Pick<Candidate, "evidence" | "observedAt" | "geometry">): Promise<Confirmation | null> {
+  const [w, so, e, n] = ctx.aoi.bbox;
+  const days = Math.min(30, Math.ceil(ageDays(ctx, c0.observedAt)) + 1);
+  // A wider box and a lower floor: two agencies differ a little on place and magnitude.
+  const args = { network: "emsc", bbox: [Math.max(-180, w - 1), Math.max(-90, so - 1), Math.min(180, e + 1), Math.min(90, n + 1)], minMagnitude: round(num(p.minMagnitude, 7) - 0.4, 1), days, limit: 50 };
+  const r = (await shared(ctx, "quakes", args)) as QuakesResult;
+  if (c0.geometry?.type !== "Point") return null;
+  const at = { lon: c0.geometry.coordinates[0], lat: c0.geometry.coordinates[1] };
+  const q = r.quakes.find((x) => x.mag !== null && Math.abs(Date.parse(x.time) - Date.parse(c0.observedAt)) <= 60_000 && kmBetween(at, x) <= 100);
   if (!q) return null;
+  const km = round(kmBetween(at, q), 0);
   return {
-    independence: "method",
+    independence: "provider",
     signal: {
-      id: `${q.id}-reviewed`,
+      id: `emsc-${q.id}`,
       kind: "record",
-      source: "usgs-comcat-review",
+      source: "emsc-seismicportal",
       datetime: q.time.replace(/\.\d+Z$/, "Z"),
-      href: q.url.startsWith("http") ? q.url : undefined,
-      method: method("quake", { minSig }),
-      summary: `USGS reviewed event ${q.id} (M${q.mag}); significance ${q.sig} ≥ ${minSig}. Same provider as the detection — a human review, not an independent network.`,
-      values: { sig: q.sig ?? 0, reviewed: 1 },
+      href: q.url,
+      method: method("quake", { matchSeconds: 60, matchKm: 100 }),
+      summary: `The European-Mediterranean Seismological Centre lists the same earthquake: M${q.mag}, ${km} km from the USGS position${q.depthKm !== null ? `, ${q.depthKm} km deep` : ""}.`,
+      values: { emsc_magnitude: q.mag!, distance_km: km },
     },
   };
 }
@@ -651,22 +799,23 @@ export function indicatorBlindSpots(spots: readonly string[], indicator: unknown
 
 export const indicatorThreshold = defineRule({
   name: "indicator_threshold",
-  version: "1.0",
+  version: VERSION,
   tier: 1,
-  description: "A planetary indicator (sea ice, sea temperature, river flow, air quality, ENSO, earthquakes) crossed a published threshold at a watched place.",
+  description: "A planetary indicator (sea ice, sea temperature, river flow, air quality, ENSO, earthquakes) is unusual for this place at this time of year, or a rare event was recorded.",
   blindSpots: [
     "Sea ice: extent is area with ≥ 15% ice, not volume or thickness — thin new ice counts the same as old multi-year ice.",
-    "Sea ice: passive microwave misreads melt ponds and coastal cells; the p10 line is 1981–2010, so a warming world crosses it more often.",
-    "Marine heatwave: one 0.25° cell stands for a whole reef or sea; the baseline is only the previous 10 years (already warm), sampled every ~10 days.",
-    "Marine heatwave: OISST lags ~2 weeks and sees the surface skin only — heat below a few metres, where corals live, is not measured.",
-    "River: GloFAS discharge is modelled, not gauged; the cell may miss the main channel, and dams, diversions and levees are poorly represented.",
-    "River: the 2× line is against the all-season mean, so monsoon and snowmelt rivers cross it every peak season unless minSeasonalRatio also requires it to be high for the month.",
-    "Air quality: CAMS is a ~40 km model, not a monitor; it smooths city hotspots and can misplace dust and smoke plumes.",
-    "Air quality: PM2.5 only — ozone, NO₂ and indoor air are not judged, and the WHO guideline is a health line, not a legal limit.",
+    "Sea ice: passive microwave misreads melt ponds and coastal cells; both records come from the same kind of satellite sensor, processed by separate agencies.",
+    "Marine heatwave: one 5 km cell stands for a whole reef or sea; normal is only the previous 10 years, which were already warm.",
+    "Marine heatwave: only the sea surface is seen — heat below a few metres, where corals live, is not measured. The two analyses share some satellites.",
+    "River: GloFAS flow is modelled, not gauged; the cell may miss the main channel, and dams, diversions and levees are poorly represented.",
+    "River: only the Mississippi and Rhine points have an open gauge; elsewhere a case needs a flood report, so high water nobody reported stays unconfirmed.",
+    "Air quality: CAMS is a ~40 km model; it smooths city hotspots and can misplace dust and smoke. Its record starts in 2022, so normal for the season rests on few years.",
+    "Air quality: a handful of ground monitors stand for a whole city, some of them low-cost sensors; a place without open monitors stays single-source.",
+    "Air quality: PM2.5 only — ozone, NO₂ and indoor air are not judged. Air that is always bad opens no case, however unhealthy it is.",
     "ENSO: ONI is a 3-month running mean released monthly, so an event is declared months after it starts; the confirmation is one OISST point, not the Niño3.4 box.",
-    "Earthquakes: magnitude says nothing about damage — depth, building codes and population decide that; USGS review is the same provider checking its own event.",
+    "Earthquakes: magnitude says nothing about damage — depth, building codes and population decide that.",
     "Earthquakes: a sweep more than 30 days late misses older events; only the strongest quake per region per case window leads the case.",
-    "All: global zero-key feeds can go stale or be revised; a threshold crossing is a signal to look, not a verdict on cause or impact.",
+    "All: global zero-key feeds can go stale or be revised; an unusual reading is a signal to look, not a verdict on cause or impact.",
   ],
   blindSpotsFor(params) {
     return indicatorBlindSpots(this.blindSpots, params.indicator);
@@ -677,11 +826,29 @@ export const indicatorThreshold = defineRule({
 
   async detect(ctx: RuleContext): Promise<Candidate | null> {
     const { kind, p } = indicatorParams(ctx.params);
-    return DETECT[kind](ctx, p);
+    const c = await DETECT[kind](ctx, p);
+    if (c && ageDays(ctx, c.observedAt) > num(p.maxAgeDays, 10)) throw new Error(`${kind}: the newest reading is from ${c.observedAt.slice(0, 10)}, too old to open a case on`);
+    return c;
+  },
+
+  async review(ctx: RuleContext, f: Finding): Promise<CaseReview | null> {
+    const { kind, p } = indicatorParams(ctx.params);
+    const isPublic = PUBLIC_STATUSES.includes(f.status);
+    if (f.rule.version !== VERSION) {
+      // Not grandfathered: the place is judged afresh in this same sweep. A public case is left
+      // for a reviewer to correct or withdraw — a rule change alone must not rewrite the site.
+      return isPublic ? null : { to: "expired", reason: `Opened under indicator_threshold@${f.rule.version}, whose line was crossed most of the time and whose second signal was the same dataset. Judged again from scratch under @${VERSION}.` };
+    }
+    const newest = f.evidence.map((e) => e.datetime).reduce((a, b) => (a > b ? a : b));
+    if (isPublic) return ageDays(ctx, newest) > ctx.aoi.cooldownDays ? { to: "resolved", reason: `Over: the last unusual reading was on ${newest.slice(0, 10)}.` } : null;
+    const maxAge = num(p.maxAgeDays, 10);
+    if (ageDays(ctx, f.status === "candidate" ? f.observedAt : newest) <= maxAge) return null;
+    return { to: "expired", reason: f.status === "candidate" ? `No second source showed it within ${maxAge} days, so it stays a single-source reading.` : `The last unusual reading was on ${newest.slice(0, 10)}, too old to publish as news.` };
   },
 
   async confirm(ctx: RuleContext, c): Promise<Confirmation | null> {
     const { kind, p } = indicatorParams(ctx.params);
+    if (ageDays(ctx, c.observedAt) > num(p.maxAgeDays, 10)) return null;
     switch (kind) {
       case "sea_ice":
         return confirmSeaIce(ctx, p, c);

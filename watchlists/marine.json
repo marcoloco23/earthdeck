@@ -1,107 +1,14 @@
 {
   "version": 1,
-  "name": "Marine protected areas — fishing inside no-take reserves",
-  "description": "16 large no-take or strictly protected marine reserves (WDPA ids from WDPA v202512 via the GFW data API; extents from the GFW public-mpa-all polygons), tiled to ≤ 25 deg² (antimeridian-crossing reserves split). Rule mpa_fishing@1.0: ≥ 50 h of Global Fishing Watch apparent fishing in 30 days in a tile, confirmed when the same bar is met inside the legal polygon or the fishing persists a week later. Left out: Chagos/BIOT (not in the current WDPA/GFW MPA list), Ross Sea (circumpolar extent → ~35 tiles at 25 deg²), Natural Park of the Coral Sea (IUCN VI, < 1% no-take). Thresholds are starting points to tune against real sweeps.",
+  "name": "Marine reserves — fishing where commercial fishing is banned",
+  "description": "16 large marine reserves, one entry each (WDPA ids from WDPA v202512 via the GFW data API; boxes are the extent of the GFW public-mpa-all polygons, split only at the antimeridian). Rule mpa_fishing@2.0 opens a case only where `closure` names the law that bans commercial fishing, with a link and the day it was read: ≥ 50 h of Global Fishing Watch apparent fishing inside the polygon in 30 days, read 30 days late, and well above the same days of earlier years; confirmed when the next 30 days pass the bar too. Four reserves carry `notClosed` instead (fishing is lawful in all or part of the mapped area): they stay on the map and open no case. Legal status was checked on 2026-12-22 and can change; check it again before relying on it. Left out: Chagos/BIOT (not in the current WDPA/GFW MPA list), Ross Sea (circumpolar extent), Natural Park of the Coral Sea (IUCN VI, < 1% no-take).",
   "aois": [
     {
-      "id": "mpa-papahanaumokuakea-1",
-      "name": "Papahānaumokuākea Marine National Monument — tile 1/13",
+      "id": "mpa-papahanaumokuakea-east",
+      "name": "Papahānaumokuākea Marine National Monument — east of the antimeridian",
       "bbox": [
         -180,
-        27.61,
-        -175.2525,
-        31.8
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 1/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-2",
-      "name": "Papahānaumokuākea Marine National Monument — tile 2/13",
-      "bbox": [
-        -175.2525,
-        27.61,
-        -170.505,
-        31.8
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 2/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-3",
-      "name": "Papahānaumokuākea Marine National Monument — tile 3/13",
-      "bbox": [
-        -170.505,
-        27.61,
-        -165.7575,
-        31.8
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 3/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-4",
-      "name": "Papahānaumokuākea Marine National Monument — tile 4/13",
-      "bbox": [
-        -165.7575,
-        27.61,
+        19.23,
         -161.01,
         31.8
       ],
@@ -119,265 +26,15 @@
           "params": {
             "mpaId": "220201",
             "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
+            "notClosed": "a June 2026 US proclamation (No. 11035) lifted the monument's commercial-fishing ban beyond 50 nautical miles for US vessels (https://www.federalregister.gov/d/2026-12283, checked 2026-12-22)"
           }
         }
       ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 4/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
+      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/220201"
     },
     {
-      "id": "mpa-papahanaumokuakea-5",
-      "name": "Papahānaumokuākea Marine National Monument — tile 5/13",
-      "bbox": [
-        -180,
-        23.42,
-        -175.2525,
-        27.61
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 5/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-6",
-      "name": "Papahānaumokuākea Marine National Monument — tile 6/13",
-      "bbox": [
-        -175.2525,
-        23.42,
-        -170.505,
-        27.61
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 6/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-7",
-      "name": "Papahānaumokuākea Marine National Monument — tile 7/13",
-      "bbox": [
-        -170.505,
-        23.42,
-        -165.7575,
-        27.61
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 7/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-8",
-      "name": "Papahānaumokuākea Marine National Monument — tile 8/13",
-      "bbox": [
-        -165.7575,
-        23.42,
-        -161.01,
-        27.61
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 8/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-9",
-      "name": "Papahānaumokuākea Marine National Monument — tile 9/13",
-      "bbox": [
-        -180,
-        19.23,
-        -175.2525,
-        23.42
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 9/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-10",
-      "name": "Papahānaumokuākea Marine National Monument — tile 10/13",
-      "bbox": [
-        -175.2525,
-        19.23,
-        -170.505,
-        23.42
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 10/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-11",
-      "name": "Papahānaumokuākea Marine National Monument — tile 11/13",
-      "bbox": [
-        -170.505,
-        19.23,
-        -165.7575,
-        23.42
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 11/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-12",
-      "name": "Papahānaumokuākea Marine National Monument — tile 12/13",
-      "bbox": [
-        -165.7575,
-        19.23,
-        -161.01,
-        23.42
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "usa",
-        "iucn-iv"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "220201",
-            "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
-          }
-        }
-      ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 12/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
-    },
-    {
-      "id": "mpa-papahanaumokuakea-13",
-      "name": "Papahānaumokuākea Marine National Monument — tile 13/13",
+      "id": "mpa-papahanaumokuakea-west",
+      "name": "Papahānaumokuākea Marine National Monument — west of the antimeridian",
       "bbox": [
         177.84,
         25.38,
@@ -398,50 +55,17 @@
           "params": {
             "mpaId": "220201",
             "mpaName": "Papahānaumokuākea Marine National Monument",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted."
+            "notClosed": "a June 2026 US proclamation (No. 11035) lifted the monument's commercial-fishing ban beyond 50 nautical miles for US vessels (https://www.federalregister.gov/d/2026-12283, checked 2026-12-22)"
           }
         }
       ],
-      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. Tile 13/13 (≤ 25 deg²) of the polygon's extent, split at the antimeridian. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Commercial fishing is prohibited throughout the monument; limited non-commercial and Native Hawaiian practice fishing may be permitted. https://www.protectedplanet.net/220201"
+      "notes": "WDPA 220201 (v202512 via GFW): Marine National Monument, IUCN IV, no-take: Part, 1,508,825 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/220201"
     },
     {
-      "id": "mpa-phoenix-islands-1",
-      "name": "Phoenix Islands Protected Area — tile 1/2",
+      "id": "mpa-phoenix-islands",
+      "name": "Phoenix Islands Protected Area",
       "bbox": [
         -175.84,
-        -6.48,
-        -172.77,
-        -0.98
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "kir",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "309888",
-            "mpaName": "Phoenix Islands Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Closed to commercial fishing 2015; Kiribati announced a reopening in 2021 — fishing here may be licensed."
-          }
-        }
-      ],
-      "notes": "WDPA 309888 (v202512 via GFW): Protected Area, IUCN Not Reported, no-take: Not Reported, 397,407 km² marine. Tile 1/2 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Closed to commercial fishing 2015; Kiribati announced a reopening in 2021 — fishing here may be licensed. https://www.protectedplanet.net/309888"
-    },
-    {
-      "id": "mpa-phoenix-islands-2",
-      "name": "Phoenix Islands Protected Area — tile 2/2",
-      "bbox": [
-        -172.77,
         -6.48,
         -169.7,
         -0.98
@@ -460,13 +84,11 @@
           "params": {
             "mpaId": "309888",
             "mpaName": "Phoenix Islands Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Closed to commercial fishing 2015; Kiribati announced a reopening in 2021 — fishing here may be licensed."
+            "notClosed": "Kiribati announced in November 2021 that it would lift the no-take closure (https://whc.unesco.org/en/soc/4378, checked 2026-12-22)"
           }
         }
       ],
-      "notes": "WDPA 309888 (v202512 via GFW): Protected Area, IUCN Not Reported, no-take: Not Reported, 397,407 km² marine. Tile 2/2 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Closed to commercial fishing 2015; Kiribati announced a reopening in 2021 — fishing here may be licensed. https://www.protectedplanet.net/309888"
+      "notes": "WDPA 309888 (v202512 via GFW): Protected Area, IUCN Not Reported, no-take: Not Reported, 397,407 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/309888"
     },
     {
       "id": "mpa-galapagos",
@@ -491,13 +113,11 @@
           "params": {
             "mpaId": "11753",
             "mpaName": "Galápagos Marine Reserve",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Industrial fishing is banned, but licensed local artisanal fishing is legal in zones — Ecuador-flagged effort here may be lawful."
+            "notClosed": "licensed local small-scale commercial fishing is allowed in the marine reserve (https://galapagos.gob.ec/download/14897/, checked 2026-12-22)"
           }
         }
       ],
-      "notes": "WDPA 11753 (v202512 via GFW): Marine Reserve, IUCN V, no-take: Not Reported, 138,653 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Industrial fishing is banned, but licensed local artisanal fishing is legal in zones — Ecuador-flagged effort here may be lawful. https://www.protectedplanet.net/11753"
+      "notes": "WDPA 11753 (v202512 via GFW): Marine Reserve, IUCN V, no-take: Not Reported, 138,653 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/11753"
     },
     {
       "id": "mpa-revillagigedo",
@@ -522,50 +142,23 @@
           "params": {
             "mpaId": "555629385",
             "mpaName": "Revillagigedo National Park",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "Mexico's decree creating the park (2017, article 10) prohibits fishing of any kind.",
+              "except": "catches for research and for the use of official staff stationed there.",
+              "url": "https://faolex.fao.org/docs/pdf/mex171410.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
       "notes": "WDPA 555629385 (v202512 via GFW): National Park, IUCN Ia, no-take: Not Reported, 147,915 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555629385"
     },
     {
-      "id": "mpa-pitcairn-1",
-      "name": "Pitcairn Islands Marine Protected Area — tile 1/4",
+      "id": "mpa-pitcairn",
+      "name": "Pitcairn Islands Marine Protected Area",
       "bbox": [
         -133.43,
-        -24.495,
-        -127.27,
-        -20.56
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "pcn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555624172",
-            "mpaName": "Pitcairn Islands Marine Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Islanders may fish in a small coastal zone."
-          }
-        }
-      ],
-      "notes": "WDPA 555624172 (v202512 via GFW): Marine Protected Area, IUCN Not Reported, no-take: Part (99%), 841,907 km² marine. Tile 1/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Islanders may fish in a small coastal zone. https://www.protectedplanet.net/555624172"
-    },
-    {
-      "id": "mpa-pitcairn-2",
-      "name": "Pitcairn Islands Marine Protected Area — tile 2/4",
-      "bbox": [
-        -127.27,
-        -24.495,
+        -28.43,
         -121.11,
         -20.56
       ],
@@ -583,112 +176,22 @@
           "params": {
             "mpaId": "555624172",
             "mpaName": "Pitcairn Islands Marine Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Islanders may fish in a small coastal zone."
+            "closure": {
+              "law": "The government of Pitcairn says fishing is banned in 99.5% of the protected area.",
+              "except": "fishing by residents in the coastal zones around the islands and one reef.",
+              "url": "https://www.gov.uk/government/news/pitcairn-islands-tiny-pacific-community-publishes-ambitious-five-year-management-plan-for-its-vast-marine-protected-area",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
-      "notes": "WDPA 555624172 (v202512 via GFW): Marine Protected Area, IUCN Not Reported, no-take: Part (99%), 841,907 km² marine. Tile 2/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Islanders may fish in a small coastal zone. https://www.protectedplanet.net/555624172"
+      "notes": "WDPA 555624172 (v202512 via GFW): Marine Protected Area, IUCN Not Reported, no-take: Part (99%), 841,907 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555624172"
     },
     {
-      "id": "mpa-pitcairn-3",
-      "name": "Pitcairn Islands Marine Protected Area — tile 3/4",
-      "bbox": [
-        -133.43,
-        -28.43,
-        -127.27,
-        -24.495
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "pcn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555624172",
-            "mpaName": "Pitcairn Islands Marine Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Islanders may fish in a small coastal zone."
-          }
-        }
-      ],
-      "notes": "WDPA 555624172 (v202512 via GFW): Marine Protected Area, IUCN Not Reported, no-take: Part (99%), 841,907 km² marine. Tile 3/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Islanders may fish in a small coastal zone. https://www.protectedplanet.net/555624172"
-    },
-    {
-      "id": "mpa-pitcairn-4",
-      "name": "Pitcairn Islands Marine Protected Area — tile 4/4",
-      "bbox": [
-        -127.27,
-        -28.43,
-        -121.11,
-        -24.495
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "pcn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555624172",
-            "mpaName": "Pitcairn Islands Marine Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Islanders may fish in a small coastal zone."
-          }
-        }
-      ],
-      "notes": "WDPA 555624172 (v202512 via GFW): Marine Protected Area, IUCN Not Reported, no-take: Part (99%), 841,907 km² marine. Tile 4/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Islanders may fish in a small coastal zone. https://www.protectedplanet.net/555624172"
-    },
-    {
-      "id": "mpa-ascension-1",
-      "name": "Ascension Island Marine Protected Area — tile 1/2",
+      "id": "mpa-ascension",
+      "name": "Ascension Island Marine Protected Area",
       "bbox": [
         -17.79,
-        -11.35,
-        -14.36,
-        -4.53
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "shn",
-        "iucn-not-assigned"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555651558",
-            "mpaName": "Ascension Island Marine Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Recreational and local fishing is allowed within 12 nm of the island."
-          }
-        }
-      ],
-      "notes": "WDPA 555651558 (v202512 via GFW): Marine Protected Area, IUCN Not Assigned, no-take: Part (~99%), 446,005 km² marine. Tile 1/2 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Recreational and local fishing is allowed within 12 nm of the island. https://www.protectedplanet.net/555651558"
-    },
-    {
-      "id": "mpa-ascension-2",
-      "name": "Ascension Island Marine Protected Area — tile 2/2",
-      "bbox": [
-        -14.36,
         -11.35,
         -10.93,
         -4.53
@@ -707,80 +210,23 @@
           "params": {
             "mpaId": "555651558",
             "mpaName": "Ascension Island Marine Protected Area",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "Recreational and local fishing is allowed within 12 nm of the island."
+            "closure": {
+              "law": "Ascension's fisheries law, as set out in the protected area's management plan, prohibits large-scale commercial fishing in all of it.",
+              "except": "local boats and licensed sports fishing within 12 nautical miles of the island, and licensed research.",
+              "url": "https://www.ascensionmpa.ac/resources/MPA-Management-Plan-2021-26-Final-compressed.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
-      "notes": "WDPA 555651558 (v202512 via GFW): Marine Protected Area, IUCN Not Assigned, no-take: Part (~99%), 446,005 km² marine. Tile 2/2 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). Recreational and local fishing is allowed within 12 nm of the island. https://www.protectedplanet.net/555651558"
+      "notes": "WDPA 555651558 (v202512 via GFW): Marine Protected Area, IUCN Not Assigned, no-take: Part (~99%), 446,005 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555651558"
     },
     {
-      "id": "mpa-coral-sea-1",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 1/9",
+      "id": "mpa-coral-sea",
+      "name": "Coral Sea Marine Park (National Park Zones)",
       "bbox": [
         145,
-        -15.6467,
-        149.59,
-        -11.22
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 1/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-coral-sea-2",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 2/9",
-      "bbox": [
-        149.59,
-        -15.6467,
-        154.18,
-        -11.22
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 2/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-coral-sea-3",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 3/9",
-      "bbox": [
-        154.18,
-        -15.6467,
+        -24.5,
         158.77,
         -11.22
       ],
@@ -798,230 +244,22 @@
           "params": {
             "mpaId": "555556875_1",
             "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "The Coral Sea Marine Park management plan of 2018 (table 4.4) allows no commercial fishing method in the National Park Zones.",
+              "url": "https://australianmarineparks.gov.au/static/e7290288ff51dcc1604d8caa2679ea70/amp-document-coral-sea-management-plan-2018.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 3/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
+      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
     },
     {
-      "id": "mpa-coral-sea-4",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 4/9",
-      "bbox": [
-        145,
-        -20.0733,
-        149.59,
-        -15.6467
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 4/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-coral-sea-5",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 5/9",
-      "bbox": [
-        149.59,
-        -20.0733,
-        154.18,
-        -15.6467
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 5/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-coral-sea-6",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 6/9",
-      "bbox": [
-        154.18,
-        -20.0733,
-        158.77,
-        -15.6467
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 6/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-coral-sea-7",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 7/9",
-      "bbox": [
-        145,
-        -24.5,
-        149.59,
-        -20.0733
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 7/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-coral-sea-8",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 8/9",
-      "bbox": [
-        149.59,
-        -24.5,
-        154.18,
-        -20.0733
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 8/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-coral-sea-9",
-      "name": "Coral Sea Marine Park (National Park Zones) — tile 9/9",
-      "bbox": [
-        154.18,
-        -24.5,
-        158.77,
-        -20.0733
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "aus",
-        "iucn-ii"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555556875_1",
-            "mpaName": "Coral Sea Marine Park (National Park Zones)",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555556875_1 (v202512 via GFW): Australian Marine Park — National Park Zone, IUCN II, no-take: All, 238,293 km² marine. Tile 9/9 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555556875"
-    },
-    {
-      "id": "mpa-palau-1",
-      "name": "Palau National Marine Sanctuary — tile 1/4",
+      "id": "mpa-palau",
+      "name": "Palau National Marine Sanctuary",
       "bbox": [
         129.48,
-        6.545,
-        133.23,
-        11.45
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "plw",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555622118",
-            "mpaName": "Palau National Marine Sanctuary",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished."
-          }
-        }
-      ],
-      "notes": "WDPA 555622118 (v202512 via GFW): Marine Sanctuary, IUCN Not Reported, no-take: Part (80%), 502,540 km² marine. Tile 1/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished. https://www.protectedplanet.net/555622118"
-    },
-    {
-      "id": "mpa-palau-2",
-      "name": "Palau National Marine Sanctuary — tile 2/4",
-      "bbox": [
-        133.23,
-        6.545,
+        1.64,
         136.98,
         11.45
       ],
@@ -1039,75 +277,11 @@
           "params": {
             "mpaId": "555622118",
             "mpaName": "Palau National Marine Sanctuary",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished."
+            "notClosed": "the mapped area takes in the domestic fishing zone, about a fifth of Palau's waters, where fishing is allowed; only the other 80% is no-take (https://faolex.fao.org/docs/pdf/pau152765.pdf, checked 2026-12-22)"
           }
         }
       ],
-      "notes": "WDPA 555622118 (v202512 via GFW): Marine Sanctuary, IUCN Not Reported, no-take: Part (80%), 502,540 km² marine. Tile 2/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished. https://www.protectedplanet.net/555622118"
-    },
-    {
-      "id": "mpa-palau-3",
-      "name": "Palau National Marine Sanctuary — tile 3/4",
-      "bbox": [
-        129.48,
-        1.64,
-        133.23,
-        6.545
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "plw",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555622118",
-            "mpaName": "Palau National Marine Sanctuary",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished."
-          }
-        }
-      ],
-      "notes": "WDPA 555622118 (v202512 via GFW): Marine Sanctuary, IUCN Not Reported, no-take: Part (80%), 502,540 km² marine. Tile 3/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished. https://www.protectedplanet.net/555622118"
-    },
-    {
-      "id": "mpa-palau-4",
-      "name": "Palau National Marine Sanctuary — tile 4/4",
-      "bbox": [
-        133.23,
-        1.64,
-        136.98,
-        6.545
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "plw",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555622118",
-            "mpaName": "Palau National Marine Sanctuary",
-            "days": 30,
-            "minHours": 50,
-            "legalNote": "About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished."
-          }
-        }
-      ],
-      "notes": "WDPA 555622118 (v202512 via GFW): Marine Sanctuary, IUCN Not Reported, no-take: Part (80%), 502,540 km² marine. Tile 4/4 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). About 20% of Palau's EEZ is a domestic fishing zone, so part of the box is legally fished. https://www.protectedplanet.net/555622118"
+      "notes": "WDPA 555622118 (v202512 via GFW): Marine Sanctuary, IUCN Not Reported, no-take: Part (80%), 502,540 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555622118"
     },
     {
       "id": "mpa-isla-del-coco",
@@ -1132,8 +306,11 @@
           "params": {
             "mpaId": "170",
             "mpaName": "Cocos Island National Park",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "Costa Rica's fisheries law (No. 8436, article 9) prohibits commercial and sport fishing in national parks.",
+              "url": "https://www.incopesca.go.cr/acerca_incopesca/normativa/ley_de_pesca_y_acuicultura_ley_n_8436.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
@@ -1162,8 +339,12 @@
           "params": {
             "mpaId": "303552",
             "mpaName": "Malpelo Fauna and Flora Sanctuary",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "Colombia's environment decree (No. 1076 of 2015, article 2.2.2.1.15.1) prohibits commercial fishing in its national nature parks, which include this sanctuary.",
+              "except": "authorised research, and sport or subsistence fishing where the ministry allows it.",
+              "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=78153",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
@@ -1192,48 +373,21 @@
           "params": {
             "mpaId": "313615",
             "mpaName": "Kermadec Islands Marine Reserve",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "New Zealand's conservation department states that fishing of any kind in the reserve is an offence.",
+              "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/northland/places/kermadec-islands/visiting-the-kermadec-islands/",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
       "notes": "WDPA 313615 (v202512 via GFW): Marine Reserve, IUCN Ia, no-take: All, 7,551 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/313615"
     },
     {
-      "id": "mpa-nazca-desventuradas-1",
-      "name": "Nazca-Desventuradas Marine Park — tile 1/2",
+      "id": "mpa-nazca-desventuradas",
+      "name": "Nazca-Desventuradas Marine Park",
       "bbox": [
         -83.77,
-        -29.37,
-        -79.975,
-        -22.95
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "chl",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555790085",
-            "mpaName": "Nazca-Desventuradas Marine Park",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555790085 (v202512 via GFW): National Park, IUCN Not Reported, no-take: All, 299,004 km² marine. Tile 1/2 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555790085"
-    },
-    {
-      "id": "mpa-nazca-desventuradas-2",
-      "name": "Nazca-Desventuradas Marine Park — tile 2/2",
-      "bbox": [
-        -79.975,
         -29.37,
         -76.18,
         -22.95
@@ -1252,12 +406,15 @@
           "params": {
             "mpaId": "555790085",
             "mpaName": "Nazca-Desventuradas Marine Park",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "Chile's marine-park rules (decree 238 of 2004, article 14) allow no activity in marine parks except authorised observation, research and study.",
+              "url": "https://faolex.fao.org/docs/pdf/chi54902.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
-      "notes": "WDPA 555790085 (v202512 via GFW): National Park, IUCN Not Reported, no-take: All, 299,004 km² marine. Tile 2/2 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555790085"
+      "notes": "WDPA 555790085 (v202512 via GFW): National Park, IUCN Not Reported, no-take: All, 299,004 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555790085"
     },
     {
       "id": "mpa-motu-motiro-hiva",
@@ -1282,79 +439,22 @@
           "params": {
             "mpaId": "555790084",
             "mpaName": "Motu Motiro Hiva Marine Park",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "Chile's marine-park rules (decree 238 of 2004, article 14) allow no activity in marine parks except authorised observation, research and study.",
+              "url": "https://faolex.fao.org/docs/pdf/chi54902.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
       "notes": "WDPA 555790084 (v202512 via GFW): National Park, IUCN Not Reported, no-take: All, 150,133 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555790084"
     },
     {
-      "id": "mpa-tristan-da-cunha-1",
-      "name": "Tristan da Cunha Marine Protection Zone — tile 1/6",
+      "id": "mpa-tristan-da-cunha",
+      "name": "Tristan da Cunha Marine Protection Zone",
       "bbox": [
         -16.89,
-        -38.715,
-        -13.0967,
-        -33.72
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "shn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555720256",
-            "mpaName": "Tristan da Cunha Marine Protection Zone",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555720256 (v202512 via GFW): Marine Protection Zone, IUCN Not Reported, no-take: All, 687,222 km² marine. Tile 1/6 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555720256"
-    },
-    {
-      "id": "mpa-tristan-da-cunha-2",
-      "name": "Tristan da Cunha Marine Protection Zone — tile 2/6",
-      "bbox": [
-        -13.0967,
-        -38.715,
-        -9.3033,
-        -33.72
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "shn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555720256",
-            "mpaName": "Tristan da Cunha Marine Protection Zone",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555720256 (v202512 via GFW): Marine Protection Zone, IUCN Not Reported, no-take: All, 687,222 km² marine. Tile 2/6 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555720256"
-    },
-    {
-      "id": "mpa-tristan-da-cunha-3",
-      "name": "Tristan da Cunha Marine Protection Zone — tile 3/6",
-      "bbox": [
-        -9.3033,
-        -38.715,
+        -43.71,
         -5.51,
         -33.72
       ],
@@ -1372,102 +472,16 @@
           "params": {
             "mpaId": "555720256",
             "mpaName": "Tristan da Cunha Marine Protection Zone",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "The UK's Marine Management Organisation describes the zone as legally closed to all extractive activities, including fishing.",
+              "except": "research fishing under licence. The waters around the islands and four seamounts are outside the zone.",
+              "url": "https://marinedevelopments.blog.gov.uk/2021/01/20/spotlight-on-tristan-da-cunhas-marine-protected-zone",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
-      "notes": "WDPA 555720256 (v202512 via GFW): Marine Protection Zone, IUCN Not Reported, no-take: All, 687,222 km² marine. Tile 3/6 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555720256"
-    },
-    {
-      "id": "mpa-tristan-da-cunha-4",
-      "name": "Tristan da Cunha Marine Protection Zone — tile 4/6",
-      "bbox": [
-        -16.89,
-        -43.71,
-        -13.0967,
-        -38.715
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "shn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555720256",
-            "mpaName": "Tristan da Cunha Marine Protection Zone",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555720256 (v202512 via GFW): Marine Protection Zone, IUCN Not Reported, no-take: All, 687,222 km² marine. Tile 4/6 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555720256"
-    },
-    {
-      "id": "mpa-tristan-da-cunha-5",
-      "name": "Tristan da Cunha Marine Protection Zone — tile 5/6",
-      "bbox": [
-        -13.0967,
-        -43.71,
-        -9.3033,
-        -38.715
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "shn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555720256",
-            "mpaName": "Tristan da Cunha Marine Protection Zone",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555720256 (v202512 via GFW): Marine Protection Zone, IUCN Not Reported, no-take: All, 687,222 km² marine. Tile 5/6 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555720256"
-    },
-    {
-      "id": "mpa-tristan-da-cunha-6",
-      "name": "Tristan da Cunha Marine Protection Zone — tile 6/6",
-      "bbox": [
-        -9.3033,
-        -43.71,
-        -5.51,
-        -38.715
-      ],
-      "tags": [
-        "marine",
-        "marine-protected-area",
-        "fishing",
-        "shn",
-        "iucn-not-reported"
-      ],
-      "cooldownDays": 30,
-      "rules": [
-        {
-          "name": "mpa_fishing",
-          "params": {
-            "mpaId": "555720256",
-            "mpaName": "Tristan da Cunha Marine Protection Zone",
-            "days": 30,
-            "minHours": 50
-          }
-        }
-      ],
-      "notes": "WDPA 555720256 (v202512 via GFW): Marine Protection Zone, IUCN Not Reported, no-take: All, 687,222 km² marine. Tile 6/6 (≤ 25 deg²) of the polygon's extent. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555720256"
+      "notes": "WDPA 555720256 (v202512 via GFW): Marine Protection Zone, IUCN Not Reported, no-take: All, 687,222 km² marine. The box is a watch window around the reserve, not its legal boundary (the rule checks the polygon via GFW). https://www.protectedplanet.net/555720256"
     },
     {
       "id": "mpa-niue-moana-mahu",
@@ -1492,8 +506,12 @@
           "params": {
             "mpaId": "555705568",
             "mpaName": "Niue Moana Mahu Marine Protected Area",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "Niue's regulations of 2020 (regulation 6) prohibit longlining, purse seining, trawling and all other hook-and-line fishing in the protected area.",
+              "except": "some hook-and-line fishing, by permission, in the special area around Beveridge Reef.",
+              "url": "https://faolex.fao.org/docs/pdf/niu215576.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],
@@ -1522,8 +540,12 @@
           "params": {
             "mpaId": "555643548",
             "mpaName": "Aldabra Group Marine National Park",
-            "days": 30,
-            "minHours": 50
+            "closure": {
+              "law": "Seychelles regulations of March 2025 (S.I. 18 of 2025, regulation 5) prohibit industrial longline and purse-seine fishing, artisanal fishing and sport fishing in this park.",
+              "except": "some subsistence fishing, under conditions.",
+              "url": "https://www.gazette.sc/sites/default/files/2025-03/SI%2018%202025%20-%20Nature%20Reserves%20and%20Conservancy%20%28Seychelles%20Marine%20Spatial%20Plan%29%20Regulations%202025.pdf",
+              "checked": "2026-12-22"
+            }
           }
         }
       ],

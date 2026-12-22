@@ -1,5 +1,5 @@
 // marine: Global Fishing Watch 4Wings client + fishing_activity (fetch-mocked against reports
-// recorded live over the Galápagos on 2026-09-27), mpa_fishing@1.0 detect/confirm through the
+// recorded live over the Galápagos on 2026-09-27), mpa_fishing@2.0 detect/confirm/review through the
 // kernel, the aisstream sampler/aggregator (one live 20 s Gibraltar sample, identities
 // pseudonymised), the marine export files, the quota provider, and the privacy guarantee that
 // no vessel identity survives into any tool or export output.
@@ -18,10 +18,11 @@ import { Journal } from "../src/watch/journal.js";
 import { sweep } from "../src/watch/kernel.js";
 import { buildFishingGeoJson, fishingAreas, marineSnapshots, shipsGeoJson } from "../src/watch/marine-export.js";
 import { capsFromEnv, costOf, providersForRequires } from "../src/watch/quota.js";
-import { insetBBox } from "../src/watch/rules/mpaFishing.js";
+import { closureOf } from "../src/watch/rules/mpaFishing.js";
 import { RULES, ToolError, type ToolCall } from "../src/watch/rules/index.js";
-import { loadWatchlists, parseWatchlist } from "../src/watch/watchlist.js";
+import { loadWatchlists } from "../src/watch/watchlist.js";
 import type { BBox } from "../src/types.js";
+import { uuidv7 } from "../src/util.js";
 import { jsonResponse, mockFetch } from "./helpers.js";
 
 const fixture = (f: string) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), "utf8")) as Record<string, unknown>;
@@ -30,6 +31,8 @@ const GEAR = fixture("gfw-fishing-galapagos-gear-2026-09-27.json");
 const MPA = fixture("gfw-fishing-galapagos-mpa-2026-09-27.json");
 const AIS = fixture("aisstream-gibraltar-2026-09-27.json") as { messages: unknown[] };
 const GALAPAGOS: BBox = [-92.68, -2.09, -88.57, 2.36];
+/** The box shrunk by 15% on every side. */
+const INSET: BBox = [GALAPAGOS[0] + (GALAPAGOS[2] - GALAPAGOS[0]) * 0.15, GALAPAGOS[1] + (GALAPAGOS[3] - GALAPAGOS[1]) * 0.15, GALAPAGOS[2] - (GALAPAGOS[2] - GALAPAGOS[0]) * 0.15, GALAPAGOS[3] - (GALAPAGOS[3] - GALAPAGOS[1]) * 0.15];
 const ENV = { GFW_FISHING_TOKEN: "test-token" } as NodeJS.ProcessEnv;
 
 /** Anything that could identify a vessel, in any casing. */
@@ -52,7 +55,7 @@ test("parseReport + summarize: live Galápagos box — totals, flags, zero-fille
   const { dataset, rows } = parseReport(BOX);
   assert.equal(dataset, "public-global-fishing-effort:v4.0");
   assert.equal(rows.length, 333);
-  const s = summarize({ area: { bbox: GALAPAGOS }, from: "2026-08-28", to: "2026-09-27", resolution: "HIGH", clip: insetBBox(GALAPAGOS, 0.15), maxCells: 3 }, dataset, rows, null);
+  const s = summarize({ area: { bbox: GALAPAGOS }, from: "2026-08-28", to: "2026-09-27", resolution: "HIGH", clip: INSET, maxCells: 3 }, dataset, rows, null);
   assert.equal(s.totalHours, 519.7);
   assert.deepEqual(s.byFlag, [{ flag: "ECU", hours: 513.4 }, { flag: "USA", hours: 6.3 }]);
   assert.equal(s.lastDataDate, "2026-09-23", "~4-day lag");
@@ -205,75 +208,101 @@ function fishing(total: number, opts: { clip?: number; last?: string; flags?: [s
   };
 }
 
-const NOW = "2026-09-27T06:00:00Z";
-const galAoi = { id: "mpa-galapagos", name: "Galápagos Marine Reserve", bbox: GALAPAGOS, tags: [], control: false, cooldownDays: 30, rules: [{ name: "mpa_fishing", params: { mpaId: "11753", mpaName: "Galápagos Marine Reserve" } }] };
+const reserve = (id: string) => {
+  const [wl] = loadWatchlists(new URL("../watchlists/marine.json", import.meta.url).pathname);
+  return { ...wl!, aois: wl!.aois.filter((a) => a.id === id) };
+};
+
+/** Aldabra's real daily totals, summed over whatever window the rule asks for (`to` is exclusive, as in the API). */
+const ALDABRA = fixture("gfw-fishing-aldabra-daily-2026-12-22.json").daily as Record<string, number>;
+function aldabra(edit: (day: string, h: number) => number = (_, h) => h) {
+  return fakeCall({
+    fishing_activity: (a) => {
+      const days = Object.entries(ALDABRA).filter(([d]) => d >= String(a.from) && d < String(a.to)).map(([d, h]) => [d, edit(d, h)] as const).filter(([, h]) => h > 0);
+      return { ...fishing(days.reduce((s, [, h]) => s + h, 0), { last: days.at(-1)?.[0], flags: [["CHN", 100]] }), activeDays: days.length, ...(days.length ? {} : { lastDataDate: null }) };
+    },
+    enso: () => ({ phase: "Neutral", latest: { oni: 0 } }),
+    events: () => ({ events: [] }),
+  });
+}
 
 function setup() {
   const dir = mkdtempSync(join(tmpdir(), "earthdeck-marine-"));
-  return { ledger: Ledger.open(dir), journal: new Journal(join(dir, "watch")) };
+  const s = { ledger: Ledger.open(dir), journal: new Journal(join(dir, "watch")) };
+  return { ...s, run: (wl: ReturnType<typeof reserve>, call: ToolCall, now: string) => sweep({ watchlists: [wl], rules: RULES, ledger: s.ledger, journal: s.journal, call, now, hasKey: () => true }) };
 }
 
-test("mpa_fishing detect: counts only effort inside the WDPA polygon ∩ tile; plain title; quiet below minHours", async () => {
-  const rule = RULES.get("mpa_fishing")!;
-  assert.equal(rule.tier, 2);
-  assert.ok(rule.blindSpots.some((b) => /dark/i.test(b)) && rule.blindSpots.some((b) => /transit/i.test(b)));
-  // 519.7 h in the reserve, but only 49.9 h inside this tile → quiet.
-  const quiet = fakeCall({ fishing_activity: () => fishing(519.7, { clip: 49.9 }) });
-  assert.equal(await rule.detect({ aoi: galAoi, params: galAoi.rules[0]!.params, now: NOW, since: null, call: quiet.call }), null);
-
-  const { call, calls } = fakeCall({ fishing_activity: () => fishing(186.8, { clip: 186.8, flags: [["ECU", 180.4], ["USA", 6.4]] }) });
-  const c = (await rule.detect({ aoi: galAoi, params: galAoi.rules[0]!.params, now: NOW, since: null, call }))!;
-  assert.equal(c.title, "Fishing activity inside Galápagos Marine Reserve: 187 hours in 30 days");
-  assert.equal(c.observedAt, "2026-09-23T00:00:00Z");
-  assert.deepEqual(calls[0]!.args, { mpaId: "11753", from: "2026-08-28", to: "2026-09-27", resolution: "HIGH", byGear: false, clipBBox: GALAPAGOS });
-  assert.equal(c.values.hours, 186.8);
-  assert.equal(c.values.flagStates, 2);
-  assert.equal(c.geometry!.type, "Polygon");
-  assert.match(c.evidence[0]!.summary!, /inside the legal boundary of MPA 11753.*ECU 180 h, USA 6 h.*Global Fishing Watch, 2026/);
-  assert.doesNotMatch(JSON.stringify(c), IDENTITY);
-
-  // No WDPA id → the box total is the measure.
-  const noId = { ...galAoi, rules: [{ name: "mpa_fishing", params: {} }] };
-  const box = fakeCall({ fishing_activity: () => fishing(519.7) });
-  const c2 = (await rule.detect({ aoi: noId, params: {}, now: NOW, since: null, call: box.call }))!;
-  assert.equal(c2.values.hours, 519.7);
-  assert.deepEqual(box.calls[0]!.args, { bbox: GALAPAGOS, from: "2026-08-28", to: "2026-09-27", resolution: "HIGH", byGear: false });
-});
-
-test("mpa_fishing through the kernel: confirmed when the effort lies well inside, not on the edge (method)", async () => {
+test("mpa_fishing: settled hours above every earlier year open one case, confirmed by the next 30 days", async () => {
   const s = setup();
-  const inset = insetBBox(GALAPAGOS, 0.15);
-  const { call, calls } = fakeCall({ fishing_activity: (a) => fishing(186.8, { clip: JSON.stringify(a.clipBBox) === JSON.stringify(inset) ? 150.2 : 186.8 }) });
-  const wl = parseWatchlist({ version: 1, name: "t", aois: [galAoi] });
-  const r = await sweep({ watchlists: [wl], rules: RULES, ledger: s.ledger, journal: s.journal, call, now: NOW, hasKey: () => true });
-  assert.deepEqual(r.gaps, []);
-  assert.equal(r.created.length, 1);
-  assert.equal(r.confirmed.length, 1);
-  const f = s.ledger.list()[0]!;
-  assert.equal(f.status, "confirmed");
-  assert.deepEqual(calls.filter((c) => c.tool === "fishing_activity")[1]!.args, { mpaId: "11753", from: "2026-08-28", to: "2026-09-27", resolution: "HIGH", byGear: false, clipBBox: inset });
-  assert.match(JSON.stringify(f), /150\.2 h \(80% of the 186\.8 h\) lie in 0\.01° cells well inside the area/);
+  const { call, calls } = aldabra();
+  const r = await s.run(reserve("mpa-aldabra"), call, "2026-11-04T06:00:00Z");
+  assert.deepEqual([r.gaps, r.created.length, r.confirmed.length], [[], 1, 1]);
+  const asked = calls.filter((c) => c.tool === "fishing_activity").map((c) => `${c.args.from}..${c.args.to}`);
+  assert.deepEqual(asked, ["2026-09-05..2026-10-05", "2025-09-05..2025-10-05", "2024-09-05..2024-10-05", "2023-09-05..2023-10-05", "2026-10-05..2026-11-04"], "read 30 days late; the second period shares no day with the first");
+  assert.deepEqual(calls[0]!.args, { mpaId: "555643548", from: "2026-09-05", to: "2026-10-05", resolution: "HIGH", byGear: false }, "the whole reserve in one call");
+
+  const f = s.ledger.get(r.created[0]!)!;
+  assert.match(f.title, /^Fishing activity inside Aldabra Group Marine National Park, closed to commercial fishing: \d+ hours in 30 days$/);
+  assert.match(f.evidence[0]!.summary!, /as of 2026-11-04; by flag state: CHN 100 h\. Same days in earlier years: 2025 7\.2 h, 2024 0 h, 2023 0 h\./);
+  assert.equal((f.evidence[0]!.method.params as { asOf: string }).asOf, "2026-11-04");
+  const law = f.evidence[1]!;
+  assert.match(law.href!, /^https:\/\/www\.gazette\.sc\//);
+  assert.match(law.summary!, /S\.I\. 18 of 2025, regulation 5.*Read on 2026-12-22/);
+  assert.equal(f.confirmed!.independence, "revisit");
+  assert.ok(f.confirmed!.signal.values!.hours! > 800);
+  assert.doesNotMatch(JSON.stringify(f), IDENTITY);
 });
 
-test("mpa_fishing confirm: edge-only effort stays a candidate; persistence a week later confirms (revisit)", async () => {
+test("mpa_fishing: no second period, no confirmation; a season as busy as before is not news", async () => {
+  const s = setup();
+  const once = aldabra((d, h) => (d >= "2026-10-05" ? h * 0.01 : h));
+  const r = await s.run(reserve("mpa-aldabra"), once.call, "2026-11-04T06:00:00Z");
+  assert.deepEqual([r.created.length, r.confirmed.length], [1, 0]);
+
+  const q = setup();
+  const usual = aldabra();
+  const r2 = await q.run(reserve("mpa-aldabra"), usual.call, "2026-12-22T06:00:00Z");
+  assert.equal(r2.created.length, 0, "October 2026 had 971 h, October 2025 had 7,701 h");
+  const quiet = aldabra(() => 0.1);
+  await q.run(reserve("mpa-aldabra"), quiet.call, "2026-12-22T07:00:00Z");
+  assert.equal(quiet.calls.length, 1, "under the bar: earlier years are not even asked for");
+});
+
+test("mpa_fishing: a reserve not verified as closed is skipped with its reason, without a call", async () => {
+  const s = setup();
+  for (const [id, why] of [["mpa-galapagos", /licensed local small-scale commercial fishing is allowed/], ["mpa-phoenix-islands", /lift the no-take closure/], ["mpa-papahanaumokuakea-east", /June 2026 US proclamation/], ["mpa-palau", /domestic fishing zone/]] as const) {
+    const { call, calls } = fakeCall({});
+    const r = await s.run(reserve(id), call, "2026-11-04T06:00:00Z");
+    assert.deepEqual([calls.length, r.skipped.length], [0, 1], id);
+    assert.match(r.skipped[0]!.reason, /^not verified as closed to commercial fishing/);
+    assert.match(r.skipped[0]!.reason, why);
+  }
   const rule = RULES.get("mpa_fishing")!;
-  const params = galAoi.rules[0]!.params;
-  const det = fakeCall({ fishing_activity: () => fishing(120, { clip: 120 }) });
-  const cand = (await rule.detect({ aoi: galAoi, params, now: NOW, since: null, call: det.call }))!;
+  assert.equal(closureOf({ closure: { law: "It is closed.", url: "https://x.test" } }), null, "a closure needs the day it was checked");
+  assert.match(rule.skip!({ closure: { law: "x", url: "https://x.test", checked: "2026-12-22" } })!, /no mpaId/);
+});
 
-  const edge = fakeCall({ fishing_activity: () => fishing(120, { clip: 24.9 }) });
-  assert.equal(await rule.confirm({ aoi: galAoi, params, now: NOW, since: null, call: edge.call }, cand), null, "below half the bar in the inset box");
-  assert.equal(edge.calls.length, 1, "too soon for a revisit");
-
-  const later = "2026-10-04T06:00:00Z";
-  const cont = fakeCall({ fishing_activity: (a) => (a.from === "2026-08-28" ? fishing(120, { clip: 10 }) : fishing(30, { clip: 25, last: "2026-09-30" })) });
-  const conf = (await rule.confirm({ aoi: galAoi, params, now: later, since: null, call: cont.call }, cand))!;
-  assert.equal(conf.independence, "revisit");
-  assert.deepEqual(cont.calls[1]!.args, { mpaId: "11753", from: "2026-09-24", to: "2026-10-04", resolution: "HIGH", byGear: false, clipBBox: GALAPAGOS });
-  assert.equal(conf.signal.values!.hours, 25, "polygon ∩ tile hours in the new window");
-
-  const stopped = fakeCall({ fishing_activity: (a) => (a.from === "2026-08-28" ? fishing(120, { clip: 10 }) : fishing(3, { clip: 3, last: "2026-09-30" })) });
-  assert.equal(await rule.confirm({ aoi: galAoi, params, now: later, since: null, call: stopped.call }, cand), null, "3 h < pro-rated bar");
+test("mpa_fishing review: version 1.0 cases close unless public; old current ones expire or resolve", async () => {
+  const s = setup();
+  const open = (version: string, publish: boolean) => {
+    const findingId = uuidv7();
+    const ev = (id: string) => ({ id, kind: "record" as const, source: "globalfishingwatch-fishing-effort", datetime: "2026-09-30T00:00:00Z", method: { name: "fishing_activity", version: "1.0" }, values: { hours: 64.8 } });
+    const base = { findingId, actor: `system:mpa_fishing@${version}`, at: "2026-10-04T06:00:00Z" };
+    s.ledger.append({ ...base, kind: "created", rule: { name: "mpa_fishing", version, params: {} }, title: "t", summary: "s", tier: 2, geometry: { type: "Point", coordinates: [46, -9] }, bbox: [45, -10, 47, -8], aoi: { id: "mpa-aldabra" }, observedAt: "2026-09-30T00:00:00Z", evidence: [ev("a")] });
+    s.ledger.append({ ...base, kind: "confirmed", signal: ev("b"), independence: "revisit" });
+    if (publish) {
+      for (const who of ["a", "b"]) s.ledger.append({ ...base, kind: "reviewed", actor: `reviewer:${who}`, decision: "approve", tier: 2 });
+      s.ledger.append({ ...base, kind: "status_changed", actor: "reviewer:a", from: "confirmed", to: "published" });
+    }
+    return findingId;
+  };
+  const [v1, v1pub, v2, v2pub] = [open("1.0", false), open("1.0", true), open("2.0", false), open("2.0", true)];
+  const status = () => [v1, v1pub, v2, v2pub].map((id) => s.ledger.get(id)!.status);
+  const nothing = aldabra(() => 0);
+  await s.run(reserve("mpa-aldabra"), nothing.call, "2026-11-04T06:00:00Z");
+  assert.deepEqual(status(), ["expired", "published", "confirmed", "published"]);
+  await s.run(reserve("mpa-aldabra"), nothing.call, "2027-01-15T06:00:00Z");
+  assert.deepEqual(status(), ["expired", "published", "expired", "resolved"]);
 });
 
 // ---- quota --------------------------------------------------------------------------------
@@ -291,21 +320,31 @@ test("quota: gfw_fishing provider — cost, requires mapping, env caps incl. per
 
 // ---- watchlist ----------------------------------------------------------------------------
 
-test("watchlists/marine.json: 12–20 strict MPAs, tiles ≤ 25 deg², every AOI on mpa_fishing with a WDPA id", () => {
+test("watchlists/marine.json: one entry per reserve; each names the law that closes it, or why it is not closed", () => {
   const [wl] = loadWatchlists(new URL("../watchlists/marine.json", import.meta.url).pathname);
+  const rule = RULES.get("mpa_fishing")!;
   const ids = new Set<string>();
+  const closed: string[] = [];
   for (const a of wl!.aois) {
-    assert.equal(a.rules.length, 1);
-    assert.equal(a.rules[0]!.name, "mpa_fishing");
-    assert.ok(RULES.has(a.rules[0]!.name));
-    const p = a.rules[0]!.params as { mpaId: string; mpaName: string };
+    assert.deepEqual(a.rules.map((r) => r.name), ["mpa_fishing"]);
+    const p = a.rules[0]!.params as { mpaId: string; mpaName: string; notClosed?: string };
     assert.match(p.mpaId, /^\d+(_\d+)?$/);
     assert.ok(p.mpaName);
     ids.add(p.mpaId);
-    assert.ok((a.bbox[2] - a.bbox[0]) * (a.bbox[3] - a.bbox[1]) <= 25.0001, `${a.id} tile too big`);
+    const c = closureOf(p);
+    assert.ok(Boolean(c) !== Boolean(p.notClosed), `${a.id}: closure or notClosed`);
+    if (!c) {
+      assert.match(p.notClosed!, /https:\/\/.*checked \d{4}-\d{2}-\d{2}/, a.id);
+      assert.ok(rule.skip!(p));
+      continue;
+    }
+    closed.push(p.mpaId);
+    assert.match(c.law, /\.$/, a.id);
+    assert.ok(c.law.length + (c.except?.length ?? 0) <= 320, `${a.id}: must fit the narrative`);
   }
-  assert.ok(ids.size >= 12 && ids.size <= 20, `${ids.size} MPAs`);
-  for (const id of ["220201", "309888", "11753", "555629385", "555624172", "555651558", "303552", "313615"]) assert.ok(ids.has(id), id);
+  assert.equal(ids.size, 16);
+  assert.equal(closed.length, 12);
+  assert.equal(new Set(closed).size, 12, "one reserve, one case");
   // One export query per reserve and side of the antimeridian (Papahānaumokuākea straddles it).
   const areas = fishingAreas(new URL("../watchlists/marine.json", import.meta.url).pathname);
   assert.equal(areas.filter((a) => a.mpaId === "220201").length, 2);

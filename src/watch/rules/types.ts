@@ -2,7 +2,7 @@
 // detector, the *independent* signal that confirms it, the neighbourhood it baselines
 // against, and — required — what it cannot see. No LLM is involved in any of this.
 
-import type { Evidence, Geometry } from "../../ledger/schema.js";
+import type { Evidence, Finding, Geometry, Status } from "../../ledger/schema.js";
 import type { BBox } from "../../types.js";
 import type { WatchAoi } from "../watchlist.js";
 
@@ -54,6 +54,14 @@ export interface Confirmation {
   independence: "sensor" | "provider" | "revisit" | "method" | "human";
 }
 
+/** What `Rule.review` decided about a case that is already open: close it, with the reason and, if known, the outcome. */
+export interface CaseReview {
+  to: Extract<Status, "expired" | "false_positive" | "resolved" | "retracted">;
+  reason: string;
+  /** What happened, recorded on the case before it is closed. */
+  evidence?: Evidence[];
+}
+
 export interface Rule {
   name: string;
   version: string;
@@ -73,6 +81,14 @@ export interface Rule {
   confirmAnyOf?: string[][];
   /** Days before an open candidate's confirmation is worth retrying (default: every sweep). */
   recheckDays?(observedAt: string, now: string): number;
+  /**
+   * Look again at a case this rule (any version of it) still has open on the AOI, before anything
+   * else runs: too old to act on, forecast window over, opened under checks since replaced. Null
+   * leaves it alone. Runs every sweep, so keep it free of calls unless a case really needs one.
+   */
+  review?(ctx: RuleContext, finding: Finding): Promise<CaseReview | null>;
+  /** Why no case may be opened with these params (reported as skipped, no calls made); null when one may. */
+  skip?(params: Record<string, unknown>): string | null;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;
   defaults: Record<string, unknown>;
