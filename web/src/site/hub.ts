@@ -35,6 +35,8 @@ export interface Hub {
   metrics(): Promise<Metrics | null>;
   /** Relative prefix from this page to the site root. */
   root: string;
+  /** The hash the page was opened with. The view is clamped to the open map's zoom limit before the map knows whether it may go deeper. */
+  entryHash: string;
 }
 
 const json = <T>(url: string): Promise<T | null> =>
@@ -64,6 +66,7 @@ export function createHub(root: string): Hub {
 
   const hub: Hub = {
     root,
+    entryHash: location.hash,
     get: () => view,
     set(patch, opts = {}) {
       const prev = view;

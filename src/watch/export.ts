@@ -78,7 +78,7 @@ export interface RateCell {
 export interface SiteStats {
   generatedAt: string;
   /** `contact` is always null: the public site is anonymous (no address, no repo link). */
-  site: { name: string; baseUrl: string | null; contact: null; trust: boolean };
+  site: { name: string; baseUrl: string | null; contact: null; trust: boolean; deepImagery: boolean };
   ledger: { size: number; root: string | null; checkpoint: string | null };
   lastSweep: Heartbeat | null;
   /** `public` = published and standing; a withdrawn case keeps its page but is counted under `withdrawn`. */
@@ -108,7 +108,7 @@ export function computeStats(
   findings: readonly Finding[],
   ledger: { size: number; root: string | null; checkpoint: string | null },
   lastSweep: Heartbeat | null,
-  site: { baseUrl?: string | null; trust?: boolean } = {},
+  site: { baseUrl?: string | null; trust?: boolean; deepImagery?: boolean } = {},
   now = new Date(),
 ): SiteStats {
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>;
@@ -145,7 +145,7 @@ export function computeStats(
   for (const r of Object.values(byRule)) r.versions.sort();
   return {
     generatedAt: now.toISOString(),
-    site: { name: SITE.name, baseUrl: site.baseUrl ?? null, contact: null, trust: site.trust ?? false },
+    site: { name: SITE.name, baseUrl: site.baseUrl ?? null, contact: null, trust: site.trust ?? false, deepImagery: site.deepImagery ?? false },
     ledger,
     lastSweep,
     cases: {
@@ -177,6 +177,12 @@ export interface ExportOptions {
   contact?: string;
   /** The reply wall's intake URL (`POST /reply`, the stack's ReplyUrl output). Default SITE.replyEndpoint; null = no form. */
   replyUrl?: string | null;
+  /**
+   * ArcGIS API key for the map's deep-zoom background (Esri World Imagery): the one source on the site
+   * that is not open data. It goes into api/map.json, because the reader's browser sends it; restrict it
+   * to the site's addresses (docs/runbook.md, "Deep-zoom imagery"). Absent, empty or malformed = no deep zoom.
+   */
+  arcgisKey?: string | null;
   /** Local mirror of the reply wall (`public/<caseId>/<id>.json` are shown). Default <ledger>/../replies. */
   repliesDir?: string;
   /** Built site bundle (index.html template, assets/, og.png). Default dist/site; null = unstyled fallback. */
@@ -218,6 +224,9 @@ export interface ExportReport {
   files: string[];
 }
 
+/** What an ArcGIS API key looks like (= validArcgisKey in web/src/layers/basemap.ts). */
+const validArcgisKey = (k: unknown): k is string => typeof k === "string" && /^[A-Za-z0-9._~-]{20,2048}$/.test(k);
+
 export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   const out = resolve(opts.out);
   const lDir = opts.ledgerDir ?? defaultLedgerDir();
@@ -230,6 +239,8 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   const replyEndpoint = rawReply ? `${rawReply.replace(/\/+$/, "")}/reply` : null;
   if (replyEndpoint && !/^https:\/\/[^\s/"'<>]+(\/[^\s"'<>]*)?$/.test(replyEndpoint)) throw new Error(`--reply-url must be an https URL, got ${rawReply}`);
   const repliesDir = opts.repliesDir ?? join(dirname(resolve(lDir)), "replies");
+  const arcgisKey = validArcgisKey(opts.arcgisKey) ? opts.arcgisKey : null;
+  if (opts.arcgisKey && !arcgisKey && opts.arcgisKey !== "off") log("deep-zoom imagery: the ArcGIS key is not a key (one token of letters, digits, . _ ~ -), left out");
 
   prepareOut(out, opts.force === true);
   const write = (rel: string, body: string | Buffer) => {
@@ -286,7 +297,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     findings,
     { size: ledger?.size ?? 0, root: ledger ? ledger.root().toString("hex") : null, checkpoint: ledger?.checkpointText() ?? null },
     readHeartbeat(join(lDir, "watch")),
-    { baseUrl, trust },
+    { baseUrl, trust, deepImagery: !!arcgisKey },
     now,
   );
   write("api/stats.json", JSON.stringify(stats));
@@ -326,7 +337,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     write(`api/marine/${name}.json`, json);
     layerFiles.push(`api/marine/${name}.json`);
   }
-  write("api/map.json", JSON.stringify(mapData(shown, now, layerFiles)));
+  write("api/map.json", JSON.stringify({ ...mapData(shown, now, layerFiles), ...(arcgisKey ? { deepImagery: { provider: "esri", key: arcgisKey } } : {}) }));
 
   // ---- in the news (context only; never evidence) ----
   const newsMode = opts.news ?? "off";
@@ -509,6 +520,7 @@ export async function runExportCli(args: string[]): Promise<void> {
         "                              [--no-pulse | --pulse-cache <file>] [--no-marine] [--news] [--trust TRUST.md] [--force]",
         `Writes the public ${SITE.name} site (landing + case pages + ledger + feeds) as static files.`,
         `--base-url defaults to ${SITE.baseUrl} (src/site.config.ts); it drives canonical URLs, og:*, JSON-LD and sitemap.xml.`,
+        "EARTHDECK_ARCGIS_KEY in the environment switches on the map's deep-zoom background (Esri World Imagery, commercial): docs/runbook.md.",
         "",
       ].join("\n"),
     );
@@ -520,6 +532,7 @@ export async function runExportCli(args: string[]): Promise<void> {
     baseUrl: opt("--base-url"),
     contact: opt("--contact"),
     replyUrl: opt("--reply-url"),
+    arcgisKey: process.env.EARTHDECK_ARCGIS_KEY,
     repliesDir: opt("--replies"),
     pulse: args.includes("--no-pulse") ? "off" : "auto",
     pulseCache: opt("--pulse-cache"),

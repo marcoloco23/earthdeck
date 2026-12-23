@@ -19,6 +19,12 @@ node scripts/ui-capture.mjs --url https://vitalearth.io --out /tmp/ui/live
 | `--no-video` | no video, so no strips: use it to check that recording does not cost frames |
 | `--ffmpeg <path>` | default `/opt/homebrew/bin/ffmpeg` |
 
+With `ARCGIS_API_KEY=<key>` in the environment the tour runs the site as it is with a key for the deep-zoom
+background (Esri World Imagery; [runbook](runbook.md#deep-zoom-imagery-esri-world-imagery)), whatever the export
+holds: `wheel-to-limit` and `ocean-to-limit` then go on to where Esri's pictures end at that place (map zoom 18.5 at
+most), and each tour's `deepImagery` in `metrics.json` is `true`. That uses a few hundred of the key's free tiles a
+run, and the key must allow the tour's address as referrer. Compare a keyed run only with a keyed run.
+
 It needs the network (map tiles) and the repo's Playwright browser. Both tours in both schemes take about 6 minutes.
 
 ## The tour is data
@@ -80,7 +86,8 @@ data means other places.
 ## The budgets that must hold
 
 The numbers that are stable enough to fail a build are tests, in `test/e2e/site-budgets.e2e.mjs`
-(`E2E_BASE=<served export> pnpm test:e2e`): no blank picture at the zoom limit on land or at sea, layout shift
+(`E2E_BASE=<served export> pnpm test:e2e`; the deep-zoom background has its own file, `deep-zoom.e2e.mjs`, which
+answers for Esri itself and needs no key): no blank picture at the zoom limit on land or at sea, layout shift
 at load at most 0.02 on desktop and phone, the live globe the same size as the still one it replaces, a mode
 switch done in 300 ms and leaving the map where it was, the flight to a case in 2.5 s, a case's outline on
 the map when the camera lands, a closed case's outline and pictures off the map at once, the phone sheet in

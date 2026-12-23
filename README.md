@@ -266,6 +266,12 @@ Want to add a rule, an event or a tool? Start with [CONTRIBUTING.md](CONTRIBUTIN
   [RainViewer](https://www.rainviewer.com/) radar (personal/educational use). Source catalogue with licences:
   `docs/research/2026-09-27_live-data-sources.md`.
 - Basemap & geocoding: NASA Blue Marble; OpenStreetMap Nominatim.
+- **The one source that is not open data:** on the public site, when its owner has set a key, the map's background
+  picture zoomed in past the Sentinel-2 mosaic (about 10 m a pixel) is Esri World Imagery, a commercial product used on
+  its free tier (Powered by Esri; providers are named in the map's credits). Its pictures are undated and can be years
+  old. It is a backdrop only: every case, number and evidence image comes from the open sources above. The map says so
+  while it shows, and "Open imagery only" in the map's credits switches it off. Without a key the map stops at the
+  mosaic. See [docs/runbook.md](docs/runbook.md#deep-zoom-imagery-esri-world-imagery).
 - Protected areas © OpenStreetMap contributors (ODbL) via Overpass; LandMark
   Indigenous & community lands (CC BY-SA 4.0) via the GFW Data API; emissions from
   [Climate TRACE](https://climatetrace.org/) (CC BY 4.0), API pinned to `/v7`
@@ -275,7 +281,7 @@ Want to add a rule, an event or a tool? Start with [CONTRIBUTING.md](CONTRIBUTIN
 - Global Forest Watch (integrated alerts, VIIRS fire archive) and Global Fishing Watch (apparent fishing effort; non-commercial terms).
 - Gas flares: Earth Observation Group, VIIRS Nightfire annual surveys and the 2012–2025 site catalogue (CC BY-NC 4.0).
 
-TerraKeep only observes. It uses public, open interfaces with your own free credentials and cannot task a satellite. Please
+TerraKeep only observes. It uses public, open interfaces with your own free credentials (the deep-zoom background above is the one exception) and cannot task a satellite. Please
 respect each provider's terms and limits (Copernicus processing units, FIRMS transactions, Nominatim's one request a second).
 
 ## Licence

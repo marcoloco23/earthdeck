@@ -23,16 +23,17 @@
 //          (countries.ts, taken from the same tiles), so the first view of the globe loads no vector tile:
 //          MapLibre fetches a source's tiles only while one of its layers is inside its zoom range.
 //
-// Hook for keyed imagery: `BASEMAPS` entries may carry `requiresKey: "<NAME>"`. `availableBasemaps`
-// drops them unless `keys[NAME]` is non-empty, and substitutes `{key}` in the tile URL. The Esri
-// World Imagery entry (z14+) is wired this way behind `ARCGIS_API_KEY` and is skipped today.
+// Deep zoom (public site only, off without a key): Esri World Imagery, the ONE source here that is not
+// open data. It is commercial, its pictures are undated and can be years old, and it is never evidence.
+// Nothing of it is in the style: the site adds it at run time (web/src/site/map/explore.ts) from Esri's
+// own style document, so the tile address and the credit line are always Esri's current ones. See
+// "deep zoom" below and docs/runbook.md ("Deep-zoom imagery").
 
 import type { ExpressionSpecification, IControl, LayerSpecification, Map as MlMap, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { COUNTRIES } from "./countries.js";
 
 export interface BasemapEntry {
   id: string;
-  /** Tile URL templates; `{key}` is replaced with the value of `requiresKey`. */
   tiles: string[];
   /** Deepest zoom the provider has real tiles for — MapLibre overzooms past it instead of requesting 404s. */
   maxzoom: number;
@@ -41,8 +42,6 @@ export interface BasemapEntry {
   attribution: string;
   /** Map-corner note while this layer is the one you see — so a mosaic is never taken for today. */
   caption: string;
-  /** Name of a key this layer needs (env / config); the layer is skipped when it is absent. */
-  requiresKey?: string;
   /** Dated layers with holes, drawn right above this one (bottom → top), same zoom span. */
   overlays?: { id: string; tiles: string[]; maxzoom: number }[];
   /** Stay drawn under the sharper entry at every zoom: that one has holes (the EOX mosaic is empty over open ocean), and a hole must show sea, not nothing. */
@@ -127,27 +126,7 @@ export function basemaps(now: Date = new Date(), live = false, clear = false): B
       attribution: `<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data ${EOX_YEAR})</a> · CC BY-NC-SA 4.0`,
       caption: `Cloud-free mosaic, Sentinel-2 ${EOX_YEAR} (EOX)`,
     },
-    {
-      // Optional, keyed — skipped unless ARCGIS_API_KEY is provided. UNCONFIRMED: URL, attribution
-      // and terms are for whoever wires the key to verify (ArcGIS Location Platform basemap tiles).
-      id: "bm-esri",
-      tiles: ["https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token={key}"],
-      maxzoom: 19,
-      fadeIn: [13, 15],
-      attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-      caption: "Esri World Imagery (image dates vary by place)",
-      requiresKey: "ARCGIS_API_KEY",
-    },
   ];
-}
-
-/** Entries usable with the keys at hand (keyless ones always), with `{key}` filled in. */
-export function availableBasemaps(list: BasemapEntry[], keys: Record<string, string | undefined> = {}): BasemapEntry[] {
-  return list.flatMap((b) => {
-    if (!b.requiresKey) return [b];
-    const key = keys[b.requiresKey]?.trim();
-    return key ? [{ ...b, tiles: b.tiles.map((t) => t.replaceAll("{key}", encodeURIComponent(key))) }] : [];
-  });
 }
 
 /** raster-opacity for an entry: a zoom ramp from 0 to 1 over its fade span, or 1 for the base. */
@@ -354,13 +333,11 @@ export interface BasemapOptions {
   live?: boolean;
   /** The cloud-free base (see `basemaps`); `live` then only says that its polar rows can be evened out (`gibs-cap://`). */
   clear?: boolean;
-  /** Keys for optional keyed layers, by name (e.g. { ARCGIS_API_KEY: "…" }). */
-  keys?: Record<string, string | undefined>;
 }
 
 /** A complete globe style: imagery stack + OpenFreeMap names/roads. Callers may spread extra fields (sky). */
 export function basemapStyle(opts: BasemapOptions = {}): StyleSpecification {
-  const list = availableBasemaps(basemaps(opts.now, opts.live, opts.clear), opts.keys);
+  const list = basemaps(opts.now, opts.live, opts.clear);
   const sources: Record<string, SourceSpecification> = {};
   for (const b of list) {
     sources[b.id] = { type: "raster", tiles: b.tiles, tileSize: 256, maxzoom: b.maxzoom, attribution: b.attribution };
@@ -388,8 +365,9 @@ export function basemapStyle(opts: BasemapOptions = {}): StyleSpecification {
  * "Cloud-free mosaic, Sentinel-2 2025 (EOX)"), updated as the zoom crosses a fade midpoint. Until a
  * dated tile has really arrived it says what is on screen: the undated Blue Marble.
  */
-export function mountBasemapCaption(map: MlMap, opts: BasemapOptions = {}): IControl {
-  const list = availableBasemaps(basemaps(opts.now, opts.live, opts.clear), opts.keys);
+export function mountBasemapCaption(map: MlMap, opts: BasemapOptions = {}): IControl & { deep(entry: BasemapEntry | null): void } {
+  const base = basemaps(opts.now, opts.live, opts.clear);
+  let list = base;
   const box = map.getContainer().ownerDocument.createElement("div"); // (no DOM lib in the test build)
   box.className = "maplibregl-ctrl bm-caption";
   let daily = false;
@@ -407,7 +385,13 @@ export function mountBasemapCaption(map: MlMap, opts: BasemapOptions = {}): ICon
     words.textContent = t;
     box.replaceChildren(words);
   };
-  const ctrl: IControl = {
+  const ctrl = {
+    /** The deep-zoom entry while it is drawn at this place (see `deepEntry`), null while it is not. */
+    deep(entry: BasemapEntry | null) {
+      list = entry ? [...base, entry] : base;
+      box.classList.toggle("bm-caption--deep", !!entry);
+      sync();
+    },
     onAdd() {
       sync();
       map.on("zoom", sync);
@@ -422,4 +406,121 @@ export function mountBasemapCaption(map: MlMap, opts: BasemapOptions = {}): ICon
   };
   map.addControl(ctrl, "bottom-right");
   return ctrl;
+}
+
+// ---- deep zoom: Esri World Imagery (commercial, needs the site owner's ArcGIS key) ---------------------
+//
+// Checked against Esri's documentation on 2026-12-23 (links and quotes: docs/runbook.md, "Deep-zoom imagery"):
+//   - The picture comes from the ArcGIS Basemap Styles service. Esri says to read the style document and
+//     not to address the tile service behind it directly, so the tile URL, its deepest level and the
+//     credit line are taken from that document each time (`deepEntry`).
+//   - Required on screen: the words "Powered by Esri" and the names of the data providers.
+//   - Where Esri has no picture at a level it answers with a grey "Map data not yet available" tile.
+//     Such a tile is never drawn: the `esri-deep://` protocol recognises it and reports the tile as
+//     missing, MapLibre keeps the sharper level it already has, and the site stops the zoom there.
+//   - Tiles are asked for only while the layer is drawn: from the crossfade zoom up, nothing ahead of need.
+
+export const DEEP_ID = "bm-esri";
+export const DEEP_SCHEME = "esri-deep";
+/** The deepest Esri level asked for, about 0.3 m a pixel. The service lists more; few places have it. */
+export const DEEP_MAX_TILE_ZOOM = 19;
+/** Map zooms over which Esri fades in over the Sentinel-2 mosaic, which is 1:1 at 13 and ends at 13.5. */
+const DEEP_FADE: [number, number] = [13, 14];
+export const DEEP_CAPTION = "Commercial imagery, not our evidence · dates vary by place, can be years old · Powered by Esri";
+
+/** What an ArcGIS API key looks like: one long token, nothing that would need quoting in a URL or a page. */
+export const validArcgisKey = (k: unknown): k is string => typeof k === "string" && /^[A-Za-z0-9._~-]{20,2048}$/.test(k);
+
+/** Esri's style document for World Imagery without labels (ArcGIS Basemap Styles service, v2). */
+export const deepStyleUrl = (key: string): string => `https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery/standard?token=${encodeURIComponent(key)}`;
+
+const escHtml = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+export interface DeepImagery {
+  entry: BasemapEntry;
+  /** The real https tile address, with the key: used by the `esri-deep://` protocol only. */
+  template: string;
+  tileSize: number;
+}
+
+/**
+ * The deep-zoom layer as Esri's style document describes it, or null when the document is not what
+ * Esri documents (no raster source on an arcgis.com host, or no credit line: without the credit the
+ * picture may not be shown).
+ */
+export function deepEntry(style: unknown, key: string): DeepImagery | null {
+  type Src = { type?: unknown; tiles?: unknown; tileSize?: unknown; maxzoom?: unknown; copyrightText?: unknown; attribution?: unknown };
+  const sources = (style as { sources?: Record<string, Src> } | null)?.sources;
+  if (!sources || typeof sources !== "object") return null;
+  for (const src of Object.values(sources)) {
+    const url = src?.type === "raster" && Array.isArray(src.tiles) ? src.tiles[0] : null;
+    const credit = [src?.copyrightText, src?.attribution].find((c): c is string => typeof c === "string" && c.trim() !== "");
+    if (typeof url !== "string" || !/^https:\/\/[a-z0-9.-]+\.arcgis\.com\//.test(url) || !["{z}", "{x}", "{y}"].every((t) => url.includes(t)) || !credit) continue;
+    const max = typeof src.maxzoom === "number" && src.maxzoom > 0 ? Math.min(src.maxzoom, DEEP_MAX_TILE_ZOOM) : DEEP_MAX_TILE_ZOOM;
+    return {
+      template: /[?&]token=/.test(url) ? url : `${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(key)}`,
+      tileSize: src.tileSize === 512 ? 512 : 256,
+      entry: {
+        id: DEEP_ID,
+        tiles: [`${DEEP_SCHEME}://t/{z}/{x}/{y}`],
+        maxzoom: max,
+        fadeIn: DEEP_FADE,
+        attribution: `Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | ${escHtml(credit.trim())}`,
+        caption: DEEP_CAPTION,
+      },
+    };
+  }
+  return null;
+}
+
+/** Esri's "Map data not yet available" tile (World Imagery, measured 2026-12-23): its size and SHA-1. */
+const PLACEHOLDER = { bytes: 2521, sha1: "1660d86a87f57ef0ff580822e0e62f0feb48deee" };
+
+/** Is this tile body Esri's placeholder? Only a body of exactly its size is hashed. */
+export async function isPlaceholderTile(body: ArrayBuffer, known = PLACEHOLDER): Promise<boolean> {
+  if (body.byteLength !== known.bytes) return false;
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return true; // cannot tell (no secure context): better one sharp tile less than a placeholder shown
+  const hex = [...new Uint8Array(await subtle.digest("SHA-1", body))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex === known.sha1;
+}
+
+export interface DeepEvents {
+  /** Esri has no picture for this tile (its placeholder, or 404). */
+  missing(z: number, x: number, y: number): void;
+  /** Esri turned the request away (key invalid, expired, not allowed from this address, or the month's free tiles used up). */
+  refused(status: number): void;
+}
+let deepTemplate: string | null = null;
+let deepEvents: DeepEvents | null = null;
+let deepRegistered = false;
+
+/**
+ * Register `esri-deep://t/{z}/{x}/{y}` (once) for the given real tile address. A tile Esri has no
+ * picture for fails as a tile, so it is never drawn, and so does anything that is not an image (ArcGIS
+ * reports a refused key as JSON, with status 200). The request names the page's origin as referrer,
+ * whatever the page's own policy: the key is restricted to the site's addresses.
+ */
+export function registerDeepImagery(ml: { addProtocol: AddProtocol }, template: string, events: DeepEvents): void {
+  deepTemplate = template;
+  deepEvents = events;
+  if (deepRegistered) return;
+  deepRegistered = true;
+  ml.addProtocol(DEEP_SCHEME, async (req, abort) => {
+    const m = /\/(\d+)\/(\d+)\/(\d+)$/.exec(req.url);
+    if (!m || !deepTemplate) throw new Error(`no deep imagery for ${req.url}`);
+    const [z, x, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const res = await fetch(deepTemplate.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)), { signal: abort.signal, referrerPolicy: "strict-origin-when-cross-origin" });
+    const image = res.ok && (res.headers.get("content-type") ?? "").startsWith("image/");
+    const data = image ? await res.arrayBuffer() : null;
+    if (res.status === 404 || (data && (await isPlaceholderTile(data)))) {
+      deepEvents?.missing(z, x, y);
+      throw new Error(`no picture at level ${z} here`);
+    }
+    if (!data) {
+      if (res.ok || (res.status >= 400 && res.status < 500)) deepEvents?.refused(res.status);
+      throw new Error(`${res.status} deep imagery`);
+    }
+    return { data };
+  });
 }

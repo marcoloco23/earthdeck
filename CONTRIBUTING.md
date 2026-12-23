@@ -24,7 +24,10 @@ The browser test is separate because it needs a served export and a browser. The
 ## Ground rules
 
 - **Open data only.** Free, documented, public sources. No paid services, no satellite tasking, no scraping against a
-  provider's terms. Name the licence.
+  provider's terms. Name the licence. There is exactly one exception, and it is not a data source: zoomed in close, the
+  public map's background picture can be Esri World Imagery, a commercial product on its free tier
+  ([docs/runbook.md](docs/runbook.md#deep-zoom-imagery-esri-world-imagery)). No rule, case, number or evidence image may
+  use it.
 - **Never let a gap look like good news.** A source that fails is an error or a recorded gap, never "nothing found".
 - **No people.** Cases are about places, assets and institutions.
 - **No language model decides** whether a case opens or is confirmed.

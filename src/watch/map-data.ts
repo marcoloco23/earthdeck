@@ -60,6 +60,8 @@ export interface MapData {
   places: MapPlace[];
   /** Live-layer data files this export wrote (site-relative): a layer whose file is not here is not offered. */
   files: string[];
+  /** Only when the export was given a key for the deep-zoom picture (Esri World Imagery): the one source that is not open data, background only. */
+  deepImagery?: { provider: "esri"; key: string };
 }
 
 const KIND_BY_RULE: Record<string, MapKind> = {

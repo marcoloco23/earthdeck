@@ -201,6 +201,17 @@ day, and the site says when a briefing was written by AI. The briefing is kept n
 signed ledger for 30 days, not inside it: the ledger records only events on individual
 cases.
 
+## The one thing here that is not open data
+
+Everything a case rests on is open data that anyone can fetch again: the measurements, the
+second signal, the numbers and every evidence picture. There is one exception, and it is not
+evidence. When you zoom the map in further than the open Sentinel-2 mosaic goes (about 10 m a
+pixel), the background picture can be Esri World Imagery, a commercial product. Its pictures
+carry no date on the map and can be years old, so what you see there may not be what the
+place looks like now, and it never shows what a case measured. The map says this while that
+picture is on screen, the credits name Esri and its providers, and "Open imagery only" in the
+map's credits switches it off for you. Nothing in the ledger refers to it.
+
 ## Changing these rules
 
 Each publish entry names the policy it was made under. Changing the rules means a new

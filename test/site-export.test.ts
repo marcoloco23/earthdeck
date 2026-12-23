@@ -81,6 +81,38 @@ function walk(root: string, rel = ""): string[] {
 
 const jsonLdOf = (html: string) => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!) as Record<string, unknown>);
 
+test("deep-zoom key: in api/map.json and named in the footer only when given; without it no word of Esri anywhere", async () => {
+  const key = "AAPTtest-key_0123456789.abcdefghij";
+  const run = async (arcgisKey?: string) => {
+    const out = join(mkdtempSync(join(tmpdir(), "earthdeck-site-deep-")), "s");
+    const logs: string[] = [];
+    await exportSite({ out, ledgerDir: seeded(), baseUrl: null, siteDir: null, pulse: "off", arcgisKey, log: (l) => logs.push(l) });
+    // Every page and data file but the trust policy, which states the exception either way.
+    const text = walk(out).filter((f) => /\.(html|json|xml|txt)$/.test(f) && !f.startsWith("ledger/") && f !== "trust.html").map((f) => readFileSync(join(out, f), "utf8")).join("\n");
+    return { map: JSON.parse(readFileSync(join(out, "api/map.json"), "utf8")), stats: JSON.parse(readFileSync(join(out, "api/stats.json"), "utf8")), landing: readFileSync(join(out, "index.html"), "utf8"), text, logs };
+  };
+  const plain = await run();
+  assert.equal(plain.map.deepImagery, undefined);
+  assert.equal(plain.stats.site.deepImagery, false);
+  assert.ok(!/esri|arcgis/i.test(plain.text), "the keyless site names Esri");
+
+  const keyed = await run(key);
+  assert.deepEqual(keyed.map.deepImagery, { provider: "esri", key });
+  assert.equal(keyed.stats.site.deepImagery, true);
+  assert.match(keyed.landing, /<li><b>Esri<\/b> — the one source here that is not open data/);
+  assert.match(keyed.landing, /No case, number or evidence image uses it/);
+  assert.match(keyed.landing, /Powered by <a class="link" href="https:\/\/www\.esri\.com"/);
+  assert.equal(keyed.text.split(key).length - 1, 1, "the key is in api/map.json and nowhere else");
+
+  // Not a key ("off" is how the stack switches it off): the open site, and a line in the log unless it was "off".
+  for (const bad of ["off", "", "a key with spaces 0123456789", 'x"><script>0123456789012345']) {
+    const r = await run(bad);
+    assert.equal(r.map.deepImagery, undefined, JSON.stringify(bad));
+    assert.ok(!/esri|arcgis/i.test(r.text));
+    assert.equal(r.logs.some((l) => /ArcGIS key is not a key/.test(l)), bad !== "off" && bad !== "", JSON.stringify(bad));
+  }
+});
+
 test("export writes a self-contained, relative, server-rendered site", async () => {
   const ledgerDir = seeded();
   const out = join(mkdtempSync(join(tmpdir(), "earthdeck-site-out-")), "site");
