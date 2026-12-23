@@ -481,11 +481,18 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     // A phone sheet pulled all the way up leaves no stage at all: keep a strip to aim the camera at, or MapLibre cannot fit anything.
     return { top, left: Math.max(0, b.left - a.left), right: Math.max(0, a.right - b.right), bottom: Math.max(0, Math.min(a.bottom - b.bottom, a.height - top - 160)) };
   }
-  /** Whole-Earth zoom for the visible area: the globe about 90 % of it (≈142 px across at zoom 0). */
+  /**
+   * Whole-Earth zoom for the visible area: the globe 90 % of it across, exactly the still globe's size
+   * (landing.css, .globe), so the hand-over is a cross-fade and not a change of size. MapLibre looks at
+   * the globe from 1.5 screen heights away: a sphere of radius R then shows an edge of radius
+   * r = f·R / √(f² + 2fR) on screen. Solved for R here, then turned into a zoom (R = 512·2^z / 2π / cos lat).
+   */
   function worldZoom(): number {
     const p = insets();
-    const d = 0.9 * Math.min(xp.clientWidth - p.left - p.right, xp.clientHeight - p.top - p.bottom);
-    return Math.max(0.3, Math.min(3, Math.log2(Math.max(120, d) / 142)));
+    const r = 0.45 * Math.max(133, Math.min(xp.clientWidth - p.left - p.right, xp.clientHeight - p.top - p.bottom));
+    const f = 1.5 * xp.clientHeight;
+    const sphere = (r * r + r * Math.hypot(r, f)) / f;
+    return Math.max(0.3, Math.min(3, Math.log2((2 * Math.PI * sphere * Math.cos((WORLD[1] * Math.PI) / 180)) / 512)));
   }
   const world = () => ({ center: WORLD, zoom: worldZoom(), pitch: 0, bearing: 0 });
   const syncInsets = (animate: boolean) => (animate && !reducedMotion() ? map.easeTo({ padding: insets(), duration: 300, easing: EASE_IN_OUT }) : map.setPadding(insets()));
@@ -698,12 +705,14 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     for (const id of hlsAfterIds) if (map.getLayer(id)) map.setPaintProperty(id, "raster-opacity", afterOpacity);
   });
   let left = false; // the reader has just closed this case: its overlays stay off until it is chosen again
+  let caseDrawn: string[] = []; // what the open case has laid over the base picture, in words with source and dates
   function clearOverlays(): void {
     for (const id of ovLayers.splice(0)) {
       if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource(id)) map.removeSource(id);
     }
     hlsAfterIds = [];
+    caseDrawn = [];
   }
   const below = () => (map.getLayer("cl") ? "cl" : map.getLayer(BASEMAP_LABELS_BELOW) ? BASEMAP_LABELS_BELOW : undefined);
   function addRaster(id: string, tiles: string, bounds: [number, number, number, number], maxzoom: number, opacity: number, attribution: string): void {
@@ -713,11 +722,14 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   }
   let caseWeather = false; // the rain layer was switched on by a weather case, not by the reader
   function drawOverlays(): void {
+    // Off at once, also while tiles are still arriving (isStyleLoaded is false all through a flight):
+    // what belonged to the last selection must not ride along. Only adding waits for the map to rest.
+    clearOverlays();
+    syncDrawn();
     if (!map.isStyleLoaded()) {
       map.once("idle", drawOverlays);
       return;
     }
-    clearOverlays();
     const v = hub.get();
     const c = v.sel ? byId.get(v.sel) : undefined;
     if (map.getLayer("pt-sel")) map.setFilter("pt-sel", ["==", ["get", "id"], v.sel ?? ""]);
@@ -742,10 +754,13 @@ export function mountExplorer({ figure, data, hub }: Options): void {
           addRaster(`hls-a-${i}`, HLS(d), bounds, 12, afterOpacity, "NASA HLS (Sentinel-2 / Landsat) via GIBS");
           hlsAfterIds.push(`hls-a-${i}`);
         });
+        // The caption under it names the base picture; this names what lies over it, and from which days.
+        caseDrawn.push(`Satellite pictures of ${fmtDay(after.at(-1)!)} to ${fmtDay(after[0]!)}, before: ${fmtDay(before.at(-1)!)} to ${fmtDay(before[0]!)} (NASA HLS)`);
       }
       if (v.overlays.includes("alerts") && c.kind === "forest") {
         const from = shift(c.firstSeen.slice(0, 10), -90);
         addRaster("gfw", GFW(from, latestDay), bounds, 12, 0.9, "Global Forest Watch integrated alerts (CC BY 4.0)");
+        caseDrawn.push(`Forest alerts, ${fmtDay(from)} to ${fmtDay(latestDay)} (Global Forest Watch)`);
       }
       // The case's own outline (and public registry points), always on for the selection.
       const feats: GeoJSON.Feature[] = [{ type: "Feature", geometry: c.geometry as GeoJSON.Geometry, properties: {} }];
@@ -760,6 +775,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     } catch {
       /* an overlay that can't be added is an overlay not shown */
     }
+    syncDrawn();
   }
 
   // ---- live layers: every registered group, as toggles in the Live panel ----------------------------------------
@@ -844,7 +860,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   function syncDrawn(): void {
     const on = [...liveState].filter(([, v]) => v).flatMap(([id]) => specs.get(id) ?? []);
     const lg = on.filter((x) => x.legend).at(-1);
-    drawn.textContent = on.filter((x) => x !== lg).map((x) => x.title).join("; "); // the scale's own title names its layer
+    drawn.textContent = [...caseDrawn, ...on.filter((x) => x !== lg).map((x) => x.title)].join("; "); // the scale's own title names its layer
     legendBox.hidden = !lg;
     if (lg?.legend && legendBox.dataset.id !== lg.id) {
       legendBox.dataset.id = lg.id;

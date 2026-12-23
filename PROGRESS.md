@@ -25,6 +25,8 @@ with its own date.
       third-party bytes at first view 5.3 MB → 0.4 MB); town names above pin rings; legends beside the zoom buttons;
       atmosphere, idle turn (off with reduced motion or after any touch); a mode switch never moves the camera;
       closing a case takes its overlays off before the flight back; a link followed inside a case is obeyed.
+      The live globe opens at exactly the still globe's size, and the still picture (`scripts/site-globe.mjs`,
+      `GLOBE_DISTANCE`) is drawn from the same distance, so the hand-over is a cross-fade, not a change of shape.
 - [x] Case view and case page: status, title, where / seen / how sure / status, key numbers with their source and
       date, the day's own satellite picture with source and date, timeline, check / data / cite / copy-link. On a
       narrow screen the page opens on those facts and the place picture follows. The signed narration is unchanged.
@@ -34,9 +36,10 @@ with its own date.
 - [x] `scripts/ui-capture.mjs` + `scripts/ui-capture.tour.mjs` + `docs/ui-capture.md`: the same tour, videos, frame
       strips, numbers. `scripts/country-labels.mjs` regenerates the bundled country names.
 - [x] Budgets as tests: `test/e2e/site-budgets.e2e.mjs` (no blank at the zoom limit, layout shift at load ≤ 0.02, mode
-      switch ≤ 300 ms and no camera move, case flight ≤ 2.5 s, sheet ≤ 0.7 s); phone case open/close in
+      switch ≤ 300 ms and no camera move, live globe = still globe in size, case flight ≤ 2.5 s, a closed case's
+      overlays off at once, sheet ≤ 0.7 s); phone case open/close in
       `site-layout.e2e.mjs`. `pnpm test:e2e` now runs one file at a time (three software-GL browsers starved each other).
-- Checks: `pnpm test` 780/780, typecheck, typecheck:test, build, `pnpm test:e2e` 11/11 against a local export.
+- Checks: `pnpm test` 780/780, typecheck, typecheck:test, build, `pnpm test:e2e` 12/12 against a local export.
   Lighthouse 13.9.1 mobile: landing 99–100/100/100/100, case page 100/100/100/100. axe-core 4.14.1: 0 violations on
   44 page states (11 pages and panel states × desktop/phone × dark/light). Bundle (gzip): text pages 10.4 kB (budget
   14), landing 27.5 kB (32), map 280.4 kB (300).

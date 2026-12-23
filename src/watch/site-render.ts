@@ -449,13 +449,22 @@ function pinsHtml(cases: Finding[], caseBase: string, at: (lon: number, lat: num
  * tab order: the list beside the globe holds the same links with their names.
  */
 export const GLOBE_CENTER = [-20, 12] as const; // = DEFAULT_VIEW.center in web/src/site/map/model.ts
+/**
+ * How far the picture's eye is from the Earth's centre, in Earth radii. The live map looks from 4 radii
+ * on a desktop screen and 7 on a phone (1.5 screen heights from the surface), so continents are larger
+ * in the middle than seen from infinitely far: 5 keeps the still picture within a few percent of both.
+ */
+export const GLOBE_DISTANCE = 5;
 function globeFigure(cases: Finding[], caseBase: string): string {
   const rad = Math.PI / 180;
   const [lon0, lat0] = GLOBE_CENTER.map((v) => v * rad) as [number, number];
+  const k = GLOBE_DISTANCE;
   const at = (lon: number, lat: number): [number, number] | null => {
     const [l, p] = [lon * rad - lon0, lat * rad];
-    if (Math.sin(lat0) * Math.sin(p) + Math.cos(lat0) * Math.cos(p) * Math.cos(l) < 0.08) return null;
-    return [50 + 50 * Math.cos(p) * Math.sin(l), 50 - 50 * (Math.cos(lat0) * Math.sin(p) - Math.sin(lat0) * Math.cos(p) * Math.cos(l))];
+    const z = Math.sin(lat0) * Math.sin(p) + Math.cos(lat0) * Math.cos(p) * Math.cos(l); // toward the eye
+    if (z < 1 / k + 0.06) return null; // behind the edge, or so close to it that a dot would hang over
+    const m = Math.sqrt(k * k - 1) / (k - z); // the edge of the globe lands at 1
+    return [50 + 50 * m * Math.cos(p) * Math.sin(l), 50 - 50 * m * (Math.cos(lat0) * Math.sin(p) - Math.sin(lat0) * Math.cos(p) * Math.cos(l))];
   };
   return `<figure class="world" data-map>
             <div class="stage"><div class="globe"><img src="globe.webp" width="900" height="900" alt="The Earth from space, with a dot on each place where a published case still stands" fetchpriority="high" /><div class="pins" aria-hidden="true">${pinsHtml(cases, caseBase, at)}</div></div></div>

@@ -81,5 +81,7 @@ data means other places.
 
 The numbers that are stable enough to fail a build are tests, in `test/e2e/site-budgets.e2e.mjs`
 (`E2E_BASE=<served export> pnpm test:e2e`): no blank picture at the zoom limit on land or at sea, layout shift
-at load at most 0.02 on desktop and phone, a mode switch done in 300 ms, the flight to a case in 2.5 s, the
-phone sheet in 0.7 s. The browser tests draw in software, so they run one file at a time and measure no frames.
+at load at most 0.02 on desktop and phone, the live globe the same size as the still one it replaces, a mode
+switch done in 300 ms and leaving the map where it was, the flight to a case in 2.5 s, a closed case's
+outline and pictures off the map at once, the phone sheet in 0.7 s. The browser tests draw in software, so
+they run one file at a time and measure no frames; on a busy machine the flight can run a little over.
