@@ -17,6 +17,12 @@ export const narrationSchema = z.object({
 });
 export type Narration = z.infer<typeof narrationSchema>;
 
+/**
+ * What a reviewing model answers. Every check is "true = good". Whether the watch area is a
+ * control is not asked: the code knows it (`isControl`), and a model must not be able to close a
+ * case by ticking a box. (Until 2026-12-23 there was a fourth check, `controlAoi`, with the
+ * opposite polarity; an answer that still carries it parses, and the field is dropped.)
+ */
 export const reviewSchema = z.object({
   verdict: z.enum(["publish", "hold", "reject"]),
   reasons: z.array(z.string().min(1).max(500)).min(1).max(10),
@@ -24,7 +30,6 @@ export const reviewSchema = z.object({
     evidenceSupportsClaims: z.boolean(),
     blindSpotsAcknowledged: z.boolean(),
     noIndividualsNamed: z.boolean(),
-    controlAoi: z.boolean(),
   }),
 });
 export type Review = z.infer<typeof reviewSchema>;
@@ -56,12 +61,11 @@ export const REVIEW_JSON_SCHEMA = {
     checks: {
       type: "object",
       additionalProperties: false,
-      required: ["evidenceSupportsClaims", "blindSpotsAcknowledged", "noIndividualsNamed", "controlAoi"],
+      required: ["evidenceSupportsClaims", "blindSpotsAcknowledged", "noIndividualsNamed"],
       properties: {
         evidenceSupportsClaims: { type: "boolean" },
         blindSpotsAcknowledged: { type: "boolean" },
         noIndividualsNamed: { type: "boolean" },
-        controlAoi: { type: "boolean" },
       },
     },
   },
@@ -106,7 +110,9 @@ export function reviewDossier(f: Finding, cited: readonly string[]) {
   const d = dossier(f);
   const keep = new Set([...cited, d.evidence[0]?.id, ...d.evidence.slice(-3).map((e) => e.id)]);
   const evidence = d.evidence.filter((e) => keep.has(e.id));
-  return { ...d, evidence, evidenceOmitted: d.evidence.length - evidence.length };
+  // The case's own box [west, south, east, north], for the reviewer only: it says what "in this case's area" covers.
+  // (Not in `dossier`: coordinates would count as known numbers in the faithfulness check.)
+  return { ...d, caseBox: f.bbox, evidence, evidenceOmitted: d.evidence.length - evidence.length };
 }
 
 // ---- Faithfulness --------------------------------------------------------------------------

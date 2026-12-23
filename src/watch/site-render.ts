@@ -940,6 +940,10 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   } else if (acct.corrected && !f.retracted) {
     banners.push(`<p class="banner banner--muted"><b>Corrected on ${time(acct.corrected.at, plainDay(acct.corrected.at))}.</b> ${esc(plainText(acct.corrected.reason))} The text below is the corrected version${acct.reviewedAt ? `, reviewed on ${plainDay(acct.reviewedAt)}` : ""}.</p>`);
   }
+  // A wrong closure that was undone: both dates and the reason, plainly, for as long as the case exists.
+  if (f.reinstated) {
+    banners.push(`<p class="banner banner--muted"><b>Closed by mistake on ${time(f.reinstated.closedAt, plainDay(f.reinstated.closedAt))}, reinstated on ${time(f.reinstated.at, plainDay(f.reinstated.at))}:</b> ${esc(plainText(f.reinstated.reason))} The entries that closed it stay in the ledger.</p>`);
+  }
   const outcome = closed?.kind === "status_changed" && closed.reason ? `Closed on ${plainDay(closed.at)}. ${plainText(closed.reason)}` : "";
   const over = outcome || expiredNote(f, acct, s.generatedAt);
   if (over && !f.retracted) banners.push(`<p class="banner banner--muted">${esc(over)}</p>`);

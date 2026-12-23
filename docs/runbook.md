@@ -77,6 +77,36 @@ EARTHDECK_ANALYST_CASES=0 scripts/deploy.sh    # pause
 EARTHDECK_ANALYST_CASES=10 scripts/deploy.sh   # resume, 10 cases a day
 ```
 
+**Before resuming, measure the reviewer.** `terrakeep analyst --shadow` writes today's template text for the
+confirmed cases and has the reviewer judge each one exactly as a real run would, but appends nothing, writes no
+journal and charges no cap. It works on a copy of the ledger without the signing key:
+
+```bash
+aws $P s3 sync s3://earthdeck-state-185692190330/ledger/ /tmp/tk/ledger --exclude 'assets/*'   # read-only copy
+EARTHDECK_LEDGER_DIR=/tmp/tk/ledger node --env-file=.env dist/cli.js analyst --shadow --max 25 --max-usd 0.25 --out /tmp/tk/shadow.jsonl
+```
+
+Read every case it would publish, and the reasons for the holds. Resume only if you would sign each "publish"
+yourself. Delete the copy afterwards.
+
+## A machine closed a case by mistake
+
+**Symptom.** A confirmed, unpublished case is `false_positive` or `expired`, the closing entry was written by a
+`model:` or `system:` actor, and the reason it gives is wrong (2026-12-23: the reviewer ticked "control area" for
+four areas that are not control areas).
+
+**Fix.** First fix and deploy the cause. Then write a corrections file with action `reinstate` and a plain reason
+for each case, and apply it like any other correction (dry run first, read the plan):
+
+```bash
+scripts/run-job.sh corrections docs/audits/<date>_reinstate.proposed.json --reviewer audit-<date> --dry-run
+scripts/run-job.sh corrections docs/audits/<date>_reinstate.proposed.json --reviewer audit-<date>
+```
+
+Each case returns to `confirmed` and the analyst reviews it again. The plan refuses a case that was published, that
+a person closed, or for which the watch has opened a new case since (same rule, same area). Rename the file to
+`.applied.json` afterwards.
+
 ## Copernicus processing units exhausted
 
 **Symptom.** `earthdeck-copernicus-refused`, once. `scripts/status.sh` shows `cdse … monthly quota SPENT until` the

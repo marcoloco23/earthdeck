@@ -197,7 +197,10 @@ export const STATUSES = [
 export type Status = (typeof STATUSES)[number];
 const status = z.enum(STATUSES);
 
-/** Legal `status_changed` moves. `confirmed`, `notified`, `replied`, `retracted` are their own events. */
+/**
+ * Legal `status_changed` moves. `confirmed`, `notified`, `replied`, `retracted` are their own events,
+ * and so is the one way back out of a closed status: `reinstated` (see `checkReinstate`).
+ */
 export const TRANSITIONS: Readonly<Record<Status, readonly Status[]>> = {
   candidate: ["expired", "false_positive"],
   confirmed: ["published", "expired", "false_positive"],
@@ -214,7 +217,10 @@ export const TRANSITIONS: Readonly<Record<Status, readonly Status[]>> = {
 
 /** Statuses visible on the public site. Candidates and confirmed-but-unreviewed are not. */
 export const PUBLIC_STATUSES: readonly Status[] = ["published", "notified", "replied", "no_response", "resolved", "ignored", "retracted"];
-/** Nothing more can happen to these (except that `retracted` is reachable from any non-terminal state). */
+/**
+ * Nothing more can happen to these (except that `retracted` is reachable from any non-terminal state,
+ * and that a never-published `false_positive` or `expired` a machine closed by mistake can be `reinstated`).
+ */
 export const TERMINAL_STATUSES: readonly Status[] = ["resolved", "ignored", "expired", "false_positive", "retracted"];
 
 // ---- Events ------------------------------------------------------------------------------
@@ -329,6 +335,17 @@ export const eventPayload = z.discriminatedUnion("kind", [
     supersededBy: uuid.optional(),
   }),
   base.extend({
+    /**
+     * Undoes a closure that was a processing error: the finding returns to `confirmed`. Only a
+     * `reviewer:` actor, only from `false_positive` or `expired`, only when a `model:` or `system:`
+     * actor wrote the closing move and the finding was never public (`checkAppend`). The closing
+     * events stay in the log; the case page shows both dates and this reason.
+     */
+    kind: z.literal("reinstated"),
+    from: z.enum(["false_positive", "expired"]),
+    reason: z.string().trim().min(10).max(2000),
+  }),
+  base.extend({
     kind: z.literal("commented"),
     /**
      * A public reply left under a public case (the site's reply wall), accepted by the
@@ -418,6 +435,8 @@ export interface Finding {
   notifications: Extract<FindingEvent, { kind: "notified" }>[];
   replies: Extract<FindingEvent, { kind: "replied" }>[];
   retracted: null | { at: string; reason: string; supersededBy?: string };
+  /** Set when a wrong closure was undone (`reinstated`): what it was closed as, when and by whom, and why it is open again. */
+  reinstated?: { at: string; by: string; reason: string; from: Status; closedAt: string; closedBy: string };
   history: { at: string; kind: EventKind; status: Status; actor: string }[];
   eventCount: number;
   lastEventHash: string;
@@ -515,9 +534,35 @@ export function checkAppend(f: Finding | null, ev: FindingEvent): void {
     case "retracted":
       if (ev.supersededBy === ev.findingId) throw new Error("a finding cannot be superseded by itself");
       return;
+    case "reinstated":
+      checkReinstate(f, ev.actor, ev.from);
+      return;
     case "evidence_added":
       return;
   }
+}
+
+/** The closing move of a finding that is `false_positive` or `expired` now: the last entry of its history with that status change. */
+function closure(f: Finding): { at: string; actor: string } | null {
+  for (let i = f.history.length - 1; i > 0; i--) {
+    if (f.history[i]!.status === f.status && f.history[i - 1]!.status !== f.status) return { at: f.history[i]!.at, actor: f.history[i]!.actor };
+  }
+  return null;
+}
+
+/**
+ * `reinstated` repairs one thing only: a machine closed, by mistake, a confirmed case that nobody
+ * had published. Everything else has its own path (a published case is retracted or corrected; a
+ * person's closure is that person's decision; a candidate that ran out of time was never confirmed).
+ */
+function checkReinstate(f: Finding, actorId: string, from: Status): void {
+  if (!actorId.startsWith("reviewer:")) throw new Error("only a reviewer: actor can reinstate a closed finding");
+  if (f.status !== "false_positive" && f.status !== "expired") throw new Error(`only a finding closed as false_positive or expired can be reinstated (status is ${f.status})`);
+  if (from !== f.status) throw new Error(`status is ${f.status}, not ${from}`);
+  if (f.history.some((h) => PUBLIC_STATUSES.includes(h.status))) throw new Error("this finding was published before it was closed; a published case is corrected or retracted, not reinstated");
+  if (!f.confirmed) throw new Error("this finding never had a second signal, so there is no confirmed state to return it to");
+  const closed = closure(f);
+  if (!closed || !/^(model|system):/.test(closed.actor)) throw new Error(`the closure was decided by ${closed?.actor ?? "an unknown actor"}, not by a model: or system: actor; a person's decision is not undone as a processing error`);
 }
 
 /**
@@ -552,6 +597,16 @@ function reviewsSinceNarration(f: Finding): Finding["reviews"] {
  */
 export function awaitsReview(f: Finding): boolean {
   return f.narration !== null && !reviewsSinceNarration(f).some((r) => r.actor.startsWith("model:"));
+}
+
+/**
+ * True when a wrong closure was undone and no review has been recorded since: the review that
+ * came with the closure does not stand, so the case is read again before anything else happens.
+ */
+export function awaitsReviewAfterReinstatement(f: Finding): boolean {
+  if (!f.reinstated || f.status !== "confirmed" || f.narration === null) return false;
+  const at = f.history.map((h) => h.kind).lastIndexOf("reinstated");
+  return !f.history.slice(at + 1).some((h) => h.kind === "reviewed" || h.kind === "narrated");
 }
 
 const HOUR_MS = 3_600_000;
@@ -737,6 +792,12 @@ export function applyEvent(f: Finding | null, ev: FindingEvent): Finding {
       n.retracted = { at: ev.at, reason: ev.reason, ...(ev.supersededBy ? { supersededBy: ev.supersededBy } : {}) };
       n.status = "retracted";
       break;
+    case "reinstated": {
+      const closed = closure(f);
+      n.reinstated = { at: ev.at, by: ev.actor, reason: ev.reason, from: ev.from, closedAt: closed?.at ?? f.updatedAt, closedBy: closed?.actor ?? "" };
+      n.status = "confirmed";
+      break;
+    }
   }
   n.updatedAt = ev.at;
   n.eventCount = f.eventCount + 1;

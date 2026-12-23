@@ -123,11 +123,15 @@ with provider, token usage and cost per model call):
    has a Claude model write instead, with one retry quoting the violation.
 2. **Review — a model, always** (`providers.ts`): `publish | hold | reject` with reasons and
    checks; the narration and the evidence are passed as data, not instructions. The reviewer
-   is never the writer. Deterministic overrides: control AOI ⇒ reject, an identifiable
-   individual ⇒ hold, `publish` contradicting its own checks ⇒ hold.
+   is never the writer. Deterministic overrides: a control AOI (a tag on the watch list, never
+   the model's answer) ⇒ reject, the model's own `reject` ⇒ hold, an identifiable individual ⇒
+   hold, `publish` contradicting its own checks ⇒ hold. A model's answer can make the outcome
+   more cautious, never terminal.
 3. **Append**: `narrated` → `reviewed` → on publish (tier ≤ 2, gates pass)
    `status_changed confirmed → published` with `gates`; hold stays `confirmed` for a human;
-   reject → `false_positive`. Tier 3 is never auto-published.
+   only a control AOI goes to `false_positive`. Tier 3 is never auto-published. A held case
+   whose template has since been reworded is narrated and reviewed again; `terrakeep analyst
+   --shadow` runs narration and review on a ledger copy without appending anything.
 
 The reviewer's provider is a deployment choice:
 

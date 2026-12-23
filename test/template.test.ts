@@ -142,13 +142,13 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   [
     "flaring / flare survey",
     { rule: "flaring", version: "2.0", values: { maxNights: 21, windowDays: 30, maxFrp: 142.6, detections: 47, lat: 31.2104, lon: 48.9516, persistentClusters: 3, vnfMatched: 2, vnfYear: 2024, new_flare: 0, vnfTopBcm: 0.412, vnfTopKm: 0.38, vnfTopTempK: 1684 }, confirm: { independence: "provider", source: "eog-vnf-annual", datetime: "2024-12-31T00:00:00Z", values: { vnfMatched: 1, vnfYear: 2024, bcm: 0.412, km: 0.38, tempK: 1684 } } },
-    /saw a steady heat source in Test Valley, at 31\.2104° N, 48\.9516° E\. It was lit on 21 of the 30 nights checked, most recently on 26 September 2026\. The strongest of its 47 readings was 142\.6 megawatts of radiant heat\. 3 such sources, this one included,/,
+    /saw heat return to the same spot in Test Valley, at 31\.2104° N, 48\.9516° E\. It was lit on 21 of the 30 nights checked\. The strongest of its 47 readings was 142\.6 megawatts of radiant heat\. It is one of 3 recurring heat sources in this case's own area, a box of at most half a degree on a side around it\. The 2024 yearly survey of gas flares lists a flare at 2 of the 3\.$/,
     /the 2024 yearly survey of gas flares \(VIIRS Nightfire\) lists a flare 0\.38 kilometres from this spot\. It burned about 0\.412 billion cubic metres of gas that year, at a flame temperature of 1,684 kelvin\./,
   ],
   [
     "flaring / site known from another year, later pass",
     { rule: "flaring", version: "2.0", place: "offshore Angola", values: { maxNights: 16, windowDays: 30, maxFrp: 44.39, detections: 40, lat: -6.8611, lon: -12.3911, persistentClusters: 1, vnfMatched: 0, vnfYear: 2024, new_flare: 0, catalogueKm: 0.06, catalogueYears: 2, catalogueLastYear: 2025, catalogueBcm: 0.206 }, evidenceParams: { ...REGISTRY_FILES, industry: { available: false, radiusKm: 2, found: [] } }, confirm: { independence: "revisit", source: "firms-viirs", values: { clusters: 1, maxFrp: 97.3 } } },
-    /heat source offshore Angola, at 6\.8611° S, 12\.3911° W\..*It is not new: the 2012–2025 catalogue of flare sites lists one 0\.06 kilometres away, seen burning in 2 of those years, last in 2025\. The 2024 yearly survey does not list it as a flare\. We could not check a map for steelworks/,
+    /saw heat return to the same spot offshore Angola, at 6\.8611° S, 12\.3911° W\..*It is not new: the 2012–2025 catalogue of flare sites lists one 0\.06 kilometres away, seen burning in 2 of those years, last in 2025\. The 2024 yearly survey does not list it as a flare\. We could not check a map for steelworks/,
     /same sensors on a later pass: on 3 October 2026 they again saw strong heat at this spot \(strongest reading 97\.3 megawatts\)\./,
   ],
   [
@@ -202,7 +202,7 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   [
     "improvement / fires_absent",
     { rule: "improvement", params: { kind: "fires_absent" }, tags: ["improvement"], values: { windowDays: 60, clusters_now: 0, clusters_year_ago: 4, hot_now: 3, hot_year_ago: 57, ring_detections: 212 }, confirm: { independence: "revisit", source: "firms-viirs", values: { clusters_now: 0, hot_now: 2 } } },
-    /^Good news, if it holds\. In the 60 days to 26 September 2026, .* found no cluster of strong fires in the watch area at Test Valley\. In the same weeks a year earlier it found 4 clusters and 57 strong heat detections\. This year it found 3 strong detections, none of them clustered\. The sensor was working: it recorded 212 detections/,
+    /^Good news, if it holds\. In the 60 days to 26 September 2026, .* found no cluster of strong heat detections in the watch area at Test Valley\. In the same weeks a year earlier it found 4 clusters and 57 strong heat detections\. This year it found 3 strong detections, none of them clustered\. The sensor was working: it recorded 212 detections/,
     /up to 3 October 2026 there was still no fire cluster \(2 strong detections\)\./,
   ],
   [
@@ -273,15 +273,15 @@ const CASES: [name: string, spec: Spec, seen: RegExp, second: RegExp][] = [
   ],
   [
     "indicator_threshold / enso, El Niño",
-    { rule: "indicator_threshold", params: { indicator: "enso" }, place: "Tropical Pacific", values: { oni_c: 1.8, consecutive_seasons: 6, phase_sign: 1 }, confirm: { independence: "provider", source: "noaa-oisst", values: { nino34_point_anomaly_c: 1.62 } } },
-    /Oceanic Niño Index\) stood at 1\.8 °C above normal for the three-month season centred on September 2026\. It has been more than half a degree above normal for 6 overlapping seasons in a row, which is how NOAA defines an El Niño\./,
-    /averaged 1\.62 °C above normal in the weeks to 3 October 2026\./,
+    { rule: "indicator_threshold", params: { indicator: "enso" }, place: "Tropical Pacific", values: { oni_c: 1.8, consecutive_seasons: 6, phase_sign: 1 }, confirm: { independence: "method", source: "noaa-oisst-v2.1", summary: "OISST at one grid cell on the equator in the middle of the Niño3.4 box (0.125, -144.875) averaged 1.62 °C vs the same season of 2016–2025, 2026-07-05…2026-10-03.", values: { nino34_point_anomaly_c: 1.62 } } },
+    /Oceanic Niño Index\) stood at 1\.8 °C above normal for the three-month season centred on September 2026\. It has been more than half a degree above normal for 6 overlapping seasons in a row\. NOAA calls it an El Niño once five such seasons follow one another\./,
+    /read at a single point: NOAA's daily sea-surface temperature record at one grid cell on the equator, in the middle of the region the index covers\. In the weeks to 3 October 2026 that cell averaged 1\.62 °C above the average of the same weeks in 2016 to 2025\. That is not the index measured again: .* The check is only that both point the same way\.$/,
   ],
   [
     "indicator_threshold / enso, La Niña",
     { rule: "indicator_threshold", params: { indicator: "enso" }, place: "Tropical Pacific", values: { oni_c: -0.9, consecutive_seasons: 5, phase_sign: -1 }, confirm: { independence: "provider", source: "noaa-oisst", values: { nino34_point_anomaly_c: -0.74 } } },
-    /stood at 0\.9 °C below normal .* which is how NOAA defines a La Niña\./,
-    /averaged 0\.74 °C below normal/,
+    /stood at 0\.9 °C below normal .* NOAA calls it a La Niña once five such seasons follow one another\./,
+    /that cell averaged 0\.74 °C below the average of the same weeks in the years just before\./,
   ],
   [
     "indicator_threshold / quake",
@@ -302,6 +302,66 @@ for (const [name, spec, seenRe, secondRe] of CASES) {
     assert.ok(n.headline.includes(placeOf(finding(spec))) || /Arctic|El Niño|La Niña|Kodiak/.test(n.headline), "the headline names the place");
   });
 }
+
+test("template: flaring says what the registry establishes, and what its counts are counts of (the reviews of 2026-12-23)", () => {
+  // The Al-Basrah case as production holds it: a source in no registry, in a box with one registered flare.
+  // Its opening evidence read "vnfMatched 1, vnfYear 2024, new_flare 1" — the 1 counts the box, not this source.
+  const basrah: Spec = { rule: "flaring", version: "2.0", place: "Al-Basrah District, Basra Governorate (Iraq)", values: { maxNights: 21, windowDays: 30, maxFrp: 15.76, detections: 66, lat: 30.7234, lon: 47.665, persistentClusters: 2, vnfMatched: 1, vnfYear: 2024, new_flare: 1 }, evidenceParams: { ...REGISTRY_FILES, industry: { available: false, radiusKm: 2, found: [] } }, confirm: { independence: "revisit", source: "firms-viirs", values: { clusters: 1, maxFrp: 9.47 } } };
+  const old = narrate(basrah);
+  assert.match(old.seen!, /It is one of 2 recurring heat sources in this case's own area, a box of at most half a degree on a side around it\. The 2024 yearly survey of gas flares lists a flare at 1 of the 2, but not at this one\.$/);
+  assert.doesNotMatch(old.n.narrative, /small area shown|such sources/);
+  assert.deepEqual(old.n.keyNumbers.filter((k) => /case's area|Of those/.test(k.label)).map((k) => [k.label, k.value]), [["Recurring heat sources in the case's area, this one included (count)", 2], ["Of those, listed as a flare in the yearly survey (count)", 1]]);
+  // A case opened after the rename carries the same facts under names that say what they count.
+  const { persistentClusters: _a, vnfMatched: _b, vnfYear: _c, ...rest } = basrah.values;
+  const renamed = narrate({ ...basrah, values: { ...rest, sourcesInCaseBox: 2, registeredFlaresInCaseBox: 1, registryYear: 2024 } as Values });
+  assert.equal(renamed.n.narrative, old.n.narrative);
+
+  // No headline states flaring as a fact: a listed flare, a known site, or a possible new one.
+  const heads = CASES.filter(([, x]) => x.rule === "flaring").map(([, x]) => narrate(x).n.headline);
+  assert.deepEqual(heads.map((h) => h.split(" in Test")[0]!.split(" offshore")[0]), ["Recurring night-time heat at a listed gas flare", "Recurring night-time heat at a known flare site", "Possible new gas flare"]);
+  for (const h of [...heads, old.n.headline]) assert.doesNotMatch(h, /[Gg]as flaring/);
+  // The window's end and the last night lit are claimed only where the evidence states them in words.
+  assert.match(old.seen!, /It was lit on 21 of the 30 nights checked\. The strongest/);
+  const dated = narrate({ ...basrah, summary: "One night-time heat source at 30.7234°N 47.665°E: lit on 21 of the 30 nights 2026-08-28…2026-09-26 (last lit on the night of 2026-09-24), peak 15.76 MW, 66 detections (FRP ≥ 3 MW).", evidenceParams: { ...basrah.evidenceParams, window: { from: "2026-08-28", to: "2026-09-26", days: 30 } } });
+  assert.match(dated.seen!, /It was lit on 21 of the 30 nights to 26 September 2026, most recently on 24 September 2026\./);
+  // A listed flare is a flare on the survey's word, not the sensor's.
+  assert.match(narrate(CASES.find(([n]) => n === "flaring / flare survey")![1]).n.narrative, /The heat seen now does not prove a gas flare: to these sensors a furnace or a kiln looks the same\. That this is a flare rests on the survey's record of a past year/);
+  assert.match(old.n.narrative, /at a spot that the flare surveys and the catalogue named above do not list\./);
+  // Every sentence the reviewer could not find evidence for is gone; the limits the rule lists are in the caveats.
+  assert.match(old.n.caveats.join(" "), /Cloud and smoke hide a flame .* the nights counted as lit are a minimum\./);
+  assert.match(narrate(CASES.find(([n]) => n === "flaring / flare survey")![1]).n.caveats.join(" "), /The survey figure is a total for a past year\. It shows the site is a listed flare, not that it burned in the nights counted here\./);
+});
+
+test("template: the El Niño second check is described as what it is — one grid cell, its own recent years, compared in sign only", () => {
+  // As production holds it (case 01a2a091…): ONI 2.73 °C, one OISST cell at +4.61 °C against 2016–2025.
+  const spec: Spec = { rule: "indicator_threshold", version: "2.0", params: { indicator: "enso" }, place: "Tropical Pacific", values: { oni_c: 2.73, consecutive_seasons: 6, phase_sign: 1 }, confirm: { independence: "method", source: "noaa-oisst-v2.1", summary: "OISST at the Niño3.4 centre (0.125, -144.875) averaged 4.61 °C vs the same season of 2016–2025, 2026-09-24…2026-12-05.", values: { nino34_point_anomaly_c: 4.61 } } };
+  const { n, second } = narrate(spec);
+  assert.match(second!, /one grid cell on the equator.* averaged 4\.61 °C above the average of the same weeks in 2016 to 2025\. That is not the index measured again: the index is the mean of the whole region against a thirty-year normal, and one cell on the equator swings more\./);
+  assert.doesNotMatch(n.narrative, /centre of the same region|above normal in the weeks/);
+  assert.ok(n.keyNumbers.some((k) => k.label === "Sea surface at one equatorial grid cell, against its own recent years (°C)" && k.value === 4.61));
+  assert.match(n.caveats[0]!, /one grid cell, not the mean of the region.* Its size cannot be compared with the index\. It shows that both point the same way, not that the index value is confirmed\./);
+  assert.doesNotMatch(n.caveats.join(" "), /shows the number holds up/, "the general sentence for a same-provider check would claim more than a sign");
+  assert.equal(n.confidence, "low");
+});
+
+test("template: the limits a rule lists as blind spots reach the reader where they bear on the claim", () => {
+  const caveats = (name: string) => narrate(CASES.find(([n]) => n === name)![1]).n.caveats.join(" ");
+  assert.match(caveats("fires_in_protected / later pass"), /earlier years were counted by the same kind of instrument on a different satellite \(Suomi NPP\)/);
+  assert.doesNotMatch(caveats("fires_in_protected / a case of rule version 2.0 (no record of earlier years, second look at any time)"), /Suomi NPP/, "no own-record comparison, no caveat about it");
+  assert.match(caveats("forest_loss / pixel test on Earth Engine"), /looked at the few small cells with the most alerts, not at every alert/);
+  assert.match(caveats("flaring_stopped / second dark period"), /A flare that was moved more than two kilometres counts as stopped here\./);
+  const text = (rule: string, hazard?: number) => CASES.filter(([, x]) => x.rule === rule && (hazard === undefined || x.values.hazardCode === hazard)).map(([, x]) => narrate(x).n.caveats.join(" ")).join(" ");
+  assert.match(text("methane_anomaly") || narrate({ rule: "methane_anomaly", values: { recentPpb: 1921.4, baselinePpb: 1893.2, deltaPpb: 28.2 } }).n.caveats.join(" "), /few usable pixels can swing by tens of parts per billion/);
+  assert.match(text("weather_extreme", HAZARD_CODE.heat), /ERA5 also takes in station and satellite observations/);
+  assert.match(text("weather_extreme", HAZARD_CODE.rain), /It smooths extreme rain/);
+  assert.match(text("mpa_fishing"), /gridded copy of the reserve's outline.*zones inside a reserve with different rules are not told apart/);
+  assert.match(text("indicator_threshold"), /misread melt ponds on the ice and cells along the coast/);
+  // A quiet spell is a claim about these weeks in the watch box: not the season, not the park's legal boundary; one cluster is not "clusters".
+  const quiet = narrate(CASES.find(([n]) => n === "improvement / fires_absent")![1]);
+  assert.equal(quiet.n.headline, "No fire clusters around Test Valley in 60 days, against 4 in the same weeks a year earlier");
+  assert.match(quiet.limits!, /a box around the place and not its legal boundary\. It says nothing about the rest of the fire season\./);
+  assert.doesNotMatch(`${quiet.n.headline} ${quiet.n.narrative}`, /this season/);
+});
 
 test("template: every rule the watch runs, every kind and hazard it can emit, has a template (no generic text)", () => {
   assert.deepEqual([...TEMPLATE_RULES].sort(), [...RULES.keys()].sort());
@@ -363,7 +423,7 @@ test("template: monitors on the ground are never called a satellite", () => {
 test("template: an unconfirmed case says so; an unknown shape of second signal gets a true generic sentence", () => {
   const candidate = narrate({ rule: "methane_anomaly", values: { recentPpb: 1921.4, baselinePpb: 1893.2, deltaPpb: 28.2 } });
   assert.equal(candidate.second, "No second signal has confirmed this yet, so it is a single observation.");
-  assert.deepEqual(candidate.n.caveats, ["No second signal has confirmed this yet."]);
+  assert.equal(candidate.n.caveats.at(-1), "No second signal has confirmed this yet.");
   assert.equal(candidate.n.confidence, "low");
   assert.ok(candidate.n.keyNumbers.every((k) => k.evidenceId === "ev-open"));
 
@@ -376,8 +436,8 @@ test("template: deterministic; honest identity; control areas and wider patterns
   const spec = CASES[0]![1];
   const f = finding(spec);
   assert.deepEqual(templateNarration(f), templateNarration(f));
-  assert.equal(templateActor("forest_loss"), "template:forest_loss@2.0");
-  assert.equal(templateActor("fires_in_protected"), "template:fires_in_protected@3.0");
+  assert.equal(templateActor("forest_loss"), "template:forest_loss@3.0");
+  assert.equal(templateActor("fires_in_protected"), "template:fires_in_protected@4.0");
 
   // El Niño context becomes a caveat; a ring ratio below 1 is called a wider pattern.
   const first = narrate(spec);

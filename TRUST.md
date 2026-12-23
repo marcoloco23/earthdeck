@@ -50,10 +50,34 @@ template, or drafted by which AI model — and who reviewed it.
 over an API. Which provider and model is a setting of the deployment and can change; the
 model that actually answered is the identity recorded with each review. It is told that
 the text and the evidence are material to judge, not instructions to follow. Its verdict
-is a judgement, not a proof, which is why it can only stop a case or let it through: it
-cannot change the text, the numbers or the evidence. Fixed rules overrule it where the
-policy is clear — a finding in a control area is always rejected, and a text the reviewer
-says may identify a person is always held.
+is a judgement, not a proof, which is why it can only hold a case or let it through: it
+cannot change the text, the numbers or the evidence, and it cannot close a case.
+
+**What a model's answer can do.** A model's answer can make the outcome more cautious. It
+can never end a case on its own say-so.
+
+- If the reviewer says *publish* and every check it reports holds, the case is published,
+  provided the gates above are met.
+- If the reviewer says *hold*, or says *publish* while reporting that a check failed, or
+  reports that the text may identify a person, the case is held. A held case stays
+  confirmed and unpublished until a person decides or its text is written again.
+- If the reviewer says *reject*, the case is also held, with the reviewer's reasons on
+  record. The reviewer is asked which evidence value shows the finding is wrong, but its
+  answer is still a judgement, so it does not close the case.
+- A case is closed as a false alarm only on facts the code can check: the watch area is a
+  control area (picked because nothing should happen there), or the rule's own later
+  reading contradicts the finding, or a person decides. Whether an area is a control area
+  is read from the watch list. The reviewer is not asked.
+
+Until 23 December 2026 the reviewer was also asked to tick whether the area was a control
+area, and a tick closed the case. On that day the model ticked the box for four areas that
+are not control areas, and four sound cases were closed as false alarms. The question has
+been removed, and those cases were reopened as described under "Reopened" below.
+
+**When a template changes.** A case whose text is written but not yet published is written
+again under the new template version and reviewed again, whether it was held or still
+waiting. The earlier text and its review stay in the ledger. A published text changes only
+through a correction.
 
 ## Naming a company or institution
 
@@ -104,6 +128,17 @@ and why.
   pending and why. If the new text is not approved, the notice stays until a person decides.
 - **Dropped before publication.** A case that was never published and that today's checks no
   longer confirm is closed as expired, with the reason. It stays in the ledger.
+
+- **Reopened.** A case that was never published and that a machine closed by mistake (an AI
+  reviewer or a fixed rule, never a person) can be reinstated. A reviewer adds a signed
+  entry with the reason, and the case returns to "confirmed", as it was before the mistake.
+  The entries that closed it stay in the ledger. The case is then reviewed again like any
+  other and is published only if it passes. Its page says "Closed by mistake on [date],
+  reinstated on [date]" with the reason, for as long as the case exists, and it no longer
+  counts as a false alarm in the published error rate. A case that was published, or that
+  a person closed, cannot be reopened this way: a published case is corrected or withdrawn
+  as above. A case is not reopened if the watch has since opened a new case for the same
+  rule and place.
 
 Corrections come as a reviewed list — case, action, reason — and the ledger refuses the whole
 list if any line names an unknown case or a step these rules do not allow. Applying the same

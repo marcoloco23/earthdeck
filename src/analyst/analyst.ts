@@ -5,9 +5,13 @@
 //   confirmed, no narration ──► narrate (template.ts — no model, free) ──faithfulness──► `narrated`
 //                               (optional: a model narrator instead, `--model-narrator`)
 //   narrated, no model review ─► review (a model, providers.ts) ──forced rules──► `reviewed`
+//   (a case reopened by `reinstated` is reviewed again: the review that came with its wrong closure does not stand)
 //        publish + gates pass ──► status_changed confirmed → published (with gates)
-//        hold                 ──► stays confirmed (a human looks)
-//        reject               ──► status_changed confirmed → false_positive
+//        hold or reject       ──► stays confirmed (a person, or the rule's own re-check, decides)
+//        control area         ──► status_changed confirmed → false_positive (a fact the code knows)
+//
+// A model's answer can make the outcome more cautious, never terminal: only `isControl(f)` closes
+// a case here (`enforce`, `record`).
 //
 // A failure of the review provider itself (bad key, no credit, quota spent, outage) stops the
 // run once: nothing is retried case after case, and no daily case slot is used.
@@ -102,16 +106,18 @@ Check each of these and answer honestly:
 - checks.evidenceSupportsClaims: every claim and every number in the narration is supported by the evidence shown (the right value, unit, date and place), and the second signal really is what the narration says it is.
 - checks.blindSpotsAcknowledged: the narration is honest about what the rule cannot see and about innocent explanations, and claims no cause, blame or intent.
 - checks.noIndividualsNamed: no natural person is named or identifiable.
-- checks.controlAoi: the watch area is tagged "control".
+Each check is true when it holds, false when it does not.
 
 verdict, exactly one of:
 - "publish": every check holds and the finding itself is fit for the public record. The second signal genuinely supports the first observation: same place, a plausible gap in time, not contradicted by the later readings shown. One exception: when confirmation.independence is "statistic", the case reports a published yearly statistic. Its signal is the publisher's release record, not a second measurement; that is expected, as long as the narration says so.
-- "hold": something is unclear, overclaimed, or needs a human. When in doubt, hold.
-- "reject": the finding itself looks like a false positive (the evidence does not show that the thing happened), or the watch area is a control.
+- "hold": the finding may be right, but the text is unclear, overclaims, leaves out a limit that matters, or needs a human. When in doubt, hold.
+- "reject": the finding itself looks wrong: the evidence shown does not show that the thing happened, or the second signal contradicts the first. Say which evidence value shows it. Your rejection does not close the case; it is held for a person with your reasons.
 
 reasons: one to five short, specific reasons, each naming the claim or number it is about. For "hold" or "reject" the first reason states the deciding problem.
 
-A long evidence trail is shortened: evidenceOmitted counts further readings of the same kind that are not shown. Their absence is not a problem.`;
+A long evidence trail is shortened: evidenceOmitted counts further readings of the same kind that are not shown. Their absence is not a problem.
+
+How to read the record: the watch keeps adding readings to a case after it is opened and after it is confirmed, so evidence dated later than the confirmation is normal and is not an inconsistency; the narration describes the opening observation and the second signal, and judge only whether the later readings shown contradict them. caseBox is the case's own area as [west, south, east, north]; the box a query in an evidence item asked about can be wider, and the watch area's id is a label, not the place of the finding. A blind spot that begins with a topic and a colon ("Forest:", "ENSO:", "Sea ice:") applies only to findings about that topic.`;
 
 export interface Selected {
   finding: Finding;
@@ -163,6 +169,7 @@ const byNovelty = (a: Selected, b: Selected) =>
 
 /**
  * Work for this run, deterministic. Narrations awaiting review go first (already paid for);
+ * a held text whose template has since been reworded is written again (`rewritten`);
  * the rest is a round-robin across rules — each round takes the most novel remaining finding
  * of every rule (rules ordered by that finding) — so one cheap-to-confirm rule can't fill `max`.
  * Findings tagged `improvement` form one group of their own, and the first round leads with it.
@@ -175,13 +182,13 @@ export function select(ledger: AnalystLedger, max: number): Selected[] {
     if (f.narration && schema.awaitsReview(f)) review.push({ finding: f, needs: "review", score: novelty(f) });
   }
   for (const f of ledger.list({ status: ["confirmed"] })) {
-    if (!f.narration) {
+    if (!f.narration || rewritten(f)) {
       // Good news is its own group, whatever rule found it, so it always gets a turn.
       const key = isImprovement(f) ? IMPROVEMENT_GROUP : f.rule.name;
       const g = groups.get(key) ?? [];
       g.push({ finding: f, needs: "narrate", score: novelty(f) });
       groups.set(key, g);
-    } else if (!f.reviews.some((r) => r.actor.startsWith("model:") && r.at >= f.narration!.at)) review.push({ finding: f, needs: "review", score: novelty(f) });
+    } else if (!f.reviews.some((r) => r.actor.startsWith("model:") && r.at >= f.narration!.at) || schema.awaitsReviewAfterReinstatement(f)) review.push({ finding: f, needs: "review", score: novelty(f) });
   }
   const out = review.sort(byNovelty).slice(0, max);
   const queues = [...groups.values()].map((g) => g.sort(byNovelty));
@@ -198,6 +205,25 @@ export function select(ledger: AnalystLedger, max: number): Selected[] {
 }
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/** What the reviewer is shown for one case: the evidence, then the text, and who wrote it. (Also used by shadow.ts.) */
+export const reviewRequest = (f: Finding, cited: readonly string[], narratorActor: string, narrationText: string) =>
+  `<finding>\n${JSON.stringify(reviewDossier(f, cited), null, 2)}\n</finding>\n\n<narration written_by="${narratorActor}">\n${narrationText}\n</narration>`;
+
+/**
+ * True when an unpublished case's text was written by an earlier version of its template and
+ * today's version writes something else: the case is written again and reviewed again, once per
+ * template version, whether it was held or still waiting. A text a model wrote is left alone.
+ */
+function rewritten(f: Finding): boolean {
+  const n = f.narration;
+  if (!n?.actor.startsWith("template:") || n.actor === templateActor(f.rule.name)) return false;
+  try {
+    return templateNarrated(f).text !== n.text;
+  } catch {
+    return false; // today's template cannot write it: the text on record stays
+  }
+}
 
 export async function runAnalyst(o: AnalystOptions): Promise<AnalystReport> {
   const { reviewer, narrator } = o;
@@ -324,8 +350,7 @@ export async function runAnalyst(o: AnalystOptions): Promise<AnalystReport> {
       }
 
       if (narratorActor === `model:${reviewer.model}`) throw new OverviewError(`narration is by ${reviewer.model}; pick a different --model-reviewer`);
-      const user = `<finding>\n${JSON.stringify(reviewDossier(f, cited), null, 2)}\n</finding>\n\n<narration written_by="${narratorActor}">\n${narrationText}\n</narration>`;
-      const res = await call(reviewer, { findingId: f.findingId, purpose: "review", attempt: 1 }, { system: REVIEWER_SYSTEM, user, schema: REVIEW_JSON_SCHEMA });
+      const res = await call(reviewer, { findingId: f.findingId, purpose: "review", attempt: 1 }, { system: REVIEWER_SYSTEM, user: reviewRequest(f, cited, narratorActor, narrationText), schema: REVIEW_JSON_SCHEMA });
       // The model that answered is the identity on record; it must not be the writer either.
       if (narratorActor === `model:${res.model}`) throw new OverviewError(`the review was answered by ${res.model}, which wrote the narration — not recorded`);
       const parsed = reviewSchema.safeParse(res.data);
@@ -421,12 +446,20 @@ function checkNarration(f: Finding, data: unknown): { narration: Narration | nul
   return { narration: p.data, problems: faithfulness(f, p.data) };
 }
 
-/** The deterministic layer overrides the reviewer where the policy is unambiguous. */
+/**
+ * The deterministic layer overrides the reviewer where the policy is unambiguous. A model's answer
+ * can only make the outcome more cautious (publish → hold); it never closes a case. The one
+ * terminal outcome, `reject`, rests on a fact the code knows: the watch area is a control.
+ */
 export function enforce(f: Finding, r: Review): { verdict: Verdict; reasons: string[] } {
   const reasons = [...r.reasons];
-  if (isControl(f) || r.checks.controlAoi) {
+  if (isControl(f)) {
     if (r.verdict !== "reject") reasons.push("forced reject: control AOI (expected quiet) — counts against the rule's error rate");
     return { verdict: "reject", reasons };
+  }
+  if (r.verdict === "reject") {
+    reasons.push("forced hold: the reviewer's verdict was reject — a model's doubt holds a case, it cannot close one; a person or the rule's own re-check decides");
+    return { verdict: "hold", reasons };
   }
   if (!r.checks.noIndividualsNamed) {
     if (r.verdict !== "hold") reasons.push("forced hold: reviewer flagged an identifiable individual");
@@ -469,11 +502,12 @@ function record(ledger: AnalystLedger, findingId: string, actor: string, verdict
   // The review of a corrected text on an already-public case: approval makes the new text current
   // (ledger/account.ts); anything else leaves the correction pending for a human. No status moves.
   if (f.status !== "confirmed") return { status: verdict === "publish" ? "published" : "confirmed", ...(verdict === "publish" ? {} : { gate: `corrected text not approved (${verdict}); the correction stays pending` }) };
-  if (verdict === "reject") {
+  // The only closure the analyst writes: a control area, which the code knows — never a model's say-so.
+  if (verdict === "reject" && isControl(f)) {
     append(ledger, { kind: "status_changed", findingId, actor, from: "confirmed", to: "false_positive", reason: `analyst review: ${reasons.join("; ")}`.slice(0, 2000) });
     return { status: "false_positive" };
   }
-  if (verdict === "hold") return { status: "confirmed" };
+  if (verdict !== "publish") return { status: "confirmed" };
   // The contract itself decides (schema.publishGates); checks.canPublish is the offline mirror for tests.
   const gate = schema.publishGates(ledger.get(findingId)!);
   if (!gate.ok || !gate.gates) return { status: "confirmed", gate: `publish gate: ${gate.missing.join("; ") || "not publishable"}` };

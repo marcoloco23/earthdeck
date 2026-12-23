@@ -218,6 +218,7 @@ export const flaring = defineRule({
     const bbox = caseBox(top, ctx.aoi.bbox, p.caseBoxDeg);
     const here = usable.filter(inBox(bbox));
     const isNew = reg.status === "none";
+    const flaresHere = here.filter((c) => c.registry!.status === "flare").length;
     const observedAt = dayStart(top.lastNight);
     const values: Record<string, number> = {
       maxNights: top.nights,
@@ -226,9 +227,12 @@ export const flaring = defineRule({
       detections: top.detections,
       lat: top.lat,
       lon: top.lon,
-      persistentClusters: here.length,
-      vnfMatched: here.filter((c) => c.registry!.status === "flare").length,
-      vnfYear: year,
+      // About the case box, not about this source: every recurring source in it, and how many of those the
+      // registry calls a flare. (Until 2026-12-23 these were `persistentClusters`, `vnfMatched` and `vnfYear`;
+      // "vnfMatched 1" beside "new_flare 1" read as if the new source itself were in the survey.)
+      sourcesInCaseBox: here.length,
+      registeredFlaresInCaseBox: flaresHere,
+      registryYear: year,
       new_flare: isNew ? 1 : 0,
     };
     if (reg.status === "flare") Object.assign(values, { vnfTopBcm: reg.record!.bcm, vnfTopKm: reg.record!.km, vnfTopTempK: reg.record!.tempK! });
@@ -242,7 +246,8 @@ export const flaring = defineRule({
       none: `in no EOG annual summary (${Object.keys(VNF_ANNUAL).join(", ")}) or site catalogue (2012–2025) within ${NOVEL_KM} km`,
       other_heat: "",
     }[reg.status];
-    const lit = `lit on ${top.nights} of the ${r.window.days} nights ${r.window.from}…${r.window.to}, peak ${top.maxFrp} MW, ${top.detections} detections`;
+    // The evidence's own date is the last night the source was lit; say so, or a reader of the record cannot tell it from the window's end.
+    const lit = `lit on ${top.nights} of the ${r.window.days} nights ${r.window.from}…${r.window.to} (last lit on the night of ${top.lastNight}), peak ${top.maxFrp} MW, ${top.detections} detections`;
     const evidence: Evidence[] = [
       {
         id: `firms-flaring-${ctx.aoi.id}-${r.window.from}-${r.window.to}`,
@@ -263,13 +268,16 @@ export const flaring = defineRule({
             detections: top.hits ?? [],
           },
         },
-        summary: `One night-time heat source at ${coords(top)}: ${lit} (FRP ≥ ${p.minFrp} MW). It is ${verdict}.`,
+        summary:
+          `One night-time heat source at ${coords(top)}: ${lit} (FRP ≥ ${p.minFrp} MW). It is ${verdict}.` +
+          (here.length > 1 ? ` The case box around it (at most ${p.caseBoxDeg}° on a side) holds ${here.length} recurring heat sources in all, this one included; ${flaresHere} of them ${flaresHere === 1 ? "is" : "are"} on a flare of the ${year} annual summary.` : ""),
         values,
       },
     ];
     const notes = industry && !industry.available ? [`Not checked: whether OpenStreetMap maps hot industry within ${p.industryKm} km (${industry.reason}).`.slice(0, 500)] : undefined;
     return {
-      title: (own ? own.title : `${isNew ? "Possible new gas flare" : "Persistent gas flaring"} ${inPlace(place)}: lit ${top.nights} of ${r.window.days} nights`).slice(0, 200),
+      // The title says what the registry match establishes: a listed flare, a catalogued site, or neither. The heat itself is never called flaring.
+      title: (own ? own.title : `${isNew ? "Possible new gas flare" : reg.status === "flare" ? "Recurring night-time heat at a registered gas flare" : "Recurring night-time heat at a catalogued flare site"} ${inPlace(place)}: lit ${top.nights} of ${r.window.days} nights`).slice(0, 200),
       summary:
         `A VIIRS night-time heat source ${inPlace(place)} (${coords(top)}) was ${lit}. It is ${verdict}.` +
         (isNew ? " It may be a new flare — or a furnace, or a flare too small for EOG's product; a later pass confirms the heat, not its cause." : ""),
