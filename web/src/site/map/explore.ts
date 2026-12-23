@@ -190,11 +190,13 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
   const caption = mountBasemapCaption(map, { clear: true, live: liveSat });
   // …and, above that line, which live layers are drawn over it, and the colour scale of the top one.
+  // Both stand beside the zoom buttons, out of their column: switching a layer on must not push the buttons.
   const drawn = el("p", "layers-on");
-  xp.querySelector(".bm-caption")?.before(drawn);
   const legendBox = el("div", "xp-legend");
   legendBox.hidden = true;
-  drawn.before(legendBox);
+  const side = el("div", "xp-side");
+  side.append(legendBox, drawn);
+  xp.querySelector(".bm-caption")?.before(side);
 
   // Credits open when the reader asks, never by themselves: MapLibre unfolds the box whenever a layer
   // brings a new credit, which used to cover the time bar. (The footer lists them all too.)
@@ -695,6 +697,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     afterOpacity = value;
     for (const id of hlsAfterIds) if (map.getLayer(id)) map.setPaintProperty(id, "raster-opacity", afterOpacity);
   });
+  let left = false; // the reader has just closed this case: its overlays stay off until it is chosen again
   function clearOverlays(): void {
     for (const id of ovLayers.splice(0)) {
       if (map.getLayer(id)) map.removeLayer(id);
@@ -726,7 +729,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       caseWeather = false;
       void setLive(WEATHER_LAYERS.precip.id, false, true);
     }
-    if (!c || isGlobal(c)) return;
+    if (!c || isGlobal(c) || left) return;
     const [w, s, e, n] = c.bbox;
     const pad = Math.max(0.05, (e - w) * 1.5, (n - s) * 1.5);
     const bounds: [number, number, number, number] = [Math.max(-180, w - pad), Math.max(-85, s - pad), Math.min(180, e + pad), Math.min(85, n + pad)];
@@ -936,12 +939,9 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   for (const g of layerGroups()) renderGroup(g);
   onLayerGroup(renderGroup);
 
-  // Planet mode looks at the whole Earth. Its layers are the reader's choice (each vital sign has a
-  // "show on the map" button): nothing is switched on unasked, so the map never shows a colour
-  // nobody chose.
-  function enterMode(v: View, prev: View | null): void {
-    if (v.mode === "planet" && prev && prev.mode !== "planet" && !v.open && map.getZoom() > 3) fly(world());
-  }
+  // A mode is what the panel shows; it never moves the camera or switches a layer on. A reader who has
+  // zoomed in stays there, and the map never shows a colour nobody chose (each vital sign has its own
+  // "show on the map" button, which also turns the globe to it).
 
   // ---- react to the shared state ---------------------------------------------------------------------------------------
   let saved: { center: [number, number]; zoom: number; pitch: number; bearing: number } | null = null;
@@ -953,10 +953,13 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       applyFilter();
     }
     if (v.metric !== prev.metric) void resolveMetric(v).then(applyFilter);
-    if (v.mode !== prev.mode) enterMode(v, prev);
     // The panel (a vital sign's "show on the map") and a link both name layers through the view.
     if (v.layers !== prev.layers) for (const id of specs.keys()) if ((liveState.get(id) ?? false) !== v.layers.includes(id)) void setLive(id, v.layers.includes(id), true);
-    if (v.sel !== prev.sel || v.overlays !== prev.overlays) drawOverlays();
+    // Leaving a case takes its outline and pictures off before the flight back: sharp in a view the
+    // imagery under it has not caught up with, they stood out as a patch. The pin stays marked.
+    const leaving = !v.open && prev.open;
+    if (leaving || v.sel !== prev.sel || v.open) left = leaving;
+    if (v.open !== prev.open || v.sel !== prev.sel || v.overlays !== prev.overlays) drawOverlays();
     // Opening a case: remember where you were, then fly there. Closing: fly back.
     if (v.open && v.sel && (v.sel !== prev.sel || !prev.open)) {
       if (!prev.open) {
@@ -1029,7 +1032,6 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     drawOverlays();
     const v = hub.get();
     for (const id of v.layers) void setLive(id, true, true);
-    if (v.mode === "planet") enterMode(v, { ...v, mode: "cases" });
     if (v.sel) {
       const c = byId.get(v.sel);
       if (c) {

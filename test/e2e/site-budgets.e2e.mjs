@@ -83,16 +83,22 @@ test("zoom stops where the imagery does: no blank or blurred frame at the limit,
   await page.evaluate(() => document.querySelector(".xp").xpMap.jumpTo({ center: [-30, -15], zoom: 22 }));
   await idle(page);
   await page.waitForTimeout(800);
+  // Deep water in Blue Marble is a flat navy close to black, so the colour alone proves nothing: take
+  // the base picture away and the same spot must change, to the page's backdrop.
   const sea = await mapPixels(page);
-  const [r, g, b] = sea.rgb;
-  assert.ok(r + g + b > 40 && b >= r, `open ocean at the zoom limit shows the bare backdrop (${sea.rgb}), not water`);
+  await page.evaluate(() => document.querySelector(".xp").xpMap.setLayoutProperty("bm-gibs", "visibility", "none"));
+  await idle(page);
+  await page.waitForTimeout(400);
+  const bare = await mapPixels(page);
+  assert.notDeepEqual(sea.rgb, bare.rgb, `open ocean at the zoom limit shows the bare backdrop (${sea.rgb}), not water`);
+  const [r, , b] = sea.rgb;
+  assert.ok(b > r, `open ocean at the zoom limit is not sea-coloured (${sea.rgb})`);
   await page.context().close();
 });
 
 test("nothing shifts while the page loads and the live map takes over", { timeout: 300_000 }, async () => {
   for (const [name, size] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     const page = await open("", size);
-    if (name === "phone") await page.touchscreen.tap(195, 300); // a phone starts the map at the first touch
     await mapReady(page);
     await page.waitForTimeout(2500);
     const cls = await page.evaluate(() => window.__cls);
@@ -106,6 +112,11 @@ test("transitions keep to their time: a mode switch at once, the flight to a cas
   await mapReady(page);
   await idle(page);
   // A mode switch changes the panel in the same frame; what animates is a fade of at most 300 ms.
+  // And it leaves the map alone: a reader who had zoomed in to a place is still there.
+  const camera = () => page.evaluate(() => ((m) => [m.getCenter().lng, m.getCenter().lat, m.getZoom()].map((n) => +n.toFixed(3)))(document.querySelector(".xp").xpMap));
+  await page.mouse.move(900, 400); // a reader's hand on the map ends the idle turn of the globe
+  await page.evaluate(() => document.querySelector(".xp").xpMap.jumpTo({ center: [37.35, -3.07], zoom: 9 }));
+  const was = await camera();
   await page.click('.mode[data-mode="planet"]');
   const sw = await page.evaluate(() => ({
     on: document.getElementById("pane-planet").classList.contains("is-on"),
@@ -113,6 +124,8 @@ test("transitions keep to their time: a mode switch at once, the flight to a cas
   }));
   assert.equal(sw.on, true);
   assert.ok(sw.longest <= 300, `the panel animates for ${sw.longest} ms on a mode switch (budget 300)`);
+  await page.waitForTimeout(700);
+  assert.deepEqual(await camera(), was, "switching to Planet moved the map");
   // Opening a case: the camera is there, and at rest, inside 2.5 s.
   await page.click('.mode[data-mode="cases"]');
   await page.waitForSelector(".pane.is-on a.case-row", WAIT);

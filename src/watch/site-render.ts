@@ -516,7 +516,10 @@ function situationItem(i: SituationRecord["text"]["items"][number]): string {
 const sitParts = (r: SituationRecord) => {
   const t = r.text;
   const joined = t.items.length > 0 && t.items.every((i) => t.summary.includes(i.line));
-  return { headline: t.headline.endsWith("…") ? "" : sitText(t.headline), summary: joined ? "" : sitText(t.summary) };
+  // "Urgent: <the first item>": the level is shown beside it and the item right below.
+  const said = t.headline.replace(/^[A-Z][a-z ]+: /, "").replace(/\.$/, "");
+  const echo = t.items.some((i) => i.line.replace(/\.$/, "") === said);
+  return { headline: t.headline.endsWith("…") || echo ? "" : sitText(t.headline), summary: joined ? "" : sitText(t.summary) };
 };
 const sitWhy = (r: SituationRecord) =>
   r.reasons.length ? `<ul class="sit-reasons">${r.reasons.map((x) => `<li><b>${esc(LEVEL_LABEL[x.level])}</b> ${esc(sitText(x.text))}</li>`).join("")}</ul>` : `<p class="sit-note">No rule fired: no newly confirmed case in 7 days, no watched indicator outside its usual range.</p>`;

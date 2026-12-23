@@ -122,6 +122,36 @@ test("phone: the controls are in sight, big enough and not covered; the sheet ca
     return out;
   });
   assert.deepEqual(covered, []);
+  // Under the raised sheet the map's own search field and buttons are out of reach, not just out of sight.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".xp-top")).visibility), "hidden");
+  await page.context().close();
+});
+
+test("phone: a case opens in the sheet where the sheet is, the map stays in sight, and closing puts the sheet back", { timeout: 240_000 }, async () => {
+  const page = await open("", PHONE);
+  await mapReady(page);
+  await page.waitForSelector(".pane.is-on a.case-row", WAIT);
+  const state = () =>
+    page.evaluate(() => ({ snap: document.getElementById("panel").dataset.snap, top: Math.round(document.getElementById("panel").getBoundingClientRect().top), scrollY: Math.round(scrollY), open: !document.querySelector(".case-view")?.hidden }));
+  const settle = (snap) => page.waitForFunction((want) => document.getElementById("panel").dataset.snap === want && document.getElementById("panel").getAnimations().length === 0, snap, WAIT);
+  const before = await state();
+  assert.equal(before.snap, "half");
+  // A row below the fold of the half-open sheet: bringing it into view must scroll the sheet's text, never the page.
+  const row = page.locator(".pane.is-on a.case-row").nth(2);
+  await row.scrollIntoViewIfNeeded();
+  await row.tap();
+  await page.waitForSelector(".case-view article.case .case-h", WAIT);
+  await page.waitForTimeout(600);
+  const opened = await state();
+  assert.deepEqual({ snap: opened.snap, scrollY: opened.scrollY }, { snap: "half", scrollY: 0 }, "opening a case leaves the sheet half open and the page where it was");
+  assert.ok(Math.abs(opened.top - before.top) <= 2, `the sheet moved from ${before.top}px to ${opened.top}px`);
+  // Raised to read, then closed: back to the half-open sheet over the map.
+  await page.tap(".panel-toggle");
+  await settle("full");
+  await page.tap(".case-view .cv-bar button");
+  await settle("half");
+  const closed = await state();
+  assert.deepEqual({ snap: closed.snap, scrollY: closed.scrollY, open: closed.open }, { snap: "half", scrollY: 0, open: false });
   await page.context().close();
 });
 

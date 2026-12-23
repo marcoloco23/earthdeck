@@ -551,7 +551,7 @@ async function tour({ browser, base, kind, scheme, refreshMs, cases }) {
           await ACTIONS[or.action](or.args, rec);
         } else throw new Skip(`no ${selector}`);
       },
-      async drag({ selector, map, dx, dy, steps: n }, rec) {
+      async drag({ selector, map, dx, dy, steps: n, holdMs = 0 }, rec) {
         const p = map ? await mapMiddle() : await centreOf(selector);
         if (!map && !(await hitPoint(selector, 0))) rec.covered = `something lies over ${selector}; dragged there all the same`;
         const x = map ? p.x - dx / 2 : p.x; // across the middle, so a wide drag stays on the map
@@ -567,6 +567,7 @@ async function tour({ browser, base, kind, scheme, refreshMs, cases }) {
           const to = { x: x + (dx * i) / n, y: y + (dy * i) / n };
           await (phone ? touch("touchMove", [to]) : page.mouse.move(to.x, to.y));
         }
+        await sleep(holdMs); // a finger that rests before it lifts: a placed drag, not a throw
         await (phone ? touch("touchEnd", []) : page.mouse.up());
       },
       async wheelOver({ selector, ticks, deltaY, gapMs }) {
@@ -623,7 +624,7 @@ async function tour({ browser, base, kind, scheme, refreshMs, cases }) {
       }
       cuts.push({ rec, label: rec.step, from: origin, to: origin + args.stripMs });
       await sleep(Math.max(0, origin + Math.max(args.stripMs, ...args.shotsAtMs) - Date.now()));
-      // The page may hold the live map back (on a phone, 8 s after `load` unless touched).
+      // The page may hold the live map back (data saving, a slow line): it waits for an idle moment after `load`.
       await page.waitForFunction(() => window.__cap.t.settled !== undefined, null, { timeout: IDLE_CAP }).catch(() => (rec.timedOut = "imagery did not settle within the cap"));
       const m = await page.evaluate(() => ({ t: window.__cap.t, fcp: performance.getEntriesByName("first-contentful-paint")[0]?.startTime, dcl: performance.getEntriesByType("navigation")[0]?.domContentLoadedEventEnd, ...window.__cap.since(0) }));
       await Promise.race([Promise.allSettled([...pending]), sleep(2000)]);

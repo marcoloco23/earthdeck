@@ -1079,7 +1079,8 @@ html:not(.js) .pane + .pane {
     display: block;
     height: calc(var(--sheet) - var(--sheet-h));
   }
-  .js .panel[data-snap="full"] .panel-body::after {
+  .js .panel[data-snap="full"] .panel-body::after,
+  .js .panel.is-fit .panel-body::after {
     height: 0;
   }
 }

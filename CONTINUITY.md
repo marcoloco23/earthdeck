@@ -117,6 +117,15 @@ the PR, then resume. The next analyst run re-narrates the held Al-Qurnah case an
 new template versions and reviews them again. Open: the El Niño second check is still one OISST cell (now described
 as such); a box-mean check from CPC's weekly Niño-3.4 file is the better confirmation and is not built.
 
+**2026-12-23 — public site pass (PR `worktree-agent-a593751914b263012`, not merged, not deployed):** landing leads
+with the day's briefing and six vital signs with their dates; Planet is a dashboard, one tap from the map layer; map
+stops at zoom 13.5 and never shows a hole; case view and case page open on the facts; phone sheet reworked. Capture
+harness `scripts/ui-capture.mjs` ([docs/ui-capture.md](docs/ui-capture.md)); budgets in `test/e2e/site-budgets.e2e.mjs`.
+**After deploy:** the next analyst run rewrites today's briefing under the new level rules (El Niño case and sea-ice
+low are "watch"); until then the stored record still says "urgent". `api/vitals.json` is new and is fetched at every
+export. **Open:** check on a real phone and in Safari (only Chromium touch emulation was used); the case page's
+place picture comes from NASA's WMS, which answers in 0.6–1.7 s.
+
 Read-only production access: `/opt/homebrew/bin/aws --profile personal --region us-east-1 …`
 (state bucket `earthdeck-state-185692190330`, logs `/aws/lambda/earthdeck`, 30-day retention).
 

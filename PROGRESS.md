@@ -5,6 +5,47 @@ status, next priorities. The live task pointer is in [CONTINUITY.md](CONTINUITY.
 
 ---
 
+## Session: 2026-12-23 — Public site: a live state-of-the-planet landing, a designed map, cases at a glance, a capture harness
+
+Who it is for (in the PR body): someone asking how the planet is today; a journalist or analyst who must cite and
+verify; someone watching one place; a developer. The landing leads with the day's briefing and six vital signs, each
+with its own date.
+
+- [x] Landing: six modes (Today, Cases, Planet, Live, Record, About). Today = the briefing (level, reasons, when
+      written, "from N days ago" when stale), vital-sign tiles with real series, what the watch did in 24 h / 7 d, the
+      newest signals and published cases. Planet = each vital sign with its record, source, date, "show on the map".
+- [x] Vital signs (`src/watch/vitals.ts`, `api/vitals.json`): CO₂, global temperature, ENSO, Arctic and Antarctic sea
+      ice, earthquakes. Fetched at export; each carries its as-of date and a stale flag (co2 50 d, temperature 60 d,
+      ENSO 75 d, ice 5 d, quakes 2 d). Table of what refreshes how often: `docs/watch.md`.
+- [x] Briefing levels (`src/watch/situation.ts`, TRUST.md): a new El Niño case and a sea-ice low are **watch**, not
+      urgent. A rules headline that only repeats the first item is shown once. The stored record of a day is rewritten
+      by the next analyst run after deploy.
+- [x] Map: zoom stops at 13.5, where the imagery does; cloud-free Blue Marble stays under everything, so no black
+      holes or cloud swaps; pole fan removed (`gibs-cap://`); country names bundled (no vector tiles before zoom 3.5:
+      third-party bytes at first view 5.3 MB → 0.4 MB); town names above pin rings; legends beside the zoom buttons;
+      atmosphere, idle turn (off with reduced motion or after any touch); a mode switch never moves the camera;
+      closing a case takes its overlays off before the flight back; a link followed inside a case is obeyed.
+- [x] Case view and case page: status, title, where / seen / how sure / status, key numbers with their source and
+      date, the day's own satellite picture with source and date, timeline, check / data / cite / copy-link. On a
+      narrow screen the page opens on those facts and the place picture follows. The signed narration is unchanged.
+- [x] Phone: the map starts when the page is quiet, as on desktop (was: 8 s or first touch); the sheet keeps its
+      height when a case opens and returns to it on close; its text box ends at the screen's edge, so nothing scrolls
+      the page behind it; the map's search field is hidden under a full sheet.
+- [x] `scripts/ui-capture.mjs` + `scripts/ui-capture.tour.mjs` + `docs/ui-capture.md`: the same tour, videos, frame
+      strips, numbers. `scripts/country-labels.mjs` regenerates the bundled country names.
+- [x] Budgets as tests: `test/e2e/site-budgets.e2e.mjs` (no blank at the zoom limit, layout shift at load ≤ 0.02, mode
+      switch ≤ 300 ms and no camera move, case flight ≤ 2.5 s, sheet ≤ 0.7 s); phone case open/close in
+      `site-layout.e2e.mjs`. `pnpm test:e2e` now runs one file at a time (three software-GL browsers starved each other).
+- Checks: `pnpm test` 780/780, typecheck, typecheck:test, build, `pnpm test:e2e` 11/11 against a local export.
+  Lighthouse 13.9.1 mobile: landing 99–100/100/100/100, case page 100/100/100/100. axe-core 4.14.1: 0 violations on
+  44 page states (11 pages and panel states × desktop/phone × dark/light). Bundle (gzip): text pages 10.4 kB (budget
+  14), landing 27.5 kB (32), map 280.4 kB (300).
+- Not done: tested in Chromium only (touch emulation), no physical phone, no Safari; wheel zoom near the globe's edge
+  still drifts (MapLibre); duplicate village names at the deepest zoom come from OSM; the caption names the sharp
+  mosaic over open ocean where only Blue Marble has a picture.
+
+---
+
 ## Session: 2026-12-23 — Analyst gate: a model cannot close a case; `reinstate`; reviewer measured
 
 Cause: the run of 2026-12-23 10:27 UTC closed four sound cases as false alarms because the reviewer (claude-haiku-5-5)

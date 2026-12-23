@@ -336,6 +336,16 @@ test("export writes api/situation.json + per-day files and the strip/briefing, e
   assert.ok(!readFileSync(join(out, "api/situation.json"), "utf8").includes("@"));
 });
 
+test("situationBrief: a rules headline that only repeats the first item is said once", () => {
+  const line = "A new El Niño case was opened this month.";
+  const echo: SituationRecord = { ...fakeRecord(), level: "urgent", text: { headline: "Urgent: A new El Niño case was opened this month", summary: line, items: [{ line }] } };
+  const html = situationBrief(echo);
+  assert.equal(html.split("A new El Niño case was opened this month").length - 1, 1, "the sentence appears once, as the item");
+  assert.ok(!html.includes('class="sit-title"'));
+  // A headline that says something of its own stays.
+  assert.match(situationBrief({ ...echo, text: { ...echo.text, headline: "Urgent: two things changed" } }), /class="sit-title">Urgent: two things changed</);
+});
+
 test("runSituation: with no model wired (the default) the rules write the text — free, stored, and marked as such", async () => {
   const dir = mkdtempSync(join(tmpdir(), "earthdeck-sit-"));
   const { c } = dossierFixture();

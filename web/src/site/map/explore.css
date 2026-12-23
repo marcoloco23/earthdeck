@@ -36,7 +36,7 @@
 .xp-time,
 .xp .maplibregl-ctrl-group,
 .xp .layers-on,
-.xp .bm-caption,
+.xp .bm-caption > span,
 .xp-legend,
 .xp .maplibregl-ctrl-attrib.maplibregl-compact {
   border: 1px solid var(--rim);
@@ -50,6 +50,7 @@
 .xp .maplibregl-ctrl-bottom-right {
   bottom: 4.75rem;
   right: 0;
+  left: 0; /* the whole width, so the corner's own box never changes with what it holds (it takes no clicks) */
   z-index: 3;
   display: flex;
   flex-direction: column-reverse;
@@ -78,34 +79,46 @@
 .xp .maplibregl-ctrl-group button + button {
   border-top: 1px solid var(--rim);
 }
-.xp .layers-on {
-  margin: 0 0.75rem 0.4rem 0;
-}
+.xp .layers-on,
 .xp-legend {
   margin: 0;
+  pointer-events: auto;
 }
 .xp .layers-on:empty {
   display: none;
 }
 .xp .layers-on,
-.xp .bm-caption {
+.xp .bm-caption > span {
   max-width: 19rem;
   padding: 0.2rem 0.6rem;
   border-radius: 8px;
   font-size: var(--fs-s);
   line-height: 1.4;
 }
-/* One line whatever it says, so the buttons above it never move when the picture's source changes. */
+/* One line whatever it says, so the buttons above it never move when the picture's source changes.
+   The box spans the corner and stays put; the words sit at its right end. */
 .xp .bm-caption {
-  max-width: none;
+  align-self: stretch;
+  text-align: right;
   white-space: nowrap;
 }
-/* A colour scale as the provider publishes it: the bar, its ends in numbers, the unit in the title. */
-/* It stands beside the zoom buttons, out of their column: switching a layer on must not push them. */
-.xp-legend {
+.xp .bm-caption > span {
+  display: inline-block;
+  max-width: none;
+}
+/* Which layers are drawn, and the colour scale of the top one, as the provider publishes it: the bar,
+   its ends in numbers, the unit in the title. They stand beside the zoom buttons, out of their column. */
+.xp-side {
   position: absolute;
   right: 3.5rem;
   bottom: 2.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+.xp-legend {
   width: 15rem;
   padding: 0.5rem 0.7rem 0.4rem;
   border-radius: 10px;
@@ -347,12 +360,16 @@
   .xp-legend {
     width: 12.5rem;
   }
-  .xp-legend {
+  .xp-side {
     right: 4rem;
     bottom: 2.2rem;
   }
-  .xp .bm-caption {
+  .xp .bm-caption > span {
     font-size: 0.75rem;
+  }
+  /* Under a fully raised sheet the map's own controls are out of sight: out of reach too, for a key or a screen reader. */
+  .hero:has(.panel[data-snap="full"]) .xp :is(.xp-top, .maplibregl-control-container) {
+    visibility: hidden;
   }
   /* The time bar needs the room only a lowered sheet leaves. */
   .xp-time {

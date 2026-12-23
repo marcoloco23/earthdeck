@@ -28,7 +28,7 @@
 // World Imagery entry (z14+) is wired this way behind `ARCGIS_API_KEY` and is skipped today.
 
 import type { ExpressionSpecification, IControl, LayerSpecification, Map as MlMap, SourceSpecification, StyleSpecification } from "maplibre-gl";
-import { COUNTRIES } from "./countries";
+import { COUNTRIES } from "./countries.js";
 
 export interface BasemapEntry {
   id: string;
@@ -398,9 +398,14 @@ export function mountBasemapCaption(map: MlMap, opts: BasemapOptions = {}): ICon
     daily = true;
     sync();
   };
+  // The words stand in a fresh element each time: the box keeps its place, and a browser does not
+  // count a label that changed its text as content that jumped.
   const sync = () => {
     const t = captionAt(map.getZoom(), list, daily);
-    if (box.textContent !== t) box.textContent = t;
+    if (box.textContent === t) return;
+    const words = box.ownerDocument.createElement("span");
+    words.textContent = t;
+    box.replaceChildren(words);
   };
   const ctrl: IControl = {
     onAdd() {

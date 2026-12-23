@@ -46,7 +46,8 @@ and the tour goes on; a missing element makes it `skipped`. The site must keep `
 
 - **Load**, in ms from the start of the navigation: `firstGlobeFrameMs` (the map's first draw, possibly still
   without imagery), `globeShownMs` (the live globe replaces the still picture), `imagerySettledMs` (first idle
-  with all tiles in view). On a phone the site itself waits 8 s, or for a touch, before it starts the map.
+  with all tiles in view). The site starts the map when the page has gone quiet, on a phone as on a desktop
+  (until 2026-12-23 a phone waited 8 s or for a touch, which is what a "before" run from that time shows).
 - **Frames**: gaps between `requestAnimationFrame` calls while the step runs: median, 95th percentile, maximum.
   **Dropped** = gaps over 1.5 × `refreshMs`, the median gap on an empty page. This sees a busy main thread, and
   the GPU only once it holds the page up. `mapRenders` counts what the map drew; at idle it should be 0.
@@ -75,3 +76,10 @@ load times and the maximum gaps: compare `loadAverage` between runs, and repeat 
 
 The two cases it visits are the first published one in `api/map.json` and the one farthest from it, so other
 data means other places.
+
+## The budgets that must hold
+
+The numbers that are stable enough to fail a build are tests, in `test/e2e/site-budgets.e2e.mjs`
+(`E2E_BASE=<served export> pnpm test:e2e`): no blank picture at the zoom limit on land or at sea, layout shift
+at load at most 0.02 on desktop and phone, a mode switch done in 300 ms, the flight to a case in 2.5 s, the
+phone sheet in 0.7 s. The browser tests draw in software, so they run one file at a time and measure no frames.

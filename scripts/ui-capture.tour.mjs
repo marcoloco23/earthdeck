@@ -9,6 +9,8 @@
 //             for blank ground) · "shot" (a screenshot). Default: all three
 //   read      { key: [selector, property path] } noted after the step; expect: the values it must have
 //   after     [{ action, args }] done last, not measured
+// A drag moves at one speed to its end, which a sheet reads as a throw; args.holdMs rests before the
+// release, as a hand does when it places something.
 // "{A.id}" in a text is a field of case A.
 
 export const site = {
@@ -42,7 +44,7 @@ const layer = (nth) => ({
   after: [{ action: "tap", args: { selector: ".lg-row input", nth } }],
 });
 /** A slow pull on the grip: no flick, so the sheet settles at the detent nearest to where it is let go (from full, 450 px down is "half"). */
-const slowGrip = (dy) => ({ action: "drag", args: { selector: ".panel-grip", dx: 0, dy, steps: 60 } });
+const slowGrip = (dy) => ({ action: "drag", args: { selector: ".panel-grip", dx: 0, dy, steps: 60, holdMs: 150 } });
 const sheet = (name, dy) => ({ name, action: "drag", args: { selector: ".panel-grip", dx: 0, dy, steps: 24 }, tailMs: 500, measure: ["frames", "shot"], read: { snap: ["#panel", "dataset.snap"] } });
 
 export const tours = {
