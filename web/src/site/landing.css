@@ -92,12 +92,19 @@ body[data-page="landing"] .site-top {
     0 0 2.2cqmin 0.5cqmin rgb(120 170 255 / 0.3),
     0 0 7cqmin 1.2cqmin rgb(80 140 255 / 0.14);
 }
+/* The live map fades in over the still one (explore.css, 500 ms) and only then the still one goes:
+   two pictures fading against each other let the background through, and the Earth went pale. */
 .world.is-live .globe {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 500ms ease,
-    visibility 0s 500ms;
+    opacity 300ms ease 450ms,
+    visibility 0s 750ms;
+}
+/* Its dots go at once: the live map brings its own markers, and both sets together read as doubled. */
+.world.is-live .pins {
+  opacity: 0;
+  transition: opacity 200ms ease;
 }
 
 /* ---- the panel: glass over the scene */
@@ -199,6 +206,11 @@ body[data-page="landing"] .site-top {
   border-radius: 10px;
   background: none;
   color: var(--fg-2);
+}
+/* Its place is kept from the first paint (the script shows it a moment later), so the tabs do not shift. */
+.js .panel-toggle[hidden] {
+  display: grid !important;
+  visibility: hidden;
 }
 .panel-toggle svg {
   width: 1.125rem;
@@ -1037,6 +1049,10 @@ html:not(.js) .pane + .pane {
     border-radius: 18px 18px 0 0;
     padding-bottom: var(--safe-b);
     transform: translateY(58%);
+    /* a foot under the sheet: pulled past its top it gives way a little, and the map must not show below it */
+    box-shadow:
+      var(--glass-shadow),
+      0 24px 0 var(--glass);
   }
   .js .panel-grip {
     display: grid;

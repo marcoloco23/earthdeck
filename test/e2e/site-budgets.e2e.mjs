@@ -173,12 +173,13 @@ test("transitions keep to their time: a mode switch at once, the flight to a cas
           map.on("moveend", () => (last = performance.now() - t0));
           document.querySelector(".pane.is-on a.case-row").click();
           const poll = setInterval(() => {
-            if (last && !map.isMoving()) (clearInterval(poll), done(last));
+            if (last && !map.isMoving()) (clearInterval(poll), done({ took: last, outline: !!map.getLayer("sel-line") }));
           }, 100);
-          setTimeout(() => (clearInterval(poll), done(last || Infinity)), 8000);
+          setTimeout(() => (clearInterval(poll), done({ took: last || Infinity, outline: false })), 8000);
         }),
     );
   let took = Infinity;
+  let outlined = false;
   for (let attempt = 0; attempt < 3 && took > 2500; attempt++) {
     if (attempt) {
       await page.evaluate(() => [...document.querySelectorAll(".case-view button")].find((b) => b.textContent.startsWith("Back to")).click());
@@ -186,13 +187,17 @@ test("transitions keep to their time: a mode switch at once, the flight to a cas
       await idle(page);
       await page.waitForSelector(".pane.is-on a.case-row", WAIT);
     }
-    took = Math.min(took, await flight());
+    const f = await flight();
+    took = Math.min(took, f.took);
+    outlined = f.outline;
   }
   assert.ok(took <= 2500, `the flight to a case took ${Math.round(took)} ms (budget 2500)`);
   assert.equal(await page.evaluate(() => document.querySelector(".case-view").hidden), false);
   // Closing: the case's outline and pictures leave the map at once, not after the flight back (they
   // stood out as a sharp patch on a view the imagery had not caught up with).
-  await page.waitForFunction(() => document.querySelector(".xp").xpMap.getLayer("sel-line"), null, { timeout: 30_000 }).catch(() => null);
+  const outline = await page.waitForFunction(() => !!document.querySelector(".xp").xpMap.getLayer("sel-line"), null, { timeout: 30_000 }).catch(() => null);
+  // The case's outline is drawn when the camera lands, not seconds later when the last base tile is in.
+  if (outline) assert.ok(outlined, "the camera had landed on the case and its outline was not on the map yet");
   // What the case lays over the base picture is named on the map, with its source and its days.
   const named = await page.evaluate(() => {
     const map = document.querySelector(".xp").xpMap;

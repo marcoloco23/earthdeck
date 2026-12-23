@@ -42,7 +42,9 @@ test("temperature: ranked among the same month of other years, never against oth
   assert.equal(v.asOf, "2026-11", "a month that is not out yet is not the latest");
   assert.match(v.display, /^\+1\.48$/);
   assert.match(v.context, /^Against the 1951–1980 average\. The warmest November since 1990\.$/, "February's warmer values do not count against November");
-  assert.equal(v.series.at(-1)!.t, "2025", "the chart is yearly means; the current year is not a full year yet");
+  assert.deepEqual(v.series.at(-1), { t: "2026", v: v.value }, "the line ends on the figure above it: the same month of every year, not yearly means");
+  assert.equal(v.series.length, 37, "one point a year");
+  assert.equal(v.seriesLabel, "Every November, 1990–2026");
 });
 
 test("El Niño: named only once NOAA's definition is met, and a reading under way says so", () => {

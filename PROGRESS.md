@@ -26,13 +26,20 @@ with its own date.
       atmosphere, idle turn (off with reduced motion or after any touch); a mode switch never moves the camera;
       closing a case takes its overlays off before the flight back; a link followed inside a case is obeyed.
       The live globe opens at exactly the still globe's size, and the still picture (`scripts/site-globe.mjs`,
-      `GLOBE_DISTANCE`) is drawn from the same distance, so the hand-over is a cross-fade, not a change of shape.
+      `GLOBE_DISTANCE`) is drawn from the same distance, so the hand-over is a cross-fade, not a change of shape;
+      the still one leaves only once the live one is fully in. A case's outline, alerts and pictures are drawn when
+      the camera lands (was: when the last base tile had arrived). A flight is not ended by the panel or sheet
+      moving under it: it goes on to the same place in the new visible area.
 - [x] Case view and case page: status, title, where / seen / how sure / status, key numbers with their source and
       date, the day's own satellite picture with source and date, timeline, check / data / cite / copy-link. On a
       narrow screen the page opens on those facts and the place picture follows. The signed narration is unchanged.
 - [x] Phone: the map starts when the page is quiet, as on desktop (was: 8 s or first touch); the sheet keeps its
       height when a case opens and returns to it on close; its text box ends at the screen's edge, so nothing scrolls
-      the page behind it; the map's search field is hidden under a full sheet.
+      the page behind it; the map's search field is hidden under a full sheet. Closing a case flies the map back
+      to where the reader was (the sheet coming down used to stop that flight half-way); the map's centre moves
+      with the sheet, not after it; pulled past its top, the sheet gives 20 px at most and nothing shows below it.
+- [x] Vital signs: the temperature line is the same calendar month of every year, so it ends on the figure above it
+      (was yearly means, which end a year earlier and lower).
 - [x] `scripts/ui-capture.mjs` + `scripts/ui-capture.tour.mjs` + `docs/ui-capture.md`: the same tour, videos, frame
       strips, numbers. `scripts/country-labels.mjs` regenerates the bundled country names.
 - [x] Budgets as tests: `test/e2e/site-budgets.e2e.mjs` (no blank at the zoom limit, layout shift at load ≤ 0.02, mode

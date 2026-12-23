@@ -237,6 +237,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
           /* mercator is fine */
         }
         addCaseLayers();
+        mapLoaded = true;
         drawOverlays();
         for (const [id, on] of liveState) if (on) void setLive(id, true, true);
       });
@@ -495,17 +496,40 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     return Math.max(0.3, Math.min(3, Math.log2((2 * Math.PI * sphere * Math.cos((WORLD[1] * Math.PI) / 180)) / 512)));
   }
   const world = () => ({ center: WORLD, zoom: worldZoom(), pitch: 0, bearing: 0 });
-  const syncInsets = (animate: boolean) => (animate && !reducedMotion() ? map.easeTo({ padding: insets(), duration: 300, easing: EASE_IN_OUT }) : map.setPadding(insets()));
+  type Flight = { bbox?: [number, number, number, number]; maxZoom?: number; center?: [number, number]; zoom?: number; pitch?: number; bearing?: number };
+  let flight: Flight | null = null; // where the camera is flying to, while it is on its way there
+  const padded = (p: { top: number; left: number; right: number; bottom: number }): boolean => {
+    const now = map.getPadding();
+    return now.top === p.top && now.bottom === p.bottom && now.left === p.left && now.right === p.right;
+  };
+  function syncInsets(animate: boolean): void {
+    const pad = insets();
+    if (padded(pad)) return;
+    // The sheet or the panel moved while the camera is on its way somewhere (closing a case lowers the
+    // sheet in the same moment). Easing the padding would end the flight where it happens to be, so the
+    // flight goes on instead, to the same place in the new visible area.
+    if (flight && map.isMoving()) return fly(flight);
+    if (animate && !reducedMotion()) map.easeTo({ padding: pad, duration: 300, easing: EASE_IN_OUT });
+    else map.setPadding(pad);
+  }
+  map.on("moveend", () => {
+    if (!map.isMoving()) flight = null;
+  });
+  map.on("movestart", (e) => {
+    if ((e as { originalEvent?: Event }).originalEvent) flight = null; // the reader took the map: nothing flies on
+  });
   map.setPadding(insets());
   if (!decodedCamera() && !v0.open) map.jumpTo({ zoom: worldZoom() });
   map.on("resize", () => syncInsets(false)); // the window, or the panel folding away
   hub.on("inset", () => syncInsets(true));
 
-  function fly(t: { bbox?: [number, number, number, number]; maxZoom?: number; center?: [number, number]; zoom?: number; pitch?: number; bearing?: number }): void {
+  function fly(t: Flight): void {
     endSpin();
     const duration = reducedMotion() ? 0 : 1400; // camera travel, not UI: long enough to keep your bearings
+    const pad = insets(); // the visible area as it is now, or as the sheet has just announced it will be
     if (t.bbox) {
       const [w, s, e, n] = t.bbox;
+      if (!padded(pad)) map.setPadding(pad); // fitBounds aims at the padding the map has
       map.fitBounds(
         [
           [w, s],
@@ -519,8 +543,10 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       if (t.zoom !== undefined) o.zoom = t.zoom;
       if (t.pitch !== undefined) o.pitch = t.pitch;
       if (t.bearing !== undefined) o.bearing = t.bearing;
+      o.padding = pad; // travels with the camera
       map.flyTo(o);
     }
+    flight = map.isMoving() ? t : null;
   }
   const flyToCase = (c: MapCase) => (isGlobal(c) ? fly(world()) : fly({ bbox: c.bbox, maxZoom: MAX_ZOOM[c.kind] }));
   hub.on("fit", ({ bbox, maxZoom }) => fly({ bbox, maxZoom }));
@@ -721,15 +747,14 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     ovLayers.push(id);
   }
   let caseWeather = false; // the rain layer was switched on by a weather case, not by the reader
+  let mapLoaded = false;
+  let overlaysDue = false;
   function drawOverlays(): void {
     // Off at once, also while tiles are still arriving (isStyleLoaded is false all through a flight):
-    // what belonged to the last selection must not ride along. Only adding waits for the map to rest.
+    // what belonged to the last selection must not ride along. Only adding waits, for the camera to land.
     clearOverlays();
     syncDrawn();
-    if (!map.isStyleLoaded()) {
-      map.once("idle", drawOverlays);
-      return;
-    }
+    if (!mapLoaded) return; // the load handler draws them
     const v = hub.get();
     const c = v.sel ? byId.get(v.sel) : undefined;
     if (map.getLayer("pt-sel")) map.setFilter("pt-sel", ["==", ["get", "id"], v.sel ?? ""]);
@@ -740,6 +765,18 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     } else if (!wantRain && caseWeather) {
       caseWeather = false;
       void setLive(WEATHER_LAYERS.precip.id, false, true);
+    }
+    // On the way somewhere: the outline and pictures are for where the camera lands, and are asked for
+    // once, there (not for every zoom level it passes, and not only when the last base tile is in).
+    if (map.isMoving()) {
+      if (!overlaysDue) {
+        overlaysDue = true;
+        map.once("moveend", () => {
+          overlaysDue = false;
+          drawOverlays();
+        });
+      }
+      return;
     }
     if (!c || isGlobal(c) || left) return;
     const [w, s, e, n] = c.bbox;
@@ -975,7 +1012,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     // imagery under it has not caught up with, they stood out as a patch. The pin stays marked.
     const leaving = !v.open && prev.open;
     if (leaving || v.sel !== prev.sel || v.open) left = leaving;
-    if (v.open !== prev.open || v.sel !== prev.sel || v.overlays !== prev.overlays) drawOverlays();
+    const redraw = v.open !== prev.open || v.sel !== prev.sel || v.overlays !== prev.overlays;
     // Opening a case: remember where you were, then fly there. Closing: fly back.
     if (v.open && v.sel && (v.sel !== prev.sel || !prev.open)) {
       if (!prev.open) {
@@ -1001,6 +1038,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
         announce(`${c.statusLabel}: ${c.title}. Press Enter to open the case.`);
       }
     } else if (origin === "url" && !v.open && (v.center[0] !== prev.center[0] || v.zoom !== prev.zoom)) fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing });
+    if (redraw) drawOverlays(); // after the camera has been sent on its way, so they wait for it to land
   });
   async function resolveMetric(v: View): Promise<void> {
     if (!v.metric) {
@@ -1045,6 +1083,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   map.on("load", () => {
     addCaseLayers();
     applyFilter();
+    mapLoaded = true;
     drawOverlays();
     const v = hub.get();
     for (const id of v.layers) void setLive(id, true, true);

@@ -127,7 +127,7 @@ test("phone: the controls are in sight, big enough and not covered; the sheet ca
   await page.context().close();
 });
 
-test("phone: a case opens in the sheet where the sheet is, the map stays in sight, and closing puts the sheet back", { timeout: 240_000 }, async () => {
+test("phone: a case opens in the sheet where the sheet is, the map stays in sight, and closing puts the sheet and the map back", { timeout: 240_000 }, async () => {
   const page = await open("", PHONE);
   await mapReady(page);
   await page.waitForSelector(".pane.is-on a.case-row", WAIT);
@@ -136,6 +136,10 @@ test("phone: a case opens in the sheet where the sheet is, the map stays in sigh
   const settle = (snap) => page.waitForFunction((want) => document.getElementById("panel").dataset.snap === want && document.getElementById("panel").getAnimations().length === 0, snap, WAIT);
   const before = await state();
   assert.equal(before.snap, "half");
+  // Where the reader was looking: a place of their own, not the opening view.
+  const camera = () => page.evaluate(() => ((m) => ({ lng: m.getCenter().lng, lat: m.getCenter().lat, zoom: m.getZoom(), pad: m.getPadding().bottom }))(document.querySelector(".xp").xpMap));
+  await page.evaluate(() => document.querySelector(".xp").xpMap.jumpTo({ center: [-8, 24], zoom: 4 }));
+  const was = await camera();
   // A row below the fold of the half-open sheet: bringing it into view must scroll the sheet's text, never the page.
   const row = page.locator(".pane.is-on a.case-row").nth(2);
   await row.scrollIntoViewIfNeeded();
@@ -152,6 +156,13 @@ test("phone: a case opens in the sheet where the sheet is, the map stays in sigh
   await settle("half");
   const closed = await state();
   assert.deepEqual({ snap: closed.snap, scrollY: closed.scrollY, open: closed.open }, { snap: "half", scrollY: 0, open: false });
+  // The sheet coming down in the same moment must not stop the flight back half-way.
+  await page.waitForFunction(() => !document.querySelector(".xp").xpMap.isMoving(), null, WAIT);
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !document.querySelector(".xp").xpMap.isMoving(), null, WAIT);
+  const now = await camera();
+  assert.ok(Math.abs(now.lng - was.lng) < 0.5 && Math.abs(now.lat - was.lat) < 0.5 && Math.abs(now.zoom - was.zoom) < 0.05, `after closing, the map is at ${now.lng.toFixed(2)}, ${now.lat.toFixed(2)} z${now.zoom.toFixed(2)}; the reader was at ${was.lng.toFixed(2)}, ${was.lat.toFixed(2)} z${was.zoom.toFixed(2)}`);
+  assert.ok(Math.abs(now.pad - was.pad) <= 1, `the map keeps ${Math.round(now.pad)} px clear at the bottom, the half-open sheet needs ${Math.round(was.pad)}`);
   await page.context().close();
 });
 

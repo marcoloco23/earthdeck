@@ -386,6 +386,7 @@
     bottom: calc(var(--sheet-h) + 4.5rem);
   }
   .xp-time-l {
-    max-width: 9rem;
+    max-width: 11.5rem;
+    text-wrap: balance; /* two even lines, not three with "planet-" alone at the end of one */
   }
 }

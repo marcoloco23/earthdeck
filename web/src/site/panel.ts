@@ -173,7 +173,10 @@ export function mountPanel(hub: Hub): void {
     if (phone.matches) hero!.style.setProperty("--sheet-h", `${panel!.offsetHeight - y}px`);
     else hero!.style.removeProperty("--sheet-h");
     renderFold(hub.get());
-    // once the sheet has settled
+    // The map is told at once where the sheet will rest (the stage is laid out from --sheet-h already),
+    // so its centre moves with the sheet and not after it, and a flight begun in the same moment aims at
+    // the right place. Once more when the sheet has settled, for whatever changed meanwhile.
+    hub.emit("inset", {});
     resting = window.setTimeout(
       () => {
         fit(true);
@@ -182,6 +185,8 @@ export function mountPanel(hub: Hub): void {
       reducedMotion() ? 0 : 400,
     );
   }
+  /** Past its top the sheet gives way less and less, 20 px at most: further and its tabs would slide under the header and its foot would leave the screen's edge. */
+  const bandUp = (y: number): number => -((-y * 0.55 * 20) / (20 + 0.55 * -y));
   const grip = panel.querySelector<HTMLElement>(".panel-grip");
   const dragZone = [grip, panel.querySelector<HTMLElement>(".panel-head")].filter((x): x is HTMLElement => !!x);
   /** px/s at the moment of release. A finger that came to rest before lifting throws nothing: the last moves are old by then. */
@@ -209,7 +214,7 @@ export function mountPanel(hub: Hub): void {
     }
     const o = offsets();
     let y = drag.base + dy;
-    if (y < 0) y = -((-y * 0.55 * 60) / (60 + 0.55 * -y)); // rubber-band past the top
+    if (y < 0) y = bandUp(y); // rubber-band past the top
     y = Math.min(o.peek + 40, y);
     panel.style.transform = `translateY(${y}px)`;
     drag.hist.push([e.clientY, e.timeStamp]);
@@ -244,7 +249,7 @@ export function mountPanel(hub: Hub): void {
   let touch: { y0: number; x0: number; base: number; hist: [number, number][]; mode: "?" | "sheet" | "text" } | null = null;
   const sheetTo = (y: number) => {
     const o = offsets();
-    if (y < 0) y = -((-y * 0.55 * 60) / (60 + 0.55 * -y));
+    if (y < 0) y = bandUp(y);
     panel.style.transform = `translateY(${Math.min(o.peek + 40, y)}px)`;
   };
   body.addEventListener(

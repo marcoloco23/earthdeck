@@ -130,7 +130,11 @@ export function tempVital(data: GistempData): BuiltVital {
   const same = monthly.filter((p) => p.t.slice(5, 7) === mm && p.t < latest.t).map((p) => p.v);
   const r = rank(latest.v, same, true);
   const first = monthly[0]!.t.slice(0, 4);
-  const annual = valid(data.annual);
+  // The line is this same month in every year, so it ends on the figure shown above it and is the
+  // series the "warmest since" sentence ranks. (It was the yearly means, which end a year earlier and
+  // lower: a reader took the last point for the figure.)
+  const month = MONTH_NAMES[Number(mm) - 1];
+  const sameMonth = monthly.filter((p) => p.t.slice(5, 7) === mm).map((p) => ({ t: p.t.slice(0, 4), v: p.v }));
   return {
     id: "temp",
     label: VITAL_LABEL.temp,
@@ -139,10 +143,10 @@ export function tempVital(data: GistempData): BuiltVital {
     value: latest.v,
     asOf: latest.t,
     asOfLabel: monthLabel(latest.t),
-    context: `Against the 1951–1980 average. The ${ordinal(r)}warmest ${MONTH_NAMES[Number(mm) - 1]} since ${first}.`,
+    context: `Against the 1951–1980 average. The ${ordinal(r)}warmest ${month} since ${first}.`,
     departure: latest.v > 0.05 ? "above" : latest.v < -0.05 ? "below" : "near",
-    series: annual,
-    seriesLabel: `Yearly mean, ${annual[0]?.t ?? first}–${annual.at(-1)?.t ?? ""}`,
+    series: sameMonth,
+    seriesLabel: `Every ${month}, ${sameMonth[0]?.t ?? first}–${sameMonth.at(-1)?.t ?? ""}`,
     seriesUnit: "°C",
     zero: true,
     chart: "line",
