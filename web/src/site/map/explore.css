@@ -154,6 +154,35 @@
   font-size: var(--fs-s);
   line-height: 1.45;
 }
+/* Deep zoom (only with a key): the reader's switch back to open imagery, inside the credits box. */
+.xp .xp-open-only {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0;
+  padding: 0 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.xp .xp-open-only input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--link);
+}
+.xp .xp-open-note {
+  margin: 0.15rem 0 0.35rem;
+  padding: 0 0.5rem;
+  color: var(--fg-2);
+}
+/* The deep-zoom note is longer than one line on a phone, and its words are required: it may wrap. */
+.xp .bm-caption--deep {
+  white-space: normal;
+}
+.xp .bm-caption--deep > span {
+  max-width: min(42rem, calc(100vw - 1.5rem));
+  text-align: right;
+}
 .xp .maplibregl-ctrl-attrib a {
   color: var(--link);
   text-decoration: underline;

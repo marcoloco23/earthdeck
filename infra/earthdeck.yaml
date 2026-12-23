@@ -37,6 +37,14 @@ Parameters:
     Type: String
     Default: claude-sonnet-5-6
     Description: The model that reviews each case before it is published (about $0.03 a case). On 23 Dec 2026 the cheaper claude-haiku-5-5 passed three texts this one rightly held and changed its verdict between runs.
+  ArcgisApiKey:
+    Type: String
+    Default: "off"
+    Description: >-
+      ArcGIS API key for the map's deep-zoom background (Esri World Imagery, commercial: the one source on
+      the site that is not open data). "off" = none, the map stops at the open Sentinel-2 mosaic. Not a
+      secret: the reader's browser sends it, so restrict it to the site's addresses and to the basemap
+      privilege, and leave pay-as-you-go off in the ArcGIS account (docs/runbook.md, "Deep-zoom imagery").
   ArtifactKey:
     Type: String
     Default: pending
@@ -424,6 +432,8 @@ Resources:
           EARTHDECK_SITE_URL: !Sub "https://${DomainName}"
           # The reply wall's intake; the export renders the form against it (--reply-url).
           EARTHDECK_REPLY_URL: !GetAtt ReplyFunctionUrl.FunctionUrl
+          # Deep-zoom background of the map (Esri World Imagery); "off" = open imagery only. The export puts it into api/map.json.
+          EARTHDECK_ARCGIS_KEY: !Ref ArcgisApiKey
           # No EARTHDECK_CONTACT: the public site is anonymous — no personal email is ever exported.
           # Per-UTC-day caps (counted in ledger/watch/quota.json); see infra/README.md "Quotas".
           EARTHDECK_MAX_CDSE_CALLS: "40"

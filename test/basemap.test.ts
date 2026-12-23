@@ -3,20 +3,85 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeAt, availableBasemaps, basemaps, basemapStyle, captionAt, clearPoleRows, evenPoleRows, gibsDay, knockOutNoData, poleEdge, liveDays, liveSpan, opacityFor, todayOverlays } from "../web/src/layers/basemap.js";
+import { DEEP_CAPTION, DEEP_MAX_TILE_ZOOM, activeAt, basemaps, basemapStyle, captionAt, deepEntry, deepStyleUrl, isPlaceholderTile, validArcgisKey, clearPoleRows, evenPoleRows, gibsDay, knockOutNoData, poleEdge, liveDays, liveSpan, opacityFor, todayOverlays } from "../web/src/layers/basemap.js";
 
 const NOW = new Date("2026-09-27T12:00:00Z");
 
-test("basemap config: keyed layers are skipped without their key, filled in with it", () => {
-  const all = basemaps(NOW);
-  assert.deepEqual(all.map((b) => b.id), ["bm-gibs", "bm-eox", "bm-esri"]);
-  assert.equal(all[2]!.requiresKey, "ARCGIS_API_KEY");
-  assert.deepEqual(availableBasemaps(all).map((b) => b.id), ["bm-gibs", "bm-eox"], "keyless by default");
-  assert.deepEqual(availableBasemaps(all, { ARCGIS_API_KEY: "  " }).map((b) => b.id), ["bm-gibs", "bm-eox"], "a blank key is no key");
-  const withKey = availableBasemaps(all, { ARCGIS_API_KEY: "a b&c" });
-  assert.deepEqual(withKey.map((b) => b.id), ["bm-gibs", "bm-eox", "bm-esri"]);
-  assert.match(withKey[2]!.tiles[0]!, /token=a%20b%26c$/, "the key is URL-encoded into the template");
-  assert.ok(!all.some((b) => b.tiles.some((t) => t.includes("token=a"))), "the config itself is never mutated");
+// What Esri documents as the answer to GET …/styles/v2/styles/arcgis/imagery/standard?token=… (shape and
+// credit line from developers.arcgis.com/documentation/esri-and-data-attribution/interactive-maps/, 2026-12-23).
+const ESRI_STYLE = {
+  version: 8,
+  sources: {
+    "10df2279f9684e4a9f6a7f08febac2a9": {
+      type: "raster",
+      tiles: ["https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=KEY-FROM-ESRI"],
+      tileSize: 256,
+      minzoom: 0,
+      maxzoom: 23,
+      attribution: "Source: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community",
+      copyrightText: "Source: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community",
+    },
+  },
+  layers: [],
+};
+const KEY = "AAPTtest-key_0123456789.abcdefghij";
+
+test("without a key the map is the open one: no Esri source, layer, address or word anywhere in the style", () => {
+  assert.deepEqual(basemaps(NOW).map((b) => b.id), ["bm-gibs", "bm-eox"]);
+  for (const opts of [{}, { live: true }, { clear: true }, { clear: true, live: true }]) {
+    const style = JSON.stringify(basemapStyle({ now: NOW, ...opts }));
+    assert.ok(!/esri|arcgis/i.test(style), `Esri in the keyless style (${JSON.stringify(opts)})`);
+  }
+});
+
+test("deep zoom: the layer is built from Esri's own style document, with the required credit", () => {
+  const d = deepEntry(ESRI_STYLE, KEY)!;
+  assert.equal(d.template, "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=KEY-FROM-ESRI", "Esri's address as given, token included");
+  assert.deepEqual(d.entry.tiles, ["esri-deep://t/{z}/{x}/{y}"], "MapLibre asks through the protocol that refuses placeholder tiles; no key in the style");
+  assert.equal(d.entry.id, "bm-esri");
+  assert.equal(d.entry.maxzoom, DEEP_MAX_TILE_ZOOM, "Esri lists 23; we stop at 19");
+  assert.equal(d.tileSize, 256);
+  assert.equal(
+    d.entry.attribution,
+    'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Source: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community',
+    "“Powered by Esri”, linked, and Esri's provider names word for word",
+  );
+  assert.match(d.entry.caption, /Commercial imagery/);
+  assert.match(d.entry.caption, /not our evidence/);
+  assert.match(d.entry.caption, /can be years old/);
+  assert.match(d.entry.caption, /Powered by Esri/);
+  // A tile address without a token gets the key; markup in a credit line is text, not markup.
+  const bare = deepEntry({ sources: { a: { type: "raster", tiles: ["https://x.arcgis.com/t/{z}/{y}/{x}"], maxzoom: 17, copyrightText: "A <b>&</b> B" } } }, "a b&c")!;
+  assert.equal(bare.template, "https://x.arcgis.com/t/{z}/{y}/{x}?token=a%20b%26c");
+  assert.equal(bare.entry.maxzoom, 17, "a shallower service is believed");
+  assert.match(bare.entry.attribution, /\| A &lt;b&gt;&amp;&lt;\/b&gt; B$/);
+});
+
+test("deep zoom: a style document that is not what Esri documents gives no layer", () => {
+  const src = ESRI_STYLE.sources["10df2279f9684e4a9f6a7f08febac2a9"];
+  const withSrc = (patch: object) => ({ sources: { a: { ...src, ...patch } } });
+  assert.equal(deepEntry(null, KEY), null);
+  assert.equal(deepEntry({ error: { code: 498, message: "Invalid token." } }, KEY), null, "an error body");
+  assert.equal(deepEntry({ sources: { v: { type: "vector", url: "https://basemaps-api.arcgis.com/x" } } }, KEY), null, "no raster source");
+  assert.equal(deepEntry(withSrc({ tiles: ["https://evil.example/{z}/{y}/{x}"] }), KEY), null, "the key only ever goes to arcgis.com");
+  assert.equal(deepEntry(withSrc({ tiles: ["https://arcgis.com.evil.example/{z}/{y}/{x}"] }), KEY), null);
+  assert.equal(deepEntry(withSrc({ tiles: ["http://ibasemaps-api.arcgis.com/{z}/{y}/{x}"] }), KEY), null, "https only");
+  assert.equal(deepEntry(withSrc({ copyrightText: " ", attribution: undefined }), KEY), null, "no credit line, no picture: the credit is required");
+  assert.equal(deepEntry(withSrc({ tiles: ["https://ibasemaps-api.arcgis.com/tile"] }), KEY), null, "not a tile template");
+});
+
+test("deep zoom: the key's shape, and the address of Esri's style document", () => {
+  assert.ok(validArcgisKey(KEY));
+  for (const bad of [undefined, null, "", "  ", "off", "short", `${KEY} `, `${KEY}"`, `${KEY}<`, `${KEY}&x=1`, 42]) assert.ok(!validArcgisKey(bad), `${JSON.stringify(bad)} taken for a key`);
+  assert.equal(deepStyleUrl(KEY), `https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery/standard?token=${KEY}`);
+});
+
+test("deep zoom: Esri's “Map data not yet available” tile is recognised by size and hash, nothing else is", async () => {
+  const body = new Uint8Array(2521).fill(7).buffer;
+  const sha1 = [...new Uint8Array(await crypto.subtle.digest("SHA-1", body))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  assert.equal(await isPlaceholderTile(body, { bytes: 2521, sha1 }), true);
+  assert.equal(await isPlaceholderTile(body), false, "a real tile that happens to have the placeholder's size");
+  assert.equal(await isPlaceholderTile(new Uint8Array(2520).buffer, { bytes: 2521, sha1 }), false);
 });
 
 test("basemap config: tile URLs, native max zooms and the EOX attribution", () => {
@@ -36,9 +101,7 @@ test("crossfade: opacity ramps over the fade span; the base is always opaque", (
   const layer = (id: string) => style.layers.find((l) => l.id === id)!;
   assert.equal(layer("bm-eox").minzoom, 6, "EOX is not fetched before its fade starts");
   assert.equal(layer("bm-gibs").maxzoom, 9, "GIBS stops drawing once EOX is fully opaque");
-  assert.equal(layer("bm-eox").maxzoom, undefined, "no keyed layer above: EOX runs to the deepest zoom (overzoomed)");
-  const keyed = basemapStyle({ now: NOW, keys: { ARCGIS_API_KEY: "k" } });
-  assert.equal(keyed.layers.find((l) => l.id === "bm-eox")!.maxzoom, 16, "…or hands over to the keyed layer");
+  assert.equal(layer("bm-eox").maxzoom, undefined, "the mosaic is drawn at every deeper zoom, also under the deep-zoom picture: where that has nothing, this shows");
   // Imagery first, then roads, then place names on top.
   const ids = style.layers.map((l) => l.id);
   assert.ok(ids.indexOf("bm-eox") < ids.indexOf("bm-roads") && ids.indexOf("bm-roads") < ids.indexOf("bm-city"));
@@ -57,13 +120,19 @@ test("crossfade: opacity ramps over the fade span; the base is always opaque", (
 });
 
 test("caption by zoom: today-ish NASA view zoomed out, the dated mosaic zoomed in", () => {
-  const list = availableBasemaps(basemaps(NOW));
+  const list = basemaps(NOW);
   assert.equal(captionAt(2, list), "Satellite view, Sep 26 (NASA)");
   assert.equal(captionAt(6.9, list), "Satellite view, Sep 26 (NASA)");
   assert.equal(captionAt(7, list), "Cloud-free mosaic, Sentinel-2 2025 (EOX)", "switches at the middle of the fade");
   assert.equal(captionAt(13, list), "Cloud-free mosaic, Sentinel-2 2025 (EOX)");
-  const keyed = availableBasemaps(basemaps(NOW), { ARCGIS_API_KEY: "k" });
-  assert.equal(activeAt(15, keyed)!.id, "bm-esri");
+  // With the deep-zoom picture: it crossfades in over map zoom 13 to 14, where the mosaic runs out (1:1 at 13).
+  const deep = deepEntry(ESRI_STYLE, KEY)!.entry;
+  const keyed = [...list, deep];
+  assert.deepEqual(opacityFor(deep), ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1]);
+  assert.equal(captionAt(13.4, keyed), "Cloud-free mosaic, Sentinel-2 2025 (EOX)");
+  assert.equal(activeAt(13.5, keyed)!.id, "bm-esri");
+  assert.equal(captionAt(16, keyed), DEEP_CAPTION);
+  assert.equal(captionAt(16, list), "Cloud-free mosaic, Sentinel-2 2025 (EOX)", "and never without it");
   assert.equal(captionAt(3, []), "");
 });
 

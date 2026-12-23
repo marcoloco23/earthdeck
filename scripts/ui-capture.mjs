@@ -6,6 +6,8 @@
 //
 // Usage: node scripts/ui-capture.mjs (--dir <exported site> | --url <base>) --out <dir>
 //          [--tour <file>] [--tours desktop,phone] [--schemes dark,light] [--headed] [--no-video] [--ffmpeg <path>]
+// With ARCGIS_API_KEY in the environment the site is told it has that key for the deep-zoom background (Esri
+// World Imagery), whatever the export says, so "wheel-to-limit" goes on to the deep limit. It uses the key's tiles.
 
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
@@ -38,6 +40,8 @@ if (!arg.out || !arg.dir === !arg.url || kinds.some((t) => !plan.tours[t]) || sc
   process.exit(2);
 }
 const out = resolve(arg.out);
+/** A key for the deep-zoom background, to tour the site as it is with one (docs/runbook.md, "Deep-zoom imagery"). */
+const DEEP_KEY = process.env.ARCGIS_API_KEY || null;
 const STRIPS = "strips";
 mkdirSync(join(out, STRIPS), { recursive: true });
 const hasFfmpeg = existsSync(arg.ffmpeg);
@@ -360,9 +364,15 @@ async function tour({ browser, base, kind, scheme, refreshMs, cases }) {
   const { steps: todo, ...device } = plan.tours[kind];
   const phone = !!device.hasTouch;
   const steps = [];
-  const result = { tour: name, ...device, colorScheme: scheme, load: null, steps };
+  const result = { tour: name, ...device, colorScheme: scheme, deepImagery: !!DEEP_KEY, load: null, steps };
   const tmp = join(out, `.video-${name}`);
   const context = await browser.newContext({ ...device, colorScheme: scheme, ...(arg["no-video"] ? {} : { recordVideo: { dir: tmp, size: device.viewport } }) });
+  if (DEEP_KEY) {
+    await context.route("**/api/map.json", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), deepImagery: { provider: "esri", key: DEEP_KEY } } });
+    });
+  }
   let page;
   let markAt = 0; // wall clock of the start mark
   const cuts = []; // to take from the video once it is closed

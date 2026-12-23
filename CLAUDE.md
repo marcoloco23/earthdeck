@@ -92,6 +92,7 @@ test → build on every push/PR.
 | `GFW_FISHING_TOKEN` | `fishing_activity`, rule `mpa_fishing`, `api/marine/fishing.json` | Global *Fishing* Watch API v3 token (non-commercial terms; not the Global *Forest* Watch `GFW_API_KEY`). Daily cap `EARTHDECK_MAX_GFW_FISHING_CALLS` (default 200) |
 | `AISSTREAM_KEY` | `api/marine/ships.json` (export only) | aisstream.io websocket key — runner-side 20 s sample, aggregates only; never shipped to the browser |
 | `EARTHDECK_MAX_GDELT_CALLS` | `watch export --news` | GDELT DOC lookups per export (default 40; zero-key, paced ≤1 req/5.5 s, 12 h cache; off without `--news`) |
+| `EARTHDECK_ARCGIS_KEY` | `watch export` → the public map's deep zoom | ArcGIS API key for the Esri World Imagery background past the Sentinel-2 mosaic: the one non-open source (rule 2). Goes into `api/map.json` (public by nature, referrer-restricted). Unset or `off` = open imagery only. `docs/runbook.md`, "Deep-zoom imagery" |
 | `EARTHDECK_DASHBOARD_URL` | card push target | default `http://127.0.0.1:5005` |
 | `EARTHDECK_DASHBOARD_PORT` | dashboard server | default `5005` |
 
@@ -113,7 +114,13 @@ test → build on every push/PR.
    down because the dashboard is off or unreachable. All pushes go through
    `src/dashboard/push.ts` with a try/catch and a short timeout, and swallow errors.
 2. **Open data only.** No paid or satellite-*tasking* APIs in this repo (that's SkyFi's
-   space). Everything here is free Copernicus + NASA + OSM.
+   space). Everything here is free Copernicus + NASA + OSM. **One exception, decided by the
+   owner on 23 Dec 2026:** the public map's background picture when zoomed in past the
+   Sentinel-2 mosaic is Esri World Imagery (commercial, free tier only, off without
+   `EARTHDECK_ARCGIS_KEY`). It is a backdrop and nothing else: every case, number and
+   evidence image stays open data, the map says so while it shows, and a reader can switch
+   it off. Do not use it anywhere else, and do not add a second exception without the owner.
+   Details: `docs/runbook.md`, "Deep-zoom imagery".
 3. **Pin dependencies exactly.** No `^`/`~`. Mirror the knuspr-mcp discipline.
 4. **No commit / push / publish without explicit user approval.** Build locally; the user
    decides when it goes public.

@@ -48,6 +48,8 @@ export interface MapData {
   places: MapPlace[];
   /** Live-layer data files this edition of the site carries. */
   files?: string[];
+  /** Only when the site has a key for the deep-zoom picture (Esri World Imagery, commercial). Public by nature: the browser sends it. */
+  deepImagery?: { provider: "esri"; key: string };
 }
 
 export interface StakeMetric {
@@ -196,12 +198,40 @@ const fix = (v: number, d: number) => Number(v.toFixed(d));
  * enlargement, anything beyond is blur. A link asking for more is brought back to this.
  */
 export const MAX_MAP_ZOOM = 13.5;
+/**
+ * The deepest with the deep-zoom picture (Esri World Imagery, only when the site has a key and the
+ * reader has not asked for open imagery only): its level 19, about 0.3 m a pixel, shown 1:1 at map
+ * zoom 18, and the same half level more. = DEEP_MAX_TILE_ZOOM - 0.5 (layers/basemap.ts).
+ */
+export const DEEP_MAX_MAP_ZOOM = 18.5;
+let zoomLimit = MAX_MAP_ZOOM;
+/** How deep a link may ask for: the deep limit only while the deep picture is on. */
+export const setDeepZoom = (on: boolean): void => void (zoomLimit = on ? DEEP_MAX_MAP_ZOOM : MAX_MAP_ZOOM);
+
+/** The web-map tile that holds a place, as "z/x/y". */
+export function tileKey(z: number, lng: number, lat: number): string {
+  const n = 2 ** z;
+  const rad = (clamp(lat, -85.0511, 85.0511) * Math.PI) / 180;
+  const x = Math.floor(((wrapLon(lng) + 180) / 360) * n);
+  const y = Math.floor(((1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2) * n);
+  return `${z}/${clamp(x, 0, n - 1)}/${clamp(y, 0, n - 1)}`;
+}
+
+/**
+ * How deep the map may go at a place, given the deep-picture tiles found to be missing so far: half a
+ * level past the last level that has a picture there (a 256 px tile of level L is 1:1 at map zoom
+ * L - 1), never less than the open mosaic allows, never more than the deep limit.
+ */
+export function deepZoomCap(missing: ReadonlySet<string>, lng: number, lat: number): number {
+  for (let z = Math.floor(MAX_MAP_ZOOM) + 1; z <= DEEP_MAX_MAP_ZOOM + 0.5; z++) if (missing.has(tileKey(z, lng, lat))) return Math.max(MAX_MAP_ZOOM, z - 1.5);
+  return DEEP_MAX_MAP_ZOOM;
+}
 
 function clampView(v: View): View {
   return {
     ...v,
     center: [fix(wrapLon(v.center[0]), 4), fix(clamp(v.center[1], -85, 85), 4)],
-    zoom: fix(clamp(v.zoom, 0, MAX_MAP_ZOOM), 2),
+    zoom: fix(clamp(v.zoom, 0, zoomLimit), 2),
     pitch: Math.round(clamp(v.pitch, 0, 60)),
     bearing: Math.round(clamp(wrapLon(v.bearing), -180, 180)),
   };
@@ -268,7 +298,7 @@ export function decodeView(hash: string): Partial<View> | null {
     if (Number.isFinite(lon) && Number.isFinite(lat)) out.center = [fix(wrapLon(lon), 4), fix(clamp(lat, -85, 85), 4)];
   }
   const z = num("z");
-  if (z !== null) out.zoom = fix(clamp(z, 0, MAX_MAP_ZOOM), 2);
+  if (z !== null) out.zoom = fix(clamp(z, 0, zoomLimit), 2);
   const pi = num("p");
   if (pi !== null) out.pitch = Math.round(clamp(pi, 0, 60));
   const b = num("b");

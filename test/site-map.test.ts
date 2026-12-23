@@ -4,10 +4,12 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { DEEP_MAX_TILE_ZOOM } from "../web/src/layers/basemap.js";
 import {
   CLUSTER_PROPERTIES,
   DEFAULT_VIEW,
   GROUPS,
+  DEEP_MAX_MAP_ZOOM,
   MAX_MAP_ZOOM,
   EASE_IN_OUT,
   MODES,
@@ -15,6 +17,7 @@ import {
   caseFeatures,
   clusterGroup,
   decodeView,
+  deepZoomCap,
   defaultOverlays,
   encodeView,
   endMsOf,
@@ -27,6 +30,8 @@ import {
   parseCoords,
   project,
   search,
+  setDeepZoom,
+  tileKey,
   topicOfCase,
   TOPICS,
   TOPIC_LABEL,
@@ -118,6 +123,35 @@ test("URL state: fail closed and clamped — hostile or foreign hashes never hal
   assert.deepEqual(decodeView("#map:v=1&g=")!.groups, [], "an explicitly empty layer set is valid");
   // Writing clamps too.
   assert.match(encodeView({ ...DEFAULT_VIEW, zoom: 40, pitch: -5, sel: "../../etc" }), /^#map:v=1&c=-20,12&z=13\.5$/);
+});
+
+test("zoom limit: 13.5 on open imagery; 18.5 only while the deep-zoom picture is on, and only as deep as it goes at a place", () => {
+  assert.equal(MAX_MAP_ZOOM, 13.5);
+  assert.equal(DEEP_MAX_MAP_ZOOM, DEEP_MAX_TILE_ZOOM - 0.5, "level 19 is 1:1 at map zoom 18, plus the same half level as the mosaic");
+  // A link may name a deeper view only while the deep picture is on.
+  assert.equal(decodeView("#map:v=1&c=38,-3&z=17")!.zoom, MAX_MAP_ZOOM);
+  try {
+    setDeepZoom(true);
+    assert.equal(decodeView("#map:v=1&c=38,-3&z=17")!.zoom, 17);
+    assert.equal(decodeView("#map:v=1&c=38,-3&z=22")!.zoom, DEEP_MAX_MAP_ZOOM);
+    assert.match(encodeView({ ...DEFAULT_VIEW, zoom: 40 }), /&z=18\.5$/);
+  } finally {
+    setDeepZoom(false);
+  }
+  assert.equal(decodeView("#map:v=1&c=38,-3&z=17")!.zoom, MAX_MAP_ZOOM, "and not after the reader chose open imagery only");
+
+  assert.equal(tileKey(0, 12, 34), "0/0/0");
+  assert.equal(tileKey(14, 38.16, -3.41), "14/9928/8347");
+  assert.equal(tileKey(3, 180, 0), "3/0/4", "the date line wraps");
+  assert.equal(tileKey(2, 0, 89.9), "2/2/0", "beyond the web map's edge: its last row");
+  // Nothing known to be missing: the deep limit. A missing level: half a level past the last one with a picture.
+  const [lng, lat] = [38.16, -3.41];
+  assert.equal(deepZoomCap(new Set(), lng, lat), DEEP_MAX_MAP_ZOOM);
+  assert.equal(deepZoomCap(new Set([tileKey(19, lng, lat)]), lng, lat), 17.5, "level 18 is the last picture: 1:1 at 17, half a level more");
+  assert.equal(deepZoomCap(new Set([tileKey(17, lng, lat), tileKey(19, lng, lat)]), lng, lat), 15.5, "the shallowest gap counts");
+  assert.equal(deepZoomCap(new Set([tileKey(15, lng, lat)]), lng, lat), MAX_MAP_ZOOM, "no deep picture here: where the open mosaic stops");
+  assert.equal(deepZoomCap(new Set([tileKey(14, lng, lat)]), lng, lat), MAX_MAP_ZOOM);
+  assert.equal(deepZoomCap(new Set([tileKey(19, lng + 1, lat)]), lng, lat), DEEP_MAX_MAP_ZOOM, "a gap elsewhere does not limit this place");
 });
 
 test("time window + layer filter", () => {

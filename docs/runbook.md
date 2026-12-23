@@ -334,6 +334,94 @@ window repeats the work. Again and again, by cause:
 - **Memory.** Compare `Max Memory Used` in the log's REPORT lines with `MemorySize` in `infra/earthdeck.yaml`, and raise it.
 - **Cannot start.** Check out the previous release and run `scripts/deploy.sh`.
 
+## Deep-zoom imagery (Esri World Imagery)
+
+The map's open imagery ends at about 10 m a pixel (EOX Sentinel-2 cloudless, map zoom 13.5). With an ArcGIS API key
+the public map goes on to map zoom 18.5 (about 0.3 m a pixel) on Esri World Imagery. This is the **one source on the
+site that is not open data** (owner's decision, 23 Dec 2026): commercial, undated, possibly years old, a backdrop and
+never evidence. The map says so while it shows, the reader can switch it off ("Open imagery only" in the map's credits,
+remembered in the browser), and without a key the site is exactly the open one.
+
+**What Esri's documents say** (read 23 Dec 2026):
+
+- *Service.* World Imagery is the `arcgis/imagery/standard` style of the ArcGIS Basemap Styles service,
+  `https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery/standard?token=<key>`.
+  Esri says not to address the tile service behind a style directly ("Use the style JSON"), so the site reads the
+  style document and takes the tile address, the deepest level and the credit line from it.
+  [Basemap Styles service](https://developers.arcgis.com/rest/basemap-styles/),
+  [introduction](https://developers.arcgis.com/documentation/mapping-and-location-services/mapping/basemaps/introduction-basemap-styles-service/)
+- *Allowance and cost.* "2 million tiles per month are free, then $0.15 per 1,000 tiles."
+  [pricing](https://location.arcgis.com/pricing/). "Pay-as-you-go is turned off by default for new accounts", and "A
+  payment method is required to enable pay-as-you-go". [billing](https://location.arcgis.com/help/billing/). "Without
+  pay-as-you-go, each affected service is disabled until its free tier is reset."
+  [deployment considerations](https://location.arcgis.com/help/deployment-considerations/). **So the account cannot be
+  charged as long as pay-as-you-go stays off and no payment method is added.** When a month's tiles are used up Esri
+  refuses the tiles, the site notices and shows the open map until the next billing month (which starts on the day of
+  the month the account was created).
+- *Credit.* Required: the words "Powered by Esri", "clearly displayed on the map, application, or in a window that is
+  accessible from a menu or button", and the names of the data providers, taken from the service's `copyrightText`
+  ("Attribution can change frequently"), with "an expandable UI to display all names when they can not be displayed on
+  small screens". The site shows "Powered by Esri" in the always-visible caption and, in the map's credits, `Powered by
+  Esri | <copyrightText>` as in Esri's own MapLibre example.
+  [Esri and data attribution](https://developers.arcgis.com/documentation/esri-and-data-attribution/interactive-maps/)
+- *The key in the browser.* Intended: "API keys are designed to be included in public-facing applications". Esri's
+  advice: limit the key's privileges, "set up allowed referrers", watch its usage, keep the expiry short, rotate.
+  [security best practices](https://developers.arcgis.com/documentation/security-and-authentication/security-best-practices/).
+  A key is valid for at most one year.
+- *Terms* ([ArcGIS Location Platform Agreement](https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement),
+  revised 21 Nov 2025, §3.1). Allowed: "both non-revenue generating and revenue-generating" applications, public ones
+  included. To keep: output "for visualization purposes and only within Customer Applications"; no scraping,
+  downloading or storing of tiles beyond what the caching headers allow (a screenshot "in a static format" is
+  allowed); the credit must not be removed or obscured; nothing may put Esri's output under an open licence (so: never
+  in an evidence image, the ledger or a data file); readers must be held to Esri's terms (the map's credits and the
+  site footer link them).
+
+**Create the key** (the owner; about five minutes; no payment method):
+
+1. Sign up at <https://location.arcgis.com> (ArcGIS Location Platform, free). Do **not** enable pay-as-you-go and do not
+   add a payment method.
+2. Dashboard → **My portal** → **Content** → **My content** → **New item** → **Developer credentials** → **API key
+   credentials** → Next.
+3. Expiration: up to one year (put the date in the calendar: on that day the map quietly returns to open imagery).
+4. Referrers: `https://vitalearth.io`, and `http://localhost:8080` and `http://127.0.0.1:8080` for the local tests.
+5. Privileges: **Location services → Basemaps → Basemap styles service** (`premium:user:basemaps`) and nothing else.
+   No item access.
+6. Title it, then "Generate the API key and go to item details page" and copy the key: it is shown only this once.
+
+**Deploy it.** The key is a stack parameter and reaches the site through the export (`EARTHDECK_ARCGIS_KEY` →
+`api/map.json`). It is public by nature (every reader's browser sends it), but keep it out of git all the same:
+
+```bash
+EARTHDECK_ARCGIS_KEY='<the key>' scripts/deploy.sh
+scripts/run-job.sh export          # or wait for the next scheduled export
+```
+
+Check it first against a local export: `ARCGIS_API_KEY='<the key>' E2E_BASE=http://127.0.0.1:8080 pnpm test:e2e`
+(the last test in `test/e2e/deep-zoom.e2e.mjs` then runs against Esri), and
+`ARCGIS_API_KEY='<the key>' node scripts/ui-capture.mjs --dir <export> --out /tmp/ui/deep` for pictures of the deep zoom.
+
+**Turn it off.** `EARTHDECK_ARCGIS_KEY=off scripts/deploy.sh`, then `scripts/run-job.sh export`. For an immediate stop,
+delete or regenerate the key in the ArcGIS portal: the site falls back by itself.
+
+**Usage.** Nothing is counted on our side. The site keeps demand low instead: nothing is asked of Esri until a reader
+zooms to map zoom 12 (then one style document), tiles only from zoom 13 up and only for what is on screen, levels above
+19 never. One reader zooming all the way in at one place uses about 200 tiles, so the free 2 million cover roughly
+10,000 such dives a month. See the count at <https://location.arcgis.com> → Dashboard → **Usage** (per day of the
+billing month), and per key on the key's item page.
+
+**Symptom: the map does not zoom past the mosaic.** If `api/map.json` has no `deepImagery`, the export did not take
+the key: its log says `the ArcGIS key is not a key` when the value is not one token of letters, digits and `. _ ~ -`.
+Otherwise look at the browser console for `deep-zoom imagery unavailable`: the key expired, the referrer does not
+match the site's address, the month's tiles are used up, or Esri changed its style document. The site is otherwise
+unaffected.
+
+**Not confirmed without a key** (the keyed browser test checks the first three on the first run): that the style
+document's raster source carries `tiles`, `maxzoom` and `copyrightText` as Esri's attribution page shows them; that
+the keyed tile host answers a missing level with the same 2,521-byte "Map data not yet available" tile as the public
+World Imagery service (measured there); that Esri refuses tiles, rather than bills, once the free tier is used up
+with pay-as-you-go off (stated by Esri for services in general, not for basemap tiles by name); the exact form the
+Referrers field wants (`https://vitalearth.io`, or with `/*`).
+
 ## AWS spend
 
 **Symptom.** The budget mail.

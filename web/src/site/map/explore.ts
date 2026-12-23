@@ -4,7 +4,10 @@
 // clusters and colours the cases, flies to what is selected, draws the case outline and its
 // evidence overlay, and runs the live layers.
 //
-// Keyless only: the shared zoom-dependent basemap (web/src/layers/basemap.ts); per-case evidence
+// Open data throughout, with one stated exception: zoomed in past the Sentinel-2 mosaic, and only when
+// the site has a key for it, the background is Esri World Imagery (commercial; "deep zoom" below). It
+// is never evidence, the map says so while it shows, and "Open imagery only" in the credits turns it off.
+// Otherwise: the shared zoom-dependent basemap (web/src/layers/basemap.ts); per-case evidence
 // overlays from GFW (forest alerts) and GIBS HLS (30 m before/after); live layers from any module in
 // web/src/layers/ that registers a group (weather.ts here; others register themselves). Every
 // overlay is decoration: when a source fails, the map just shows less. Ledger text is public input —
@@ -14,7 +17,24 @@ import maplibregl, { type GeoJSONSource, type MapLayerMouseEvent } from "maplibr
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./explore.css";
 import { el, reducedMotion } from "../../ui";
-import { BASEMAP_LABELS_BELOW, CAP_SCHEME, basemapStyle, gibsDay, liveImagerySupported, liveSpan, mountBasemapCaption, registerLiveImagery, todayOverlays } from "../../layers/basemap";
+import {
+  BASEMAP_LABELS_BELOW,
+  CAP_SCHEME,
+  DEEP_ID,
+  basemapStyle,
+  deepEntry,
+  deepStyleUrl,
+  gibsDay,
+  liveImagerySupported,
+  liveSpan,
+  mountBasemapCaption,
+  opacityFor,
+  registerDeepImagery,
+  registerLiveImagery,
+  todayOverlays,
+  validArcgisKey,
+  type BasemapEntry,
+} from "../../layers/basemap";
 import { addLayer, handleFor, stormsLayer, WEATHER_LAYERS, type LayerHandle, type Legend, type RasterSpec } from "../../layers/weather";
 import { layerGroups, onLayerGroup, registerLayerGroup, type CustomLayer, type LayerGroup, type RegisteredLayer } from "../../layers/registry";
 import type { Hub } from "../hub";
@@ -26,6 +46,8 @@ import {
   caseFeatures,
   clusterGroup,
   dayOf,
+  decodeView,
+  deepZoomCap,
   defaultOverlays,
   endMsOf,
   firstDay,
@@ -34,6 +56,7 @@ import {
   isListed,
   isVisible,
   search,
+  setDeepZoom,
   topicOfCase,
   windowRange,
   type Hit,
@@ -214,6 +237,142 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     };
     new MutationObserver(fold).observe(credits, { attributes: true, attributeFilter: ["class"] });
     fold();
+  }
+
+  // ---- deep zoom: Esri World Imagery, the one source on this site that is not open data ---------------
+  // Only when api/map.json carries a key, and until the reader ticks "Open imagery only" (in the credits,
+  // remembered in this browser). Without a key nothing here runs and the map is the open one, as before.
+  // Esri's style document is read when the reader comes near the crossfade zoom, never earlier, and
+  // tiles are asked for only while the layer is drawn (from map zoom 13): that keeps the demand on the
+  // key's free monthly tiles low. The zoom limit follows what Esri really has at the place in view.
+  const deepKey = validArcgisKey(data.deepImagery?.key) ? data.deepImagery.key : null;
+  if (deepKey && credits) {
+    const OPEN_ONLY = "tk-open-imagery";
+    const NEAR = 12; // one level before the crossfade starts
+    let openOnly = false;
+    try {
+      openOnly = localStorage.getItem(OPEN_ONLY) === "1";
+    } catch {
+      /* no storage: the choice lasts for this visit */
+    }
+    let state: "off" | "loading" | "on" | "failed" = "off";
+    let entry: BasemapEntry | null = null;
+    let linkZoom: number | undefined;
+    const missing = new Set<string>();
+    let recapSoon = 0;
+    let easing = false; // our own way back to the limit is under way
+    const drawn = () => state === "on" && !!map.getLayer(DEEP_ID);
+    /** Stop the zoom where Esri's picture stops at this place; say what is on screen. */
+    const recap = () => {
+      const c = map.getCenter();
+      const cap = drawn() ? deepZoomCap(missing, c.lng, c.lat) : MAX_MAP_ZOOM;
+      caption.deep(cap > MAX_MAP_ZOOM ? entry : null);
+      if (map.getMaxZoom() === cap || easing) return;
+      if (map.getZoom() <= cap + 0.01 || reducedMotion()) return void map.setMaxZoom(cap);
+      // Deeper than the picture goes here: ease back, then set the limit. (Starting a move ends the one
+      // under way, and MapLibre reports that end from inside the call: hence the flag, and `later`.)
+      easing = true;
+      camera(() => map.easeTo({ zoom: cap, duration: 250, easing: EASE_IN_OUT }));
+      map.once("moveend", () => {
+        easing = false;
+        later();
+      });
+    };
+    /** After the frame MapLibre is in: tiles are reported, and moves end, while it draws. Once for all of them. */
+    const later = () => {
+      window.clearTimeout(recapSoon);
+      recapSoon = window.setTimeout(recap, 0);
+    };
+    const drop = (next: "off" | "failed") => {
+      state = next;
+      entry = null;
+      if (map.getLayer(DEEP_ID)) map.removeLayer(DEEP_ID);
+      if (map.getSource(DEEP_ID)) map.removeSource(DEEP_ID);
+      recap();
+    };
+    const ensure = () => {
+      if (openOnly || state !== "off" || map.getZoom() < NEAR || !map.getLayer("bm-eox")) return;
+      state = "loading";
+      fetch(deepStyleUrl(deepKey), { referrerPolicy: "strict-origin-when-cross-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((style: unknown) => {
+          const d = deepEntry(style, deepKey);
+          if (!d) throw new Error("Esri's style document is not as documented");
+          if (openOnly || !map.getLayer("bm-eox")) return void (state = "off");
+          registerDeepImagery(maplibregl, d.template, {
+            missing: (z, x, y) => {
+              missing.add(`${z}/${x}/${y}`);
+              later();
+            },
+            // Key not valid here, expired, or the month's free tiles used up: back to the open map for this visit.
+            refused: () => window.setTimeout(() => state === "on" && drop("failed"), 0),
+          });
+          entry = d.entry;
+          const layers = map.getStyle().layers;
+          const above = layers[layers.findIndex((l) => l.id === "bm-eox") + 1]?.id;
+          map.addSource(DEEP_ID, { type: "raster", tiles: entry.tiles, tileSize: d.tileSize, maxzoom: entry.maxzoom, attribution: entry.attribution });
+          // The mosaic stays drawn below: where Esri has nothing the reader sees that, never a hole.
+          map.addLayer({ id: DEEP_ID, type: "raster", source: DEEP_ID, minzoom: entry.fadeIn![0], paint: { "raster-opacity": opacityFor(entry), "raster-fade-duration": 200 } }, above);
+          state = "on";
+          recap();
+          // A link that named a deeper view: on to it, as a link does, if the reader has not gone elsewhere
+          // meanwhile. After the next frame: until then MapLibre still holds the camera to the old limit.
+          const deeper = linkZoom;
+          linkZoom = undefined;
+          if (deeper !== undefined) {
+            map.once("render", () =>
+              window.setTimeout(() => {
+                const v = hub.get();
+                if (!v.open && v.zoom >= MAX_MAP_ZOOM - 0.01) hub.set({ zoom: deeper }, { origin: "url" });
+              }, 0),
+            );
+          }
+        })
+        .catch((e: unknown) => {
+          state = "failed";
+          console.warn("deep-zoom imagery unavailable, the map stays on open imagery:", e instanceof Error ? e.message : e);
+        });
+    };
+    const apply = () => {
+      setDeepZoom(!openOnly);
+      if (openOnly) drop("off");
+      else ensure();
+    };
+    if (!openOnly) {
+      setDeepZoom(true);
+      const z = hub.entryHash.startsWith("#map:") ? decodeView(hub.entryHash)?.zoom : undefined; // read again, now that deeper is allowed
+      if (z !== undefined && z > MAX_MAP_ZOOM) linkZoom = z;
+    }
+    map.on("zoom", ensure);
+    map.on("moveend", () => {
+      ensure();
+      later();
+    });
+    map.once("load", ensure);
+
+    const row = el("label", "xp-open-only");
+    const tick = el("input");
+    tick.type = "checkbox";
+    tick.checked = openOnly;
+    tick.addEventListener("change", () => {
+      openOnly = tick.checked;
+      try {
+        if (openOnly) localStorage.setItem(OPEN_ONLY, "1");
+        else localStorage.removeItem(OPEN_ONLY);
+      } catch {
+        /* see above */
+      }
+      apply();
+    });
+    row.append(tick, "Open imagery only");
+    const note = el("p", "xp-open-note");
+    const terms = el("a");
+    terms.href = "https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement";
+    terms.target = "_blank";
+    terms.rel = "noopener";
+    terms.textContent = "Esri’s terms";
+    note.append("Zoomed in close, the background is Esri World Imagery: commercial, undated, never our evidence. Tick to stay on open data. ", terms, ".");
+    credits.append(row, note);
   }
 
   // Basemap fallback: GIBS failing before any tile arrives → OpenFreeMap (keyless vector).
