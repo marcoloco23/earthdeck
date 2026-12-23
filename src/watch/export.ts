@@ -12,6 +12,7 @@
 //   api/metrics.json               the landing's Metrics mode: totals, timeline, stakes (src/watch/metrics.ts)
 //   api/situation.json, api/situation/<date>.json   the daily Situation (level by rules; src/watch/situation.ts)
 //   api/pulse.json                 world_pulse snapshot (fresh, else cached, else omitted)
+//   api/vitals.json                the vital signs with their series, dates and sources (src/watch/vitals.ts)
 //   api/storms.json                active tropical cyclones as GeoJSON (live exports only, best-effort)
 //   api/marine/{fishing,ships}.json  GFW fishing-effort grid / AIS ship density — only when the
 //                                  runner has GFW_FISHING_TOKEN / AISSTREAM_KEY (src/watch/marine-export.ts)
@@ -25,6 +26,7 @@
 // og:*, JSON-LD, sitemap), all from --base-url / SITE.baseUrl. The signing key (`ledger.key`)
 // and the sweep journal are never copied.
 
+import { fetchVitals } from "./vitals.js";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -183,6 +185,8 @@ export interface ExportOptions {
   pulse?: "auto" | "cache" | "off";
   pulseCache?: string;
   pulseTimeoutMs?: number;
+  /** Cache for the vital signs (api/vitals.json), read when a source fails. Default <ledger>/../vitals.json. They follow `pulse`: fetched on "auto", cache only on "cache", left out on "off". */
+  vitalsCache?: string;
   /** Marine layers (needs GFW_FISHING_TOKEN / AISSTREAM_KEY): "auto" refreshes stale caches, "cache" reads them, "off" (default here; the CLI passes "auto") omits. */
   marine?: "auto" | "cache" | "off";
   marineCacheDir?: string;
@@ -203,6 +207,8 @@ export interface ExportReport {
   findings: number;
   publicFindings: number;
   pulse: "fresh" | "cached" | "none";
+  /** Vital signs with a reading (fresh or cached), and how many of those came from the cache. */
+  vitals: { shown: number; cached: number };
   marine: { fishing: boolean; ships: boolean };
   /** Cases that got an "In the news" section. */
   news: number;
@@ -296,6 +302,10 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   const layerFiles: string[] = []; // data behind the map's Live layers, as far as this export has it
   const pulse = await pulseSnapshot(opts.pulse ?? "auto", opts.pulseCache ?? join(dirname(resolve(lDir)), "pulse.json"), opts.pulseTimeoutMs ?? 45_000, log);
   if (pulse.json) write("api/pulse.json", pulse.json);
+  // The vital signs (CO₂, temperature, El Niño, sea ice, earthquakes): each from its own open source,
+  // fresh on a live export, else the last good reading from the cache, marked as such.
+  const vitals = await fetchVitals({ mode: opts.pulse ?? "auto", cachePath: opts.vitalsCache ?? join(dirname(resolve(lDir)), "vitals.json"), timeoutMs: Math.min(opts.pulseTimeoutMs ?? 45_000, 30_000), now, log });
+  if (vitals) write("api/vitals.json", JSON.stringify(vitals));
   // Active tropical cyclones for the map's Live layers — live exports only, best-effort.
   if ((opts.pulse ?? "auto") === "auto") {
     const storms = await stormsSnapshot(now, Math.min(opts.pulseTimeoutMs ?? 45_000, 20_000), log);
@@ -349,7 +359,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   // ---- pages ----
   const ctx = (depth: number, path: string): Ctx => ({ depth, path, baseUrl, stats, verifier: web && existsSync(join(siteDir!, "verify.mjs")) });
   const published = findings.filter((f) => PUBLIC_STATUSES.includes(f.status));
-  write("index.html", fillTemplate(tpl, 0, "landing", landingPage(ctx(0, ""), shown, situation)));
+  write("index.html", fillTemplate(tpl, 0, "landing", landingPage(ctx(0, ""), shown, situation, vitals)));
   write("developers/index.html", fillTemplate(pageTpl, 1, "developers", developersPage(ctx(1, "developers/"))));
   write("watch/index.html", fillTemplate(pageTpl, 1, "watch", watchIndexPage(ctx(1, "watch/"), shown)));
   let replyCount = 0;
@@ -392,6 +402,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     findings: findings.length,
     publicFindings: stats.cases.public,
     pulse: pulse.kind,
+    vitals: { shown: vitals?.vitals.length ?? 0, cached: vitals?.vitals.filter((v) => v.status === "cached").length ?? 0 },
     marine: { fishing: Boolean(marine.fishing), ships: Boolean(marine.ships) },
     news: news.size,
     web,
@@ -520,7 +531,7 @@ export async function runExportCli(args: string[]): Promise<void> {
   });
   process.stdout.write(
     `exported ${report.findings} findings (${report.publicFindings} published and standing) → ${report.out}\n` +
-      `  ${report.files.length} files · world pulse: ${report.pulse} · marine: fishing ${report.marine.fishing ? "yes" : "no"}, ships ${report.marine.ships ? "yes" : "no"} · news: ${report.news} cases · web bundle: ${report.web ? "yes" : "MISSING"} · TRUST.md: ${report.trust ? "rendered" : "not found"} · sitemap: ${report.sitemap ? "yes" : "no"}\n` +
+      `  ${report.files.length} files · world pulse: ${report.pulse} · vital signs: ${report.vitals.shown}${report.vitals.cached ? ` (${report.vitals.cached} from cache)` : ""} · marine: fishing ${report.marine.fishing ? "yes" : "no"}, ships ${report.marine.ships ? "yes" : "no"} · news: ${report.news} cases · web bundle: ${report.web ? "yes" : "MISSING"} · TRUST.md: ${report.trust ? "rendered" : "not found"} · sitemap: ${report.sitemap ? "yes" : "no"}\n` +
       `  preview: npx -y serve ${report.out}\n`,
   );
 }

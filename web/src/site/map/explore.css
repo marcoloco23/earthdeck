@@ -1,15 +1,16 @@
-/* The live map's own controls, over the globe (always dark). Layout around it: ../landing.css. */
+/* The live map's own controls: glass over the globe, in the page's theme (base.css, --glass).
+   Layout around it: ../landing.css. Everything keeps clear of the panel (--clear). */
 
 .xp {
   position: absolute;
   inset: 0;
-  color: #eaf3f4;
+  color: var(--fg);
   font-size: var(--fs-m);
   opacity: 0;
-  transition: opacity 400ms ease;
-  --glass: rgb(12 26 32 / 0.92);
-  --rim: #7f979e;
-  --focus: #86d4e4;
+  transition: opacity 500ms ease;
+  --rim: var(--glass-rim);
+  --hot: var(--tile-hot);
+  --edge: calc(var(--clear) + 0.75rem);
 }
 .world.is-live .xp {
   opacity: 1;
@@ -17,10 +18,10 @@
 .xp:focus-visible {
   outline-offset: -4px;
 }
+/* Clear around the globe: the scene (stars, or the pale desk) shows through. */
 .xp-map {
   position: absolute;
   inset: 0;
-  background: var(--space);
 }
 .xp .maplibregl-map {
   font: inherit;
@@ -29,9 +30,25 @@
   outline-offset: -4px;
 }
 
-/* ---- corner: zoom, credits, what the picture is. All of it stands above the time bar. */
+/* ---- every control is the same glass */
+.xp-input,
+.xp-btn,
+.xp-time,
+.xp .maplibregl-ctrl-group,
+.xp .layers-on,
+.xp .bm-caption,
+.xp-legend,
+.xp .maplibregl-ctrl-attrib.maplibregl-compact {
+  border: 1px solid var(--rim);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  color: var(--fg);
+}
+
+/* ---- corner: zoom, credits, the colour scale, what the picture is. All of it stands above the time bar. */
 .xp .maplibregl-ctrl-bottom-right {
-  bottom: 4rem;
+  bottom: 4.75rem;
   right: 0;
   z-index: 3;
   display: flex;
@@ -43,14 +60,13 @@
 }
 .xp .maplibregl-ctrl-group {
   overflow: hidden;
-  border: 1px solid var(--rim);
-  border-radius: 6px;
-  background: var(--glass);
+  border-radius: 12px;
   box-shadow: none;
 }
 .xp .maplibregl-ctrl-group button {
   width: 2.5rem;
   height: 2.5rem;
+  background-color: transparent;
 }
 /* The site's focus ring instead of MapLibre's faint glow. */
 .xp .maplibregl-ctrl-group button:focus-visible,
@@ -60,13 +76,13 @@
   box-shadow: none;
 }
 .xp .maplibregl-ctrl-group button + button {
-  border-top: 1px solid rgb(127 151 158 / 0.5);
-}
-.xp .maplibregl-ctrl-group .maplibregl-ctrl-icon {
-  filter: invert(1);
+  border-top: 1px solid var(--rim);
 }
 .xp .layers-on {
-  margin: 0 0.75rem 0.25rem 0;
+  margin: 0 0.75rem 0.4rem 0;
+}
+.xp-legend {
+  margin: 0;
 }
 .xp .layers-on:empty {
   display: none;
@@ -74,26 +90,68 @@
 .xp .layers-on,
 .xp .bm-caption {
   max-width: 19rem;
-  padding: 0.15rem 0.5rem;
-  background: var(--glass);
+  padding: 0.2rem 0.6rem;
+  border-radius: 8px;
   font-size: var(--fs-s);
   line-height: 1.4;
+}
+/* One line whatever it says, so the buttons above it never move when the picture's source changes. */
+.xp .bm-caption {
+  max-width: none;
+  white-space: nowrap;
+}
+/* A colour scale as the provider publishes it: the bar, its ends in numbers, the unit in the title. */
+/* It stands beside the zoom buttons, out of their column: switching a layer on must not push them. */
+.xp-legend {
+  position: absolute;
+  right: 3.5rem;
+  bottom: 2.35rem;
+  width: 15rem;
+  padding: 0.5rem 0.7rem 0.4rem;
+  border-radius: 10px;
+  font-size: var(--fs-s);
+  line-height: 1.3;
+}
+.xp-legend-bar {
+  height: 0.6rem;
+  margin-top: 0.35rem;
+  border-radius: 3px;
+}
+.xp-legend-ticks {
+  position: relative;
+  height: 1.2rem;
+  margin-top: 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.xp-legend-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--fg-2);
+}
+.xp-legend-ticks span:first-child {
+  transform: none;
+}
+.xp-legend-ticks span:last-child {
+  transform: translateX(-100%);
 }
 .xp .maplibregl-ctrl-attrib.maplibregl-compact {
   box-sizing: border-box;
   min-height: 24px;
   max-width: 20rem;
-  background: var(--glass);
-  color: #eaf3f4;
   font-size: var(--fs-s);
   line-height: 1.45;
 }
 .xp .maplibregl-ctrl-attrib a {
-  color: #86d4e4;
+  color: var(--link);
   text-decoration: underline;
 }
-.xp .maplibregl-ctrl-attrib-button {
-  background-color: #dfe9eb;
+@media (prefers-color-scheme: dark) {
+  .xp .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+  .xp .maplibregl-ctrl-attrib-button {
+    background-color: #dfe9eb;
+  }
 }
 
 /* ---- top: search, whole Earth, copy link */
@@ -101,12 +159,13 @@
   position: absolute;
   z-index: 3;
   top: 0.75rem;
-  left: 0.75rem;
+  left: var(--edge);
   right: 0.75rem;
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
   pointer-events: none;
+  transition: left 300ms var(--ease-in-out);
 }
 .is-folded .xp-top {
   left: 4.5rem;
@@ -122,46 +181,56 @@
 .xp-input,
 .xp-btn {
   height: 2.75rem;
-  border: 1px solid var(--rim);
-  border-radius: 6px;
-  background: var(--glass);
-  color: #eaf3f4;
+  border-radius: 12px;
 }
 .xp-input {
   width: 100%;
-  padding: 0 0.85rem;
+  padding: 0 0.9rem;
   font-size: 1rem; /* 16px: iOS does not zoom the page on focus */
   -webkit-appearance: none;
   appearance: none;
 }
 .xp-input::placeholder {
-  color: #b7cacf;
+  color: var(--fg-2);
   opacity: 1;
 }
 .xp-results {
   position: absolute;
-  top: calc(100% + 0.25rem);
+  top: calc(100% + 0.3rem);
   left: 0;
   right: 0;
   max-height: 50vh;
   overflow-y: auto;
   border: 1px solid var(--rim);
-  border-radius: 6px;
-  background: #0c1a20;
+  border-radius: 12px;
+  background: var(--glass-solid);
+  box-shadow: var(--glass-shadow);
+  transform-origin: top center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xp-results {
+    transition:
+      opacity 140ms var(--ease-out),
+      transform 140ms var(--ease-out);
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
 }
 .xp-hit {
   min-height: 2.75rem;
-  padding: 0.5rem 0.85rem;
+  padding: 0.5rem 0.9rem;
   cursor: pointer;
 }
 .xp-hit + .xp-hit {
-  border-top: 1px solid #2a454e;
+  border-top: 1px solid var(--line);
 }
 .xp-hit.is-active {
-  background: #1b343d;
+  background: var(--hot);
 }
 .xp-hit--none {
-  color: #b7cacf;
+  color: var(--fg-2);
   cursor: default;
 }
 .xp-hit-l {
@@ -169,7 +238,7 @@
   line-height: 1.35;
 }
 .xp-hit-s {
-  color: #b7cacf;
+  color: var(--fg-2);
   font-size: var(--fs-s);
 }
 .xp-tools {
@@ -179,13 +248,14 @@
 .xp-btn {
   padding: 0 0.9rem;
   white-space: nowrap;
+  transition: transform 140ms var(--ease-out);
 }
 .xp-btn:active {
-  background: #1b343d;
+  transform: scale(0.97);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .xp-btn:hover {
-    background: #1b343d;
+    background-image: linear-gradient(var(--hot), var(--hot));
   }
 }
 
@@ -193,28 +263,44 @@
 .xp-time {
   position: absolute;
   z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: var(--edge);
+  right: 0.75rem;
+  bottom: 0.75rem;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  height: 4rem;
-  padding-inline: 0.75rem;
+  gap: 0.75rem;
+  height: 3.5rem;
+  padding-inline: 0.4rem 0.9rem;
+  border-radius: 14px;
+  transition: left 300ms var(--ease-in-out);
+}
+.is-folded .xp-time {
+  left: 0.75rem;
+}
+.xp-time .xp-btn {
+  border-color: transparent;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .xp-btn--replay {
   min-width: 5.25rem;
+  font-weight: 600;
 }
 .xp-range {
   flex: 1;
   min-width: 4rem;
   height: 2.75rem;
   margin: 0;
-  accent-color: #ff9f5a;
+  accent-color: var(--o-published);
 }
 .xp-time-l {
-  min-width: 14.5rem;
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   text-align: right;
+  white-space: nowrap;
 }
 
 .xp-tip {
@@ -224,16 +310,25 @@
   left: 0;
   max-width: 17rem;
   padding: 0.4rem 0.65rem;
-  background: #eaf3f4;
-  color: #0b2027;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--bg);
   font-size: var(--fs-s);
   line-height: 1.4;
   pointer-events: none;
 }
 
+@media (max-width: 1180px) {
+  .xp-time-l {
+    max-width: 11rem;
+    white-space: normal;
+  }
+}
 @media (max-width: 899px) {
   .xp-top {
     top: 0.5rem;
+    left: 0.5rem;
+    right: 0.5rem;
   }
   .xp-search {
     flex: 1;
@@ -249,22 +344,31 @@
     width: 2.75rem;
     height: 2.75rem;
   }
+  .xp-legend {
+    width: 12.5rem;
+  }
+  .xp-legend {
+    right: 4rem;
+    bottom: 2.2rem;
+  }
+  .xp .bm-caption {
+    font-size: 0.75rem;
+  }
   /* The time bar needs the room only a lowered sheet leaves. */
   .xp-time {
     display: none;
+    left: 0.5rem;
+    right: 0.5rem;
   }
   .hero:has(.panel[data-snap="peek"]) .xp-time {
     display: flex;
-    bottom: var(--sheet-h);
+    bottom: calc(var(--sheet-h) + 0.5rem);
   }
   .hero:has(.panel[data-snap="peek"]) .stage,
   .hero:has(.panel[data-snap="peek"]) .xp .maplibregl-ctrl-bottom-right {
-    bottom: calc(var(--sheet-h) + 4rem);
+    bottom: calc(var(--sheet-h) + 4.5rem);
   }
   .xp-time-l {
-    min-width: 0;
     max-width: 9rem;
-    font-size: var(--fs-s);
-    line-height: 1.3;
   }
 }

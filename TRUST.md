@@ -155,13 +155,16 @@ Once a day the site shows one level for the whole watch: **quiet**, **watch** or
 **urgent**. The level is set by the fixed rules below, never by the AI. Each rule that
 fires is listed under "Why this level", pointing at the cases or indicators behind it.
 
+**Urgent** means something is happening now that can hurt people within days, and it
+rests on a public record or on a case that passed its second check. Every urgent rule looks
+back 24 or 48 hours only, so the level falls back by itself. **Watch** means something
+changed, or is far outside its normal range, and deserves a look this week. A case that was
+only opened, and not yet confirmed, never sets a level.
+
 It is **urgent** if any of these is true:
 
-- the El Niño / La Niña phase (NOAA's definition: five seasons in a row beyond ±0.5 °C)
-  was newly declared or changed this month, or an ENSO case was opened this month;
 - an earthquake of magnitude 7 or more became a case in the last 48 hours;
 - an extreme-heat or tropical-cyclone case was published in the last 48 hours;
-- Arctic or Antarctic sea ice is below the lowest value ever recorded for that date;
 - cases were confirmed within one day at three or more different watched places in the
   same region (a 5° × 5° box). Only rules about something happening now count here: forest
   loss, fires in protected land, extreme weather, methane, fishing inside marine reserves,
@@ -174,7 +177,15 @@ It is **watch** if none of those holds but any of these does:
 - at least one case was confirmed by a second, independent signal in the last 7 days;
 - a world indicator just moved outside its usual range (above its 90th or below its 10th
   percentile, when the reading before was inside);
-- sea ice is in the lowest tenth of 1981–2010 for the date.
+- sea ice is in the lowest tenth of 1981–2010 for the date, or below the lowest value ever
+  recorded for that date (a record low can last for months, so it is not "urgent");
+- the El Niño / La Niña phase (NOAA's definition: five seasons in a row beyond ±0.5 °C)
+  was newly declared or changed with this month's figures. The phase builds over many
+  months, so a new label is a reason to watch, not an emergency.
+
+Until 23 December 2026 a new El Niño / La Niña phase, a record-low sea-ice day, and any
+El Niño case merely opened in the month all counted as urgent. That kept the site on
+"urgent" for weeks over a case that had been closed again, so the rules were changed.
 
 Otherwise it is **quiet**.
 

@@ -19,12 +19,16 @@
 //          Fades in over GIBS across z6–8 (raster-opacity by zoom, no pop).
 //   labels OpenFreeMap vector tiles (OpenMapTiles schema, OSM data, ODbL) — only the `place` and
 //          `transportation` layers are drawn; no basemap style is fetched (one TileJSON + tiles + glyphs).
+//          Below z3.5 only country names are shown, and those come from a short list in the bundle
+//          (countries.ts, taken from the same tiles), so the first view of the globe loads no vector tile:
+//          MapLibre fetches a source's tiles only while one of its layers is inside its zoom range.
 //
 // Hook for keyed imagery: `BASEMAPS` entries may carry `requiresKey: "<NAME>"`. `availableBasemaps`
 // drops them unless `keys[NAME]` is non-empty, and substitutes `{key}` in the tile URL. The Esri
 // World Imagery entry (z14+) is wired this way behind `ARCGIS_API_KEY` and is skipped today.
 
 import type { ExpressionSpecification, IControl, LayerSpecification, Map as MlMap, SourceSpecification, StyleSpecification } from "maplibre-gl";
+import { COUNTRIES } from "./countries";
 
 export interface BasemapEntry {
   id: string;
@@ -41,6 +45,8 @@ export interface BasemapEntry {
   requiresKey?: string;
   /** Dated layers with holes, drawn right above this one (bottom → top), same zoom span. */
   overlays?: { id: string; tiles: string[]; maxzoom: number }[];
+  /** Stay drawn under the sharper entry at every zoom: that one has holes (the EOX mosaic is empty over open ocean), and a hole must show sea, not nothing. */
+  keep?: boolean;
   /** The caption while none of the overlays has a single tile to show. */
   bareCaption?: string;
 }
@@ -78,12 +84,31 @@ export function liveDays(now: Date): string[] {
   }
 }
 
-/** Bottom → top. Later entries fade in over earlier ones as you zoom in. `live` adds today's passes. */
-export function basemaps(now: Date = new Date(), live = false): BasemapEntry[] {
+/** The days `todayOverlays` draws, as a reader is told them ("Dec 22 to today"). */
+export const liveSpan = (now: Date = new Date()): string => `${fmtDay(gibsDay(now))} to today`;
+
+/**
+ * Today's real picture as its own stack of layers (oldest first), for a map whose base is the
+ * cloud-free one: the last complete day and the passes since, each with GIBS's no-data made clear
+ * (`gibs-live://`, needs `registerLiveImagery`), so a gap shows the land below, not a black hole.
+ */
+export function todayOverlays(now: Date = new Date()): { id: string; tiles: string[]; maxzoom: number }[] {
+  return [gibsDay(now), ...liveDays(now)].map((d) => ({ id: `${OVERLAY}${d}`, tiles: [dayTiles(d, LIVE_SCHEME)], maxzoom: 9 }));
+}
+
+/**
+ * Bottom → top. Later entries fade in over earlier ones as you zoom in. `live` adds today's passes.
+ * `clear` is the public site's default: NASA's cloud-free Blue Marble when zoomed out, so the land
+ * is always visible and the first picture never changes under the reader; the day's real, cloudy
+ * picture is then a layer the reader switches on (`todayOverlays`).
+ */
+export function basemaps(now: Date = new Date(), live = false, clear = false): BasemapEntry[] {
   const day = gibsDay(now);
   const daily: BasemapEntry = { id: "bm-gibs", tiles: [dayTiles(day)], maxzoom: 9, attribution: `NASA EOSDIS GIBS, VIIRS ${day}`, caption: `Satellite view, ${fmtDay(day)} (NASA)` };
   return [
-    !live
+    clear
+      ? { id: "bm-gibs", tiles: [live ? BLUE_MARBLE.replace("https", CAP_SCHEME) : BLUE_MARBLE], maxzoom: 8, keep: true, attribution: "NASA Blue Marble (EOSDIS GIBS)", caption: "Cloud-free composite, not a recent image (NASA Blue Marble)" }
+      : !live
       ? daily
       : {
           ...daily,
@@ -151,7 +176,7 @@ function rasterLayers(list: BasemapEntry[]): LayerSpecification[] {
     const layer = (id: string): LayerSpecification => {
       const l: LayerSpecification = { id, type: "raster", source: id, paint: { "raster-opacity": opacityFor(b), "raster-fade-duration": 200 } };
       if (b.fadeIn) l.minzoom = b.fadeIn[0];
-      if (next?.fadeIn) l.maxzoom = next.fadeIn[1] + 1;
+      if (next?.fadeIn && !b.keep) l.maxzoom = next.fadeIn[1] + 1;
       return l;
     };
     return [layer(b.id), ...(b.overlays ?? []).map((o) => layer(o.id))];
@@ -168,6 +193,45 @@ export function knockOutNoData(rgba: Uint8ClampedArray, max = 8): number {
     }
   }
   return n;
+}
+
+/**
+ * URL scheme for layers that are looked at from above a pole. A web-map tile ends at 85°, and MapLibre's
+ * globe fills the cap beyond by stretching the tile's last row of pixels up to the pole: a fan of streaks
+ * that is not data. Tiles of this scheme lose that fan. An overlay (PNG) gets its last rows cleared, so the
+ * cap shows the Earth below; the base picture (JPEG) gets them evened out to one colour, their own average.
+ * Sixteen rows, because the far-away cap is drawn from the tile's reduced copies, where rows are averaged.
+ */
+export const CAP_SCHEME = "gibs-cap";
+const CAP_ROWS = 16;
+
+/** Which edge of the world a `…/{z}/{y}/{x}.png` tile touches, if any. */
+export function poleEdge(url: string): "north" | "south" | null {
+  const m = /\/(\d+)\/(\d+)\/\d+\.\w+$/.exec(url);
+  if (!m) return null;
+  const [z, y] = [Number(m[1]), Number(m[2])];
+  return y === 0 ? "north" : y === 2 ** z - 1 ? "south" : null;
+}
+
+/** Make the `rows` pixel rows at a tile's polar edge transparent. */
+export function clearPoleRows(rgba: Uint8ClampedArray, width: number, edge: "north" | "south", rows = CAP_ROWS): void {
+  const from = edge === "north" ? 0 : rgba.length - rows * width * 4;
+  for (let i = from + 3; i < from + rows * width * 4; i += 4) rgba[i] = 0;
+}
+
+/**
+ * Even out the `rows` pixel rows at a tile's polar edge: the outermost row becomes the average colour of
+ * the first row left alone, and the rows between blend into it, so no seam shows where the picture ends.
+ */
+export function evenPoleRows(rgba: Uint8ClampedArray, width: number, edge: "north" | "south", rows = CAP_ROWS): void {
+  const height = rgba.length / 4 / width;
+  const row = (k: number) => (edge === "north" ? k : height - 1 - k) * width * 4; // k counts in from the pole
+  const mean = [0, 0, 0];
+  for (let x = 0, at = row(rows); x < width; x++) for (let c = 0; c < 3; c++) mean[c]! += rgba[at + x * 4 + c]! / width;
+  for (let k = 0; k < rows; k++) {
+    const own = k / rows; // 0 at the pole's edge, towards 1 where the picture goes on
+    for (let x = 0, at = row(k), src = row(rows); x < width; x++) for (let c = 0; c < 3; c++) rgba[at + x * 4 + c] = mean[c]! * (1 - own) + rgba[src + x * 4 + c]! * own;
+  }
 }
 
 // Browser canvas APIs, typed locally: the test build has no DOM lib.
@@ -187,7 +251,7 @@ type AddProtocol = (name: string, load: (req: { url: string }, abort: AbortContr
 let registered = false;
 
 /**
- * Register `gibs-live://` once: fetch the https tile, make its no-data black transparent, hand MapLibre a
+ * Register `gibs-live://` (and `gibs-cap://`) once: fetch the https tile, make its no-data black transparent, hand MapLibre a
  * PNG. Returns whether live imagery can be used (pass it to basemapStyle/mountBasemapCaption as `live`).
  */
 export function registerLiveImagery(ml: { addProtocol: AddProtocol }): boolean {
@@ -207,12 +271,31 @@ export function registerLiveImagery(ml: { addProtocol: AddProtocol }): boolean {
     ctx.putImageData(img, 0, 0);
     return { data: await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer() };
   });
+  ml.addProtocol(CAP_SCHEME, async (req, abort) => {
+    const res = await fetch(`https${req.url.slice(CAP_SCHEME.length)}`, { signal: abort.signal });
+    if (!res.ok) throw new Error(`${res.status} ${req.url}`);
+    const edge = poleEdge(req.url);
+    if (!edge) return { data: await res.arrayBuffer() };
+    const bmp = await web.createImageBitmap!(await res.blob());
+    const canvas = new web.OffscreenCanvas!(bmp.width, bmp.height);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(bmp, 0, 0);
+    bmp.close();
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    if (/\.png$/.test(req.url)) clearPoleRows(img.data, canvas.width, edge);
+    else evenPoleRows(img.data, canvas.width, edge);
+    ctx.putImageData(img, 0, 0);
+    return { data: await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer() };
+  });
   return true;
 }
 
 // ---- labels + roads (OpenFreeMap, OpenMapTiles schema) --------------------------------------------------
 
 const LABEL_SRC = "bm-ofm";
+const FAR_SRC = "bm-countries";
+/** Below this zoom the country names come from the bundle, from it on from the tiles. */
+const FAR_BELOW = 3.5;
 /** Insert per-case overlays below this layer so roads and names stay on top. */
 export const BASEMAP_LABELS_BELOW = "bm-roads";
 const NAME: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]];
@@ -254,21 +337,30 @@ function labelLayers(): LayerSpecification[] {
     place("bm-town", ["town"], 8, 24, "Noto Sans Regular", z(8, 11, 14, 14)),
     place("bm-city", ["city"], 3.5, 24, "Noto Sans Regular", z(4, 11, 10, 16)),
     { ...place("bm-state", ["state"], 4, 8, "Noto Sans Italic", z(4, 10, 7, 12), { "text-transform": "uppercase", "text-letter-spacing": 0.08 }), paint: { ...text, "text-color": FG_2 } } as LayerSpecification,
-    place("bm-country", ["country"], 1.5, 7, "Noto Sans Bold", z(2, 10, 6, 14), { "text-transform": "uppercase", "text-letter-spacing": 0.1 }),
+    place("bm-country", ["country"], FAR_BELOW, 7, "Noto Sans Bold", z(2, 10, 6, 14), { "text-transform": "uppercase", "text-letter-spacing": 0.1 }),
+    farCountries(place("bm-country-far", ["country"], 1.5, FAR_BELOW, "Noto Sans Bold", z(2, 10, 6, 14), { "text-transform": "uppercase", "text-letter-spacing": 0.1 })),
   ];
+}
+
+/** The same names from the bundled list, each from the zoom at which the tiles would first carry it. */
+function farCountries(like: LayerSpecification): LayerSpecification {
+  const { "source-layer": _tiles, ...rest } = like as LayerSpecification & { "source-layer"?: string };
+  return { ...rest, source: FAR_SRC, filter: ["<=", ["get", "z"], ["zoom"]] } as LayerSpecification;
 }
 
 export interface BasemapOptions {
   now?: Date;
   /** Draw today's passes over the base day (needs `registerLiveImagery` to have returned true). */
   live?: boolean;
+  /** The cloud-free base (see `basemaps`); `live` then only says that its polar rows can be evened out (`gibs-cap://`). */
+  clear?: boolean;
   /** Keys for optional keyed layers, by name (e.g. { ARCGIS_API_KEY: "…" }). */
   keys?: Record<string, string | undefined>;
 }
 
 /** A complete globe style: imagery stack + OpenFreeMap names/roads. Callers may spread extra fields (sky). */
 export function basemapStyle(opts: BasemapOptions = {}): StyleSpecification {
-  const list = availableBasemaps(basemaps(opts.now, opts.live), opts.keys);
+  const list = availableBasemaps(basemaps(opts.now, opts.live, opts.clear), opts.keys);
   const sources: Record<string, SourceSpecification> = {};
   for (const b of list) {
     sources[b.id] = { type: "raster", tiles: b.tiles, tileSize: 256, maxzoom: b.maxzoom, attribution: b.attribution };
@@ -277,6 +369,10 @@ export function basemapStyle(opts: BasemapOptions = {}): StyleSpecification {
   sources[LABEL_SRC] = {
     type: "vector",
     url: `${OFM}/planet`, // TileJSON → dated tile path; its attribution: OpenFreeMap © OpenMapTiles, OpenStreetMap
+  };
+  sources[FAR_SRC] = {
+    type: "geojson",
+    data: { type: "FeatureCollection", features: COUNTRIES.map(([name, lon, lat, rank, z]) => ({ type: "Feature", properties: { name, rank, z }, geometry: { type: "Point", coordinates: [lon, lat] } })) },
   };
   return {
     version: 8,
@@ -293,7 +389,7 @@ export function basemapStyle(opts: BasemapOptions = {}): StyleSpecification {
  * dated tile has really arrived it says what is on screen: the undated Blue Marble.
  */
 export function mountBasemapCaption(map: MlMap, opts: BasemapOptions = {}): IControl {
-  const list = availableBasemaps(basemaps(opts.now, opts.live), opts.keys);
+  const list = availableBasemaps(basemaps(opts.now, opts.live, opts.clear), opts.keys);
   const box = map.getContainer().ownerDocument.createElement("div"); // (no DOM lib in the test build)
   box.className = "maplibregl-ctrl bm-caption";
   let daily = false;

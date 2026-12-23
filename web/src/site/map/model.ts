@@ -9,7 +9,7 @@ export type Group = "published" | "withdrawn" | "dropped" | "expired" | "checkin
 export type Kind = "forest" | "fire" | "flaring" | "flaring-stopped" | "methane" | "other";
 export type Topic = "forest" | "fire" | "flaring" | "methane" | "ocean" | "ice" | "air" | "weather" | "trend" | "good" | "quake" | "other";
 export type Overlay = "alerts" | "imagery" | "weather";
-export type Mode = "cases" | "planet" | "live" | "metrics" | "about";
+export type Mode = "today" | "cases" | "planet" | "live" | "metrics" | "about";
 /** Days back from the window's end; 0 = everything up to the end. */
 export type Win = 0 | 30 | 90 | 365;
 
@@ -96,7 +96,7 @@ export interface View {
 export const GROUPS: readonly Group[] = ["published", "withdrawn", "dropped", "expired", "checking"];
 export const KINDS: readonly Kind[] = ["forest", "fire", "flaring", "flaring-stopped", "methane", "other"];
 export const TOPICS: readonly Topic[] = ["forest", "fire", "flaring", "methane", "ocean", "ice", "air", "weather", "trend", "good", "quake", "other"];
-export const MODES: readonly Mode[] = ["cases", "planet", "live", "metrics", "about"];
+export const MODES: readonly Mode[] = ["today", "cases", "planet", "live", "metrics", "about"];
 export const OVERLAYS: readonly Overlay[] = ["alerts", "imagery", "weather"];
 export const WINDOWS: readonly Win[] = [30, 90, 365, 0];
 
@@ -136,7 +136,7 @@ export const DEFAULT_VIEW: View = {
   sel: null,
   open: false,
   overlays: [],
-  mode: "cases",
+  mode: "today",
   panel: true,
   metric: null,
   layers: [],
@@ -176,7 +176,7 @@ export function defaultOverlays(c: Pick<MapCase, "kind" | "topic">): Overlay[] {
 const G_TOK: Record<Group, string> = { published: "p", withdrawn: "w", dropped: "d", expired: "e", checking: "c" };
 const T_TOK: Record<Topic, string> = { forest: "f", fire: "r", flaring: "l", methane: "m", ocean: "o", ice: "i", air: "a", weather: "w", trend: "t", good: "g", quake: "q", other: "x" };
 const O_TOK: Record<Overlay, string> = { alerts: "a", imagery: "i", weather: "w" };
-const M_TOK: Record<Mode, string> = { cases: "c", planet: "p", live: "l", metrics: "x", about: "a" };
+const M_TOK: Record<Mode, string> = { today: "t", cases: "c", planet: "p", live: "l", metrics: "x", about: "a" };
 const PREFIX = "#map:";
 const CASE_PREFIX = "#case=";
 const MAX_HASH = 400;
@@ -190,11 +190,18 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const wrapLon = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
 const fix = (v: number, d: number) => Number(v.toFixed(d));
 
+/**
+ * The deepest the map goes. The sharpest keyless imagery (EOX Sentinel-2 cloudless) has real tiles to
+ * source zoom 14, which a 256 px raster source shows 1:1 at map zoom 13; half a level more is a mild
+ * enlargement, anything beyond is blur. A link asking for more is brought back to this.
+ */
+export const MAX_MAP_ZOOM = 13.5;
+
 function clampView(v: View): View {
   return {
     ...v,
     center: [fix(wrapLon(v.center[0]), 4), fix(clamp(v.center[1], -85, 85), 4)],
-    zoom: fix(clamp(v.zoom, 0, 18), 2),
+    zoom: fix(clamp(v.zoom, 0, MAX_MAP_ZOOM), 2),
     pitch: Math.round(clamp(v.pitch, 0, 60)),
     bearing: Math.round(clamp(wrapLon(v.bearing), -180, 180)),
   };
@@ -261,7 +268,7 @@ export function decodeView(hash: string): Partial<View> | null {
     if (Number.isFinite(lon) && Number.isFinite(lat)) out.center = [fix(wrapLon(lon), 4), fix(clamp(lat, -85, 85), 4)];
   }
   const z = num("z");
-  if (z !== null) out.zoom = fix(clamp(z, 0, 18), 2);
+  if (z !== null) out.zoom = fix(clamp(z, 0, MAX_MAP_ZOOM), 2);
   const pi = num("p");
   if (pi !== null) out.pitch = Math.round(clamp(pi, 0, 60));
   const b = num("b");

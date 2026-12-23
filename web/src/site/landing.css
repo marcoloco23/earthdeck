@@ -1,36 +1,71 @@
-/* The landing: a reading column beside the globe; on a phone the column is a sheet over it.
-   Shared parts are in base.css, the live map's own controls in map/explore.css. */
+/* The landing: the Earth fills the screen and a glass panel floats over it; on a phone the panel
+   is a sheet from the bottom. One look per theme: light is a globe on a pale desk, as in an atlas;
+   dark is the Earth in space. Shared parts are in base.css, the live map's own controls in
+   map/explore.css. */
 
-.hero {
-  --col: clamp(24rem, 33vw, 30rem);
+body[data-page="landing"] .site-top {
   position: relative;
-  display: grid;
-  grid-template-columns: var(--col) minmax(0, 1fr);
+  z-index: 3;
+  background: var(--glass-solid);
+  border-bottom-color: var(--glass-rim);
+}
+.hero {
+  --col: clamp(23.5rem, 31vw, 28.5rem);
+  --gap: 0.75rem;
+  --clear: calc(var(--col) + var(--gap) * 2); /* what the panel covers, from the left edge */
+  position: relative;
   height: calc(100vh - 3.5rem);
   height: calc(100svh - 3.5rem);
   min-height: 32rem;
   overflow: hidden;
-  background: var(--space);
+  background: var(--scene-flat);
+  background-image: var(--scene);
 }
 .hero.is-folded {
-  grid-template-columns: 0 minmax(0, 1fr);
+  --clear: 0rem;
 }
 
-/* ---- the globe's side: space, in both themes */
+/* ---- the scene */
 .hero-map {
-  grid-area: 1 / 2;
-  position: relative;
-  min-width: 0;
-  color-scheme: dark;
+  position: absolute;
+  z-index: 0; /* its own layer: nothing of the map's is ever above the panel */
+  inset: 0;
+}
+/* Stars, in the dark theme only: three sparse tiles of different sizes, so no pattern shows. */
+@media (prefers-color-scheme: dark) {
+  .hero-map::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.75;
+    background-image:
+      radial-gradient(1px 1px at 37px 61px, #fff 50%, #0000 51%), radial-gradient(1px 1px at 211px 143px, #cfe3ff 50%, #0000 51%), radial-gradient(1.5px 1.5px at 302px 318px, #fff 50%, #0000 51%),
+      radial-gradient(1px 1px at 118px 367px, #ffe9cf 50%, #0000 51%), radial-gradient(1px 1px at 381px 24px, #fff 50%, #0000 51%), radial-gradient(1px 1px at 89px 203px, #dce9ff 50%, #0000 51%),
+      radial-gradient(1.5px 1.5px at 466px 281px, #fff 50%, #0000 51%), radial-gradient(1px 1px at 259px 517px, #fff 50%, #0000 51%), radial-gradient(1px 1px at 548px 96px, #ffe9cf 50%, #0000 51%),
+      radial-gradient(1px 1px at 151px 702px, #fff 50%, #0000 51%), radial-gradient(1.5px 1.5px at 631px 455px, #dce9ff 50%, #0000 51%), radial-gradient(1px 1px at 742px 189px, #fff 50%, #0000 51%);
+    background-size:
+      419px 419px,
+      419px 419px,
+      419px 419px,
+      419px 419px,
+      419px 419px,
+      613px 613px,
+      613px 613px,
+      613px 613px,
+      613px 613px,
+      827px 827px,
+      827px 827px,
+      827px 827px;
+  }
 }
 .world {
   position: absolute;
   inset: 0;
 }
-/* The part of the map no control covers. The still globe sits in it, and the live map measures it. */
+/* The part of the map nothing covers. The still globe sits in it, and the live map measures it. */
 .stage {
   position: absolute;
-  inset: 4.25rem 0 4.5rem;
+  inset: 4.25rem 0 4.75rem var(--clear);
   container-type: size;
 }
 .globe {
@@ -40,39 +75,61 @@
   width: 90cqmin;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  transition: opacity 400ms ease;
+  transition: opacity 500ms ease;
 }
 .globe img {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
+}
+/* The limb's glow, as the live globe draws it (MapLibre's atmosphere), so the hand-over changes nothing. */
+.globe::before {
+  content: "";
+  position: absolute;
+  inset: 0.2%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 2.2cqmin 0.5cqmin rgb(120 170 255 / 0.3),
+    0 0 7cqmin 1.2cqmin rgb(80 140 255 / 0.14);
 }
 .world.is-live .globe {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 400ms ease,
-    visibility 0s 400ms;
+    opacity 500ms ease,
+    visibility 0s 500ms;
 }
 
-/* ---- the column */
+/* ---- the panel: glass over the scene */
 .panel {
-  grid-area: 1 / 1;
-  position: relative;
+  position: absolute;
   z-index: 2;
+  top: var(--gap);
+  bottom: var(--gap);
+  left: var(--gap);
+  width: var(--col);
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  overflow: hidden;
+  border: 1px solid var(--glass-rim);
+  border-radius: 16px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: var(--glass-shadow);
 }
+/* Put away: only its button stays. */
 .is-folded .panel {
-  border: 0;
+  bottom: auto;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 12px;
 }
 .is-folded .panel-body,
 .is-folded .modes {
-  visibility: hidden;
-  width: var(--col);
+  display: none;
 }
 .panel-grip {
   display: none;
@@ -81,13 +138,19 @@
   position: relative;
   display: flex;
   flex: none;
-  border-bottom: 1px solid var(--line);
+  align-items: center;
+  padding: 0.4rem 0.25rem 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--glass-rim);
+}
+.is-folded .panel-head {
+  padding: 0;
+  border: 0;
 }
 .modes {
   display: flex;
   flex: 1;
   min-width: 0;
-  padding-left: 0.5rem;
+  gap: 0.125rem;
 }
 .mode {
   display: inline-flex;
@@ -95,31 +158,45 @@
   align-items: center;
   justify-content: center;
   min-width: 2.75rem;
-  min-height: 3rem;
+  min-height: 2.75rem;
+  padding-inline: 0.35rem;
+  border-radius: 10px;
   color: var(--fg-2);
   font-size: var(--fs-m);
   text-decoration: none;
-  box-shadow: inset 0 -3px 0 transparent;
+  transition:
+    background-color 160ms ease,
+    transform 140ms var(--ease-out);
 }
 .mode[aria-selected="true"] {
+  background: var(--tile-hot);
   color: var(--fg);
   font-weight: 700;
-  box-shadow: inset 0 -3px 0 var(--fg);
+}
+.mode:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mode:hover {
+    color: var(--fg);
+  }
 }
 .mode:focus-visible,
 .tally-b:focus-visible,
 .case-row:focus-visible,
 .mx-bar:focus-visible,
-.mx-metric:focus-visible {
+.mx-metric:focus-visible,
+.vt:focus-visible {
   outline-offset: -3px;
 }
 .panel-toggle {
   flex: none;
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 0;
+  border-radius: 10px;
   background: none;
   color: var(--fg-2);
 }
@@ -129,12 +206,9 @@
   transition: transform 200ms var(--ease-out);
 }
 .is-folded .panel-toggle {
-  position: absolute;
-  left: 0.75rem;
-  top: 0.75rem;
-  background: var(--surface);
+  width: 100%;
+  height: 100%;
   color: var(--fg);
-  border-radius: 6px;
 }
 .is-folded .panel-toggle svg {
   transform: rotate(180deg);
@@ -142,7 +216,7 @@
 .panel-body {
   flex: 1;
   min-height: 0;
-  padding: 1.25rem 1.25rem 2rem;
+  padding: 1.1rem 1.15rem 2rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -154,20 +228,27 @@
 .pane > * + * {
   margin-top: 1rem;
 }
+.pane > section + section {
+  margin-top: 1.75rem;
+}
+.pane > section > * + * {
+  margin-top: 0.75rem;
+}
 html:not(.js) .pane + .pane {
   margin-top: 2.5rem;
 }
 .top-line {
-  font-size: 1.375rem;
-  line-height: 1.35;
-  letter-spacing: -0.012em;
+  color: var(--fg-2);
+  font-size: var(--fs-m);
+  font-weight: 400;
+  line-height: 1.45;
   text-wrap: pretty;
 }
 .top-line + .case-view + .pane {
   margin-top: 1rem;
 }
-/* The page's heading: seen in Cases, still there for a screen reader in the other modes. */
-.panel[data-mode]:not([data-mode="cases"]) .top-line,
+/* The page's heading: seen in Today, still there for a screen reader in the other modes. */
+.panel[data-mode]:not([data-mode="today"]) .top-line,
 .top-line:has(+ .case-view:not([hidden])) {
   position: absolute;
   width: 1px;
@@ -176,8 +257,25 @@ html:not(.js) .pane + .pane {
   clip-path: inset(50%);
 }
 .pane-h {
-  font-size: 1.375rem;
+  font-size: var(--fs-l);
   letter-spacing: -0.012em;
+}
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sec-head .link,
+.sec-head .last-check {
+  flex: none;
+  font-size: var(--fs-s);
+}
+.sec-head .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-block: -0.75rem;
 }
 .pane > .pane-sub,
 .metrics > .pane-sub,
@@ -206,24 +304,6 @@ html:not(.js) .pane + .pane {
 }
 
 /* ---- Cases */
-.sit-strip {
-  display: block;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--line);
-  color: var(--fg-2);
-  font-size: var(--fs-m);
-  line-height: 1.45;
-  text-decoration: none;
-}
-.sit-strip b {
-  color: var(--fg);
-}
-.sit-strip span {
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
-}
 .list-head {
   padding-top: 0.75rem;
 }
@@ -327,28 +407,82 @@ html:not(.js) .pane + .pane {
   grid-column: 2;
 }
 
-/* ---- Planet */
+/* ---- Today: the day's level */
 .sit-brief {
-  padding: 1rem 1.1rem;
-  background: var(--well);
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: var(--tile);
 }
 .sit-brief > * + * {
-  margin-top: 0.75rem;
+  margin-top: 0.6rem;
+}
+.sit-level {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.65rem;
+  align-items: center;
+  line-height: 1.2;
+}
+.sit-k {
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+}
+.sit-level b {
+  grid-column: 2;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.sit-level b::first-letter {
+  text-transform: uppercase;
+}
+/* The level's mark, told apart by shape: a ring (quiet), half full (watch), full (urgent). */
+.sit-mark {
+  grid-row: span 2;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2.5px solid var(--fg-3);
+  border-radius: 50%;
+}
+.sit--watch .sit-mark {
+  border-color: var(--warn);
+  background: linear-gradient(0deg, var(--warn) 50%, transparent 50%);
+}
+.sit--urgent .sit-mark {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+.is-old .sit-mark {
+  border-color: var(--fg-3);
+  background: none;
 }
 .sit-title {
   font-weight: 600;
 }
 .sit-items {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.5rem;
+  font-size: var(--fs-m);
+  line-height: 1.45;
 }
 .sit-link {
   color: var(--fg);
+  text-decoration-color: var(--line-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sit-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+.sit-when {
+  color: var(--fg-2);
+  font-size: var(--fs-s);
 }
 .sit-why summary {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+  margin-block: -0.4rem;
+  font-size: var(--fs-m);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
@@ -362,6 +496,246 @@ html:not(.js) .pane + .pane {
   color: var(--fg-2);
   font-size: var(--fs-m);
 }
+.sit-stale {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* ---- Today: the vital signs as tiles (name, reading, date, the series behind it) */
+.vt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.vt {
+  display: grid;
+  gap: 0.1rem;
+  height: 100%;
+  padding: 0.65rem 0.75rem 0.6rem;
+  border-radius: 12px;
+  background: var(--tile);
+  color: var(--fg);
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    transform 140ms var(--ease-out);
+}
+.vt:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vt:hover {
+    background: var(--tile-hot);
+  }
+}
+.vt-l,
+.vt-d {
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+  line-height: 1.3;
+}
+.vt-v {
+  line-height: 1.25;
+}
+.vt-v b,
+.vc-v b {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.vt-u,
+.vc-u {
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+}
+.vt-a,
+.vc-a {
+  color: var(--fg-3);
+  font-size: 0.7rem;
+  vertical-align: 0.15em;
+}
+.vt-spark {
+  width: 100%;
+  height: 2.125rem;
+  margin-block: 0.15rem;
+  overflow: visible;
+}
+.vt-d {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+.vt-old {
+  color: var(--fg);
+  font-weight: 600;
+}
+.is-old .ch-line,
+.is-old .ch-bar,
+.is-old .ch-now {
+  opacity: 0.45;
+}
+
+/* Charts: one series, 2 px, in one ink; the reference range is a wash of the same ink. */
+.ch-line {
+  fill: none;
+  stroke: var(--viz);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ch-band {
+  fill: var(--viz-band);
+}
+.ch-bar,
+.ch-now {
+  fill: var(--viz);
+}
+.ch-now {
+  stroke: var(--glass-solid);
+  stroke-width: 1.5;
+}
+.ch-zero {
+  stroke: var(--line-strong);
+  stroke-dasharray: 2 3;
+}
+.ch-grid {
+  stroke: var(--line);
+}
+.ch-t {
+  fill: var(--fg-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-cross {
+  stroke: var(--fg-3);
+}
+.ch-dot {
+  fill: var(--glass-solid);
+  stroke: var(--viz);
+  stroke-width: 2;
+}
+
+/* ---- Today: what the watch did */
+.watchline .last-check {
+  text-align: right;
+}
+.wa {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-m);
+  font-variant-numeric: tabular-nums;
+}
+.wa th,
+.wa td {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+}
+.wa thead th {
+  color: var(--fg-3);
+  font-size: var(--fs-s);
+}
+.wa th[scope="row"] {
+  text-align: left;
+}
+.wa td {
+  width: 5.25rem;
+  font-weight: 700;
+}
+.wa-0 {
+  color: var(--fg-3);
+  font-weight: 400;
+}
+.watchline .pane-sub {
+  margin-top: 1.25rem;
+  font-size: var(--fs-r);
+}
+.watchline .pane-note {
+  margin-top: 0.2rem;
+}
+
+/* ---- Planet: every vital sign in full */
+.vc-list {
+  display: grid;
+}
+.vc {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 0.5rem;
+  transition: background-color 400ms ease;
+}
+.vc.is-flagged,
+.pulse-row.is-flagged {
+  background: var(--tile-hot);
+  box-shadow: 0 0 0 0.6rem var(--tile-hot);
+  border-radius: 4px;
+}
+.vc-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.vc-l {
+  font-size: var(--fs-r);
+}
+.vc-d {
+  flex: none;
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+}
+.vc-v b {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.vc-x,
+.vc-old {
+  font-size: var(--fs-m);
+  line-height: 1.45;
+}
+.vc-x {
+  color: var(--fg-2);
+}
+.vc-old {
+  font-weight: 600;
+}
+.vc-fig {
+  margin-top: 0.4rem;
+}
+.vc-chart {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.vc-fig figcaption {
+  display: grid;
+  margin-top: 0.3rem;
+  color: var(--fg-3);
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}
+.vc-read {
+  min-height: 1.4em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.vc-map {
+  justify-self: start;
+  margin-top: 0.5rem;
+  background: none;
+}
+.vc-map[aria-pressed="true"] {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+
+/* ---- Planet: the slower, yearly indicators */
 .pulse-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6.5rem;
@@ -369,10 +743,6 @@ html:not(.js) .pane + .pane {
   padding-block: 0.8rem;
   font-size: var(--fs-m);
   transition: background-color 300ms ease;
-}
-.pulse-row.is-flagged {
-  background: var(--well);
-  box-shadow: 0 0 0 0.6rem var(--well);
 }
 .pulse-l {
   font-weight: 600;
@@ -633,38 +1003,40 @@ html:not(.js) .pane + .pane {
   font-size: var(--fs-r);
 }
 
-/* ---- phone: the column becomes a sheet over the globe (panel.ts moves it) */
+/* ---- phone: the panel is a sheet over the globe (panel.ts moves it) */
 @media (max-width: 899px) {
   .hero {
-    display: block;
+    --clear: 0rem;
     min-height: 26rem;
   }
   html:not(.js) .hero {
     height: auto;
+    overflow: visible;
   }
   html:not(.js) .hero-map {
     position: relative;
     height: 22rem;
   }
+  html:not(.js) .panel {
+    position: relative;
+    inset: auto;
+    width: auto;
+    border-radius: 0;
+  }
   .js .hero {
     --sheet: calc(100svh - 4rem);
-    --sheet-h: calc(var(--sheet) * 0.55); /* half open; panel.ts keeps the exact number */
-  }
-  .js .hero-map {
-    position: absolute;
-    inset: 0;
+    --sheet-h: calc(var(--sheet) * 0.42); /* half open; panel.ts keeps the exact number */
   }
   .js .stage {
     inset: 3.75rem 0 calc(var(--sheet-h) + 2rem); /* 2rem: the line that says what the picture is */
   }
   .js .panel {
-    position: absolute;
     inset: 0.5rem 0 0;
-    border: 0;
-    border-radius: 14px 14px 0 0;
+    width: auto;
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
     padding-bottom: var(--safe-b);
-    transform: translateY(45%);
-    box-shadow: 0 -1px 0 var(--line);
+    transform: translateY(58%);
   }
   .js .panel-grip {
     display: grid;
@@ -681,13 +1053,12 @@ html:not(.js) .pane + .pane {
     background: var(--line-strong);
   }
   .js .panel-head {
+    padding-top: 0;
     touch-action: none;
   }
-  .modes {
-    padding-left: 0.25rem;
-  }
-  .panel-toggle {
-    width: 2.75rem;
+  .mode {
+    padding-inline: 0.15rem;
+    font-size: var(--fs-s);
   }
   .panel-toggle svg {
     transform: rotate(90deg);
@@ -696,7 +1067,11 @@ html:not(.js) .pane + .pane {
     transform: rotate(-90deg);
   }
   .panel-body {
-    padding: 1rem max(1.25rem, var(--safe-r)) 2rem max(1.25rem, var(--safe-l));
+    padding: 0.9rem max(1rem, var(--safe-r)) 2rem max(1rem, var(--safe-l));
+  }
+  /* Below "full" a drag on the text moves the sheet (panel.ts), so the browser must not scroll it. */
+  .js .panel:not([data-snap="full"]) .panel-body {
+    touch-action: none;
   }
   /* The part of the sheet below the screen's edge: the last line can still be scrolled into view. */
   .js .panel-body::after {
@@ -704,8 +1079,8 @@ html:not(.js) .pane + .pane {
     display: block;
     height: calc(var(--sheet) - var(--sheet-h));
   }
-  .top-line {
-    font-size: 1.25rem;
+  .js .panel[data-snap="full"] .panel-body::after {
+    height: 0;
   }
 }
 @media (max-width: 899px) and (prefers-reduced-motion: no-preference) {

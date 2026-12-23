@@ -34,6 +34,18 @@ interface BaseSpec {
   note: string;
   /** Data file the export must have written (see MapData.files) for the public site to offer this layer. */
   file?: string;
+  /** The colour scale as the provider publishes it, for a legend on the map. */
+  legend?: Legend;
+  /** Mute the picture underneath while this layer is on, so its colours are not read against the land's. */
+  dimBase?: boolean;
+}
+/** A colour scale: value → colour stops (low to high), the unit, and what low and high mean. */
+export interface Legend {
+  title: string;
+  unit: string;
+  stops: [value: number, color: string][];
+  /** Values written under the bar. */
+  ticks: number[];
 }
 export interface RasterSpec extends BaseSpec {
   kind: "raster";
@@ -143,11 +155,34 @@ export async function addLayer(map: MlMap, spec: LayerSpec, opts: { visible?: bo
   return addWind(map, spec, visibility, opts.beforeId);
 }
 
-function handleFor(map: MlMap, id: string, layerIds: string[], cleanup: () => void = () => {}): LayerHandle {
+const FADE_MS = 240;
+/**
+ * Show or hide a raster layer by fading it (opacity only), so a toggle is a change you can follow
+ * and not a cut. It ends at `visibility: none`, so a hidden layer fetches nothing.
+ */
+function fadeRaster(map: MlMap, id: string, on: boolean, opacity: number): void {
+  map.setPaintProperty(id, "raster-opacity-transition", { duration: FADE_MS, delay: 0 });
+  if (on) {
+    map.setLayoutProperty(id, "visibility", "visible");
+    map.setPaintProperty(id, "raster-opacity", opacity);
+    return;
+  }
+  map.setPaintProperty(id, "raster-opacity", 0);
+  setTimeout(() => {
+    if (map.getLayer(id) && map.getPaintProperty(id, "raster-opacity") === 0) map.setLayoutProperty(id, "visibility", "none");
+  }, FADE_MS + 60);
+}
+
+/** `fade`: the opacity each raster layer returns to when shown (absent = switched by visibility alone). */
+export function handleFor(map: MlMap, id: string, layerIds: string[], cleanup: () => void = () => {}, fade?: number): LayerHandle {
   return {
     id,
     setVisible(v) {
-      for (const l of layerIds) if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", v ? "visible" : "none");
+      for (const l of layerIds) {
+        if (!map.getLayer(l)) continue;
+        if (fade !== undefined) fadeRaster(map, l, v, fade);
+        else map.setLayoutProperty(l, "visibility", v ? "visible" : "none");
+      }
     },
     remove() {
       cleanup();
@@ -160,9 +195,11 @@ function handleFor(map: MlMap, id: string, layerIds: string[], cleanup: () => vo
 async function addRaster(map: MlMap, spec: RasterSpec, visibility: "visible" | "none", beforeId?: string): Promise<LayerHandle> {
   const tiles = typeof spec.tiles === "function" ? await spec.tiles() : spec.tiles;
   if (!map.getSource(spec.id)) map.addSource(spec.id, { type: "raster", tiles, tileSize: 256, maxzoom: spec.maxzoom, attribution: spec.attribution });
-  if (!map.getLayer(spec.id))
-    map.addLayer({ id: spec.id, type: "raster", source: spec.id, layout: { visibility }, paint: { "raster-opacity": spec.opacity, "raster-fade-duration": 200 } }, beforeId);
-  return handleFor(map, spec.id, [spec.id]);
+  // Added clear, then faded up: the first tiles arrive into the fade instead of popping in.
+  if (!map.getLayer(spec.id)) map.addLayer({ id: spec.id, type: "raster", source: spec.id, layout: { visibility }, paint: { "raster-opacity": 0, "raster-fade-duration": 200 } }, beforeId);
+  const h = handleFor(map, spec.id, [spec.id], () => {}, spec.opacity);
+  if (visibility === "visible") h.setVisible(true);
+  return h;
 }
 
 // Saffir–Simpson ramp: tropical storm → cat 5 (cool → hot), matching the dashboard's event hues.

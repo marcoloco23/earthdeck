@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeAt, availableBasemaps, basemaps, basemapStyle, captionAt, gibsDay, knockOutNoData, liveDays, opacityFor } from "../web/src/layers/basemap.js";
+import { activeAt, availableBasemaps, basemaps, basemapStyle, captionAt, clearPoleRows, evenPoleRows, gibsDay, knockOutNoData, poleEdge, liveDays, liveSpan, opacityFor, todayOverlays } from "../web/src/layers/basemap.js";
 
 const NOW = new Date("2026-09-27T12:00:00Z");
 
@@ -43,6 +43,16 @@ test("crossfade: opacity ramps over the fade span; the base is always opaque", (
   const ids = style.layers.map((l) => l.id);
   assert.ok(ids.indexOf("bm-eox") < ids.indexOf("bm-roads") && ids.indexOf("bm-roads") < ids.indexOf("bm-city"));
   assert.equal((style.sources["bm-ofm"] as { url?: string }).url, "https://tiles.openfreemap.org/planet");
+  // Zoomed far out, no layer of the tile source is in range (so MapLibre loads none of its tiles): the
+  // country names come from the bundled list until the tiles take over at the same zoom.
+  const ofm = style.layers.filter((l) => (l as { source?: string }).source === "bm-ofm") as { id: string; minzoom?: number }[];
+  assert.ok(ofm.length >= 5 && ofm.every((l) => (l.minzoom ?? 0) >= 3.5), `a tile layer starts below zoom 3.5: ${ofm.map((l) => `${l.id} ${l.minzoom}`).join(", ")}`);
+  const far = style.layers.find((l) => l.id === "bm-country-far") as { source: string; minzoom: number; maxzoom: number; "source-layer"?: string };
+  assert.deepEqual([far.source, far.minzoom, far.maxzoom, far["source-layer"]], ["bm-countries", 1.5, 3.5, undefined]);
+  const names = (style.sources["bm-countries"] as unknown as { data: { features: { properties: { name: string; z: number }; geometry: { coordinates: number[] } }[] } }).data.features;
+  assert.ok(names.length > 150 && names.every((f) => f.properties.name && [1, 2, 3].includes(f.properties.z) && f.geometry.coordinates.every(Number.isFinite)));
+  const kenya = names.find((f) => f.properties.name === "Kenya")!;
+  assert.ok(Math.abs(kenya.geometry.coordinates[0]! - 38) < 3 && Math.abs(kenya.geometry.coordinates[1]!) < 3, "a name sits in its country");
   assert.equal(style.glyphs, "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf");
 });
 
@@ -89,4 +99,47 @@ test("knockOutNoData: black (with JPEG noise) goes transparent, dark ocean stays
   const px = new Uint8ClampedArray([0, 0, 0, 255, 6, 3, 8, 255, 12, 20, 45, 255, 200, 200, 200, 255]);
   assert.equal(knockOutNoData(px), 2);
   assert.deepEqual([px[3], px[7], px[11], px[15]], [0, 0, 255, 255]);
+});
+
+test("clear base (the public site): the cloud-free Earth is always the picture, stays under the sharper mosaic, and the day's passes are a separate layer", () => {
+  const [bm, eox] = basemaps(NOW, false, true);
+  assert.match(bm!.tiles[0]!, /BlueMarble_ShadedRelief_Bathymetry\/default\/[^/]+\/GoogleMapsCompatible_Level8\//);
+  assert.equal(bm!.maxzoom, 8);
+  assert.equal(bm!.overlays, undefined, "nothing dated is drawn unasked");
+  assert.match(bm!.caption, /^Cloud-free composite, not a recent image/, "the caption never passes it off as today's picture");
+  assert.equal(eox!.id, "bm-eox");
+  const style = basemapStyle({ now: NOW, clear: true });
+  const base = style.layers.find((l) => l.id === "bm-gibs")!;
+  assert.equal(base.maxzoom, undefined, "kept at every zoom: where the mosaic has a hole (open ocean) the sea shows, not nothing");
+  assert.notEqual(basemapStyle({ now: NOW }).layers.find((l) => l.id === "bm-gibs")!.maxzoom, undefined, "the daily base is still dropped once covered");
+  const days = todayOverlays(NOW);
+  assert.deepEqual(days.map((d) => d.id), ["bm-day-2026-09-26", ...liveDays(NOW).map((d) => `bm-day-${d}`)]);
+  assert.ok(days.every((d) => d.maxzoom === 9 && d.tiles[0]!.startsWith("gibs-live://")));
+  assert.equal(liveSpan(NOW), "Sep 26 to today");
+});
+
+test("pole cap: only the tiles that touch 85° are changed, and only their last rows", () => {
+  const u = (z: number, y: number) => `gibs-cap://gibs.earthdata.nasa.gov/wmts/epsg3857/best/X/default/default/GoogleMapsCompatible_Level7/${z}/${y}/3.png`;
+  assert.equal(poleEdge(u(3, 0)), "north");
+  assert.equal(poleEdge(u(3, 7)), "south");
+  assert.equal(poleEdge(u(3, 4)), null);
+  assert.equal(poleEdge(u(0, 0)), "north", "the single world tile touches both; its north edge is the one the Arctic view sees");
+  const px = () => new Uint8ClampedArray(4 * 4 * 4).fill(255); // 4 × 4, opaque white
+  const alpha = (d: Uint8ClampedArray) => [0, 1, 2, 3].map((row) => d[row * 16 + 3]);
+  const n = px();
+  clearPoleRows(n, 4, "north", 2);
+  assert.deepEqual(alpha(n), [0, 0, 255, 255]);
+  const s = px();
+  clearPoleRows(s, 4, "south", 2);
+  assert.deepEqual(alpha(s), [255, 255, 0, 0]);
+  assert.equal(n[0], 255, "colour is left alone, only the cover goes");
+  // The base picture: the edge row becomes one colour (the average of the first row left alone), the next blends into it.
+  const b = new Uint8ClampedArray(4 * 4 * 4).fill(255);
+  for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) b[(y * 4 + x) * 4] = x * 40 + y; // red differs along and across
+  evenPoleRows(b, 4, "north", 2);
+  const red = (y: number) => [0, 1, 2, 3].map((x) => b[(y * 4 + x) * 4]);
+  assert.deepEqual(red(0), [62, 62, 62, 62], "no streaks left to stretch");
+  assert.deepEqual(red(1), [32, 52, 72, 92], "half way between the average and the picture");
+  assert.deepEqual(red(2), [2, 42, 82, 122], "the picture itself is untouched");
+  assert.match(basemaps(NOW, true, true)[0]!.tiles[0]!, /^gibs-cap:\/\//, "the public site's base goes through it when the browser can");
 });

@@ -63,7 +63,7 @@ test("without WebGL the cases still open, and Live says why it is empty", { time
     await page.goto(`${BASE}/#map:v=1&m=l`, { waitUntil: "load", timeout: WAIT.timeout });
     await page.waitForFunction(() => /could not start/.test(document.querySelector("#layer-groups")?.textContent ?? ""), null, WAIT);
     await page.click('.mode >> text="Cases"');
-    await page.click(".case-row >> nth=0");
+    await page.click(".pane.is-on .case-row >> nth=0");
     await page.waitForSelector(".case-view h1, .case-view h2", WAIT);
   } finally {
     await noGl.close();
@@ -82,10 +82,10 @@ test("phone: no page is wider than the screen", { timeout: 240_000 }, async () =
 test("phone: the controls are in sight, big enough and not covered; the sheet can be read to its end", { timeout: 240_000 }, async () => {
   const page = await open("", PHONE);
   await mapReady(page);
-  await page.waitForSelector(".pick", WAIT);
+  await page.waitForSelector(".pick", { ...WAIT, state: "attached" });
   const bad = await page.evaluate(() => {
     const out = [];
-    for (const s of [".mode", ".panel-toggle", ".tally-b", ".xp-input", ".xp-btn--world", ".maplibregl-ctrl-zoom-in", ".maplibregl-ctrl-zoom-out"])
+    for (const s of [".mode", ".panel-toggle", ".xp-input", ".xp-btn--world", ".maplibregl-ctrl-zoom-in", ".maplibregl-ctrl-zoom-out"])
       for (const n of document.querySelectorAll(s)) {
         const r = n.getBoundingClientRect();
         const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -96,15 +96,32 @@ test("phone: the controls are in sight, big enough and not covered; the sheet ca
     return out;
   });
   assert.deepEqual(bad, []);
-  // Half open: the last line of the panel can be scrolled into view.
+  // Half open, the globe keeps the larger part of the screen, and the last line of the panel can still be scrolled into view.
+  const sheetTop = await page.evaluate(() => document.getElementById("panel").getBoundingClientRect().top);
+  assert.ok(sheetTop >= 844 * 0.5, `the half-open sheet starts at ${Math.round(sheetTop)}px: the globe must keep at least half the screen`);
   const last = await page.evaluate(() => {
     const b = document.getElementById("panel-body");
     b.scrollTop = b.scrollHeight;
-    return document.querySelector(".last-check").getBoundingClientRect().bottom;
+    return document.querySelector(".pane.is-on").lastElementChild.getBoundingClientRect().bottom;
   });
-  assert.ok(last <= 844, `the end of the list sits at ${Math.round(last)}px`);
+  assert.ok(last <= 844, `the end of the panel sits at ${Math.round(last)}px`);
   await page.tap(".panel-toggle");
   await page.waitForFunction(() => document.getElementById("panel").getBoundingClientRect().top < 80, null, WAIT);
+  // Raised all the way, nothing of the map's lies over the sheet: its tabs and its filter buttons can be pressed.
+  await page.tap('.mode[data-mode="cases"]');
+  await page.waitForSelector(".pane.is-on .tally-b", WAIT);
+  const covered = await page.evaluate(() => {
+    const out = [];
+    for (const s of [".panel-grip", ".mode", ".panel-toggle", ".pane.is-on .tally-b"])
+      for (const n of document.querySelectorAll(s)) {
+        const r = n.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (s !== ".panel-grip" && (r.width < 44 || r.height < 44)) out.push(`${s} ${Math.round(r.width)}×${Math.round(r.height)}`);
+        if (!n.contains(top) && !top?.contains(n)) out.push(`${s} is covered by ${top?.className}`);
+      }
+    return out;
+  });
+  assert.deepEqual(covered, []);
   await page.context().close();
 });
 

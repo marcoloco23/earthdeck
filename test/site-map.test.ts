@@ -8,6 +8,7 @@ import {
   CLUSTER_PROPERTIES,
   DEFAULT_VIEW,
   GROUPS,
+  MAX_MAP_ZOOM,
   EASE_IN_OUT,
   MODES,
   boundsOf,
@@ -84,7 +85,8 @@ test("URL state: round-trips, omits defaults, restores only what it holds", () =
 
 test("URL state: modes, panel and an open case", () => {
   for (const mode of MODES) assert.equal({ ...DEFAULT_VIEW, ...decodeView(encodeView({ ...DEFAULT_VIEW, mode })) }.mode, mode);
-  assert.ok(!encodeView({ ...DEFAULT_VIEW, mode: "cases" }).includes("m="), "the default mode stays out of the link");
+  assert.ok(!encodeView({ ...DEFAULT_VIEW, mode: "today" }).includes("m="), "the default mode stays out of the link");
+  assert.equal(DEFAULT_VIEW.mode, "today", "the page opens on today's state of the planet");
   assert.match(encodeView({ ...DEFAULT_VIEW, mode: "metrics" }), /&m=x$/);
   assert.match(encodeView({ ...DEFAULT_VIEW, panel: false }), /&pc=1$/);
   // An open case is a short, shareable link — the camera follows the case.
@@ -108,14 +110,14 @@ test("URL state: fail closed and clamped — hostile or foreign hashes never hal
   assert.equal(decodeView(`#map:v=1&s=${"a".repeat(500)}`), null, "length cap");
   const d = decodeView("#map:v=1&c=Infinity,1&z=99&p=90&b=270&g=px&k=ff&w=45&t=2026-13-40&s=<script>&o=z")!;
   assert.equal(d.center, undefined, "non-finite centre drops the camera");
-  assert.equal(d.zoom, 18);
+  assert.equal(d.zoom, MAX_MAP_ZOOM, "never deeper than the imagery is sharp");
   assert.equal(d.pitch, 60);
   assert.equal(d.bearing, -90, "bearing wraps");
   for (const k of ["groups", "topics", "win", "end", "sel", "overlays"] as const) assert.equal(d[k], undefined, `${k} with a bad token is dropped whole`);
   assert.deepEqual(decodeView("#map:v=1&c=190,89")!.center, [-170, 85], "lon wraps, lat clamps to the globe's range");
   assert.deepEqual(decodeView("#map:v=1&g=")!.groups, [], "an explicitly empty layer set is valid");
   // Writing clamps too.
-  assert.match(encodeView({ ...DEFAULT_VIEW, zoom: 40, pitch: -5, sel: "../../etc" }), /^#map:v=1&c=-20,12&z=18$/);
+  assert.match(encodeView({ ...DEFAULT_VIEW, zoom: 40, pitch: -5, sel: "../../etc" }), /^#map:v=1&c=-20,12&z=13\.5$/);
 });
 
 test("time window + layer filter", () => {

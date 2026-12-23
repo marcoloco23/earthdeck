@@ -105,6 +105,32 @@ estimates at a basin centroid, so a methane box is a window around that point; n
 rank order). In production a scheduled job re-runs it twice a month and merges the result (see
 [infra/README.md](../infra/README.md#generated-watchlists)); locally, `doctor` flags output older than 14 days.
 
+## The public site: what is refreshed, and how its age is shown
+
+`terrakeep watch export --out <dir>` writes the whole site from the ledger. In production it runs after every
+sweep (every 6 hours), so nothing on the site is older than that unless a source is.
+
+| On the page | Comes from | Refreshed | How its age is shown |
+| --- | --- | --- | --- |
+| Cases, tally, "The watch" (24 h / 7 d) | the ledger's own dates | every export | "Last check" with the time of the last sweep |
+| "The planet today" (level, reasons) | `situation/<day>.json`, written once a day by fixed rules (`src/watch/situation.ts`) | daily | "written HH:MM UTC"; a briefing from an earlier day is headed "The planet on <day>" and says how many days old it is |
+| Vital signs (`api/vitals.json`) | NOAA GML (CO₂), NASA GISS (temperature), NOAA CPC (El Niño), NSIDC (sea ice), USGS (earthquakes), fetched by the export (`src/watch/vitals.ts`) | every export | every reading carries the date it is for; one older than its source's rhythm allows is marked "old reading" |
+| Long-term trends (`api/pulse.json`) | Our World in Data | every export, cached | the year of each value |
+| Live layers on the map | NASA GIBS, USGS, NOAA, asked by the reader's browser | when switched on | each layer's note says how far behind it runs |
+
+Vital signs: each source is fetched on its own with a timeout. If one fails, its last good reading is used from
+the cache beside the ledger (`vitals.json`, same folder as `pulse.json`) and keeps the date it was really
+fetched; if there is none, the sign is listed as not available. A number is never filled in. `--no-pulse`
+skips both the trends and the vital signs (the offline tests use it); `--pulse-cache <file>` reads the trends
+from a file.
+
+A reading is "old" when the end of the period it is for is further back than the source's rhythm plus its
+usual delay: CO₂ 50 days, temperature 60, El Niño 75, sea ice 5, earthquakes 2 (`staleAfterDays`). The page
+checks this again in the reader's browser, so a tab left open for a week says so too.
+
+The site is drawn by the capture tour in [ui-capture.md](ui-capture.md); its budgets (no blank frame at the
+zoom limit, no layout shift on load, transition times) are browser tests in `test/e2e/site-budgets.e2e.mjs`.
+
 ## The analyst: writing, reviewing, publishing
 
 `src/analyst/`: `terrakeep analyst --once` takes

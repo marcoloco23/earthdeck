@@ -14,14 +14,15 @@ import maplibregl, { type GeoJSONSource, type MapLayerMouseEvent } from "maplibr
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./explore.css";
 import { el, reducedMotion } from "../../ui";
-import { BASEMAP_LABELS_BELOW, basemapStyle, mountBasemapCaption, registerLiveImagery } from "../../layers/basemap";
-import { addLayer, stormsLayer, WEATHER_LAYERS, type LayerHandle, type RasterSpec } from "../../layers/weather";
-import { layerGroups, onLayerGroup, registerLayerGroup, type LayerGroup, type RegisteredLayer } from "../../layers/registry";
+import { BASEMAP_LABELS_BELOW, CAP_SCHEME, basemapStyle, gibsDay, liveImagerySupported, liveSpan, mountBasemapCaption, registerLiveImagery, todayOverlays } from "../../layers/basemap";
+import { addLayer, handleFor, stormsLayer, WEATHER_LAYERS, type LayerHandle, type Legend, type RasterSpec } from "../../layers/weather";
+import { layerGroups, onLayerGroup, registerLayerGroup, type CustomLayer, type LayerGroup, type RegisteredLayer } from "../../layers/registry";
 import type { Hub } from "../hub";
 import {
   CLUSTER_PROPERTIES,
   DEFAULT_VIEW,
   EASE_IN_OUT,
+  MAX_MAP_ZOOM,
   caseFeatures,
   clusterGroup,
   dayOf,
@@ -30,6 +31,7 @@ import {
   firstDay,
   fmtDay,
   isGlobal,
+  isListed,
   isVisible,
   search,
   topicOfCase,
@@ -50,18 +52,59 @@ const HLS = (day: string) => `${GIBS}/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/de
 const GFW = (from: string, to: string) =>
   `https://tiles.globalforestwatch.org/gfw_integrated_alerts/latest/dynamic/{z}/{x}/{y}.png?render_type=true_color&start_date=${from}&end_date=${to}`;
 const FALLBACK_STYLE = "https://tiles.openfreemap.org/styles/dark";
-/** Sea-surface temperature against normal, GIBS "default" = the latest complete day (verified 2026-09-27). */
+const GIBS_WMS = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi";
+/** Sea-surface temperature against normal, GIBS "default" = the latest complete day (verified 2026-12-23). The scale is NASA's own colour map for the layer. */
 const SST_ANOMALY: RasterSpec = {
   kind: "raster",
   id: "cl-sst",
-  title: "Ocean heat: red warmer than usual, blue cooler",
+  title: "Ocean heat against normal",
   tiles: [`${GIBS}/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`],
   maxzoom: 7,
-  opacity: 0.7,
+  opacity: 0.85,
   attribution: "NASA EOSDIS GIBS · GHRSST MUR (JPL)",
   publicSafe: true,
   note: "Sea-surface temperature against the average for the date. Latest day, about a day behind.",
+  dimBase: true,
+  legend: {
+    title: "Sea surface against normal",
+    unit: "°C",
+    stops: [[-3, "#7400d6"], [-2, "#0094ff"], [-1, "#88ff84"], [-0.5, "#bff4a3"], [0, "#cacab7"], [0.5, "#fff679"], [1, "#ffb601"], [2, "#f90113"], [3, "#88000f"]],
+    ticks: [-3, -2, -1, 0, 1, 2, 3],
+  },
 };
+/** Sea-ice concentration from the same analysis (GHRSST MUR), latest day. */
+const SEA_ICE: RasterSpec = {
+  kind: "raster",
+  id: "cl-ice",
+  title: "Sea ice",
+  tiles: [`${liveImagerySupported() ? GIBS.replace("https", CAP_SCHEME) : GIBS}/GHRSST_L4_MUR_Sea_Ice_Concentration/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`],
+  maxzoom: 7,
+  opacity: 0.85,
+  attribution: "NASA EOSDIS GIBS · GHRSST MUR (JPL)",
+  publicSafe: true,
+  note: "How much of the sea surface is ice, latest day, about a day behind. Web maps stop at 85°: the cap around the pole is left open, not filled in.",
+  dimBase: true,
+  legend: {
+    title: "Share of the sea surface that is ice",
+    unit: "%",
+    stops: [[0, "#111111"], [10, "#a300a3"], [20, "#b100ff"], [30, "#0700ff"], [40, "#00bdff"], [50, "#00d98e"], [60, "#1eb400"], [70, "#d2f000"], [80, "#ff7f00"], [90, "#ff3333"], [100, "#ffffff"]],
+    ticks: [0, 20, 40, 60, 80, 100],
+  },
+};
+/** Fires and other hot spots the VIIRS instrument saw on the last complete day (GIBS WMS draws the detections as dots). */
+const fireDay = gibsDay(new Date());
+const FIRES: RasterSpec = {
+  kind: "raster",
+  id: "cl-fires",
+  title: "Fires and hot spots",
+  tiles: [`${GIBS_WMS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_NOAA20_Thermal_Anomalies_375m_All&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=true&TIME=${fireDay}`],
+  maxzoom: 9,
+  opacity: 1,
+  attribution: "NASA EOSDIS GIBS · VIIRS NOAA-20 (FIRMS)",
+  publicSafe: true,
+  note: `Every place the satellite measured unusual heat on ${fmtDay(fireDay)}: wildfires, farm burning, gas flares, volcanoes. A dot is a detection, not a confirmed fire.`,
+};
+const USGS_WEEK = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson";
 
 const STORMS_FILE = "api/storms.json";
 
@@ -118,15 +161,19 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   try {
     map = new maplibregl.Map({
       container: mapBox,
-      style: { ...basemapStyle({ live: liveSat }), sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.9, 4, 0.5, 7, 0] } },
+      // The cloud-free base, so the land is always in sight and the first picture never swaps under the
+      // reader; the day's real, cloudy picture is the "Today from orbit" layer. The sky is MapLibre's
+      // own globe atmosphere (a scattering glow at the limb), faded out as the ground fills the view.
+      style: { ...basemapStyle({ clear: true, live: liveSat }), sky: { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 4.5, 0.6, 7, 0] } },
       center: v0.center,
       zoom: v0.zoom,
       pitch: v0.pitch,
       bearing: v0.bearing,
       maxPitch: 60,
+      maxZoom: MAX_MAP_ZOOM, // the deepest the imagery is sharp at (model.ts): never a blurred or blank frame
       keyboard: false, // arrows cycle cases instead (see the keyboard section)
       attributionControl: false, // added below, in its own order
-      fadeDuration: 150,
+      fadeDuration: 240,
     });
   } catch {
     xp.remove(); // no WebGL: the still globe and its pins stay
@@ -134,14 +181,20 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   }
   // Test hook (browser tests project a case to screen pixels); read-only use, nothing secret.
   (xp as HTMLElement & { xpMap?: maplibregl.Map }).xpMap = map;
-  map.once("load", goLive);
+  // The hand-over from the still globe is one crossfade onto a finished picture: the same cloud-free
+  // Earth from the same viewpoint, with its markers and names already drawn. So: the first moment
+  // nothing is loading any more.
+  map.once("load", () => map.once("idle", goLive));
   window.setTimeout(goLive, 4000); // slow tiles: a half-drawn live map beats a still one that ignores you
   map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
-  const caption = mountBasemapCaption(map, { live: liveSat });
-  // …and, above that line, which live layers are drawn over it (Planet switches one on by itself).
+  const caption = mountBasemapCaption(map, { clear: true, live: liveSat });
+  // …and, above that line, which live layers are drawn over it, and the colour scale of the top one.
   const drawn = el("p", "layers-on");
   xp.querySelector(".bm-caption")?.before(drawn);
+  const legendBox = el("div", "xp-legend");
+  legendBox.hidden = true;
+  drawn.before(legendBox);
 
   // Credits open when the reader asks, never by themselves: MapLibre unfolds the box whenever a layer
   // brings a new credit, which used to cover the time bar. (The footer lists them all too.)
@@ -234,17 +287,21 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       paint: { "text-color": INK },
     });
     const hot = ["boolean", ["feature-state", "hover"], false];
+    // Zoomed out a case is a dot. Zoomed in (where the map shows towns and roads) the dot opens into
+    // a ring, so it marks the place without covering the place's own name.
+    const z = (far: unknown, near: unknown) => ["interpolate", ["linear"], ["zoom"], 7, far, 8.5, near];
+    const tone = ["match", ["get", "g"], "published", ST.published, "withdrawn", ST.withdrawn, ST.other];
     map.addLayer({
       id: "pt",
       type: "circle",
       source: "cases",
       filter: ["!", ["has", "point_count"]],
       paint: {
-        "circle-radius": ["+", 6, ["case", hot, 2.5, 0]] as unknown as number,
+        "circle-radius": z(["+", 6, ["case", hot, 2.5, 0]], ["+", 15, ["case", hot, 2, 0]]) as unknown as number,
         "circle-color": ["match", ["get", "g"], "published", ST.published, INK] as unknown as string,
-        "circle-opacity": ["match", ["get", "g"], "published", 1, 0.55] as unknown as number,
-        "circle-stroke-color": ["case", hot, LIGHT, ["match", ["get", "g"], "published", INK, "withdrawn", ST.withdrawn, ST.other]] as unknown as string,
-        "circle-stroke-width": 2,
+        "circle-opacity": z(["match", ["get", "g"], "published", 1, 0.55], 0.1) as unknown as number,
+        "circle-stroke-color": z(["case", hot, LIGHT, ["match", ["get", "g"], "published", INK, "withdrawn", ST.withdrawn, ST.other]], ["case", hot, LIGHT, tone]) as unknown as string,
+        "circle-stroke-width": z(2, 2.5) as unknown as number,
       },
     });
     map.addLayer({
@@ -252,14 +309,18 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       type: "circle",
       source: "cases",
       filter: ["==", ["get", "id"], hub.get().sel ?? ""],
-      paint: { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": LIGHT, "circle-stroke-width": 2 },
+      paint: { "circle-radius": z(13, 22) as unknown as number, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": LIGHT, "circle-stroke-width": 2 },
     });
+    // Town and village names go on top: they only show where a case is a ring, and a ring must not strike through the name of the place it marks.
+    for (const id of ["bm-village", "bm-town"]) if (map.getLayer(id)) map.moveLayer(id);
   }
   function applyFilter(): void {
     const vis = visible();
     (map.getSource("cases") as GeoJSONSource | undefined)?.setData(markers(vis));
     const from = windowRange(hub.get().win, endMs())[0];
-    timeLabel.textContent = `${from === null ? "Up to" : `${fmtDay(dayOf(from + 1))} to`} ${fmtDay(dayOf(endMs()))}: ${vis.length} on the map`;
+    // The list beside the map counts planet-wide cases too; they have no place to put a marker on. Say so, so the two numbers agree.
+    const wide = cases.filter((c) => isGlobal(c) && isListed(c, hub.get(), endMs(), only)).length;
+    timeLabel.textContent = `${from === null ? "Up to" : `${fmtDay(dayOf(from + 1))} to`} ${fmtDay(dayOf(endMs()))}: ${vis.length} on the map${wide ? `, ${wide} planet-wide` : ""}`;
   }
 
   // Hover: the headline in a small tip; the panel row lights up too.
@@ -278,7 +339,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   // limb (a dot drawn 13 px wide took clicks only ~6 px from its centre at zoom 2), and the drawn
   // dots are small anyway. So: the nearest visible dot within HIT_PX of the pointer wins, else a
   // cluster whose drawn disc (+4 px) holds the pointer. Dots behind the globe are skipped.
-  const HIT_PX = 12;
+  const hitPx = () => (map.getZoom() >= 8.5 ? 19 : map.getZoom() > 7 ? 15 : 12); // the dot opens into a ring when zoomed in
   const clusterR = (n: number) => (n >= 200 ? 25 : n >= 50 ? 20 : n >= 10 ? 16 : 13) + 4;
   type MarkerHit = { kind: "pt" | "cl"; f: maplibregl.MapGeoJSONFeature };
   function pick(pt: maplibregl.Point): MarkerHit | null {
@@ -293,7 +354,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       if (Math.abs(back.lat - lat) > 0.5 || Math.abs(((back.lng - lon + 540) % 360) - 180) > 0.5) continue; // far side
       const d = Math.hypot(p.x - pt.x, p.y - pt.y);
       const isCl = f.layer.id === "cl";
-      const reach = isCl ? clusterR(Number(f.properties?.point_count ?? 0)) : HIT_PX;
+      const reach = isCl ? clusterR(Number(f.properties?.point_count ?? 0)) : hitPx();
       if (d > reach) continue;
       // Dots beat clusters; nearer beats farther.
       const score = isCl ? d + 1000 : d;
@@ -304,6 +365,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     }
     return best;
   }
+  map.on("zoomstart", () => clearHover()); // the tip names what is under the pointer, and a zoom moves that away
   const clearHover = () => {
     if (!hovered) return;
     map.getCanvas().style.cursor = "";
@@ -365,10 +427,44 @@ export function mountExplorer({ figure, data, hub }: Options): void {
 
   // ---- camera: follow the camera into the URL; fly where the panel points -------------------------------
   map.on("moveend", () => {
+    if (spinning) return void spinStep(); // the idle turn is not the reader's camera
     const c = map.getCenter();
     hub.set({ center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }, { origin: "camera" });
   });
   for (const ev of ["pointerdown", "wheel", "keydown"] as const) xp.addEventListener(ev, () => hub.touch(), { passive: true });
+
+  // While nobody touches it, the whole Earth turns slowly (one degree a second, eastward as the planet
+  // does). It is the one motion on the page nobody asked for, so it ends for good at the first sign
+  // of the reader: a pointer over the map, a key, a tap anywhere in the panel, any change of view. Not
+  // on a phone (battery), not with reduced motion, not when the link named a camera or a case.
+  let spinning = false;
+  let spinUntil = 0;
+  function spinStep(): void {
+    if (!spinning) return;
+    if (performance.now() > spinUntil || document.hidden) return stopSpin();
+    const c = map.getCenter();
+    map.easeTo({ center: [c.lng + 30, c.lat], duration: 30_000, easing: (t) => t });
+  }
+  function stopSpin(): void {
+    if (!spinning) return;
+    spinning = false;
+    map.stop();
+  }
+  function startSpin(): void {
+    const v = hub.get();
+    if (spinning || spinDone || reducedMotion() || decodedCamera() || v.open || v.sel || !matchMedia("(min-width: 900px) and (hover: hover)").matches) return;
+    spinning = true;
+    spinUntil = performance.now() + 120_000;
+    spinStep();
+  }
+  let spinDone = false;
+  const endSpin = () => {
+    spinDone = true;
+    stopSpin();
+  };
+  for (const ev of ["pointermove", "pointerdown", "wheel", "keydown", "touchstart"] as const) xp.addEventListener(ev, endSpin, { passive: true });
+  document.getElementById("panel")?.addEventListener("pointerdown", endSpin, { passive: true });
+  document.addEventListener("visibilitychange", () => document.hidden && stopSpin());
 
   /**
    * What the chrome covers (search on top, the time bar or the phone's sheet below), as the map's own
@@ -379,7 +475,9 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   function insets(): { top: number; left: number; right: number; bottom: number } {
     if (!stage) return { top: 0, left: 0, right: 0, bottom: 0 };
     const [a, b] = [xp.getBoundingClientRect(), stage.getBoundingClientRect()];
-    return { top: b.top - a.top, left: b.left - a.left, right: a.right - b.right, bottom: a.bottom - b.bottom };
+    const top = Math.max(0, b.top - a.top);
+    // A phone sheet pulled all the way up leaves no stage at all: keep a strip to aim the camera at, or MapLibre cannot fit anything.
+    return { top, left: Math.max(0, b.left - a.left), right: Math.max(0, a.right - b.right), bottom: Math.max(0, Math.min(a.bottom - b.bottom, a.height - top - 160)) };
   }
   /** Whole-Earth zoom for the visible area: the globe about 90 % of it (≈142 px across at zoom 0). */
   function worldZoom(): number {
@@ -395,6 +493,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   hub.on("inset", () => syncInsets(true));
 
   function fly(t: { bbox?: [number, number, number, number]; maxZoom?: number; center?: [number, number]; zoom?: number; pitch?: number; bearing?: number }): void {
+    endSpin();
     const duration = reducedMotion() ? 0 : 1400; // camera travel, not UI: long enough to keep your bearings
     if (t.bbox) {
       const [w, s, e, n] = t.bbox;
@@ -416,6 +515,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   }
   const flyToCase = (c: MapCase) => (isGlobal(c) ? fly(world()) : fly({ bbox: c.bbox, maxZoom: MAX_ZOOM[c.kind] }));
   hub.on("fit", ({ bbox, maxZoom }) => fly({ bbox, maxZoom }));
+  hub.on("look", ({ center, zoom }) => fly({ center, zoom: Math.max(zoom, worldZoom()), pitch: 0, bearing: 0 }));
 
   // ---- toolbar: search · whole Earth · copy link ------------------------------------------------------------
   const searchBox = el("div", "xp-search");
@@ -667,23 +767,106 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     if (!Array.isArray(j.features)) throw new Error("bad cyclone snapshot");
     return { type: "FeatureCollection", features: j.features };
   });
+  // Today's real picture: the day's satellite passes over the cloud-free base (clouds, smoke, snow as
+  // they are). Where the browser cannot cut out the no-data black, the last complete day alone.
+  const todayFromOrbit: RegisteredLayer = liveSat
+    ? ({
+        kind: "custom",
+        id: WEATHER_LAYERS.clouds.id,
+        title: "Today from orbit",
+        note: `The real picture, ${liveSpan()} (NASA VIIRS): clouds, smoke and snow as the satellite saw them. One pass per place per day; where it has not passed yet, the cloud-free picture shows through.`,
+        attribution: "NASA EOSDIS GIBS · VIIRS",
+        publicSafe: true,
+        async add(m, opts) {
+          const days = todayOverlays();
+          const before = m.getLayer("bm-eox") ? "bm-eox" : opts?.beforeId; // under the sharp mosaic, which takes over as you zoom in
+          for (const d of days) {
+            if (!m.getSource(d.id)) m.addSource(d.id, { type: "raster", tiles: d.tiles, tileSize: 256, maxzoom: d.maxzoom, attribution: "NASA EOSDIS GIBS · VIIRS" });
+            if (!m.getLayer(d.id)) m.addLayer({ id: d.id, type: "raster", source: d.id, maxzoom: 9, paint: { "raster-opacity": 0, "raster-fade-duration": 200 } }, before);
+          }
+          const h = handleFor(m, WEATHER_LAYERS.clouds.id, days.map((d) => d.id), () => days.forEach((d) => m.getSource(d.id) && m.getLayer(d.id) === undefined && m.removeSource(d.id)), 1);
+          h.setVisible(true);
+          return h;
+        },
+      } satisfies CustomLayer)
+    : { ...WEATHER_LAYERS.clouds, title: "Today from orbit" };
+  /** Earthquakes of magnitude 4.5 and up in the last 7 days, straight from the USGS feed when switched on. */
+  const quakesLayer: CustomLayer = {
+    kind: "custom",
+    id: "eq-week",
+    title: "Earthquakes, last 7 days",
+    note: "Magnitude 4.5 and up, from the USGS feed at the moment you switch it on. A bigger circle is a stronger quake. Recent ones may still be revised.",
+    attribution: "USGS Earthquake Hazards Program",
+    publicSafe: true,
+    async add(m, opts) {
+      const r = await fetch(USGS_WEEK);
+      if (!r.ok) throw new Error(`USGS feed ${r.status}`);
+      const j = (await r.json()) as GeoJSON.FeatureCollection;
+      if (!Array.isArray(j.features)) throw new Error("bad USGS feed");
+      m.addSource("eq-week", { type: "geojson", data: j, attribution: "USGS" });
+      m.addLayer(
+        {
+          id: "eq-week",
+          type: "circle",
+          source: "eq-week",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "mag"], 4.5], 4.5, 3.5, 6, 8, 7, 14, 8, 22],
+            "circle-color": "rgba(255, 224, 130, 0.22)",
+            "circle-stroke-color": "#ffe082",
+            "circle-stroke-width": 1.5,
+          },
+        },
+        opts?.beforeId,
+      );
+      return handleFor(m, "eq-week", ["eq-week"]);
+    },
+  };
   registerLayerGroup({
     id: "weather",
-    label: "Weather",
+    label: "Sky and weather",
     order: 10,
     layers: [
-      WEATHER_LAYERS.clouds,
+      todayFromOrbit,
       WEATHER_LAYERS.precip,
       WEATHER_LAYERS.wind,
       { ...storms, file: STORMS_FILE },
     ],
   });
-  registerLayerGroup({ id: "climate", label: "Climate", order: 20, layers: [SST_ANOMALY] });
+  registerLayerGroup({ id: "climate", label: "Planet now", order: 5, layers: [FIRES, quakesLayer, SEA_ICE, SST_ANOMALY] });
   const handles = new Map<string, LayerHandle>();
   const liveState = new Map<string, boolean>();
   const specs = new Map<string, RegisteredLayer>();
   const rows = new Map<string, { cb: HTMLInputElement; row: HTMLElement }>();
-  const syncDrawn = () => (drawn.textContent = [...liveState].filter(([, on]) => on).map(([id]) => specs.get(id)?.title ?? "").filter(Boolean).join("; "));
+  /** Under the map's corner: which layers are on, the colour scale of the topmost one that has a scale, and the base muted while a colour-coded layer is read against it. */
+  function syncDrawn(): void {
+    const on = [...liveState].filter(([, v]) => v).flatMap(([id]) => specs.get(id) ?? []);
+    const lg = on.filter((x) => x.legend).at(-1);
+    drawn.textContent = on.filter((x) => x !== lg).map((x) => x.title).join("; "); // the scale's own title names its layer
+    legendBox.hidden = !lg;
+    if (lg?.legend && legendBox.dataset.id !== lg.id) {
+      legendBox.dataset.id = lg.id;
+      legendBox.replaceChildren(...legendParts(lg.legend));
+    }
+    const dim = on.some((x) => x.dimBase);
+    for (const id of ["bm-gibs", "bm-eox"]) {
+      if (!map.getLayer(id)) continue;
+      map.setPaintProperty(id, "raster-saturation", dim ? -0.8 : 0);
+      map.setPaintProperty(id, "raster-brightness-max", dim ? 0.5 : 1);
+    }
+  }
+  function legendParts(l: Legend): HTMLElement[] {
+    const [lo, hi] = [l.stops[0]![0], l.stops.at(-1)![0]];
+    const pos = (v: number) => ((v - lo) / (hi - lo)) * 100;
+    const barEl = el("div", "xp-legend-bar");
+    barEl.style.background = `linear-gradient(90deg, ${l.stops.map(([v, c]) => `${c} ${pos(v).toFixed(1)}%`).join(", ")})`;
+    const ticks = el("div", "xp-legend-ticks");
+    for (const t of l.ticks) {
+      const x = el("span", "", `${t > 0 && lo < 0 ? "+" : ""}${String(t).replace("-", "−")}`);
+      x.style.left = `${pos(t)}%`;
+      ticks.appendChild(x);
+    }
+    return [el("p", "xp-legend-t", `${l.title} (${l.unit})`), barEl, ticks];
+  }
   /** Show or hide one live layer, adding it on first use. `quiet` = not the reader's choice (no URL). */
   async function setLive(id: string, on: boolean, quiet = false): Promise<void> {
     liveState.set(id, on);
@@ -703,8 +886,10 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     r?.row.classList.add("is-loading");
     try {
       if (!map.isStyleLoaded()) await new Promise((res) => map.once("idle", res));
+      // Pictures go under the place names; marks (arrows, cones, quakes) over them, under the cases.
+      const under = map.getLayer(BASEMAP_LABELS_BELOW) ? BASEMAP_LABELS_BELOW : undefined;
       const beforeId = map.getLayer("cl") ? "cl" : undefined;
-      handles.set(id, spec.kind === "custom" ? await spec.add(map, { beforeId }) : await addLayer(map, spec, { beforeId }));
+      handles.set(id, spec.kind === "custom" ? await spec.add(map, { beforeId }) : await addLayer(map, spec, { beforeId: spec.kind === "raster" ? (under ?? beforeId) : beforeId }));
       if (!liveState.get(id)) handles.get(id)?.setVisible(false);
     } catch (err) {
       console.warn(`${spec.title} unavailable:`, err);
@@ -751,32 +936,26 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   for (const g of layerGroups()) renderGroup(g);
   onLayerGroup(renderGroup);
 
-  // Planet mode suggests the climate view: whole Earth, the ocean's heat against normal.
-  let planetSst = false;
+  // Planet mode looks at the whole Earth. Its layers are the reader's choice (each vital sign has a
+  // "show on the map" button): nothing is switched on unasked, so the map never shows a colour
+  // nobody chose.
   function enterMode(v: View, prev: View | null): void {
-    if (v.mode === "planet" && prev && prev.mode !== "planet") {
-      if (!v.open) fly(world());
-      if (!liveState.get(SST_ANOMALY.id)) {
-        planetSst = true;
-        void setLive(SST_ANOMALY.id, true, true);
-      }
-    } else if (prev?.mode === "planet" && v.mode !== "planet" && planetSst) {
-      planetSst = false;
-      if (!v.layers.includes(SST_ANOMALY.id)) void setLive(SST_ANOMALY.id, false, true);
-    }
+    if (v.mode === "planet" && prev && prev.mode !== "planet" && !v.open && map.getZoom() > 3) fly(world());
   }
 
   // ---- react to the shared state ---------------------------------------------------------------------------------------
   let saved: { center: [number, number]; zoom: number; pitch: number; bearing: number } | null = null;
   hub.subscribe((v, prev, origin) => {
     if (origin === "camera") return;
+    endSpin();
     if (v.groups !== prev.groups || v.topics !== prev.topics || v.win !== prev.win || v.end !== prev.end || v.sel !== prev.sel) {
       syncTime(v);
       applyFilter();
     }
     if (v.metric !== prev.metric) void resolveMetric(v).then(applyFilter);
     if (v.mode !== prev.mode) enterMode(v, prev);
-    if (v.layers !== prev.layers && origin === "url") for (const id of specs.keys()) void setLive(id, v.layers.includes(id), true);
+    // The panel (a vital sign's "show on the map") and a link both name layers through the view.
+    if (v.layers !== prev.layers) for (const id of specs.keys()) if ((liveState.get(id) ?? false) !== v.layers.includes(id)) void setLive(id, v.layers.includes(id), true);
     if (v.sel !== prev.sel || v.overlays !== prev.overlays) drawOverlays();
     // Opening a case: remember where you were, then fly there. Closing: fly back.
     if (v.open && v.sel && (v.sel !== prev.sel || !prev.open)) {
@@ -790,7 +969,10 @@ export function mountExplorer({ figure, data, hub }: Options): void {
         announce(`${c.statusLabel}: ${c.title}`);
       }
     } else if (!v.open && prev.open) {
-      if (saved) fly(saved);
+      // A link followed while a case was open names its own view; otherwise back to where the reader was.
+      const linked = origin === "url" && (v.center[0] !== prev.center[0] || v.center[1] !== prev.center[1] || v.zoom !== prev.zoom);
+      if (linked) fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing });
+      else if (saved) fly(saved);
       saved = null;
       xp.focus({ preventScroll: true });
     } else if (v.sel && v.sel !== prev.sel) {
@@ -845,8 +1027,8 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     addCaseLayers();
     applyFilter();
     drawOverlays();
-    for (const id of v0.layers) void setLive(id, true, true);
     const v = hub.get();
+    for (const id of v.layers) void setLive(id, true, true);
     if (v.mode === "planet") enterMode(v, { ...v, mode: "cases" });
     if (v.sel) {
       const c = byId.get(v.sel);
@@ -856,6 +1038,7 @@ export function mountExplorer({ figure, data, hub }: Options): void {
         if (!decodedCamera()) flyToCase(c);
       }
     }
+    map.once("idle", () => window.setTimeout(startSpin, 1200));
   });
   syncTime(hub.get());
   void resolveMetric(hub.get()).then(() => map.getSource("cases") && applyFilter());

@@ -3,6 +3,19 @@
 // A model may write the briefing around it (src/analyst/situation.ts); if it can't, the
 // rules-only text below is what goes out. Criteria in plain words: TRUST.md "Situation".
 //
+// What each level means, and the test every rule in `computeLevel` has to pass:
+//
+//   urgent  Something is happening NOW that can hurt people within days, and it rests on a
+//           public record or on a case that passed its second check. Every urgent rule is
+//           time-bound (24 or 48 hours), so the level falls back by itself: a state that can
+//           last for weeks is never urgent, or "urgent" would stop meaning anything.
+//   watch   Something changed or is far outside its normal range, and deserves a look this
+//           week: a newly confirmed case, an indicator leaving its usual range, sea ice in
+//           the lowest tenth or at a record low for the date, a new El Niño / La Niña phase.
+//   quiet   None of the above.
+//
+// A case that was only opened (not confirmed) never sets a level: an unchecked signal is not news.
+//
 // Stored as <ledger dir>/situation/<YYYY-MM-DD>.json (last 30 days). The Merkle ledger only
 // holds per-finding events (every event needs a findingId), so a situation is kept beside it,
 // not in it: its inputs are ledger facts, but the briefing itself is not signed.
@@ -18,6 +31,9 @@ import { canonicalize } from "../ledger/jcs.js";
 import { indicatorOf, topicOf } from "./map-data.js";
 
 export type Level = "quiet" | "watch" | "urgent";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-12-21" → "21 Dec": a number in a briefing always names the day it was measured. */
+const dayMonth = (t: string) => `${Number(t.slice(8, 10))} ${MONTHS[Number(t.slice(5, 7)) - 1] ?? ""}`;
 export const LEVELS: readonly Level[] = ["quiet", "watch", "urgent"];
 
 export interface Reason {
@@ -129,15 +145,16 @@ export function computeLevel(findings: readonly Finding[], ind: IndicatorInputs,
   const reasons: Reason[] = [];
   const month = now.toISOString().slice(0, 7);
 
-  // U1 — ENSO phase newly declared or changed this month.
-  const ensoCases = findings.filter((f) => live(f) && indicatorOf(f) === "enso" && f.createdAt.slice(0, 7) === month);
+  // W4 — ENSO phase newly declared or changed with this month's release. Watch, not urgent: the
+  // phase is defined over five overlapping three-month seasons, so a new label is months in the
+  // making and its effects arrive over a season. (Until 2026-12 this was urgent, and so was any ENSO
+  // case merely opened this month: a case that was closed again kept the site on "urgent".)
   const oni = ind.oni ?? [];
   const nowPhase = oni.length ? declared(oni) : null;
   const wasPhase = oni.length > 1 ? declared(oni.slice(0, -1)) : null;
-  if ((nowPhase && wasPhase && nowPhase !== wasPhase) || ensoCases.length) {
-    const phase = nowPhase ?? "an ENSO phase";
-    const text = nowPhase && wasPhase && nowPhase !== wasPhase ? `ENSO changed this month: ${wasPhase} → ${nowPhase} by NOAA's definition.` : `A new ${phase === "Neutral" ? "ENSO" : phase} case was opened this month.`;
-    reasons.push({ code: "enso_change", level: "urgent", text, caseIds: ensoCases.map((f) => f.findingId), indicator: "enso" });
+  if (nowPhase && wasPhase && nowPhase !== wasPhase) {
+    const ensoCases = findings.filter((f) => live(f) && indicatorOf(f) === "enso" && f.createdAt.slice(0, 7) === month);
+    reasons.push({ code: "enso_change", level: "watch", text: `El Niño / La Niña changed with this month's figures: ${wasPhase} → ${nowPhase} by NOAA's definition.`, caseIds: ensoCases.map((f) => f.findingId), indicator: "enso" });
   }
 
   // U2 — an M7+ earthquake case in the last 48 h.
@@ -152,7 +169,8 @@ export function computeLevel(findings: readonly Finding[], ind: IndicatorInputs,
   });
   if (weather.length) reasons.push({ code: "weather_published", level: "urgent", text: `Published extreme heat or tropical cyclone: ${places(weather)}.`, caseIds: weather.map((f) => f.findingId) });
 
-  // U4 / W3 — sea ice below the record for the date (urgent) or below the 1981–2010 p10 (watch).
+  // W5 / W3 — sea ice below the record for the date, or below the 1981–2010 p10. Both are watch: a
+  // record low can last for months (the Antarctic in 2023), and a level that lasts months is not urgent.
   for (const s of ind.seaIce ?? []) {
     const latest = [...s.daily].reverse().find((p) => p.v !== null);
     if (!latest || latest.v === null) continue;
@@ -161,12 +179,12 @@ export function computeLevel(findings: readonly Finding[], ind: IndicatorInputs,
     const cases = findings.filter((f) => live(f) && indicatorOf(f) === "sea_ice" && (hemisphereOf(f) ?? "arctic") === hemi).map((f) => f.findingId);
     const record = seaIceRecordFor(s.daily, latest.t);
     if (record !== null && latest.v < record) {
-      reasons.push({ code: "sea_ice_record", level: "urgent", text: `${label} sea ice is at a record low for ${latest.t.slice(5)}: ${latest.v} million km², below the previous lowest of ${record}.`, caseIds: cases, indicator: `sea_ice_${s.pole}` });
+      reasons.push({ code: "sea_ice_record", level: "watch", text: `${label} sea ice is at a record low for ${dayMonth(latest.t)}: ${latest.v} million km², below the previous lowest of ${record}.`, caseIds: cases, indicator: `sea_ice_${s.pole}` });
       continue;
     }
     const doy = dayOfYearUtc(latest.t);
     const c = s.clim.find((r) => r.doy === doy);
-    if (c && latest.v < c.p10) reasons.push({ code: "sea_ice_p10", level: "watch", text: `${label} sea ice is in the lowest tenth for the date: ${latest.v} million km² (1981–2010 p10 ${c.p10}).`, caseIds: cases, indicator: `sea_ice_${s.pole}` });
+    if (c && latest.v < c.p10) reasons.push({ code: "sea_ice_p10", level: "watch", text: `${label} sea ice is in the lowest tenth for ${dayMonth(latest.t)}: ${latest.v} million km² (1981–2010 p10 ${c.p10}).`, caseIds: cases, indicator: `sea_ice_${s.pole}` });
   }
 
   // U5 — acute cases newly confirmed in the last 24 h at ≥ 3 distinct places (AOI ids) in one 5° box.
