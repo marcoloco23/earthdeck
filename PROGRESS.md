@@ -5,6 +5,16 @@ status, next priorities. The live task pointer is in [CONTINUITY.md](CONTINUITY.
 
 ---
 
+## Session: 2026-12-23 — Global Forest Watch: every forest area once a day, fires keep their share
+
+- [x] `Rule.everyHours` (forest_loss, improvement: 24): each area has its own fixed time in the day; about 150 of 605 per window.
+- [x] `src/watch/cache.ts`: `fire_history` answers are stored in `watch/cache.json` (90 days for a protected area); bypassed under a pinned clock.
+- [x] Reservations (`EARTHDECK_RESERVE_<PROVIDER>_CALLS_<RULE>`): 160 calls for fires_in_protected, 20 for extreme_fire; cap 400 → 1,000
+      of the 10,000 a day the API's published source gives a key. Arithmetic and sources: `infra/README.md`, Quotas.
+- No rule threshold or version changed. Not deployed.
+
+---
+
 ## Session: 2026-12-23 — one name: TerraKeep (package, command, server, docs)
 
 - [x] npm package, MCP server and command are `terrakeep` 0.4.0; `earthdeck` stays as a command alias.

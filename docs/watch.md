@@ -16,6 +16,11 @@ only when the rule's second signal agrees.
   never as "nothing happened".
 - Every rule declares its blind spots, and every case carries them. Cases also carry context: the El Niño phase, nearby
   NASA EONET events and, for some rules, the same measure in the surroundings.
+- A rule can look at each place once in so many hours instead of at every sweep (`everyHours`): `forest_loss` and
+  `improvement` once a day, because their sources publish daily at most. Each area has its own fixed time, so the calls
+  spread over the day. The sweep counts the others as "not due yet"; a failed or skipped check stays due.
+- A place's fire record of finished years (`fire_history`) is stored in `watch/cache.json` for up to 90 days. A backtest
+  neither reads nor writes it.
 - Control areas, where nothing is expected, measure our own false-alarm rate.
 - A rule whose keys are missing is skipped, not failed. The indicator and weather rules need no key.
 

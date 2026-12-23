@@ -206,11 +206,12 @@ hold across invocations) and set as function env vars in the template:
 | --- | --- | --- |
 | `EARTHDECK_MAX_CDSE_CALLS` | 60 (40) | `eo_compare`, `methane_plumes`, `eo_*` tool calls (1 each) |
 | `EARTHDECK_MAX_<PROVIDER>_CALLS_<RULE>` | `…_CDSE_CALLS_METHANE_ANOMALY` 10 | per-rule sub-cap inside a provider's cap (rule name upper-cased, `-`→`_`); keeps methane from spending the whole CDSE budget |
-| `EARTHDECK_MAX_GFW_CALLS` | 400 | `forest_alerts` calls (1 each) |
+| `EARTHDECK_MAX_GFW_CALLS` | 1,000 | `forest_alerts` and `fire_history` calls (1 each; a `forest_alerts` call without `historyYears` sends two requests, so 1,000 calls are at most 2,000 requests) |
+| `EARTHDECK_RESERVE_<PROVIDER>_CALLS_<RULE>` | `…_GFW_CALLS_FIRES_IN_PROTECTED` 160, `…_GFW_CALLS_EXTREME_FIRE` 20 | part of a provider's cap that only this rule may use: the others are stopped that much earlier. At most half a cap is held back |
 | `EARTHDECK_MAX_GEE_CALLS` | 100 | Earth Engine calls (`gee_query`): one per forest confirmation, on average 70 EECU-seconds, so 100 a day is about 58 of the 150 EECU-hours a month of the free Community tier |
 | `EARTHDECK_MAX_GFW_FISHING_CALLS` | 200 | `fishing_activity` calls (2 each, 1 without the gear breakdown) |
 | `EARTHDECK_MAX_FIRMS_CALLS` | 300 (6,400) | FIRMS transactions: `fires_in` 1; `flaring` ⌈days/5⌉ × sources (30 d × 2 = 12); `night_fires` what FIRMS itself charges: 36 per day of data for the whole world (measured), 2 per day for a small box |
-| `EARTHDECK_MAX_FIRMS_CALLS_EXTREME_FIRE`, `EARTHDECK_MAX_GFW_CALLS_EXTREME_FIRE` | 400, 20 | `extreme_fire`'s share: four world screens a day at 72 units (two days of data) = 288, the rest for second looks; one Global Forest Watch call per fire at a settlement. The total FIRMS cap was raised from 6,000 to 6,400 with it, so the rule takes nothing from the others. A sub-cap limits a rule; it does not reserve quota for it |
+| `EARTHDECK_MAX_FIRMS_CALLS_EXTREME_FIRE`, `EARTHDECK_MAX_GFW_CALLS_EXTREME_FIRE` | 400, 20 | `extreme_fire`'s share: four world screens a day at 72 units (two days of data) = 288, the rest for second looks; one Global Forest Watch call per fire at a settlement. The total FIRMS cap was raised from 6,000 to 6,400 with it, so the rule takes nothing from the others. A sub-cap limits a rule; only a reservation (above) keeps quota free for it |
 | `EARTHDECK_MAX_ANALYST_CASES` | 10 (stack parameter `AnalystCasesPerDay`) | findings the analyst takes on per day (also the `--max` default); 0 pauses publishing |
 | `EARTHDECK_MAX_ANALYST_USD` | 3 | analyst API spend per day; journaled as `analyst_spend` |
 
@@ -221,13 +222,34 @@ a 403 whose body says quota/limit, or FIRMS's "transaction limit" text marks tha
 exhausted for the rest of the run. When Copernicus says its monthly processing units are gone, that is remembered
 in `quota.json` (`exhaustedUntil`) and it is not asked again before the 1st of the next month.
 
-Expected demand for ~350 AOIs (assumed mix — one rule each: 170 `forest_loss`, 90
-`fires_in_protected`, 45 `flaring`, 45 `methane_anomaly`; recompute when the generated lists
-land):
+**Global Forest Watch, counted on the production lists of 2026-12-23** (605 forest areas, 153 fire areas):
+
+| Rule | Checks a day | Calls a day |
+| --- | --- | --- |
+| `forest_loss` | once per area (`everyHours: 24`), about 150 in each of the four windows | 605, and about 25 for the surroundings of areas above their record |
+| `improvement` (forest kind) | once for each of 4 areas | at most 12, 2 per open candidate |
+| `fires_in_protected` | every window, but one call only for an area with ≥ 5 strong detections inside and no stored answer | about 2 on average; at most 153, on a day when every area burns and nothing is stored. In January answers are stored for a day only |
+| `extreme_fire` | every window | at most 20 |
+| **Together** | | **about 650, at worst about 820, of 1,000** |
+
+The forest and improvement rules can use 820 (1,000 less the 180 reserved) for the 645 or so they need. Before 2026-12-23
+every area was due in every window: 4 × 605 = 2,420 calls wanted a day against a cap of 400, spent by 02:00 UTC.
+
+- *What Global Forest Watch allows:* its [guide](https://globalnaturewatch.org/help/developers/guides/create-and-use-an-api-key/)
+  speaks of a "service quota associated with your key" without a number, and the [terms](https://www.wri.org/about/wri-data-platforms-tos)
+  (2.2) forbid overburdening the service. The number is in the API's published source: usage plan `external_apps`,
+  10,000 requests a day, 10 a second, bursts of 20
+  ([variables.tf](https://github.com/wri/gfw-data-api/blob/146c4004a8af1b183893310e5524c4d75ee74fd7/terraform/variables.tf#L202-L217)).
+  UNCONFIRMED for the running service: answers carry no rate-limit headers.
+- *Why once a day:* the integrated alert layer is published
+  [daily](https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts) (29 versions in the 31 days to 2026-12-23).
+- *What is stored:* `fire_history` answers, in `ledger/watch/cache.json` (`src/watch/cache.ts`): 90 days for a protected
+  area. Stored answers cost nothing and are marked `cachedFrom` in the journal. Deleting the file is safe.
+
+Expected demand of the other providers (GFW: above; FIRMS measured, the rest for an assumed ~350 AOIs):
 
 | Provider | Per pair | Per full pass | Per day (4 passes) | Daily cap | Effective revisit under the cap | Provider's own limit |
 | --- | --- | --- | --- | --- | --- | --- |
-| GFW | forest 2 | 340 | 1,360 | 400 | forest pairs ~1.2×/day | rate-limited per key (UNCONFIRMED figure) |
 | CDSE | methane 1, forest only as the fallback confirmer | ~45 | ~180 | 40, methane at most 10 | methane every ~4–5 days | processing units per month; ~600 calls used them up in 2026 |
 | Earth Engine (`gee`) | forest 0–1 (confirm only, re-check every 5–30 days) | — | ≤ 100 | 100 | oldest unchecked candidate first | 150 EECU-hours a month (Community tier) |
 | FIRMS | fires 2 (1 when quiet), flaring ~12; `extreme_fire` 72 per world screen, shared by all its tiles | ~1,000–1,250 (measured 2026-09-28, before `extreme_fire`) + 72 | ~4,300–5,300, plus second looks | 6,400, `extreme_fire` at most 400 | every pass, until the cap is spent | 5,000 transactions / 10 min per map key |

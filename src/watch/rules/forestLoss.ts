@@ -105,6 +105,8 @@ export const forestLoss = defineRule({
   confirmAnyOf: [["GEE_SERVICE_ACCOUNT_JSON"], ["CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"]],
   // Sentinel-2 passes every ~5 days; once the after-composite is full only a revised alert layer changes the answer.
   recheckDays: (observedAt, now) => (Date.parse(now) - Date.parse(observedAt) <= COMPOSITE_DAYS * 86_400_000 ? 5 : 30),
+  // The layer gets one new version a day at most (29 in the 31 days to 2026-12-23), from satellites that come by every 5 to 12 days.
+  everyHours: 24,
   ringKm: 25,
   defaults: { days: 90, minConfidence: "high", minAlerts: 50, minHa: 5, ndviDrop: 0.1, minValidPct: 60, minNetDrop: 0.2, minLossHa: 40, historyYears: 5, minHistoryYears: 3, recordFactor: 1.25 },
 

@@ -4,11 +4,13 @@
 // stale candidates, and (5) advances the watermark only on success — so a failed or late
 // sweep self-heals next time instead of leaving a silent hole.
 
+import { asOf } from "../clock.js";
 import { pushFindingCard } from "../dashboard/push.js";
 import { CANDIDATE_TTL_DAYS, TERMINAL_STATUSES, eventPayload, type Context, type Finding } from "../ledger/schema.js";
 import type { Ledger } from "../ledger/store.js";
 import { uuidv7 } from "../util.js";
 import { createHash } from "node:crypto";
+import type { ResponseCache } from "./cache.js";
 import { Journal } from "./journal.js";
 import { costOf, providersForRequires, PROVIDERS, QuotaExceeded, type QuotaGovernor } from "./quota.js";
 import { bboxPolygon, ringBBox, ToolError, type Candidate, type Confirmation, type Rule, type RuleContext, type ToolCall } from "./rules/types.js";
@@ -39,6 +41,8 @@ export interface SweepOptions {
   clock?: () => number;
   /** Per-day provider caps; pairs needing an exhausted provider are skipped `quota:<provider>`. */
   quota?: QuotaGovernor;
+  /** Answers kept from earlier sweeps, asked before the quota is. */
+  cache?: ResponseCache;
 }
 
 export interface Shard {
@@ -60,11 +64,24 @@ export function shardOf(aoiId: string, rule: string, count: number): number {
   return createHash("sha256").update(`${aoiId}\n${rule}`).digest().readUInt32BE(0) % count;
 }
 
+/**
+ * With one check per `everyHours`, is a place last checked at `last` due at `now`? Each place has its own fixed time in the
+ * cycle (from the same hash as its shard, other bits) and is due once that time has passed since the last check.
+ */
+export function dueAgain(aoiId: string, rule: string, everyHours: number, last: string, now: string): boolean {
+  const cycle = everyHours * 3_600_000;
+  const phase = (createHash("sha256").update(`${aoiId}\n${rule}`).digest().readUInt32BE(4) / 2 ** 32) * cycle;
+  const nth = (at: string) => Math.floor((Date.parse(at) - phase) / cycle);
+  return nth(now) > nth(last);
+}
+
 export interface SweepReport {
   sweepId: string;
   startedAt: string;
   finishedAt: string;
   pairs: number;
+  /** Pairs left out because their rule looks once in `everyHours` and has done so. */
+  notDue: number;
   created: string[];
   confirmed: string[];
   evidenceAdded: string[];
@@ -83,7 +100,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
   const sweepId = uuidv7();
   const log = o.log ?? (() => {});
   const hasKey = o.hasKey ?? ((n) => Boolean(process.env[n]));
-  const report: SweepReport = { sweepId, startedAt: now, finishedAt: now, pairs: 0, created: [], confirmed: [], evidenceAdded: [], expired: [], rejected: [], gaps: [], skipped: [], dryRun: Boolean(o.dryRun) };
+  const report: SweepReport = { sweepId, startedAt: now, finishedAt: now, pairs: 0, notDue: 0, created: [], confirmed: [], evidenceAdded: [], expired: [], rejected: [], gaps: [], skipped: [], dryRun: Boolean(o.dryRun) };
   o.journal.append({ t: now, sweepId, kind: "sweep_start", dryRun: report.dryRun });
 
   // Memoize per-sweep context that doesn't depend on the AOI (ENSO is global).
@@ -93,6 +110,11 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
   const callFor = (rule: string): ToolCall => {
     const wrapped: ToolCall & { base?: ToolCall } = async (tool, args) => {
     const t0 = Date.now();
+    const kept = o.cache?.get(tool, args);
+    if (kept) {
+      o.journal.append({ t: new Date().toISOString(), sweepId, kind: "tool_call", tool, args, ms: 0, responseSha256: Journal.hash(kept.value), cachedFrom: kept.fetchedAt });
+      return kept.value;
+    }
     const cost = o.quota ? costOf(tool, args) : null;
     try {
       if (cost) {
@@ -101,6 +123,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       }
       const res = await o.call(tool, args);
       o.journal.append({ t: new Date().toISOString(), sweepId, kind: "tool_call", tool, args, ms: Date.now() - t0, responseSha256: Journal.hash(res) });
+      o.cache?.put(tool, args, res);
       return res;
     } catch (err) {
       o.journal.append({ t: new Date().toISOString(), sweepId, kind: "tool_call", tool, args, ms: Date.now() - t0, message: String(err) });
@@ -139,6 +162,10 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
       for (const r of aoi.rules) {
         if (o.onlyRules && !o.onlyRules.includes(r.name)) continue;
         if (o.shard && shardOf(aoi.id, r.name, o.shard.count) !== o.shard.index) continue;
+        if (!due(aoi.id, r.name)) {
+          report.notDue++;
+          continue;
+        }
         pairs.push({ aoi, ruleName: r.name, params: r.params });
       }
   // Least-recently-swept first (never-swept first of all), so a budget- or quota-cut sweep
@@ -172,6 +199,15 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
     } finally {
       longestPairMs = Math.max(longestPairMs, clock() - pairStart);
     }
+  }
+
+  /** Is it time to look at this pair? A replay asks about every instant it is given. */
+  function due(aoiId: string, ruleName: string): boolean {
+    const rule = o.rules.get(ruleName);
+    const last = o.journal.watermark(aoiId, ruleName);
+    if (!rule?.everyHours || !last || asOf() !== null) return true;
+    if (rule.recheckDays && openFinding(rule, aoiId)?.status === "candidate") return true;
+    return dueAgain(aoiId, ruleName, rule.everyHours, last, now);
   }
 
   /** The non-terminal finding this rule already has on the AOI, if any. */
@@ -440,7 +476,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
           o.journal.append({ t: now, sweepId, kind: "evidence_added", aoi: aoi.id, rule: rule.name, findingId: open.findingId });
         }
         log(`+ ${rule.name} @ ${aoi.id}: ${fresh.length} new evidence on open case`);
-        o.journal.setWatermark(aoi.id, rule.name, now);
+        if (!report.dryRun) o.journal.setWatermark(aoi.id, rule.name, now);
         return;
       }
 
@@ -488,7 +524,8 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
         log(`✓ confirmed ${rule.name} @ ${aoi.id} (${conf.independence})`);
       }
       await card(findingId, o.ledger, report.dryRun);
-      o.journal.setWatermark(aoi.id, rule.name, now);
+      // A dry run opened nothing: the pair stays due, so the next real sweep does.
+      if (!report.dryRun) o.journal.setWatermark(aoi.id, rule.name, now);
     } catch (err) {
       if (err instanceof QuotaExceeded) {
         // Cap reached mid-pair: a skip, not a gap — watermark untouched, retried on a later day.
@@ -516,7 +553,7 @@ export async function sweep(o: SweepOptions): Promise<SweepReport> {
 const confirmKey = (rule: string): string => `${rule}#confirm`;
 
 function summary(r: SweepReport): Record<string, unknown> {
-  return { pairs: r.pairs, created: r.created.length, confirmed: r.confirmed.length, evidenceAdded: r.evidenceAdded.length, expired: r.expired.length, rejected: r.rejected.length, gaps: r.gaps.length, skipped: r.skipped.length, dryRun: r.dryRun, ...(r.budgetExhausted ? { budgetExhausted: r.budgetExhausted } : {}) };
+  return { pairs: r.pairs, notDue: r.notDue, created: r.created.length, confirmed: r.confirmed.length, evidenceAdded: r.evidenceAdded.length, expired: r.expired.length, rejected: r.rejected.length, gaps: r.gaps.length, skipped: r.skipped.length, dryRun: r.dryRun, ...(r.budgetExhausted ? { budgetExhausted: r.budgetExhausted } : {}) };
 }
 
 function valuesOf(f: Pick<Finding, "evidence">): Record<string, number> {

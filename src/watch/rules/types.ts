@@ -112,6 +112,12 @@ export interface Rule {
   /** Alternative confirmers as env-key groups, preferred first (not part of `requires`): the
    *  confirmation is attempted while any one group has its keys and its provider has quota left. */
   confirmAnyOf?: string[][];
+  /**
+   * Look at each place once in this many hours instead of at every sweep: for sources that publish daily or slower.
+   * Each place has its own fixed time in the cycle, so the calls spread over the day; a late sweep catches up, and a
+   * failed or skipped check stays due. A candidate waiting for a second signal keeps the pace of `recheckDays`, if set.
+   */
+  everyHours?: number;
   /** Days before an open candidate's confirmation is worth retrying (default: every sweep). */
   recheckDays?(observedAt: string, now: string): number;
   /**

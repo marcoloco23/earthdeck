@@ -101,8 +101,8 @@ LPI 2020 names LPI 2022 as its replacement, resolve first. (2) Published but tru
 rules: 6 fire cases, Cameia, forest bra-27-117 — owner decision pending. (3) 8 flaring cases with wrong text
 cannot be re-narrated (1.0 superseded); withdraw-and-re-report once publishing resumes.
 (4) `docs/audits/2026-12-22_forest-candidates.proposed.json` is obsolete: forest 2.0 expires 1.0 candidates itself.
-(5) GFW quota: fires 3.0 adds a `fire_history` call per busy area-day; cache or sub-cap needed (GFW hit 400/400
-on 2026-12-22). (6) Site: "every case needs a second source" sentence ignores the statistics exception; index
+(5) GFW quota: done in the PR of 2026-12-23 (forest once a day, `fire_history` stored, cap 1,000 with 180 reserved for
+fires; arithmetic in `infra/README.md`, Quotas), effective with the next deploy. (6) Site: "every case needs a second source" sentence ignores the statistics exception; index
 meta says "human review". (7) Machine: `/usr/local/bin/shasum` (Intel Homebrew perl) hangs; run
 `PATH=/usr/bin:$PATH scripts/deploy.sh`. (8) Reviewer key still missing; publishing paused.
 

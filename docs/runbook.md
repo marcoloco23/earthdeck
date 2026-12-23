@@ -149,6 +149,17 @@ something else is using the same key, or `EARTHDECK_MAX_FIRMS_CALLS` is too high
 
 `quota:firms` in the log is our own daily cap (6,400, of which `extreme_fire` may use 400). Reaching it late in the day is normal.
 
+## Global Forest Watch allowance spent
+
+**Symptom.** Forest pairs are skipped with `quota:gfw`; in `scripts/status.sh`, `gfw` stands near its cap.
+
+**Confirm.** A normal day uses about 650 of 1,000 calls, spread over the four windows
+([infra/README.md](../infra/README.md#quotas)). `gfw` under REFUSED means Global Forest Watch itself said no.
+
+**Fix.** `quota:gfw` for `forest_loss` alone is our cap: 180 calls are held back for the fire rules, the areas not looked at
+stay due and go first the next day. If it happens daily, the lists have outgrown the cap: raise `EARTHDECK_MAX_GFW_CALLS` in
+`infra/earthdeck.yaml` (the key's own limit is 10,000 requests a day). If they refuse, lower it.
+
 ## SNS subscription unconfirmed
 
 **Symptom.** None, which is the danger: alarms fire and nobody is told. This is how the 2026 outages went
