@@ -27,6 +27,9 @@ export interface QuotaCaps {
   /** Per-rule sub-caps inside a provider's cap, keyed by ruleKey(rule name): e.g. methane may
    *  spend at most 10 CDSE calls so forest confirmations keep the rest. */
   perRule?: Record<string, Partial<Record<Provider, number>>>;
+  /** Units of a provider's cap only this rule may use, keyed like `perRule`: the other rules stop that much
+   *  earlier, so a rule that runs late in the day still finds its share. At most half a cap is held back. */
+  reserve?: Record<string, Partial<Record<Provider, number>>>;
 }
 
 // gfw_fishing: conservative — GFW publishes no hard daily cap for the 4Wings report API; 200/day
@@ -38,7 +41,17 @@ export interface QuotaCaps {
 // is for second looks (8 calls a try). Its own record of a place is one Global Forest Watch call per fire at a
 // settlement that passes the first tests: under one a day on average (34 such fires a year, each asked on up to
 // eight sweeps), 20 a day at most.
-const DEFAULT_CAPS: QuotaCaps = { cdse: 60, gfw: 400, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3, perRule: { METHANE_ANOMALY: { cdse: 10 }, EXTREME_FIRE: { firms: 400, gfw: 20 } } };
+// gfw: Global Forest Watch gives a key 10,000 requests a day, 10 a second (usage plan `external_apps` in the API's own
+// source: github.com/wri/gfw-data-api, terraform/variables.tf, read 2026-12-23; its help pages name no number). 1,000 is
+// a tenth of that, and above our need: about 605 forest areas once a day, 4 % of them with a second call for the
+// surroundings, some 20 calls for `improvement`, and the two reservations below.
+// reserve: every protected area with fires can ask for its record on one day (153 areas; normally the answer is
+// stored, see cache.ts), and extreme_fire its 20.
+const DEFAULT_CAPS: QuotaCaps = {
+  cdse: 60, gfw: 1000, firms: 300, gfw_fishing: 200, gee: 100, analystCases: 10, analystUsd: 3,
+  perRule: { METHANE_ANOMALY: { cdse: 10 }, EXTREME_FIRE: { firms: 400, gfw: 20 } },
+  reserve: { FIRES_IN_PROTECTED: { gfw: 160 }, EXTREME_FIRE: { gfw: 20 } },
+};
 
 /** `methane-anomaly` / `methane_anomaly` → `METHANE_ANOMALY` (the env-var suffix form). */
 export function ruleKey(rule: string): string {
@@ -47,7 +60,7 @@ export function ruleKey(rule: string): string {
 
 /**
  * Caps from EARTHDECK_MAX_{CDSE,GFW,FIRMS,GFW_FISHING,GEE}_CALLS, EARTHDECK_MAX_ANALYST_CASES, EARTHDECK_MAX_ANALYST_USD,
- * plus per-rule sub-caps EARTHDECK_MAX_<PROVIDER>_CALLS_<RULE> (rule name upper-cased).
+ * plus per rule (name upper-cased) sub-caps EARTHDECK_MAX_<PROVIDER>_CALLS_<RULE> and reservations EARTHDECK_RESERVE_<PROVIDER>_CALLS_<RULE>.
  */
 export function capsFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaCaps {
   const n = (name: string, dflt: number) => {
@@ -65,17 +78,18 @@ export function capsFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaCaps {
     gee: n("EARTHDECK_MAX_GEE_CALLS", DEFAULT_CAPS.gee!),
     analystCases: n("EARTHDECK_MAX_ANALYST_CASES", DEFAULT_CAPS.analystCases),
     analystUsd: n("EARTHDECK_MAX_ANALYST_USD", DEFAULT_CAPS.analystUsd),
-    perRule: perRuleFromEnv(env, n),
+    perRule: perRuleFromEnv("MAX", DEFAULT_CAPS.perRule!, env, n),
+    reserve: perRuleFromEnv("RESERVE", DEFAULT_CAPS.reserve!, env, n),
   };
 }
 
-function perRuleFromEnv(env: NodeJS.ProcessEnv, n: (name: string, dflt: number) => number): NonNullable<QuotaCaps["perRule"]> {
-  const out: NonNullable<QuotaCaps["perRule"]> = Object.fromEntries(Object.entries(DEFAULT_CAPS.perRule!).map(([k, v]) => [k, { ...v }]));
+function perRuleFromEnv(what: "MAX" | "RESERVE", defaults: NonNullable<QuotaCaps["perRule"]>, env: NodeJS.ProcessEnv, n: (name: string, dflt: number) => number): NonNullable<QuotaCaps["perRule"]> {
+  const out: NonNullable<QuotaCaps["perRule"]> = Object.fromEntries(Object.entries(defaults).map(([k, v]) => [k, { ...v }]));
   for (const name of Object.keys(env).sort()) {
-    const m = /^EARTHDECK_MAX_(CDSE|GFW_FISHING|GFW|FIRMS|GEE)_CALLS_(.+)$/.exec(name);
-    if (!m || env[name] === undefined || env[name]!.trim() === "") continue;
-    const provider = m[1]!.toLowerCase() as Provider;
-    (out[ruleKey(m[2]!)] ??= {})[provider] = n(name, 0);
+    const m = /^EARTHDECK_(MAX|RESERVE)_(CDSE|GFW_FISHING|GFW|FIRMS|GEE)_CALLS_(.+)$/.exec(name);
+    if (!m || m[1] !== what || env[name] === undefined || env[name]!.trim() === "") continue;
+    const provider = m[2]!.toLowerCase() as Provider;
+    (out[ruleKey(m[3]!)] ??= {})[provider] = n(name, 0);
   }
   return out;
 }
@@ -173,7 +187,7 @@ interface DayRecord {
   gee?: number;
   /** Providers that said their monthly quota is spent → first day (UTC) worth asking again. */
   exhaustedUntil?: Partial<Record<Provider, string>>;
-  /** Per-rule provider usage (only for rules with a sub-cap), keyed by ruleKey. */
+  /** Per-rule provider usage (only for rules with a sub-cap or a reservation), keyed by ruleKey. */
   rules?: Record<string, Partial<Record<Provider, number>>>;
   analystCases?: number;
   analystUsd?: number;
@@ -211,24 +225,31 @@ export class QuotaGovernor {
     return this.today[provider] ?? 0;
   }
 
-  /** Calls `rule` spent on `provider` today (counted only when the rule has a sub-cap). */
+  /** Calls `rule` spent on `provider` today (counted only when the rule has a sub-cap or a reservation). */
   ruleUsed(rule: string, provider: Provider): number {
     return this.today.rules?.[ruleKey(rule)]?.[provider] ?? 0;
   }
 
-  /** Why the provider can't be used now (by `rule`, when given — its sub-cap applies too), or null. */
+  /** Units of `provider` still held back for rules other than `rule`. */
+  private heldForOthers(provider: Provider, rule: string): number {
+    return Object.entries(this.caps.reserve ?? {}).reduce((sum, [key, r]) => (key === ruleKey(rule) ? sum : sum + Math.max(0, (r[provider] ?? 0) - this.ruleUsed(key, provider))), 0);
+  }
+
+  /** Why the provider can't be used now (by `rule`, when given — its sub-cap and the others' reservations apply too), or null. */
   blocked(provider: Provider, units = 1, rule?: string): string | null {
     const hit = this.exhausted.get(provider);
     if (hit) return hit;
-    if (this.used(provider) + units > (this.caps[provider] ?? DEFAULT_CAPS[provider]!)) return `quota:${provider}`;
+    const cap = this.caps[provider] ?? DEFAULT_CAPS[provider]!;
+    const held = rule === undefined ? 0 : Math.min(this.heldForOthers(provider, rule), Math.floor(cap / 2));
+    if (this.used(provider) + units > cap - held) return `quota:${provider}`;
     const sub = rule === undefined ? undefined : this.caps.perRule?.[ruleKey(rule)]?.[provider];
     return sub !== undefined && this.ruleUsed(rule!, provider) + units > sub ? `quota:${provider}` : null;
   }
 
-  /** Count a rule's spend against its sub-cap (no-op for rules without one). */
+  /** Count a rule's spend against its sub-cap and its reservation (no-op for rules without either). */
   chargeRule(rule: string, provider: Provider, units: number): void {
     const key = ruleKey(rule);
-    if (this.caps.perRule?.[key]?.[provider] === undefined) return;
+    if (this.caps.perRule?.[key]?.[provider] === undefined && this.caps.reserve?.[key]?.[provider] === undefined) return;
     const r = ((this.today.rules ??= {})[key] ??= {});
     r[provider] = (r[provider] ?? 0) + units;
     this.save();

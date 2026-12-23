@@ -425,7 +425,11 @@ Resources:
           EARTHDECK_MAX_CDSE_CALLS: "40"
           # methane_anomaly may spend at most 10 of those; forest confirmations keep the rest.
           EARTHDECK_MAX_CDSE_CALLS_METHANE_ANOMALY: "10"
-          EARTHDECK_MAX_GFW_CALLS: "400"
+          # A tenth of what Global Forest Watch gives a key (10,000 requests a day): 605 forest areas once a day, and the rest.
+          EARTHDECK_MAX_GFW_CALLS: "1000"
+          # Held back for the two fire rules, so the forest round cannot use up their calls.
+          EARTHDECK_RESERVE_GFW_CALLS_FIRES_IN_PROTECTED: "160"
+          EARTHDECK_RESERVE_GFW_CALLS_EXTREME_FIRE: "20"
           # 6000 for the other rules as before, plus extreme_fire's own 400 (below), so it takes nothing from them.
           EARTHDECK_MAX_FIRMS_CALLS: "6400"
           # extreme_fire: four world screens a day at 72 units each (36 FIRMS transactions per day of data, two days),

@@ -87,6 +87,7 @@ export function registerFireTools(server: McpServer): void {
       }),
   );
 
+  // The watch stores these answers for weeks: a change in what is counted needs a new VERSION in watch/cache.ts.
   server.registerTool(
     "fire_history",
     {

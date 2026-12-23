@@ -207,7 +207,8 @@ test("kernel: quiet AOIs, controls, missing keys, gaps, dry runs, expiry", async
   assert.equal(s.journal.watermark("br-sfx", "forest_loss"), NOW);
 
   // Missing keys → skipped, not a gap.
-  const rk = await sweep({ watchlists: [wl], rules: RULES, ledger: s.ledger, journal: s.journal, call, now: NOW, hasKey: (k) => k !== "GFW_API_KEY" });
+  const nextDay = new Date(Date.parse(NOW) + 86_400_000).toISOString(); // forest_loss looks once a day
+  const rk = await sweep({ watchlists: [wl], rules: RULES, ledger: s.ledger, journal: s.journal, call, now: nextDay, hasKey: (k) => k !== "GFW_API_KEY" });
   assert.equal(rk.skipped.length, 3);
   assert.equal(rk.created.length, 0);
 

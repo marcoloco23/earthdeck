@@ -601,6 +601,8 @@ export const improvement = defineRule({
   // Only the forest NDVI check spends Copernicus: when that quota is spent, confirmation waits
   // (every kind; detection still runs). Missing keys fall back to the persistence check.
   confirmRequires: ["CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET"],
+  // Every kind compares a week or more with an earlier one: a second look the same day cannot tell anything new.
+  everyHours: 24,
   ringKm: 25,
   defaults: {},
 
