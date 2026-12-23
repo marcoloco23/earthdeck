@@ -1,6 +1,6 @@
 # Backtest: would we have caught it?
 
-`earthdeck backtest` replays the production rules over documented past events with the clock set to the past. For each event it reports whether a case would have been opened, when it would have been confirmed, and how many days that was after the event began and after it was widely reported. Controls and known look-alikes are replayed the same way; a case there is a false alarm.
+`terrakeep backtest` replays the production rules over documented past events with the clock set to the past. For each event it reports whether a case would have been opened, when it would have been confirmed, and how many days that was after the event began and after it was widely reported. Controls and known look-alikes are replayed the same way; a case there is a false alarm.
 
 The results are in [`results/summary.md`](results/summary.md) (readable) and `results/summary.json` plus one JSON file per event (what a public page can render).
 
@@ -81,7 +81,7 @@ These are reported per event as "not backtestable", with the reason. They are ne
 
 ## Event files
 
-One JSON file per event in `backtest/events/`. Add one with a pull request; `earthdeck backtest --event <file>` validates it.
+One JSON file per event in `backtest/events/`. Add one with a pull request; `terrakeep backtest --event <file>` validates it.
 
 ```jsonc
 {

@@ -1,4 +1,4 @@
-// `earthdeck ledger verify | show [id] | seed` — the ledger from the command line.
+// `terrakeep ledger verify | show [id] | seed` — the ledger from the command line.
 // `verify` is the same code path a third party runs: `--remote <base-url>` fetches a site's
 // published log, checkpoint and key and checks them; without it the local directory is checked.
 
@@ -20,7 +20,7 @@ export async function runLedgerCli(args: string[]): Promise<void> {
     };
     const trusted = opt("--trusted") ? readFileSync(opt("--trusted")!, "utf8") : undefined;
     const remote = opt("--remote");
-    if (rest.includes("--remote") && !remote) throw new Error("usage: earthdeck ledger verify --remote <base-url>");
+    if (rest.includes("--remote") && !remote) throw new Error("usage: terrakeep ledger verify --remote <base-url>");
     if (remote) {
       // A stranger's check: the published log, checkpoint and key, fetched from the site itself.
       const report = await verifyRemote(remote, { pinnedKey: opt("--pubkey"), trustedCheckpoint: trusted });
@@ -58,7 +58,7 @@ export async function runLedgerCli(args: string[]): Promise<void> {
     return;
   }
 
-  throw new Error("usage: earthdeck ledger verify [--remote <base-url>] [--trusted <checkpoint-file>] [--pubkey <base64>] | show [findingId] | seed");
+  throw new Error("usage: terrakeep ledger verify [--remote <base-url>] [--trusted <checkpoint-file>] [--pubkey <base64>] | show [findingId] | seed");
 }
 
 /** Three clearly-labelled demo findings exercising the tiers, so the Watch tab has something to show. */

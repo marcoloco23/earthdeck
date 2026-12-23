@@ -1,4 +1,4 @@
-// `earthdeck analyst` offline: the Messages API is a fetch mock serving response fixtures
+// `terrakeep analyst` offline: the Messages API is a fetch mock serving response fixtures
 // (hand-built from the documented shape — test/fixtures/anthropic-*.json). The ledger is an
 // in-memory fold that enforces the publish policy (a template or model narration + a different
 // model reviewer with verdict publish, tier ≤ 2), plus runs against the real Ledger. The first

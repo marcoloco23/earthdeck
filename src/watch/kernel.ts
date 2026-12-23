@@ -524,7 +524,7 @@ function valuesOf(f: Pick<Finding, "evidence">): Record<string, number> {
 }
 
 /**
- * What a rule's `confirm` is given for an open finding. `earthdeck recheck` builds its question
+ * What a rule's `confirm` is given for an open finding. `terrakeep recheck` builds its question
  * with this too (passing the evidence the case held when it was first confirmed), so a recheck
  * asks the rule exactly what the sweep asked.
  */

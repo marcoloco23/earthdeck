@@ -15,7 +15,7 @@ import { livingValueOf, type SiteStats, type RateCell } from "./export.js";
 import { groupOf, indicatorOf, isGlobalCase, type MapGroup } from "./map-data.js";
 import { publishedAt } from "./metrics.js";
 import { LEVEL_LABEL, type SituationRecord } from "./situation.js";
-import { collapseEvidence, explain, mergeCaveats, plainDay, plainHeadline, plainNumber, plainPlace, plainText, termsIn, tilePart, type EvidenceGroup, type Explained } from "./plain.js";
+import { collapseEvidence, explain, mergeCaveats, plainCounts, plainDay, plainHeadline, plainNumber, plainPlace, plainSummary, plainText, termsIn, tilePart, type EvidenceGroup, type Explained } from "./plain.js";
 import { indicatorBlindSpots } from "./rules/indicatorThreshold.js";
 
 // TODO: import { GLOBAL_NATURE_VALUE } from "../clients/naturalvalue.js" once natural_value
@@ -144,7 +144,7 @@ export function parseNarration(text: string): { headline: string | null; body: s
 }
 
 /** The plain headline: the narration's when present, else the finding title — without tile numbers, bare coordinates or raw floats. */
-export const plainTitle = (f: Finding) => plainHeadline((f.narration ? parseNarration(f.narration.text).headline : null) ?? f.title, f.aoi?.name);
+export const plainTitle = (f: Finding) => plainHeadline((f.narration ? parseNarration(f.narration.text).headline : null) ?? plainCounts(f.title), f.aoi?.name);
 
 /** "Sep 2, 2026" — a date a person reads. */
 const plainDate = (iso: string) => {
@@ -563,7 +563,7 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
   const nWithdrawn = s.byStatus.retracted;
   const flow: [string, string][] = [
     ["Spot", "satellites flag a change"],
-    ["Double-check", "a second, separate source must agree"],
+    ["Double-check", "a second, independent signal must agree; a yearly statistic from an official publisher rests on its release record instead"],
     ["Review", "a reviewer reads the evidence"],
     ["Warn first", "the people named hear first"],
     ["Keep the record", "nothing is edited or deleted"],
@@ -766,13 +766,13 @@ export function watchIndexPage(c: Ctx, findings: Finding[]): { head: string; bod
       </header>
       <section class="cases-map" aria-label="Where the cases are">${worldFigure([...inGroup("withdrawn"), ...inGroup("published")].filter(isPlace), "", rel(c, "earth.webp"))}</section>
       ${groups}
-      ${nStand || s.byStatus.retracted ? "" : `<div class="empty"><h2 class="empty-title">Nothing published yet</h2><p class="empty-text">${findings.length ? `The ledger holds ${findings.length} finding${findings.length === 1 ? "" : "s"}; none has passed independent confirmation and human review yet.` : "The sweep hasn’t opened a finding yet."}</p></div>`}
+      ${nStand || s.byStatus.retracted ? "" : `<div class="empty"><h2 class="empty-title">Nothing published yet</h2><p class="empty-text">${findings.length ? `The ledger holds ${findings.length} finding${findings.length === 1 ? "" : "s"}; none has passed a second check and an independent review yet.` : "The sweep hasn’t opened a finding yet."}</p></div>`}
     </main>
     ${siteFoot(c)}`;
   return {
     head: head(c, {
       title: `Cases · ${SITE.name}`,
-      description: `${nStand} published environmental case${nStand === 1 ? "" : "s"} — each with its evidence, independent confirmation, human review and a proof against a signed, append-only ledger.`,
+      description: `${nStand} published environmental case${nStand === 1 ? "" : "s"} — each with its evidence, how it was checked, an independent review by an AI model or a person, and a proof against a signed, append-only ledger.`,
       jsonld: [datasetLd(c, orgId), ...breadcrumbs(c, [["Cases", "watch/"]])],
     }),
     body,
@@ -805,7 +805,7 @@ const NOT_PUBLIC: Record<string, string> = {
 const CHANGE_MIND =
   "Newer satellite images that show no change, a correction from the data source, or a reply with evidence from the ground. If that happens, the case is marked “Turned out wrong” — in public — and it stays on this site.";
 const NOT_SURE_DEFAULT =
-  "Satellite signals can be wrong: clouds, smoke, the seasons and sensor glitches can all look like change. That is why every case needs a second, separate source before it is published.";
+  "Satellite signals can be wrong: clouds, smoke, the seasons and sensor glitches can all look like change. That is why a case needs a second, independent signal before it is published. The one exception is a yearly statistic from an official publisher, which is labelled as such and cites the publisher’s own release record.";
 
 export const NEWS_NOTE = "News found by place and topic. It is context, not evidence: our checks don't use it.";
 
@@ -873,7 +873,7 @@ function seenRow(g: EvidenceGroup, seen: Explained, which: "first" | "latest", l
         ? ` — and ${g.count - 1} more reading${g.count === 2 ? "" : "s"} of the same kind, up to ${plainDay(g.to)}`
         : ` — the latest of ${g.count} readings of the same kind, ${plainDay(g.from)} to ${plainDay(g.to)}`
       : "";
-  return `<li><b>${esc(label ?? sourceName(x.source))}</b>${x.summary ? ` — ${esc(explain(plainText(x.summary), seen))}` : ""} <span class="seen-when">(${esc(obsDay(x))})</span>${esc(more)}${href ? ` <a class="link" href="${esc(href)}" rel="noopener nofollow">See the source ↗</a>` : ""}</li>`;
+  return `<li><b>${esc(label ?? sourceName(x.source))}</b>${x.summary ? ` — ${esc(explain(plainSummary(x.summary), seen))}` : ""} <span class="seen-when">(${esc(obsDay(x))})</span>${esc(more)}${href ? ` <a class="link" href="${esc(href)}" rel="noopener nofollow">See the source ↗</a>` : ""}</li>`;
 }
 
 export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; replyEndpoint?: string | null; news?: readonly NewsItem[] } = {}): { head: string; body: string } {
@@ -891,7 +891,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
   const acct = accountOf(d.events);
   const shown = acct.narration ?? f.narration;
   const nar = shown ? parseNarration(shown.text) : null;
-  const title = plainHeadline(nar?.headline ?? f.title, f.aoi?.name);
+  const title = plainHeadline(nar?.headline ?? plainCounts(f.title), f.aoi?.name);
   const seen: Explained = new Set();
   const headTerms = termsIn(title, seen);
   const asOf = asOfWords(acct);
@@ -984,7 +984,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
           ${headTerms.length ? `<p class="case-sub case-terms">${esc(`In the headline — ${headTerms.join("; ")}.`)}</p>` : ""}
         </header>
         ${banners.join("\n        ")}
-        ${nar ? `<div class="case-summary narrative${f.retracted ? " narrative--withdrawn" : ""}" itemprop="articleBody">${renderMarkdown(explain(plainText(nar.body), seen), 1)}<p class="disclosure">${esc(writtenBy({ narration: shown }))}${esc(dated)}</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(explain(plainText(f.summary), seen))}</p>`}
+        ${nar ? `<div class="case-summary narrative${f.retracted ? " narrative--withdrawn" : ""}" itemprop="articleBody">${renderMarkdown(explain(plainText(nar.body), seen), 1)}<p class="disclosure">${esc(writtenBy({ narration: shown }))}${esc(dated)}</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(explain(plainSummary(f.summary), seen))}</p>`}
         ${section("What we saw", `${asOf ? `<p class="section-lede">${esc(`What the account above was written from, as of ${asOf}.`)}</p>` : ""}<ul class="plain-list">${seenList.join("")}</ul>`)}
         ${sinceHtml}
         ${newsHtml(wall.news)}
@@ -1015,7 +1015,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     "@context": "https://schema.org",
     "@type": "Report",
     headline: clip(title, 110),
-    description: plainText(f.summary),
+    description: plainSummary(f.summary),
     url: abs(c, c.path) ?? undefined,
     image: caseImage(f, 1200, 630).url,
     datePublished: published ?? f.createdAt,
@@ -1034,7 +1034,7 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     head: head(c, {
       // A withdrawn case stays findable, but says so wherever its title travels: search results, link previews.
       title: `${f.retracted ? `${f.retracted.supersededBy ? "Replaced" : "Withdrawn"}: ` : ""}${title} · ${SITE.name}`,
-      description: f.retracted ? `${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${plainDay(f.retracted.at)}: ${plainText(f.retracted.reason)}` : plainText(f.summary),
+      description: f.retracted ? `${f.retracted.supersededBy ? "Replaced" : "Withdrawn"} on ${plainDay(f.retracted.at)}: ${plainText(f.retracted.reason)}` : plainSummary(f.summary),
       image: caseImage(f, 1200, 630).url,
       type: "article",
       noindex: !isPublic,
@@ -1133,7 +1133,7 @@ function evidenceHtml(e: Evidence, confirming: boolean, count: number, role = "S
   const href = safeUrl(e.href);
   const similar = count > 1 ? `<span class="evidence-flag">${esc(`1 of ${count} readings of this kind — all are in the case JSON`)}</span>` : "";
   const asked = e.asOf ? ` · source asked ${esc(plainDay(e.asOf))}` : "";
-  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? `<span class="evidence-flag">${role}</span>` : ""}${similar}</div>${e.summary ? `<p class="evidence-sum">${esc(plainText(e.summary))}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime, plainDay(e.datetime))}${asked} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
+  return `<div class="evidence${confirming ? " evidence--confirm" : ""}"><div class="evidence-top"><span class="evidence-kind">${esc(e.kind)}</span><span class="evidence-src">${esc(e.source)}</span>${confirming ? `<span class="evidence-flag">${role}</span>` : ""}${similar}</div>${e.summary ? `<p class="evidence-sum">${esc(plainSummary(e.summary))}</p>` : ""}${vals}<div class="evidence-meta">${time(e.datetime, plainDay(e.datetime))}${asked} · ${esc(e.method.name)} v${esc(e.method.version)} · <code>${esc(e.id)}</code></div>${href ? `<a class="link" href="${esc(href)}" rel="noopener nofollow">Source ↗</a>` : ""}</div>`;
 }
 
 /** Baseline, climate and event context. Notes already said in the caveat list (`said`) are not repeated. */
@@ -1151,7 +1151,7 @@ function contextHtml(f: Finding, said: readonly string[] = []): string {
   if (f.context?.enso) chips.push(`<span class="chip">${esc(f.context.enso.phase)} when recorded · strength index ${f.context.enso.oni >= 0 ? "+" : "−"}${esc(plainNumber(Math.abs(f.context.enso.oni)))}</span>`);
   for (const x of f.context?.events ?? []) chips.push(`<span class="chip">${esc(x.category)}: ${esc(x.title)}</span>`);
   if (chips.length) out.push(`<div class="chips">${chips.join("")}</div>`);
-  const notes = mergeCaveats(f.context?.notes ?? []).map((x) => plainText(x)).filter((x) => mergeCaveats(said, [x]).length > said.length);
+  const notes = mergeCaveats(f.context?.notes ?? []).map((x) => plainSummary(x)).filter((x) => mergeCaveats(said, [x]).length > said.length);
   if (notes.length) out.push(`<ul class="notes">${notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`);
   return out.join("");
 }

@@ -35,7 +35,7 @@ export interface PublicReply {
 /** At most this many replies reviewed per analyst run (≈ $0.0003 each with Haiku 5.5 at low effort; $0 on a free tier). */
 export const MAX_REPLIES_PER_RUN = 50;
 
-export const REPLY_REVIEWER_SYSTEM = `You screen anonymous public replies left under one case on Earth Watch, a public, evidence-first record of environmental change seen from satellites. Nobody else reads them before they appear: your verdict decides.
+export const REPLY_REVIEWER_SYSTEM = `You screen anonymous public replies left under one case on TerraKeep, a public, evidence-first record of environmental change seen from satellites. Nobody else reads them before they appear: your verdict decides.
 
 Accept a reply only if it is a good-faith contribution about this case or this place: what the writer sees on the ground, context, a correction, a disagreement, a question. Disagreement and criticism of the case are welcome.
 

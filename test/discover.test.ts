@@ -1,5 +1,5 @@
 // discover: the pure pieces (tiling, clustering, thresholds, naming) and the whole
-// `earthdeck discover` run replayed offline against responses recorded live on 2026-09-26
+// `terrakeep discover` run replayed offline against responses recorded live on 2026-09-26
 // (`--record`, trimmed): request count, validation, determinism, id stability, budget.
 // Plus the committed watchlists/generated/*.json and the doctor line for them.
 
@@ -210,7 +210,7 @@ test("discover end to end (replayed): 27 data requests + 43 place lookups, every
   assert.equal(s.lists["forest-hotspots"]!.versions.window, "2026-08-26..2026-09-24");
   assert.equal(s.lists["controls-generated"]!.aois, 20);
 
-  // The same parser `earthdeck watch` uses; `_summary.json` is skipped as metadata.
+  // The same parser `terrakeep watch` uses; `_summary.json` is skipped as metadata.
   const lists = loadWatchlists(a);
   assert.equal(lists.length, 5);
   const aois = lists.flatMap((l) => l.aois);
@@ -279,7 +279,7 @@ test("doctor: a line for the generated watchlists — fresh, stale, or invalid",
   const at = (iso: string) => watchChecks({ ledgerDir: join(root, "ledger"), watchlistsPath: join(root, "wl"), env: {}, now: Date.parse(iso) });
   const fresh = at("2026-09-27T10:00:00Z");
   assert.ok(fresh.lines.some((l) => /^    ✓ Generated watchlists\s+1 list\(s\), 1 AOIs \(0 control\) in .*generated 2026-09-26 \(24\.0 h ago\)$/.test(l)), fresh.lines.join("\n"));
-  assert.ok(at("2026-10-26T10:00:00Z").lines.some((l) => /^    · Generated watchlists\s+.* — stale, re-run `earthdeck discover`$/.test(l)));
+  assert.ok(at("2026-10-26T10:00:00Z").lines.some((l) => /^    · Generated watchlists\s+.* — stale, re-run `terrakeep discover`$/.test(l)));
   writeFileSync(join(gen, "bad.json"), JSON.stringify({ version: 1, name: "x", aois: [] }));
   const bad = at("2026-09-27T10:00:00Z");
   assert.equal(bad.failed, true);
@@ -305,7 +305,7 @@ test("reverse geocode keeps admin levels only — a facility/operator name never
   const u = new URL(fm.calls[0]!.url);
   assert.equal(u.pathname, "/reverse");
   assert.deepEqual([u.searchParams.get("lat"), u.searchParams.get("lon"), u.searchParams.get("zoom")], ["32.489", "47.212", "8"]);
-  assert.match(fm.calls[0]!.headers["user-agent"] ?? "", /earthdeck/);
+  assert.match(fm.calls[0]!.headers["user-agent"] ?? "", /terrakeep/);
 
   // Labels: generic admin words dropped, compass-only names kept, non-Latin units skipped.
   assert.equal(shortAdmin("Municipio Ezequiel Zamora"), "Ezequiel Zamora");

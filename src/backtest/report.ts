@@ -86,7 +86,7 @@ export function renderMarkdown(s: BacktestSummary): string {
   const d = s.totals.shouldDetect;
   const q = s.totals.shouldNotDetect;
   L.push("# Would we have caught it? Backtest results", "");
-  L.push(`Generated ${s.generatedAt.slice(0, 16).replace("T", " ")} UTC by \`earthdeck backtest\`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).`, "");
+  L.push(`Generated ${s.generatedAt.slice(0, 16).replace("T", " ")} UTC by \`terrakeep backtest\`. Each event below was replayed day by day through the production rules with the clock set to the past; no data from after each simulated day was used. How to read and re-run this: [README](../README.md).`, "");
   L.push(`- **Documented events (${d.total}):** ${d.caught} caught (opened and confirmed by a second signal), ${d.openedNotConfirmed} opened but never confirmed, ${d.missed} missed, ${d.notJudged} could not be judged.`);
   L.push(`- **Controls and known non-events (${q.total}):** ${q.quiet} stayed quiet, ${q.falseCandidates} opened a false candidate, ${q.falseConfirmations} confirmed a false case, ${q.notJudged} could not be judged.`);
   L.push(`- **API requests needed** (distinct requests, i.e. what a run with an empty cache sends; a re-run answers them from the cache): ${calls(s.totals.apiCalls)}.`, "");

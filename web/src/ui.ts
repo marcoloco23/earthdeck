@@ -80,7 +80,7 @@ export function tierBadge(tier: number | undefined): HTMLElement {
 
 const TIER_HINT = [
   "Tier 0 — informational, no publication gate",
-  "Tier 1 — publishing needs one human approval",
-  "Tier 2 — publishing needs two distinct human approvals; naming a party allowed",
+  "Tier 1 — publishing needs an independent review (an AI model or a person)",
+  "Tier 2 — publishing needs an independent review; naming a party needs two reviewers and a private notice",
   "Tier 3 — private notice + right-of-reply window before publication",
 ];

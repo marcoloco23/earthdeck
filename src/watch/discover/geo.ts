@@ -1,4 +1,4 @@
-// Pure geometry + naming helpers for `earthdeck discover` (no I/O, fully unit-tested).
+// Pure geometry + naming helpers for `terrakeep discover` (no I/O, fully unit-tested).
 
 import type { BBox } from "../../types.js";
 import { bboxArea } from "../rules/types.js";

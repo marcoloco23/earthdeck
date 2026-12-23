@@ -257,7 +257,7 @@ test("extreme_fire: a fire of five strong night detections at a town, where no e
   assert.deepEqual(p.flareRegistry, { read: false, reason: "not published yet" });
   assert.deepEqual(calls.map((x) => x.tool), ["night_fires", "ledger_list", "fire_history", "place_at"], "the archive is asked only for a fire that is at a settlement");
   assert.deepEqual(calls[0]!.args.bbox, [9.2297, -0.7703, 10.7703, 0.7703], "a box of its own asks for itself and 30 km around, not for the world");
-  // Asking again, as `earthdeck reproduce` does: every stored row is in the fresh answer.
+  // Asking again, as `terrakeep reproduce` does: every stored row is in the fresh answer.
   const fresh = JSON.stringify(await callOf({ night: row(10, 0, 8) }).call(p.query.tool, p.query.args));
   for (const d of p.detections) assert.ok(fresh.includes(JSON.stringify(d)));
 });
@@ -421,7 +421,7 @@ test("extreme_fire narration: the town, the night, the record and the second loo
   assert.match(n.narrative, /That is more than the same area \(the fire and 25 kilometres around it\) had at night in any 2 days of the 7 earlier years on record \(from 2012\), when the most was 4, in 2014\./);
   assert.match(n.narrative, /The second signal is another satellite: VIIRS on the NOAA-21 satellite recorded 4 heat detections, each within 5 kilometres of one of the first and at least 6 hours apart from it, starting on 9 August 2026\./);
   assert.match(n.narrative, /It does not show what was burning, how it started, whether it reached any building, whether anyone was harmed, or who is responsible\./);
-  // Both pieces of evidence store a request `earthdeck reproduce` can send again.
+  // Both pieces of evidence store a request `terrakeep reproduce` can send again.
   assert.deepEqual(storedQuestion(f.evidence[0]!)!.asks.map((q) => q.tool), ["night_fires"]);
   const again = storedQuestion(f.confirmed!.signal)!.asks;
   assert.ok(again.length >= 1 && again.every((q) => q.tool === "fires_in" && q.args.source === "VIIRS_NOAA21"));

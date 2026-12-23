@@ -319,7 +319,7 @@ export const firesInProtected = defineRule({
   },
 });
 
-/** A FIRMS detection as the evidence stores it (`earthdeck reproduce` maps a fresh answer the same way). */
+/** A FIRMS detection as the evidence stores it (`terrakeep reproduce` maps a fresh answer the same way). */
 export function storedDetection(f: { lon: number; lat: number; frp: number | null; acqDate: string; acqTime: string | null }): StoredDetection {
   const t = (f.acqTime ?? "0").padStart(4, "0");
   return [f.lon, f.lat, f.frp!, `${f.acqDate}T${t.slice(0, 2)}:${t.slice(2)}Z`];

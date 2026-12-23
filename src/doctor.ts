@@ -1,4 +1,4 @@
-// `earthdeck doctor` — setup checker. Verifies Node, env keys, and live reachability of
+// `terrakeep doctor` — setup checker. Verifies Node, env keys, and live reachability of
 // every upstream data source, then says exactly which tool families are ready and how to
 // unlock the rest. Friendly output, no jargon, exits 0 unless a zero-key source is down
 // (or the Watch section finds a ledger that fails verification / an invalid watchlist).
@@ -165,7 +165,7 @@ function kb(bytes: number): string {
   return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** `earthdeck discover` output older than this is flagged stale (the forest list is a 30-day window). */
+/** `terrakeep discover` output older than this is flagged stale (the forest list is a 30-day window). */
 const GENERATED_STALE_DAYS = 14;
 
 function ago(iso: string, now: number): string {
@@ -185,7 +185,7 @@ export interface WatchCheckOptions {
 /**
  * The Watch section (offline, no network): ledger presence/size/verify, each rule's keys,
  * watchlist validity, and the last sweep's heartbeat. `failed` = ledger verify or a
- * watchlist is broken (either makes `earthdeck watch` untrustworthy or unusable).
+ * watchlist is broken (either makes `terrakeep watch` untrustworthy or unusable).
  */
 export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; failed: boolean } {
   const dir = o.ledgerDir ?? ledgerDir();
@@ -197,7 +197,7 @@ export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; faile
   let failed = false;
 
   if (!existsSync(join(dir, "entries.jsonl"))) {
-    line("·", "Ledger", `not created yet (${dir}) — \`earthdeck watch --once\` or \`earthdeck ledger seed\``);
+    line("·", "Ledger", `not created yet (${dir}) — \`terrakeep watch --once\` or \`terrakeep ledger seed\``);
   } else {
     const l = Ledger.open(dir, { createKey: false });
     const r = l.verify();
@@ -231,11 +231,11 @@ export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; faile
   line(
     reviewKey && env[reviewKey] ? "✓" : "·",
     "Analyst (narrate/review/publish)",
-    !reviewKey ? `EARTHDECK_REVIEW_PROVIDER "${reviewer}" is not one of ${Object.keys(REVIEW_PROVIDERS).join(", ")}` : env[reviewKey] ? `${reviewKey} present (reviewer: ${reviewer})` : `missing ${reviewKey} — \`earthdeck analyst\` can't run (reviewer: ${reviewer})`,
+    !reviewKey ? `EARTHDECK_REVIEW_PROVIDER "${reviewer}" is not one of ${Object.keys(REVIEW_PROVIDERS).join(", ")}` : env[reviewKey] ? `${reviewKey} present (reviewer: ${reviewer})` : `missing ${reviewKey} — \`terrakeep analyst\` can't run (reviewer: ${reviewer})`,
   );
 
   if (!existsSync(wlPath)) {
-    line("·", "Watchlists", `none at ./${wlPath} — \`earthdeck watch\` needs --watchlist`);
+    line("·", "Watchlists", `none at ./${wlPath} — \`terrakeep watch\` needs --watchlist`);
   } else {
     try {
       const wls = loadWatchlists(wlPath);
@@ -251,7 +251,7 @@ export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; faile
 
   const genPath = o.generatedPath ?? join(wlPath, "generated");
   if (!existsSync(genPath)) {
-    line("·", "Generated watchlists", `none at ./${genPath} — \`earthdeck discover\` builds them from data`);
+    line("·", "Generated watchlists", `none at ./${genPath} — \`terrakeep discover\` builds them from data`);
   } else {
     try {
       const wls = loadWatchlists(genPath);
@@ -265,7 +265,7 @@ export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; faile
       const ageDays = at ? (now - Date.parse(at)) / 86_400_000 : null;
       const stale = ageDays == null || ageDays > GENERATED_STALE_DAYS;
       const detail = `${wls.length} list(s), ${aois.length} AOIs (${aois.filter((a) => a.control).length} control) in ./${genPath}, generated ${at ? `${at.slice(0, 10)} (${ago(at, now)})` : "at an unknown time"}`;
-      line(stale ? "·" : "✓", "Generated watchlists", stale ? `${detail} — stale, re-run \`earthdeck discover\`` : detail);
+      line(stale ? "·" : "✓", "Generated watchlists", stale ? `${detail} — stale, re-run \`terrakeep discover\`` : detail);
     } catch (err) {
       failed = true;
       line("✗", "Generated watchlists", `invalid: ${(err instanceof Error ? err.message : String(err)).split("\n")[0]}`);
@@ -287,7 +287,7 @@ export function watchChecks(o: WatchCheckOptions = {}): { lines: string[]; faile
 
 export async function runDoctor(): Promise<void> {
   out("");
-  out(`  earthdeck doctor — v${SERVER_VERSION}, node ${process.version}`);
+  out(`  terrakeep doctor — v${SERVER_VERSION}, node ${process.version}`);
   out("");
 
   out("  Zero-key data sources (events, stac_search, geo_resolve, eo_snapshot + all 10 planetary indicators):");
@@ -329,7 +329,7 @@ export async function runDoctor(): Promise<void> {
   out(geeDoctorLine());
 
   out("");
-  out("  Watch (earthdeck watch --once → findings ledger):");
+  out("  Watch (terrakeep watch --once → findings ledger):");
   const watch = watchChecks();
   for (const l of watch.lines) out(l);
 
@@ -340,7 +340,7 @@ export async function runDoctor(): Promise<void> {
       ? `  All zero-key sources reachable — ${keysOff.length === 0 ? "every tool ready to use." : `tools needing ${keysOff.join(", ")} keys are off.`}`
       : `  ⚠️ ${zeroKeyDown} zero-key source(s) unreachable (network/proxy?) — some tools will fail.`,
   );
-  out("  Try it now:  npx -y earthdeck demo");
+  out("  Try it now:  npx -y terrakeep demo");
   out("");
   if (zeroKeyDown > 0 || watch.failed) process.exitCode = 1;
 }

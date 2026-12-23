@@ -1,4 +1,4 @@
-// `earthdeck reproduce` — given only a case's public JSON, ask each source again.
+// `terrakeep reproduce` — given only a case's public JSON, ask each source again.
 //
 // Every piece of evidence that carries its exact request (`query`, schema.ts) is re-fetched and
 // compared with what the case recorded: the returned `records`, the `values` named in
@@ -37,7 +37,7 @@ export interface ReproRow {
 
 export interface ReproOptions {
   fetch?: typeof fetch;
-  /** Calls an earthdeck tool (for `query.tool`); omitted → such evidence "could not ask". */
+  /** Calls a TerraKeep tool (for `query.tool`); omitted → such evidence "could not ask". */
   call?: (tool: string, args: Record<string, unknown>) => Promise<unknown>;
   env?: Record<string, string | undefined>;
 }
@@ -118,7 +118,7 @@ async function ask(q: EvidenceQuery, o: ReproOptions): Promise<{ body: unknown; 
   const env = o.env ?? process.env;
   if (q.keyEnv && !env[q.keyEnv]) return { cannot: `needs the key ${q.keyEnv} (not set here)` };
   if ("tool" in q) {
-    if (!o.call) return { cannot: `needs the earthdeck tool ${q.tool}` };
+    if (!o.call) return { cannot: `needs the TerraKeep tool ${q.tool}` };
     const body = await o.call(q.tool, q.args);
     return { body, raw: JSON.stringify(body) };
   }
@@ -180,7 +180,7 @@ export function storedQuestion(e: Evidence): StoredQuestion | null {
 }
 
 async function reproduceStored(s: StoredQuestion, o: ReproOptions): Promise<{ outcome: ReproOutcome; detail: string }> {
-  if (!o.call) return { outcome: "could_not_ask", detail: `needs the earthdeck tool ${s.asks[0]!.tool}` };
+  if (!o.call) return { outcome: "could_not_ask", detail: `needs the TerraKeep tool ${s.asks[0]!.tool}` };
   const answers: unknown[] = [];
   try {
     for (const a of s.asks) answers.push(await o.call(a.tool, a.args));

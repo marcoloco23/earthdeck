@@ -12,7 +12,7 @@ import { applyCorrections, planCorrections, reviewerActor, type NarratedBody } f
 import { publishGates, type Evidence, type Finding } from "../src/ledger/schema.js";
 import { Ledger, type EventInput } from "../src/ledger/store.js";
 import { exportSite } from "../src/watch/export.js";
-import { collapseEvidence, explain, mergeCaveats, plainDay, plainHeadline, plainNumber, plainPlace, plainText, termsIn } from "../src/watch/plain.js";
+import { collapseEvidence, explain, mergeCaveats, plainDay, plainHeadline, plainNumber, plainPlace, plainSummary, plainText, termsIn } from "../src/watch/plain.js";
 
 const ID = (c: string) => `01923e5a-0000-7000-8000-00000000000${c}`;
 const [STANDS, WITHDRAWN, REPLACED, PENDING, FORECAST, SAME_SENSOR, DROPPED] = ["a", "b", "c", "d", "e", "f", "9"].map(ID) as [string, string, string, string, string, string, string];
@@ -258,6 +258,10 @@ test("plain-language helpers", () => {
   assert.equal(plainText("Isaias: 55 kt; cone intersects the AOI. Virunga (COD) — tile 2/2."), "Isaias: 55 knots; cone intersects the watch area. Virunga (DR Congo) (part 2 of 2).");
   assert.equal(plainText("inside Lorentz National Park (tile 2 of 2), policy 2026-12-22-template-narration"), "inside Lorentz National Park (part 2 of 2), policy 2026-12-22-template-narration");
   assert.equal(plainText("forest loss across tile 2 of Kerinci Seblat National Park"), "forest loss across part 2 of Kerinci Seblat National Park");
+  // A technical summary's "(s)" follows its count; a reviewed narration (plainText) is left as written.
+  assert.equal(plainSummary("1 VIIRS night-time heat cluster(s) on 2026-10-08; 12 detection(s), 1 plume complex(es)."), "1 VIIRS night-time heat cluster on 8 Oct 2026; 12 detections, 1 plume complex.");
+  assert.equal(plainSummary("held some night detection(s) elsewhere, 1,204 trailing day(s)"), "held some night detections elsewhere, 1,204 trailing days");
+  assert.equal(plainText("1 cluster(s)"), "1 cluster(s)");
   const seen = new Set<string>();
   assert.equal(explain("NDVI fell; NDVI again.", seen), "NDVI (a satellite measure of how green and leafy the ground is, from −1 to 1) fell; NDVI again.");
   assert.equal(explain("NDVI once more.", seen), "NDVI once more.");

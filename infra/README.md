@@ -1,8 +1,9 @@
-# earthdeck on AWS — hosting Earth Watch
+# Hosting TerraKeep on AWS
 
 One CloudFormation stack (`infra/earthdeck.yaml`, stack name `earthdeck`, **us-east-1**)
 runs the scheduled watch sweeps on Lambda, keeps the signed findings ledger in S3, and
-serves the static Earth Watch site at `https://earthdeck.marcsperzel.com/`.
+serves the static TerraKeep site at `https://vitalearth.io`. The stack and its resources keep the product's old name,
+`earthdeck`: renaming them would replace live infrastructure.
 
 ```
                 EventBridge Scheduler (UTC, every 6 h from 00/06/12/18, staggered)
@@ -20,7 +21,7 @@ serves the static Earth Watch site at `https://earthdeck.marcsperzel.com/`.
                                                   ▼
           CloudWatch alarms, weekly         CloudFront (ACM cert, http2+3, IPv6)
           digest → SNS → email                    ▲
-                                          Route 53 A/AAAA alias earthdeck.marcsperzel.com
+                                          Route 53 A/AAAA alias vitalearth.io
 ```
 
 Files: `infra/earthdeck.yaml` (the whole stack) · `src/runner/` (Lambda handler; not part
@@ -102,7 +103,7 @@ it may not fit in 900 s.
   `ledger/watch/journal/<YYYY-MM-DD>.jsonl`, so a job uploads only today's (under 1 MB). Read it with `readJournal`
   (`src/watch/journal.ts`), which joins the days. The former single `journal.jsonl` is split by the first job that
   finds it. Old versions of journal files expire after 7 days, of everything else after 90.
-- After a non-dry sweep / analyst the runner runs `earthdeck ledger verify`. Only if that
+- After a non-dry sweep / analyst the runner runs `terrakeep ledger verify`. Only if that
   passes **and** the ledger did not shrink does it push changed files back (and delete tiles
   the CLI removed), then archive the new checkpoint as `ledger/checkpoints/<iso>`.
   A sweep that crashed after appending still has its verified entries kept, but the job is
@@ -152,7 +153,7 @@ digest `earthdeck-digest`, Mondays 05:00, and the discovery `earthdeck-discover`
 
 ## Generated watchlists
 
-`earthdeck discover` builds the generated lists from open data. The scheduled job (`{"job":"discover"}`, about 30
+`terrakeep discover` builds the generated lists from open data. The scheduled job (`{"job":"discover"}`, about 30
 requests, 1–2 minutes) writes them to `ledger/watch/watchlists/`, and every later sweep reads them from there: no
 deploy needed. `watchlists/generated/` in the repo ships in the zip and is only used until the first discovery has run.
 
@@ -229,12 +230,13 @@ land):
 | GFW | forest 2 | 340 | 1,360 | 400 | forest pairs ~1.2×/day | rate-limited per key (UNCONFIRMED figure) |
 | CDSE | methane 1, forest only as the fallback confirmer | ~45 | ~180 | 40, methane at most 10 | methane every ~4–5 days | processing units per month; ~600 calls used them up in 2026 |
 | Earth Engine (`gee`) | forest 0–1 (confirm only, re-check every 5–30 days) | — | ≤ 100 | 100 | oldest unchecked candidate first | 150 EECU-hours a month (Community tier) |
-| FIRMS | fires 2 (1 when quiet), flaring ~12 | 720 (180 + 540) | 2,880 | 300 | FIRMS pairs ~every 2.4 days | 5,000 transactions / 10 min per map key |
-| Anthropic | ≈ $0.10 per case (narrate + review) | — | ≤ 10 cases | $3 | — | — |
+| FIRMS | fires 2 (1 when quiet), flaring ~12; `extreme_fire` 72 per world screen, shared by all its tiles | ~1,000–1,250 (measured 2026-09-28, before `extreme_fire`) + 72 | ~4,300–5,300, plus second looks | 6,400, `extreme_fire` at most 400 | every pass, until the cap is spent | 5,000 transactions / 10 min per map key |
+| Reviewer model | ≈ $0.001–0.002 per case with the default (the narration is a template and costs nothing) | — | ≤ 10 cases | $3 | — | — |
 
 The caps, not Lambda time, set the revisit rate. FIRMS's own limit is per 10 minutes, so
-`EARTHDECK_MAX_FIRMS_CALLS` can be raised without risk (deployed: 6,000 — measured 2026-09-28,
-a full pass now spends ~1,000–1,250, so 3,000 ran out by ~13:00 UTC and starved the evening sweep); raising CDSE needs the account's monthly PU budget checked first. Caps
+`EARTHDECK_MAX_FIRMS_CALLS` can be raised without a cost: the key is free. Deployed is 6,400 a day in total, of which
+`extreme_fire` may use at most 400. (3,000 ran out by about 13:00 UTC and starved the evening sweep. The default without the
+template's setting is 300, in `src/watch/quota.ts`.) Raising CDSE needs the account's monthly PU budget checked first. Caps
 reset at 00:00 UTC, so the 00:00 window's shards spend them first; later windows sweep what
 is left, least-recently-swept first within each shard.
 

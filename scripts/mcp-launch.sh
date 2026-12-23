@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch the earthdeck MCP server with .env loaded (for local dev / Cursor MCP config).
+# Launch the TerraKeep MCP server with .env loaded (for local dev / Cursor MCP config).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ -f "$ROOT/.env" ]]; then

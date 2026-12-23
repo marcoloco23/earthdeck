@@ -6,7 +6,7 @@ import type { Evidence, Finding, Geometry, Status } from "../../ledger/schema.js
 import type { BBox } from "../../types.js";
 import type { WatchAoi } from "../watchlist.js";
 
-/** Calls an earthdeck tool by name and returns its parsed JSON result. Throws ToolError. */
+/** Calls a TerraKeep tool by name and returns its parsed JSON result. Throws ToolError. */
 export type ToolCall = (tool: string, args: Record<string, unknown>) => Promise<unknown>;
 
 export class ToolError extends Error {
@@ -43,12 +43,12 @@ export interface RuleContext {
    * Optional: a rule says, in plain words a reader can be shown, how each check of its
    * confirmation came out — `fail` (this case does not pass it), `pass`, or `unknown` (cannot be
    * decided now: clouds, too early). Reporting only; it never changes what `confirm` returns.
-   * `earthdeck recheck` listens; the sweep does not.
+   * `terrakeep recheck` listens; the sweep does not.
    */
   explain?: (check: string, outcome: "pass" | "fail" | "unknown", detail: string) => void;
   /**
    * Optional: evaluate every check even after one has failed, so `explain` can report all of
-   * them (`earthdeck recheck --thorough`). The verdict must be the same either way.
+   * them (`terrakeep recheck --thorough`). The verdict must be the same either way.
    */
   thorough?: boolean;
 }
@@ -132,7 +132,7 @@ export interface Rule {
   /** The cases describe another time than the sweep (last year's statistic): attach no El Niño state or current events. */
   noSweepContext?: boolean;
   /** `detect` asks its sources about the day in `ctx.now`, whatever its age (always so with `rechecksSuperseded`):
-   *  `earthdeck recheck` then judges a case again from its first test on, not only from its second signal. */
+   *  `terrakeep recheck` then judges a case again from its first test on, not only from its second signal. */
   detectsPastDates?: boolean;
   /** Default neighbourhood ring for the regional baseline, km. */
   ringKm: number;

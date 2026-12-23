@@ -108,7 +108,7 @@ export function registerLedgerTools(server: McpServer): void {
     {
       title: "Ledger — list findings",
       description:
-        "List findings in the local Earth Watch ledger (newest activity first) as compact rows: " +
+        "List findings in the local TerraKeep ledger (newest activity first) as compact rows: " +
         "id, status, tier, title, rule, AOI, observedAt, evidence count, history length, and " +
         "whether it is public. Filter by status, rule name, AOI id, or activity since a time. " +
         "Read-only. Use ledger_get for one finding's full record.",
@@ -178,7 +178,7 @@ export function registerLedgerTools(server: McpServer): void {
     {
       title: "Ledger — verify",
       description:
-        "Re-derive the whole ledger from entries.jsonl (the same check `earthdeck ledger verify` " +
+        "Re-derive the whole ledger from entries.jsonl (the same check `terrakeep ledger verify` " +
         "and any third party runs): every entry signed, canonical, rule-abiding, and the signed " +
         "checkpoint matching the recomputed Merkle root. Optionally prove consistency with an " +
         "earlier trusted checkpoint. Read-only.",

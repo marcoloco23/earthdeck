@@ -38,7 +38,7 @@ export async function handler(event: unknown, context?: LambdaContext): Promise<
   }
   // A thrown error marks the invocation failed (Lambda Errors metric, async retry policy);
   // "unavailable" steps (subcommand not in this build) are reported but are not failures.
-  if (!result.ok) throw new Error(`earthdeck job failed: ${JSON.stringify(result.steps.map((s) => ({ job: s.job, watchlist: s.watchlist, status: s.status, reason: s.reason, exitCode: s.exitCode })))}`);
+  if (!result.ok) throw new Error(`terrakeep job failed: ${JSON.stringify(result.steps.map((s) => ({ job: s.job, watchlist: s.watchlist, status: s.status, reason: s.reason, exitCode: s.exitCode })))}`);
   return result;
 }
 

@@ -2,14 +2,14 @@
 
 import { readFileSync } from "node:fs";
 
-export const SERVER_NAME = "earthdeck";
-export const SERVER_VERSION = "0.3.1";
+export const SERVER_NAME = "terrakeep";
+export const SERVER_TITLE = "TerraKeep";
+export const SERVER_VERSION = "0.4.0";
 
 /** Descriptive User-Agent — required/encouraged by NASA and Nominatim. */
-export const USER_AGENT =
-  "earthdeck/0.3.1 (+https://github.com/marcoloco23/earthdeck)";
+export const USER_AGENT = `terrakeep/${SERVER_VERSION} (+https://vitalearth.io; open-data environmental watch)`;
 
-/** EARTHDECK_* is the documented prefix; OVERVIEW_* still works (pre-rename installs). */
+/** EARTHDECK_* is the prefix (the old product name, kept so existing setups work); OVERVIEW_* is older still. */
 function env(name: string): string | undefined {
   return process.env[`EARTHDECK_${name}`] ?? process.env[`OVERVIEW_${name}`];
 }
@@ -113,7 +113,7 @@ export function ledgerDir(): string {
   return env("LEDGER_DIR") ?? "data/ledger";
 }
 
-/** Claude API key for `earthdeck analyst` (narrate + review + publish), or null. */
+/** Claude API key for `terrakeep analyst` (narrate + review + publish), or null. */
 export function anthropicApiKey(): string | null {
   return process.env.ANTHROPIC_API_KEY || null;
 }

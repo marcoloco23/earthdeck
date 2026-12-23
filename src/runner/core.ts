@@ -285,7 +285,7 @@ export function cacheControlFor(key: string): string {
 
 export interface UploadInputs {
   dryRun: boolean;
-  /** `earthdeck ledger verify` exit code (null = not run). */
+  /** `terrakeep ledger verify` exit code (null = not run). */
   verifyExit: number | null;
   /** entries.jsonl line counts before (downloaded) and after the job. */
   entriesBefore: number;

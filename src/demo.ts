@@ -1,4 +1,4 @@
-// `earthdeck demo` — the zero-setup wow path. Starts the dashboard, runs the real MCP
+// `terrakeep demo` — the zero-setup wow path. Starts the dashboard, runs the real MCP
 // server in-process (in-memory transport, no stdio), and calls the zero-key tools so the
 // map lights up with live planet data. No keys, no config, one command.
 
@@ -28,7 +28,7 @@ export async function runDemo(): Promise<void> {
   process.env.EARTHDECK_DASHBOARD_URL = url; // tools push to the dashboard we just started
 
   out("");
-  out("  earthdeck demo — live Earth data, zero keys");
+  out("  TerraKeep demo — live Earth data, zero keys");
   out("");
   startDashboard(port);
   openBrowser(url);
@@ -37,7 +37,7 @@ export async function runDemo(): Promise<void> {
 
   const server = buildServer();
   const [serverT, clientT] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: "earthdeck-demo", version: "0.0.0" });
+  const client = new Client({ name: "terrakeep-demo", version: "0.0.0" });
   await Promise.all([server.connect(serverT), client.connect(clientT)]);
 
   // Zero-key calls only, ordered so the most striking cards land last (feed shows newest first).
@@ -63,8 +63,8 @@ export async function runDemo(): Promise<void> {
   out("");
   out("  That's the planet right now — charts, quakes, and vital signs on the map.");
   out("  Next steps:");
-  out("    • Use it from Claude:  claude mcp add earthdeck -- npx -y earthdeck");
-  out("    • Check your setup:    npx -y earthdeck doctor");
+  out("    • Use it from Claude:  claude mcp add terrakeep -- npx -y terrakeep");
+  out("    • Check your setup:    npx -y terrakeep doctor");
   out("    • Free keys for satellite imagery + fires: see README → 'Free keys'");
   out("");
   out("  Ctrl+C to stop.");

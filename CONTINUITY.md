@@ -27,12 +27,13 @@ without approval") is superseded for this program by that decision.
   Copernicus as fallback, honest "provider exhausted" handling; (c) alerting: metrics, alarms,
   budget, weekly digest, runbook, status command. Merged leftovers (old worktree, 5 branches) deleted.
 - Phase 1 proof of accuracy: audit of all 105 published cases (running, read-only); backtest harness
-  (`earthdeck backtest --event <file>`) over 10 documented events; public accuracy page;
+  (`terrakeep backtest --event <file>`) over 10 documented events; public accuracy page;
   `ledger verify --remote`.
 - Phase 2 detection quality: attribution on cases, coral bleaching / extreme fire / radiation rules,
   methane confirmer, scheduled discovery, thresholds tuned from backtest + controls.
 - Phase 3 site: design/UX pass, known nits, news section prove-or-remove, performance, SEO, feeds, a11y.
-- Phase 4 one name: the rename PR (3b below), CONTRIBUTING/detector docs, npm, CI e2e + nightly live smoke.
+- Phase 4 one name: rename PR and CONTRIBUTING / rules docs done 2026-12-23 (3b below); left: npm publish, GitHub repo
+  rename, CI e2e + nightly live smoke.
 - Phase 5 operations: daily self-check, spend caps, runbook.
 
 **Progress 2026-12-22 evening:** merged #10 (metrics, alarms, budget, Monday digest, `scripts/status.sh`,
@@ -85,7 +86,7 @@ same cells fell as much).
 (worker running); recheck must also re-run `detect` (fires 2.0 keeps its boundary test there) and then decide the
 remaining weak published cases (7 fires, 5 flaring, 3 fishing, 1 air) and re-narrate the 23 text corrections;
 ~290 stale forest_loss candidates to expire in bulk (`recheck --status candidate --rule forest_loss --emit`, GEE
-cap 100/day); site design pass; rename to TerraKeep; a reviewer key (free Groq/OpenRouter or funded Anthropic)
+cap 100/day); site design pass; a reviewer key (free Groq/OpenRouter or funded Anthropic)
 before publishing is un-paused (`AnalystCasesPerDay` is 0).
 
 **Progress 2026-12-22 night (deployed 20:09 UTC, main at #26 + this PR):** #23 indicator_threshold / mpa_fishing /
@@ -156,14 +157,10 @@ Read-only production access: `/opt/homebrew/bin/aws --profile personal --region 
    or buy anything without showing Marc the exact item + price first. IPv6 is disabled on
    CloudFront on purpose (AAAA-only resolver answers broke the fresh domain on IPv6-less
    networks); Tailscale MagicDNS on Marc's Mac negative-cached the name for an hour.
-3b. **Rename — one planned pass once Marc picks a name** (2026-09-26: "naming is all over the
-   place: earthdeck / Earth Watch / vitalearth.io"). Checklist: npm package + bin + repo
-   name; `src/site.config.ts` (name, fullName, organization, baseUrl); ledger predicate
-   `https://earthdeck.dev/finding-event/v1` (keep v1 URL for old entries, add v2 or a
-   `$schema` alias — do NOT rewrite history); CloudFormation stack/bucket/function names
-   (new stack + migrate state, or keep internal names); domain (registration only after
-   trademark check + Marc's explicit OK on the exact name + price); README/CLAUDE/VISION;
-   `checkpoint` signer name stays "earthdeck" unless the key is rotated. Do it in one PR.
+3b. **Rename to TerraKeep — done in the repo (2026-12-23).** Package, command, MCP server, User-Agents, docs and site
+   texts say TerraKeep. The old name stays on purpose in: the `earthdeck` command alias, `EARTHDECK_*`, `~/.cache/earthdeck`,
+   the ledger (signer, origin, predicate and schema ids), and the AWS stack with its resources and S3 layout. After the
+   merge: rename the GitHub repo to `terrakeep`, `npm publish`, `npm deprecate earthdeck` with a pointer.
 2a. **2026-09-27 state**: interactive MapLibre globe on the public site (click-to-case, URL
    share links, time scrubber + replay, Whole-Earth mode, offline search, GFW-alert and
    before/after overlays, weather layers: clouds, satellite rain, wind, cyclone cones);
@@ -188,7 +185,7 @@ Read-only production access: `/opt/homebrew/bin/aws --profile personal --region 
    FIRMS 86 calls. Confirm-only providers (Copernicus for forest_loss) *defer* confirmation
    when spent — detection always runs. TODO: measure Copernicus PU per `eo_compare`/S5P
    call (free tier 10k PU/month) and set the cap from data. Name: **TerraKeep**, slogan
-   "Keeping Earth within its limits." — package/repo/stack rename still pending (3b).
+   "Keeping Earth within its limits." (rename: 3b).
 2c. **2026-09-27 afternoon state (all LIVE on vitalearth.io, branch `worktree-earth-watch-m3`,
    432 tests)**: site v4 = full-screen globe + floating panel with modes Cases / Planet /
    Live / Metrics / About (`web/src/site/{hub,panel}.ts`, `map/explore.ts`); click-to-case

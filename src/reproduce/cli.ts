@@ -1,4 +1,4 @@
-// `earthdeck reproduce <case.json | https://…/api/ledger/<id>.json | findingId> [--json]`
+// `terrakeep reproduce <case.json | https://…/api/ledger/<id>.json | findingId> [--json]`
 // Re-fetches what a case's evidence cites and reports, per piece of evidence:
 // match / drift / not reproducible (no query stored) / could not ask. Works from the case's
 // public JSON alone; a bare id is looked up in the local ledger. Reads only.
@@ -28,7 +28,7 @@ async function load(arg: string): Promise<unknown> {
 export async function runReproduceCli(args: string[]): Promise<void> {
   const target = args.find((a) => !a.startsWith("--"));
   if (!target) {
-    out("usage: earthdeck reproduce <case.json | https://<site>/api/ledger/<id>.json | findingId> [--json]");
+    out("usage: terrakeep reproduce <case.json | https://<site>/api/ledger/<id>.json | findingId> [--json]");
     out("       Asks each source again with the exact query the evidence stores and compares the answer with what the case recorded:");
     out("       match · drift (what changed) · not reproducible (no query stored) · could not ask (missing key, source down).");
     process.exitCode = 2;
@@ -37,7 +37,7 @@ export async function runReproduceCli(args: string[]): Promise<void> {
   const raw = await load(target);
   // Only start the tool server when some evidence stores a tool query.
   const needsTools = parseCase(raw).items.some((i) => (i.evidence.query ? "tool" in i.evidence.query : storedQuestion(i.evidence) !== null));
-  const tools = needsTools ? await inProcessToolCall("earthdeck-reproduce") : null;
+  const tools = needsTools ? await inProcessToolCall("terrakeep-reproduce") : null;
   try {
     const r = await reproduceCase(raw, tools ? { call: tools.call } : {});
     if (args.includes("--json")) out(JSON.stringify(r, null, 2));

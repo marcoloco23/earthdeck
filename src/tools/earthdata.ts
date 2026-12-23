@@ -20,7 +20,7 @@ export function registerEarthdataTools(server: McpServer): void {
         "(e.g. 'soil moisture', 'GRACE groundwater', 'aerosol optical depth', 'ICESat-2 " +
         "elevation'), optionally constrained to a bbox and date range; most-used datasets " +
         "first. Returns collection ids, providers, temporal coverage, and landing pages — " +
-        "use it to find WHAT data exists beyond earthdeck's built-in sources, then fetch via " +
+        "use it to find WHAT data exists beyond TerraKeep's built-in sources, then fetch via " +
         "the dataset's own access route (or NASA's hosted Earthdata MCP for granule-level " +
         "search). Posts a card to the dashboard.",
       inputSchema: {

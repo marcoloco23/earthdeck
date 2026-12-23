@@ -1,4 +1,4 @@
-// `earthdeck recheck --published [--confirmed] [--status a,b] [--rule x] [--id prefix]... [--max N]
+// `terrakeep recheck --published [--confirmed] [--status a,b] [--rule x] [--id prefix]... [--max N]
 //                    [--thorough] [--dry-run] [--json] [--emit <file.json>]`
 // Re-runs the current rules' confirmation on cases already in the ledger and prints, per case,
 // still confirms / no longer confirms (why) / cannot be rechecked (why). It never appends to
@@ -21,7 +21,7 @@ import { proposedCorrections, recheck, VERDICT_WORDS, type RecheckRow } from "./
 const out = (s: string) => process.stdout.write(`${s}\n`);
 
 export const RECHECK_USAGE = [
-  "usage: earthdeck recheck --published [--confirmed] [--status candidate,…] [--rule <name>] [--id <prefix>]... [--max N]",
+  "usage: terrakeep recheck --published [--confirmed] [--status candidate,…] [--rule <name>] [--id <prefix>]... [--max N]",
   "                         [--thorough] [--dry-run] [--json] [--emit <corrections.json>] [--watchlist <file|dir>]...",
   "                         [--max-calls N] [--after <findingId>] [--around-km N]",
   "       Re-runs the CURRENT rule's confirmation for cases already in the ledger, at their original observation window,",
@@ -33,7 +33,7 @@ export const RECHECK_USAGE = [
   "       --max-calls: at most N data calls in this run; cases that need none are still judged. --after <id>: resume behind that case.",
   "       --around-km: ask about a box N km around the case's own point (an older case may cover a whole watch area,",
   "                    where today's rule can answer about another source).",
-  "       --emit: write the proposed corrections (retract for public cases, expire for unpublished) for review; see `earthdeck corrections`.",
+  "       --emit: write the proposed corrections (retract for public cases, expire for unpublished) for review; see `terrakeep corrections`.",
   "       --dry-run: same data calls, but the quota file and journal are left untouched.",
 ];
 
@@ -82,10 +82,10 @@ export async function runRecheckCli(args: string[]): Promise<void> {
   const aroundKm = opt("--around-km") ? Number(opt("--around-km")) : undefined;
   if (aroundKm !== undefined && !(aroundKm > 0 && aroundKm <= 100)) throw new Error("--around-km must be between 0 and 100");
   let stopped: { notReached: number; last?: string } | undefined;
-  const tools = await inProcessToolCall("earthdeck-recheck");
+  const tools = await inProcessToolCall("terrakeep-recheck");
   const now = new Date().toISOString();
   const log = json ? () => {} : out;
-  log(`earthdeck recheck — ledger ${dir} — statuses ${[...statuses].join(", ")}${opt("--rule") ? ` — rule ${opt("--rule")}` : ""}${dryRun ? " — DRY RUN" : ""} — nothing is appended`);
+  log(`terrakeep recheck — ledger ${dir} — statuses ${[...statuses].join(", ")}${opt("--rule") ? ` — rule ${opt("--rule")}` : ""}${dryRun ? " — DRY RUN" : ""} — nothing is appended`);
   let rows: RecheckRow[];
   try {
     rows = await recheck({
@@ -110,7 +110,7 @@ export async function runRecheckCli(args: string[]): Promise<void> {
     await tools.close();
   }
   const count = (v: RecheckRow["verdict"]) => rows.filter((r) => r.verdict === v).length;
-  const proposed = proposedCorrections(rows, `earthdeck recheck ${now.slice(0, 10)}${opt("--rule") ? ` --rule ${opt("--rule")}` : ""}: cases the current confirmation no longer confirms. Review before applying.`);
+  const proposed = proposedCorrections(rows, `terrakeep recheck ${now.slice(0, 10)}${opt("--rule") ? ` --rule ${opt("--rule")}` : ""}: cases the current confirmation no longer confirms. Review before applying.`);
   if (json) out(JSON.stringify({ at: now, rows, proposed, ...(stopped ? { budgetSpent: { maxCalls, notRechecked: stopped.notReached, resumeAfter: stopped.last ?? null } } : {}) }, null, 2));
   else {
     out("");
@@ -126,6 +126,6 @@ export async function runRecheckCli(args: string[]): Promise<void> {
   const emit = opt("--emit");
   if (emit) {
     if (proposed) writeFileSync(emit, `${JSON.stringify(proposed, null, 2)}\n`);
-    log(proposed ? `wrote ${proposed.corrections.length} proposed correction(s) to ${emit} — review, then: earthdeck corrections apply ${emit} --reviewer <handle> --dry-run` : "no corrections to propose — nothing written");
+    log(proposed ? `wrote ${proposed.corrections.length} proposed correction(s) to ${emit} — review, then: terrakeep corrections apply ${emit} --reviewer <handle> --dry-run` : "no corrections to propose — nothing written");
   }
 }

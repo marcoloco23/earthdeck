@@ -1,4 +1,4 @@
-// Counted, budgeted HTTP for `earthdeck discover`. Every upstream request goes through one
+// Counted, budgeted HTTP for `terrakeep discover`. Every upstream request goes through one
 // `DiscoverHttp`, so the run can print exactly what it cost and refuse to exceed its budget.
 //
 // GFW Data API, tabular/vector datasets (live-verified 2026-09-26):

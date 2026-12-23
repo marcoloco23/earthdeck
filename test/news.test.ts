@@ -54,7 +54,7 @@ test("gdeltArticles: UA + timeout; empty body → []; plain-text rate notice →
   const m = mockFetch(() => textResponse(reply));
   t.after(m.restore);
   assert.equal((await gdeltArticles(`"California" wildfire`)).length, 5);
-  assert.match(m.calls[0]!.headers["user-agent"]!, /earthdeck-news/);
+  assert.match(m.calls[0]!.headers["user-agent"]!, /terrakeep-news/);
   reply = "";
   assert.deepEqual(await gdeltArticles("q"), []);
   reply = "Please limit requests to one every 5 seconds or contact …";

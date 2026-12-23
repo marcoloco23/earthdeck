@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy (or update) the earthdeck stack. Idempotent — safe to re-run after any change.
+# Deploy (or update) the `earthdeck` stack. Idempotent — safe to re-run after any change.
 #
 #   1. build build/earthdeck-lambda.zip (content-addressed S3 key → CFN sees code changes)
 #   2. first deploy only: create the stack without the function (DeployFunction=false) so the

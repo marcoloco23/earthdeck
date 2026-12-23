@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  earthdeck Earth Watch — scheduled sweeps on Lambda, ledger state in S3, static site on
+  TerraKeep — scheduled sweeps on Lambda, ledger state in S3, static site on
   CloudFront. Deploy with scripts/deploy.sh (see infra/README.md). Must be deployed in
   us-east-1 (CloudFront certificates live there).
 
@@ -198,7 +198,7 @@ Resources:
     Type: AWS::CloudFront::Distribution
     Properties:
       DistributionConfig:
-        Comment: earthdeck Earth Watch
+        Comment: TerraKeep
         Enabled: true
         HttpVersion: http2and3
         # IPv4 only: some resolvers returned AAAA-only for the fresh domain and networks without an
@@ -398,7 +398,7 @@ Resources:
     DependsOn: RunnerLogGroup
     Properties:
       FunctionName: earthdeck
-      Description: earthdeck Earth Watch scheduled runner (sweep / analyst / export)
+      Description: TerraKeep scheduled runner (sweep / analyst / export)
       Runtime: nodejs22.x
       Architectures: [arm64]
       Handler: dist/runner/lambda.handler
