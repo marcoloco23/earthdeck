@@ -33,6 +33,10 @@ Parameters:
     Default: 10
     MinValue: 0
     Description: Cases the analyst may review and publish per UTC day. 0 pauses publishing; sweeps keep running.
+  ReviewModel:
+    Type: String
+    Default: claude-sonnet-5-6
+    Description: The model that reviews each case before it is published (about $0.03 a case). On 23 Dec 2026 the cheaper claude-haiku-5-5 passed three texts this one rightly held and changed its verdict between runs.
   ArtifactKey:
     Type: String
     Default: pending
@@ -437,6 +441,7 @@ Resources:
           EARTHDECK_MAX_FIRMS_CALLS_EXTREME_FIRE: "400"
           EARTHDECK_MAX_GFW_CALLS_EXTREME_FIRE: "20"
           EARTHDECK_MAX_ANALYST_CASES: !Ref AnalystCasesPerDay
+          EARTHDECK_REVIEW_MODEL: !Ref ReviewModel
           EARTHDECK_MAX_ANALYST_USD: "3"
           NODE_OPTIONS: --enable-source-maps
       Tags: [{ Key: Project, Value: earthdeck }]

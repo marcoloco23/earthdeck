@@ -31,9 +31,9 @@ const REWORDED: Record<string, string> = {
   flaring: "2.0",
   flaring_stopped: "2.0",
   forest_loss: "3.0",
-  improvement: "2.0",
+  improvement: "3.0",
   indicator_threshold: "3.0",
-  indicator_trend: "3.0",
+  indicator_trend: "4.0",
   methane_anomaly: "2.0",
   mpa_fishing: "3.0",
   weather_extreme: "3.0",
@@ -632,7 +632,7 @@ function improvement(k: Case): Draft {
       };
     case "forest_recovery":
       return {
-        headline: [`Forest loss at ${place} down ${n(v.drop_pct, 0)}% on a year earlier`, `Less forest loss at ${place} than a year earlier`],
+        headline: [`Forest-loss alerts in the watch area at ${place} down ${n(v.drop_pct, 0)}% on a year earlier`, `Fewer forest-loss alerts at ${place} than a year earlier`],
         seen:
           `${good} Satellite deforestation alerts covered ${n(v.ha_now)} hectares in the watch area at ${place} in the ${n(v.windowDays, 0)} days to ${day(e.datetime)}. ` +
           `In the same weeks a year earlier they covered ${n(v.ha_year_ago)} hectares, a drop of ${n(v.drop_pct, 0)}%. The alerts come from Global Forest Watch, which combines several satellite alert systems.`,
@@ -899,6 +899,8 @@ function indicatorTrend(k: Case): Draft {
   // Three decimals under 10 (pH 8.042), whole numbers from 1,000 (hectares a year); never more than the evidence holds.
   const fmt = (x: number) => n(x, Math.abs(x) < 10 ? 3 : Math.abs(x) < 1000 ? 2 : 0);
   const full = (x: number) => fmt(x) + unitText(said.unit);
+  /** An earlier value beside the headline one: a bare "68" next to "62.4%" reads as another unit. */
+  const was = (x: number) => fmt(x) + (said.unit?.startsWith("%") ? "%" : "");
   const up = v.value > v.tenYearsAgo;
   const better = up === (ind.betterWhen === "up");
   const recent = v.previous === undefined || v.previousYear === undefined ? 0 : moved(v.previous, v.value, v.step ?? 0);
@@ -906,12 +908,12 @@ function indicatorTrend(k: Case): Draft {
     v.previous === undefined || v.previousYear === undefined
       ? ""
       : recent === 0
-        ? ` The difference to ${v.previousYear} (${fmt(v.previous)}) is no larger than the rounding of the series, so it says nothing about the latest year.`
-        : ` In ${v.previousYear} it was ${fmt(v.previous)}${(recent > 0) === up ? "" : ", so the latest step went the other way"}.`;
+        ? ` The difference to ${v.previousYear} (${was(v.previous)}) is no larger than the rounding of the series, so it says nothing about the latest year.`
+        : ` In ${v.previousYear} it was ${was(v.previous)}${(recent > 0) === up ? "" : ", so the latest step went the other way"}.`;
   return {
-    headline: [`${ind.label}: ${full(v.value)} in ${v.year}, ${up ? "up" : "down"} from ${fmt(v.tenYearsAgo)} in ${v.tenYearsAgoYear}`, `${ind.label}: ${full(v.value)} in ${v.year}`],
+    headline: [`${ind.label}: ${full(v.value)} in ${v.year}, ${up ? "up" : "down"} from ${was(v.tenYearsAgo)} in ${v.tenYearsAgoYear}`, `${ind.label}: ${full(v.value)} in ${v.year}`],
     seen:
-      `${ind.label} stood at ${full(v.value)} in ${v.year}. In ${v.tenYearsAgoYear} it was ${fmt(v.tenYearsAgo)}, so it has ${better ? "improved" : "worsened"} over that time.${lastStep} ` +
+      `${ind.label} stood at ${full(v.value)} in ${v.year}. In ${v.tenYearsAgoYear} it was ${was(v.tenYearsAgo)}, so it has ${better ? "improved" : "worsened"} over that time.${lastStep} ` +
       `The source is ${ind.upstream}; we read it through Our World in Data${said.released ? `, which last updated the series on ${day(said.released)}` : ""}.`,
     second:
       k.ind === "statistic"
