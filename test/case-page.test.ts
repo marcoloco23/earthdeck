@@ -18,6 +18,8 @@ const ID = (c: string) => `01923e5a-0000-7000-8000-00000000000${c}`;
 const [STANDS, WITHDRAWN, REPLACED, PENDING, FORECAST, SAME_SENSOR, DROPPED] = ["a", "b", "c", "d", "e", "f", "9"].map(ID) as [string, string, string, string, string, string, string];
 const ACTOR = reviewerActor("audit-2026-12-22");
 const NOW = new Date("2026-12-22T12:00:00Z");
+// Corrections are stamped with the real clock, so the banners carry today's date (UTC), not NOW.
+const TODAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date());
 
 const fire = (n: number, day: string, detections: number): Evidence => ({
   id: `firms-${n}-${day}`,
@@ -142,26 +144,26 @@ test("no published page presents evidence newer than its narration as part of th
 test("withdrawn, replaced and correction-pending cases say so at the top, with the reason, and keep the record", async () => {
   const s = await site();
   const w = s.text(WITHDRAWN);
-  assert.match(w, /Withdrawn on 22 Dec 2026\. This was a volcano, not a fire\. What was published is kept below as a record\. It no longer stands\./);
+  assert.ok(w.includes(`Withdrawn on ${TODAY}. This was a volcano, not a fire. What was published is kept below as a record. It no longer stands.`), w.slice(0, 300));
   assert.ok(w.indexOf("Withdrawn on") < w.indexOf("Seventeen detections"), "the withdrawal comes before the text it withdraws");
   assert.match(w, /It was published, then withdrawn\. The reason is at the top of this page\./);
   assert.ok(s.page(WITHDRAWN).includes('"creativeWorkStatus":"Withdrawn"'));
 
   const r = s.page(REPLACED);
-  assert.match(s.text(REPLACED), /Replaced on 22 Dec 2026\. The same fires were published twice\. Read instead: /);
+  assert.match(s.text(REPLACED), new RegExp(`Replaced on ${TODAY}\\. The same fires were published twice\\. Read instead: `));
   assert.ok(r.includes(`href="../${STANDS}/"`), "the replaced case links to the one that stands");
   assert.match(s.text(STANDS), /This case replaces an earlier one, which was withdrawn: /);
   assert.ok(s.page(STANDS).includes(`href="../${REPLACED}/"`));
 
   const p = s.text(PENDING);
-  assert.match(p, /Correction pending since 22 Dec 2026\. The text gave the wrong unit\. The text below is the last version that passed review\. A rewritten text is waiting for an independent review and will replace it once approved\./);
+  assert.match(p, new RegExp(`Correction pending since ${TODAY}`)); assert.match(p, / The text gave the wrong unit\. The text below is the last version that passed review\. A rewritten text is waiting for an independent review and will replace it once approved\./);
   assert.ok(p.includes("Seventeen detections") && !p.includes("Rewritten"), "the unreviewed rewrite is not shown");
   assert.ok(!s.page(PENDING).includes("Rewritten headline"), "not in the title or metadata either");
   assert.ok(!w.includes("audit-2026-12-22"), "who decided is in the ledger and the technical history, not a byline");
 
   // A case a reviewer dropped says why, in the reviewer's words — not the stock "no second check confirmed it".
   const dropped = s.text(DROPPED);
-  assert.match(dropped, /Never published: dropped on 22 Dec 2026\. Checked again on 22 Dec 2026: forest alerts here were not denser than in the surrounding region\. It stays on this site\./);
+  assert.match(dropped, new RegExp(`Never published: dropped on ${TODAY}`)); assert.match(dropped, /Checked again on 22 Dec 2026: forest alerts here were not denser than in the surrounding region\. It stays on this site\./);
   assert.ok(!dropped.includes("no second check confirmed it"));
 
   // Once an independent reviewer approves, the corrected text is the account.
