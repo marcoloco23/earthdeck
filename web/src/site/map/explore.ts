@@ -429,10 +429,31 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   const endMs = () => endMsOf(hub.get(), data.generatedAt);
 
   // ---- camera: follow the camera into the URL; fly where the panel points -------------------------------
-  map.on("moveend", () => {
-    if (spinning) return void spinStep(); // the idle turn is not the reader's camera
+  const follow = () => {
     const c = map.getCenter();
     hub.set({ center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() }, { origin: "camera" });
+  };
+  // A camera call of ours ends whatever motion is under way, and MapLibre reports that as a "moveend"
+  // from inside the call. Where that motion happened to be is not a place the reader went, and it must
+  // not go into the view: written there while the hub was still telling everyone that a case had closed,
+  // it read as a camera named by a link, and the map flew to it and not back to the reader's place.
+  let own = false;
+  function camera(go: () => void): void {
+    own = true;
+    try {
+      go();
+    } finally {
+      own = false;
+    }
+    if (map.isMoving()) return;
+    // A jump (reduced motion, or the padding alone) is there already; the idle turn it ended goes on.
+    if (spinning) spinStep();
+    else follow();
+  }
+  map.on("moveend", () => {
+    if (own) return;
+    if (spinning) return void spinStep(); // the idle turn is not the reader's camera
+    follow();
   });
   for (const ev of ["pointerdown", "wheel", "keydown"] as const) xp.addEventListener(ev, () => hub.touch(), { passive: true });
 
@@ -497,20 +518,19 @@ export function mountExplorer({ figure, data, hub }: Options): void {
   }
   const world = () => ({ center: WORLD, zoom: worldZoom(), pitch: 0, bearing: 0 });
   type Flight = { bbox?: [number, number, number, number]; maxZoom?: number; center?: [number, number]; zoom?: number; pitch?: number; bearing?: number };
+  type Pad = { top: number; left: number; right: number; bottom: number };
   let flight: Flight | null = null; // where the camera is flying to, while it is on its way there
-  const padded = (p: { top: number; left: number; right: number; bottom: number }): boolean => {
-    const now = map.getPadding();
-    return now.top === p.top && now.bottom === p.bottom && now.left === p.left && now.right === p.right;
-  };
+  let aim: Pad | null = null; // and the padding it will arrive with
+  const same = (a: Partial<Pad>, b: Pad): boolean => a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.right === b.right;
   function syncInsets(animate: boolean): void {
     const pad = insets();
-    if (padded(pad)) return;
+    const under = flight && aim && map.isMoving() ? flight : null;
+    if (same(under ? aim! : map.getPadding(), pad)) return;
     // The sheet or the panel moved while the camera is on its way somewhere (closing a case lowers the
     // sheet in the same moment). Easing the padding would end the flight where it happens to be, so the
     // flight goes on instead, to the same place in the new visible area.
-    if (flight && map.isMoving()) return fly(flight);
-    if (animate && !reducedMotion()) map.easeTo({ padding: pad, duration: 300, easing: EASE_IN_OUT });
-    else map.setPadding(pad);
+    if (under) return fly(under);
+    camera(() => (animate && !reducedMotion() ? map.easeTo({ padding: pad, duration: 300, easing: EASE_IN_OUT }) : map.setPadding(pad)));
   }
   map.on("moveend", () => {
     if (!map.isMoving()) flight = null;
@@ -529,14 +549,16 @@ export function mountExplorer({ figure, data, hub }: Options): void {
     const pad = insets(); // the visible area as it is now, or as the sheet has just announced it will be
     if (t.bbox) {
       const [w, s, e, n] = t.bbox;
-      if (!padded(pad)) map.setPadding(pad); // fitBounds aims at the padding the map has
-      map.fitBounds(
-        [
-          [w, s],
-          [e, n],
-        ],
-        { padding: 32, maxZoom: t.maxZoom ?? 9, duration, easing: EASE_IN_OUT, pitch: map.getPitch(), bearing: map.getBearing() },
-      );
+      camera(() => {
+        if (!same(map.getPadding(), pad)) map.setPadding(pad); // fitBounds aims at the padding the map has
+        map.fitBounds(
+          [
+            [w, s],
+            [e, n],
+          ],
+          { padding: 32, maxZoom: t.maxZoom ?? 9, duration, easing: EASE_IN_OUT, pitch: map.getPitch(), bearing: map.getBearing() },
+        );
+      });
     } else {
       // Only the fields we mean to change: an explicit `undefined` pitch breaks the globe transform.
       const o: maplibregl.FlyToOptions = { center: t.center ?? map.getCenter(), duration, easing: EASE_IN_OUT };
@@ -544,9 +566,10 @@ export function mountExplorer({ figure, data, hub }: Options): void {
       if (t.pitch !== undefined) o.pitch = t.pitch;
       if (t.bearing !== undefined) o.bearing = t.bearing;
       o.padding = pad; // travels with the camera
-      map.flyTo(o);
+      camera(() => map.flyTo(o));
     }
     flight = map.isMoving() ? t : null;
+    aim = flight && pad;
   }
   const flyToCase = (c: MapCase) => (isGlobal(c) ? fly(world()) : fly({ bbox: c.bbox, maxZoom: MAX_ZOOM[c.kind] }));
   hub.on("fit", ({ bbox, maxZoom }) => fly({ bbox, maxZoom }));

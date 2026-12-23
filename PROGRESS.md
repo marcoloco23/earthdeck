@@ -36,7 +36,9 @@ with its own date.
 - [x] Phone: the map starts when the page is quiet, as on desktop (was: 8 s or first touch); the sheet keeps its
       height when a case opens and returns to it on close; its text box ends at the screen's edge, so nothing scrolls
       the page behind it; the map's search field is hidden under a full sheet. Closing a case flies the map back
-      to where the reader was (the sheet coming down used to stop that flight half-way); the map's centre moves
+      to where the reader was, also when the case is closed while the camera is still on its way to it (the sheet
+      coming down used to stop that flight half-way; the motion a camera call replaces no longer counts as a
+      place the reader went); the map's centre moves
       with the sheet, not after it; pulled past its top, the sheet gives 20 px at most and nothing shows below it.
 - [x] Vital signs: the temperature line is the same calendar month of every year, so it ends on the figure above it
       (was yearly means, which end a year earlier and lower).

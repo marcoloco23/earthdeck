@@ -156,13 +156,40 @@ test("phone: a case opens in the sheet where the sheet is, the map stays in sigh
   await settle("half");
   const closed = await state();
   assert.deepEqual({ snap: closed.snap, scrollY: closed.scrollY, open: closed.open }, { snap: "half", scrollY: 0, open: false });
-  // The sheet coming down in the same moment must not stop the flight back half-way.
-  await page.waitForFunction(() => !document.querySelector(".xp").xpMap.isMoving(), null, WAIT);
-  await page.waitForTimeout(500);
-  await page.waitForFunction(() => !document.querySelector(".xp").xpMap.isMoving(), null, WAIT);
-  const now = await camera();
-  assert.ok(Math.abs(now.lng - was.lng) < 0.5 && Math.abs(now.lat - was.lat) < 0.5 && Math.abs(now.zoom - was.zoom) < 0.05, `after closing, the map is at ${now.lng.toFixed(2)}, ${now.lat.toFixed(2)} z${now.zoom.toFixed(2)}; the reader was at ${was.lng.toFixed(2)}, ${was.lat.toFixed(2)} z${was.zoom.toFixed(2)}`);
-  assert.ok(Math.abs(now.pad - was.pad) <= 1, `the map keeps ${Math.round(now.pad)} px clear at the bottom, the half-open sheet needs ${Math.round(was.pad)}`);
+  // The sheet coming down in the same moment must not stop the flight back half-way. Waits for the map to
+  // arrive, however long the machine takes over the flight; the message says where it was left if it never does.
+  const back = async (what) => {
+    await page
+      .waitForFunction(
+        (to) => ((m) => !m.isMoving() && Math.abs(m.getCenter().lng - to.lng) < 0.5 && Math.abs(m.getCenter().lat - to.lat) < 0.5 && Math.abs(m.getZoom() - to.zoom) < 0.05 && Math.abs(m.getPadding().bottom - to.pad) <= 1)(document.querySelector(".xp").xpMap),
+        was,
+        { timeout: 30_000 },
+      )
+      .catch(() => null);
+    const now = await camera();
+    assert.ok(Math.abs(now.lng - was.lng) < 0.5 && Math.abs(now.lat - was.lat) < 0.5 && Math.abs(now.zoom - was.zoom) < 0.05, `${what}, the map is at ${now.lng.toFixed(2)}, ${now.lat.toFixed(2)} z${now.zoom.toFixed(2)}; the reader was at ${was.lng.toFixed(2)}, ${was.lat.toFixed(2)} z${was.zoom.toFixed(2)}`);
+    assert.ok(Math.abs(now.pad - was.pad) <= 1, `${what}, the map keeps ${Math.round(now.pad)} px clear at the bottom, the half-open sheet needs ${Math.round(was.pad)}`);
+  };
+  await back("after closing");
+  // The same with no pause anywhere: the sheet raised and the case closed while the camera is still on its
+  // way to the case. (The flight it replaced once counted as a camera named by a link, and the map stayed.)
+  await row.tap();
+  await page.waitForSelector(".case-view .cv-bar button", WAIT);
+  await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const map = document.querySelector(".xp").xpMap;
+        document.querySelector(".panel-toggle").click();
+        // Closed once the camera has visibly gone on (three frames of it), or after 1.2 s on a machine too busy to draw them.
+        let frames = 0;
+        const close = () => (map.off("move", step), document.querySelector(".case-view .cv-bar button").click(), done());
+        const step = () => ++frames === 3 && close();
+        map.on("move", step);
+        setTimeout(() => frames < 3 && close(), 1200);
+      }),
+  );
+  await settle("half");
+  await back("after closing a case in mid-flight");
   await page.context().close();
 });
 
