@@ -369,9 +369,13 @@ test("flaring@2.0: the case is about one source — its place, its box, its numb
   const r = await run(s, call);
   const f = s.ledger.get(r.created[0]!)!;
   assert.deepEqual(calls.find((c) => c.tool === "place_at")!.args, { lat: 32.5, lon: 47.2 }, "a registered flare needs no industry check");
-  assert.equal(f.title, "Persistent gas flaring in Dehloran County, Ilam Province (Iran): lit 12 of 30 nights");
+  assert.equal(f.title, "Recurring night-time heat at a registered gas flare in Dehloran County, Ilam Province (Iran): lit 12 of 30 nights");
   assert.deepEqual(f.bbox, [46.95, 32.25, 47.45, 32.75]);
-  assert.equal(f.evidence[0]!.values!.persistentClusters, 2, "only what lies in the case's own box");
+  // The counts about the box are named for what they are; nothing in the opening evidence reads as "this source matched".
+  const v = f.evidence[0]!.values!;
+  assert.deepEqual([v.sourcesInCaseBox, v.registeredFlaresInCaseBox, v.registryYear], [2, 2, 2024], "only what lies in the case's own box");
+  assert.deepEqual([v.persistentClusters, v.vnfMatched, v.vnfYear], [undefined, undefined, undefined]);
+  assert.match(f.evidence[0]!.summary!, /The case box around it \(at most 0\.5° on a side\) holds 2 recurring heat sources in all, this one included; 2 of them are on a flare of the 2024 annual summary\./);
 
   const only = fakeCall({ ...context, flaring: () => report({ clusters: [clusters[0]] }), place_at: () => PLACE });
   const r2 = await run(setup(), only.call);
@@ -429,7 +433,7 @@ test("flaring@2.0: a site only the multi-year catalogue has is known, not new, a
   const { call } = fakeCall({ ...context, flaring: (a) => report({ clusters: a.days === 2 ? [] : [cluster(32.5, 47.2, { registry: CATALOGUED })] }), place_at: () => ({ ...PLACE, industry: { available: true, radiusKm: 2, found: [] } }) });
   const r = await run(s, call);
   const f = s.ledger.get(r.created[0]!)!;
-  assert.match(f.title, /^Persistent gas flaring in /);
+  assert.match(f.title, /^Recurring night-time heat at a catalogued flare site in /);
   assert.deepEqual([f.evidence[0]!.values!.new_flare, f.evidence[0]!.values!.catalogueLastYear, f.status], [0, 2025, "candidate"]);
 });
 

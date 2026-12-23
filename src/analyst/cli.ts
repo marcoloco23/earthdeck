@@ -3,24 +3,52 @@
 // Exit codes: 0 done · 1 one or more cases failed on their own · 2 usage ·
 // 3 the model provider failed (bad key, no credit, quota spent, outage) and the run stopped.
 
+import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { anthropicApiKey, ledgerDir } from "../config.js";
 import { OverviewError } from "../errors.js";
+import { STATUSES, type Status } from "../ledger/schema.js";
 import { Ledger } from "../ledger/store.js";
 import { Journal } from "../watch/journal.js";
 import { capsFromEnv, QuotaGovernor } from "../watch/quota.js";
 import { runAnalyst } from "./analyst.js";
 import { anthropicProvider, DEFAULT_MODEL_NARRATOR, DEFAULT_REVIEWER, REVIEW_PROVIDERS, reviewProvider } from "./providers.js";
+import { runShadow } from "./shadow.js";
 import { fetchIndicatorInputs } from "./situation.js";
 import { TEMPLATE_VERSION } from "./template.js";
 
 const out = (s: string) => process.stdout.write(`${s}\n`);
+
+/** `--shadow`: read-only measurement of the reviewer (shadow.ts). */
+async function shadowCli(args: string[], opt: (name: string) => string | undefined): Promise<void> {
+  const num = (name: string, fallback: number) => (opt(name) === undefined ? fallback : Number(opt(name)));
+  const max = num("--max", 25);
+  const maxUsd = num("--max-usd", 0.25);
+  if (!Number.isInteger(max) || max < 1 || !(maxUsd > 0)) throw new Error("--max must be a whole number ≥ 1 and --max-usd a positive number");
+  const also = (opt("--also") ?? "").split(",").filter(Boolean);
+  const bad = also.filter((x) => !(STATUSES as readonly string[]).includes(x));
+  if (bad.length) throw new Error(`--also: unknown status ${bad.join(", ")}`);
+  const dir = ledgerDir();
+  const ledger = Ledger.open(dir, { createKey: false });
+  out(`terrakeep analyst --shadow — ledger ${dir} — READ ONLY (nothing appended, no journal, no cap charged)`);
+  try {
+    const r = await runShadow({ ledger, reviewer: reviewProvider(process.env, opt("--model-reviewer")), max, maxUsd, statuses: ["confirmed", ...(also as Status[])], ids: opt("--ids")?.split(",").filter(Boolean), log: out });
+    const file = opt("--out");
+    if (file) writeFileSync(file, r.cases.map((c) => JSON.stringify(c)).join("\n") + (r.cases.length ? "\n" : ""));
+    if (r.stopped) process.exitCode = 3;
+  } catch (err) {
+    if (!(err instanceof OverviewError)) throw err;
+    process.stderr.write(`terrakeep analyst: ${err.message}\n`);
+    process.exitCode = 1;
+  }
+}
 
 export async function runAnalystCli(args: string[]): Promise<void> {
   const opt = (name: string) => {
     const i = args.indexOf(name);
     return i >= 0 ? args[i + 1] : undefined;
   };
+  if (args.includes("--shadow")) return shadowCli(args, opt);
   if (!args.includes("--once")) {
     out("usage: terrakeep analyst --once [--max N] [--dry-run] [--model-reviewer id] [--model-narrator id] [--replies dir]");
     out("                                [--no-situation | --situation-only] [--situation-model]");
@@ -36,6 +64,10 @@ export async function runAnalystCli(args: string[]): Promise<void> {
     out("       --max defaults to EARTHDECK_MAX_ANALYST_CASES (10), which is also the per-UTC-day case cap (failed attempts do not count);");
     out("       the run stops once today's API spend reaches EARTHDECK_MAX_ANALYST_USD (3).");
     out("       --dry-run with the template narrator calls no model at all.");
+    out("   or: terrakeep analyst --shadow [--max N] [--max-usd X] [--model-reviewer id] [--also published,false_positive] [--ids a,b] [--out file.jsonl]");
+    out("       Measures the reviewer: today's template text + the same review a real run makes, for confirmed cases of current rule versions.");
+    out("       Appends NOTHING (the ledger is opened read-only; a copy without the signing key works), writes no journal, charges no daily cap.");
+    out("       --also adds cases of other statuses after the confirmed ones, to fill a batch; --out writes one JSON line per case.");
     process.exitCode = 2;
     return;
   }

@@ -19,8 +19,25 @@ import { isControl, narrationSchema, type Narration } from "./checks.js";
 /** Bump on any wording change: the version is part of the writer's identity in the ledger. */
 export const TEMPLATE_VERSION = "1.0";
 
-/** Templates reworded on their own since then. */
-const REWORDED: Record<string, string> = { fires_in_protected: "3.0", forest_loss: "2.0", indicator_threshold: "2.0", indicator_trend: "2.0", mpa_fishing: "2.0", weather_extreme: "2.0" };
+/**
+ * Templates reworded on their own since then. 2026-12-23: each template now carries the limits its
+ * rule lists as blind spots where they bear on the claim; flaring and the El Niño check say exactly
+ * what their second look is. A case that is narrated but not yet published is written again under
+ * the new version and reviewed again (analyst.ts, `rewritten`); published text changes only by a correction.
+ */
+const REWORDED: Record<string, string> = {
+  extreme_fire: "2.0",
+  fires_in_protected: "4.0",
+  flaring: "2.0",
+  flaring_stopped: "2.0",
+  forest_loss: "3.0",
+  improvement: "2.0",
+  indicator_threshold: "3.0",
+  indicator_trend: "3.0",
+  methane_anomaly: "2.0",
+  mpa_fishing: "3.0",
+  weather_extreme: "3.0",
+};
 export const templateVersion = (rule: string) => REWORDED[rule] ?? TEMPLATE_VERSION;
 
 /** The ledger actor of a template narration: `template:<rule>@<version>`. */
@@ -45,6 +62,8 @@ interface Draft {
   limits: string;
   numbers: KeyNumber[];
   caveats?: (string | null | false | undefined)[];
+  /** What the second check is worth, where the general sentence for its kind would say more than it shows. */
+  secondCaveat?: string;
 }
 
 /** What every template is given. */
@@ -163,7 +182,11 @@ function forestLoss(k: Case): Draft {
       ["Years of alerts compared with (count)", v.history_years, e],
       ...(k.sig ? ([["Greenness (NDVI) change", c.deltaNdvi, k.sig], ["Greenness (NDVI) change on alerted ground", c.alertedDeltaNdvi, k.sig], ["Greenness (NDVI) change on forest beside it", c.controlDeltaNdvi, k.sig], ["Vegetation lost (hectares)", c.confirmedLossHa, k.sig], ["Cloud-free pixels, earlier images (%)", c.validPctA, k.sig], ["Cloud-free pixels, later images (%)", c.validPctB, k.sig]] as KeyNumber[]) : []),
     ],
-    caveats: [enso && /ni[ñn]o/i.test(enso.phase) && `An ${enso.phase} was under way when this was seen (index ${n(enso.oni)} °C): drought can lower greenness without any clearing.`],
+    caveats: [
+      enso && /ni[ñn]o/i.test(enso.phase) && `An ${enso.phase} was under way when this was seen (index ${n(enso.oni)} °C): drought can lower greenness without any clearing.`,
+      pixelTest(k) && "The optical check looked at the few small cells with the most alerts, not at every alert; scattered clearings elsewhere in the area were not checked one by one.",
+      v.record_ha !== undefined && "Alerts take weeks to reach high confidence, so the current period is still filling in while the earlier years it is compared with are complete.",
+    ],
   };
 }
 
@@ -220,6 +243,7 @@ function firesInProtected(k: Case): Draft {
       ["Most in any earlier year (count)", v.earlierYearsPeak, e],
       ...(sig ? ([["Detections in the second signal (count)", c.detections, sig], ["Farthest of those from a first detection (km)", c.maxKm, sig], ["Closest of those in time to a first detection (hours)", c.hoursApart, sig]] as KeyNumber[]) : []),
     ],
+    caveats: [otherSatellite(v), sig && "A second satellite with the same kind of sensor can share its errors: hot bare ground, metal roofs and industry can look like fire to both."],
   };
 }
 
@@ -276,12 +300,18 @@ function extremeFire(k: Case): Draft {
       ...(sig ? ([["Detections in the second signal (count)", c.detections, sig], ["Farthest of those from a first detection (km)", c.maxKm, sig], ["Closest of those in time to a first detection (hours)", c.hoursApart, sig]] as KeyNumber[]) : []),
     ],
     caveats: [
+      otherSatellite(v),
       "The settlement is a point with a population, not an outline: its built-up area is taken as a circle that holds its population at 2,000 people per square kilometre.",
       held.flareRegistry?.read === false && "The registry of gas flares could not be read for this date; steady industrial heat was ruled out by the area's own record and by the spread of the detections.",
       held.industry?.available === false && "We could not check a map for steelworks or similar plants nearby.",
     ],
   };
 }
+
+/** The own-record comparison of the fire rules counts earlier years on a sister satellite. */
+const otherSatellite = (v: V) =>
+  v.earlierYears !== undefined &&
+  "The earlier years were counted by the same kind of instrument on a different satellite (Suomi NPP), which passes about 50 minutes apart from the one used now (NOAA-20). The two can count the same fire differently, so a narrow record is less certain than it looks.";
 
 /** "28.0584° N, 97.4382° W" — digits exactly as the evidence holds them. */
 const coordinates = (v: V) => `${n(v.lat, 4)}° ${(v.lat ?? 0) < 0 ? "S" : "N"}, ${n(v.lon, 4)}° ${(v.lon ?? 0) < 0 ? "W" : "E"}`;
@@ -306,31 +336,47 @@ function flaring(k: Case): Draft {
   const isNew = v.new_flare === 1;
   const at = inPlace(place);
   const known = v.vnfTopBcm !== undefined;
+  // About the box searched around the source, not about the source: how many recurring sources it holds and
+  // how many of those the yearly survey lists as a flare (cases opened before 2026-12-23 hold the older names).
+  const sources = v.sourcesInCaseBox ?? v.persistentClusters;
+  const listed = v.registeredFlaresInCaseBox ?? v.vnfMatched;
+  const year = v.registryYear ?? v.vnfYear;
+  const others =
+    sources !== undefined && sources > 1
+      ? `It is one of ${n(sources, 0)} recurring heat sources in this case's own area, a box of at most half a degree on a side around it.` +
+        (listed !== undefined && year !== undefined
+          ? ` The ${year} yearly survey of gas flares lists a flare at ${listed === 0 ? "none of them" : listed === sources ? `all ${n(sources, 0)}` : `${n(listed, 0)} of the ${n(sources, 0)}`}${isNew && listed > 0 ? ", but not at this one" : ""}.`
+          : "")
+      : null;
+  const what = isNew ? "Possible new gas flare" : known ? "Recurring night-time heat at a listed gas flare" : "Recurring night-time heat at a known flare site";
+  // The nights counted, and the last one lit, as the evidence states them (older cases state neither in words: then neither is claimed).
+  const to = (e.method.params?.window as { to?: string } | undefined)?.to;
+  const lastLit = /last lit on the night of (\d{4}-\d{2}-\d{2})/.exec(e.summary ?? "")?.[1];
+  const nights = `${n(v.maxNights, 0)} of the ${n(v.windowDays, 0)} nights ${to ? `to ${day(to)}` : "checked"}${lastLit ? `, most recently on ${day(lastLit)}` : ""}`;
   const revisit =
     k.ind === "revisit" && k.sig
       ? `The second signal is the same sensors on a later pass: on ${day(k.sig.datetime)} they again saw strong heat at this spot${c.maxFrp !== undefined ? ` (strongest reading ${n(c.maxFrp)} megawatts)` : ""}.${muchLater(e, k.sig)}`
       : null;
   return {
-    headline: isNew
-      ? [`Possible new gas flare ${at}: lit on ${n(v.maxNights, 0)} of ${n(v.windowDays, 0)} nights`, `Possible new gas flare ${at}`]
-      : [`Gas flaring ${at}: one site lit on ${n(v.maxNights, 0)} of ${n(v.windowDays, 0)} nights`, `Steady gas flaring ${at}`],
+    // The headline says what the registry establishes (a listed flare, a known site, or neither), never "flaring" as a fact.
+    headline: [`${what} ${at}: lit on ${n(v.maxNights, 0)} of ${n(v.windowDays, 0)} nights`, `${what} ${at}`],
     seen:
-      `Night-time satellite heat sensors (VIIRS) saw a steady heat source ${at}, at ${coordinates(v)}. It was lit on ${n(v.maxNights, 0)} of the ${n(v.windowDays, 0)} nights checked, most recently on ${day(e.datetime)}. ` +
+      `Night-time satellite heat sensors (VIIRS) saw heat return to the same spot ${at}, at ${coordinates(v)}. It was lit on ${nights}. ` +
       `The strongest of its ${n(v.detections, 0)} readings was ${n(v.maxFrp)} megawatts of radiant heat.`,
     extra: [
       isNew && "No site is listed within 2 kilometres in the yearly surveys of gas flares for 2023 and 2024 or in the 2012–2025 catalogue of flare sites.",
-      !known && !isNew && v.catalogueYears !== undefined && `It is not new: the 2012–2025 catalogue of flare sites lists one ${n(v.catalogueKm)} kilometres away${v.catalogueLastYear !== undefined ? `, seen burning in ${n(v.catalogueYears, 0)} of those years, last in ${v.catalogueLastYear}` : ""}. The ${v.vnfYear} yearly survey does not list it as a flare.`,
+      !known && !isNew && v.catalogueYears !== undefined && `It is not new: the 2012–2025 catalogue of flare sites lists one ${n(v.catalogueKm)} kilometres away${v.catalogueLastYear !== undefined ? `, seen burning in ${n(v.catalogueYears, 0)} of those years, last in ${v.catalogueLastYear}` : ""}. The ${year} yearly survey does not list it as a flare.`,
       !known && industryLine(k),
-      v.persistentClusters !== undefined && v.persistentClusters > 1 && `${n(v.persistentClusters, 0)} such sources, this one included, burn in the small area shown around it.`,
+      others,
     ],
     second:
       k.sig?.source === "eog-vnf-annual"
         ? `The second signal is a different data product: the ${c.vnfYear} yearly survey of gas flares (VIIRS Nightfire) lists a flare ${n(c.km)} kilometres from this spot. It burned about ${n(c.bcm, 3)} billion cubic metres of gas that year, at a flame temperature of ${n(c.tempK, 0)} kelvin.`
         : revisit,
     limits: isNew
-      ? "This shows steady night-time heat at a spot nobody has listed as a flare. It does not prove a new gas flare: a furnace or a kiln looks the same, and a flare too small or too cloudy for the surveys would also be missing. " +
+      ? "This shows recurring night-time heat at a spot that the flare surveys and the catalogue named above do not list. It does not prove a new gas flare: a furnace or a kiln looks the same, and a flare too small or too cloudy for the surveys would also be missing. " +
         "It says nothing about how much gas is burned, or who runs the site."
-      : `${known ? "The survey shows a flare burned here in a past year; it does not prove that the heat of this period is the same flame. " : "Steady heat does not prove a gas flare: a furnace or a kiln looks the same. "}` +
+      : `${known ? "The heat seen now does not prove a gas flare: to these sensors a furnace or a kiln looks the same. That this is a flare rests on the survey's record of a past year, and the heat of this period need not be the same flame. " : "Recurring heat does not prove a gas flare: a furnace or a kiln looks the same. "}` +
         "The numbers describe the period above, not today. They do not tell how much gas is burned now, and nothing here says who runs the site.",
     numbers: [
       ["Nights lit", v.maxNights, e],
@@ -338,6 +384,8 @@ function flaring(k: Case): Draft {
       ["Strongest reading (megawatts)", v.maxFrp, e],
       ["Night-time detections of this source (count)", v.detections, e],
       ["Years seen burning in the 2012–2025 catalogue (count)", known ? undefined : v.catalogueYears, e],
+      ["Recurring heat sources in the case's area, this one included (count)", sources !== undefined && sources > 1 ? sources : undefined, e],
+      ["Of those, listed as a flare in the yearly survey (count)", sources !== undefined && sources > 1 ? listed : undefined, e],
       ...(k.sig
         ? ([
             ["Gas burned at the matched flare in the survey year (billion m³)", c.bcm, k.sig],
@@ -346,6 +394,11 @@ function flaring(k: Case): Draft {
             ["Strongest reading on the later pass (megawatts)", c.maxFrp, k.sig],
           ] as KeyNumber[])
         : []),
+    ],
+    caveats: [
+      "Cloud and smoke hide a flame from these sensors, and they pass only around half past one at night: the nights counted as lit are a minimum.",
+      "The heat reading is one pixel's estimate and the sensor saturates on the largest flares; it is not a measure of gas burned.",
+      known && "The survey figure is a total for a past year. It shows the site is a listed flare, not that it burned in the nights counted here.",
     ],
   };
 }
@@ -375,6 +428,10 @@ function flaringStopped(k: Case): Draft {
       ["Dark period (nights)", v.windowDays, e],
       ["Night-time detections elsewhere in the area (count)", v.nightDetections, e],
       ...(k.sig ? ([["Sites still dark in the next period (count)", c.stopped_sites, k.sig]] as KeyNumber[]) : []),
+    ],
+    caveats: [
+      "The sites are where the last yearly survey placed them. A flare that was moved more than two kilometres counts as stopped here.",
+      "A dark period can be a pause for maintenance, a season or the market; nothing here shows a lasting change.",
     ],
   };
 }
@@ -406,8 +463,15 @@ function methaneAnomaly(k: Case): Draft {
       ["Usable satellite pixels (%)", v.validPct, e],
       ...(k.sig ? ([["Methane plumes mapped (count)", c.plumes, k.sig], ["Largest plume (kilograms an hour)", c.emissionRateKgHr, k.sig]] as KeyNumber[]) : []),
     ],
+    caveats: [
+      "Cloud, snow, water and quality filtering leave gaps in what the satellite sees. An average over few usable pixels can swing by tens of parts per billion without any new source.",
+      "Methane in the air rises a little every year everywhere, and wetlands and rice fields give off more in some seasons; comparing an area with its own recent past only partly removes that.",
+    ],
   };
 }
+
+/** ERA5 is a second method, not a second set of thermometers. */
+const ERA5_SHARED = "ERA5 also takes in station and satellite observations, so it is a separate method and provider, not a fully separate measurement.";
 
 function weatherExtreme(k: Case): Draft {
   const { f, v, c, e, place } = k;
@@ -431,6 +495,10 @@ function weatherExtreme(k: Case): Draft {
         ["Highest same-season day before (°C)", v.seasonHighC, e],
         ["Days in a row above it", v.runDays, e],
         ...(k.sig ? ([["Exceptionally hot days in ERA5 (count)", c.era5HotDays, k.sig], ["Peak in ERA5 (°C)", c.era5PeakTmaxC, k.sig]] as KeyNumber[]) : []),
+      ],
+      caveats: [
+        c.era5HotDays !== undefined && ERA5_SHARED,
+        "Weather stations are thin in much of Africa, South Asia and the tropics; where few report, one station that stops or changes can move the figure.",
       ],
     };
   }
@@ -464,6 +532,10 @@ function weatherExtreme(k: Case): Draft {
         ["Highest category, reached or forecast", v.peakCategory, e],
         ...(k.sig ? ([["Lowest pressure in the ECMWF model (hectopascals)", c.lowPressureHpa, k.sig]] as KeyNumber[]) : []),
       ],
+      caveats: [
+        e.source !== "noaa-nhc" && "The alert service gives only the storm's strongest wind, reached or forecast, not the wind now; some of its figures are ten-minute averages, which read about one category lower than the one-minute winds the US centre reports.",
+        c.lowPressureHpa !== undefined && "The weather model confirms that there is a storm at that position. It does not confirm the forecast path.",
+      ],
     };
   }
   if (v.hazardCode === HAZARD_CODE.rain) {
@@ -485,6 +557,7 @@ function weatherExtreme(k: Case): Draft {
         ["Wettest same-season day before (millimetres)", v.seasonHighMm, e],
         ...(k.sig ? ([["Rain in ERA5 (millimetres)", c.era5PrecipMm, k.sig]] as KeyNumber[]) : []),
       ],
+      caveats: [c.era5PrecipMm !== undefined && `${ERA5_SHARED} It smooths extreme rain, so its figure is usually lower than the gauges'.`],
     };
   }
   throw new TemplateError(`weather_extreme: no template for hazard code ${v.hazardCode}`);
@@ -518,7 +591,12 @@ function mpaFishing(k: Case): Draft {
       ["Most in the same days of earlier years (hours)", v.past_hours_max, e],
       ...(k.sig ? ([["Hours in the later period", c.hours, k.sig]] as KeyNumber[]) : []),
     ],
-    caveats: [`The ban was read from its source on ${day(closure.checked)}. Later changes to the law, and how it is enforced, were not checked.`],
+    caveats: [
+      `The ban was read from its source on ${day(closure.checked)}. Later changes to the law, and how it is enforced, were not checked.`,
+      "The boundary is Global Fishing Watch's gridded copy of the reserve's outline, in cells of about one kilometre. Activity right at the line can fall on either side, and zones inside a reserve with different rules are not told apart.",
+      "Fishing is inferred by a model from how a vessel moves, not observed: a ship that drifts, waits or passes slowly can be counted as fishing.",
+      "Global Fishing Watch revises its totals for weeks afterwards, so the later period may still grow.",
+    ],
   };
 }
 
@@ -531,9 +609,10 @@ function improvement(k: Case): Draft {
   switch (p.kind) {
     case "fires_absent":
       return {
-        headline: [`No fire clusters at ${place} this season, where fires burned a year ago`, `A quieter fire season at ${place}`],
+        // The claim is these weeks in the watch box against the same weeks a year earlier: not the season, not the legal boundary.
+        headline: [`No fire clusters around ${place} in ${n(v.windowDays, 0)} days, against ${n(v.clusters_year_ago, 0)} in the same weeks a year earlier`, `Fewer fires around ${place} than in the same weeks a year earlier`, `Fewer fires around ${place}`],
         seen:
-          `${good} In the ${n(v.windowDays, 0)} days to ${day(e.datetime)}, a NASA fire-detecting satellite sensor (VIIRS) found no cluster of strong fires in the watch area at ${place}. ` +
+          `${good} In the ${n(v.windowDays, 0)} days to ${day(e.datetime)}, a fire-detecting satellite sensor (VIIRS, read from NASA's fire data service) found no cluster of strong heat detections in the watch area at ${place}. ` +
           `In the same weeks a year earlier it found ${n(v.clusters_year_ago, 0)} cluster${s(v.clusters_year_ago)} and ${n(v.hot_year_ago, 0)} strong heat detections. This year it found ${n(v.hot_now, 0)} strong detection${s(v.hot_now)}, none of them clustered.`,
         extra: [v.ring_detections !== undefined && `The sensor was working: it recorded ${n(v.ring_detections, 0)} detections in the wider region in the last days of the period.`],
         second:
@@ -541,8 +620,8 @@ function improvement(k: Case): Draft {
             ? `The second signal is the same sensor over a later period: up to ${day(k.sig!.datetime)} there was still no fire cluster${c.hot_now !== undefined ? ` (${n(c.hot_now, 0)} strong detection${s(c.hot_now)})` : ""}.`
             : null,
         limits:
-          "This shows a quieter fire season so far in this watch area. It does not show why: rain, cloud, smoke or a late season can all bring a quiet spell, and small, short fires are missed. " +
-          "It is not proof of better protection.",
+          "This shows quieter weeks than a year earlier, in a watch area that is a box around the place and not its legal boundary. It says nothing about the rest of the fire season. " +
+          "It does not show why: rain, cloud, smoke or a late season can all bring a quiet spell, and small, short fires are missed. It is not proof of better protection.",
         numbers: [
           ["Fire clusters this year (count)", v.clusters_now, e],
           ["Fire clusters a year earlier (count)", v.clusters_year_ago, e],
@@ -609,7 +688,8 @@ function improvement(k: Case): Draft {
             : null,
         limits:
           "This shows the heat has stopped building. It does not show that the corals recovered: bleached corals take months or years to recover, and some die. " +
-          "One satellite cell stands for the whole reef.",
+          "Reefs cool as the warm season ends, so an alert that clears then is expected and says nothing about next year. One satellite cell stands for the whole reef.",
+        caveats: ["Built-up heat stress is a running total of recent weeks, so it stays above zero for a while after the water has cooled. The alert stage also depends on how warm the water is now, which is why a reef can show no alert while the total is still high."],
         numbers: [
           ["Days without a bleaching alert", v.clear_days, e],
           ["Peak stage on the heat-stress scale", v.peak_level, e],
@@ -668,6 +748,7 @@ function indicatorThreshold(k: Case): Draft {
         limits:
           "This shows unusually little ice area for the date. Area is not thickness or volume: thin new ice counts the same as thick old ice. " +
           "A record for one date can be weather, such as wind packing the ice. It is a signal to look, not a verdict on cause.",
+        caveats: ["Satellite microwave sensors can misread melt ponds on the ice and cells along the coast. Both records use this kind of sensor, so they can share that error."],
         numbers: [
           ["Ice extent, five-day mean (million km²)", v.extent_mkm2, e],
           ["Previous low for the date (million km²)", v.previous_low_mkm2, e],
@@ -760,23 +841,30 @@ function indicatorThreshold(k: Case): Draft {
     case "enso": {
       const warm = (v.phase_sign ?? v.oni_c ?? 0) > 0;
       const phase = warm ? "El Niño" : "La Niña";
+      // The second check is ONE grid cell against its own recent years (indicatorThreshold.ts, confirmEnso), not
+      // the regional mean the index is; its figure is on another scale and is never compared with the index in size.
+      const years = /same season of (\d{4})–(\d{4})/.exec(k.sig?.summary ?? "");
+      const normal = years ? `the average of the same weeks in ${years[1]} to ${years[2]}` : "the average of the same weeks in the years just before";
       return {
         headline: [`${phase} is under way: the tropical Pacific has been ${warm ? "warmer" : "cooler"} than normal for ${n(v.consecutive_seasons, 0)} seasons in a row`, `${phase} is under way`],
         seen:
           `NOAA's index of sea temperature in the tropical Pacific (the Oceanic Niño Index) stood at ${n(v.oni_c)} °C ${warm ? "above" : "below"} normal for the three-month season centred on ${month(e.datetime)}. ` +
-          `It has been more than half a degree ${warm ? "above" : "below"} normal for ${n(v.consecutive_seasons, 0)} overlapping seasons in a row, which is how NOAA defines ${warm ? "an El Niño" : "a La Niña"}.`,
+          `It has been more than half a degree ${warm ? "above" : "below"} normal for ${n(v.consecutive_seasons, 0)} overlapping seasons in a row. NOAA calls it ${warm ? "an El Niño" : "a La Niña"} once five such seasons follow one another.`,
         second:
           c.nino34_point_anomaly_c !== undefined
-            ? `The second check is a different dataset: NOAA's daily sea-surface temperature record, read at the centre of the same region, averaged ${n(c.nino34_point_anomaly_c)} °C ${c.nino34_point_anomaly_c < 0 ? "below" : "above"} normal in the weeks to ${day(k.sig!.datetime)}.`
+            ? `The second check is a different dataset read at a single point: NOAA's daily sea-surface temperature record at one grid cell on the equator, in the middle of the region the index covers. ` +
+              `In the weeks to ${day(k.sig!.datetime)} that cell averaged ${n(c.nino34_point_anomaly_c)} °C ${c.nino34_point_anomaly_c < 0 ? "below" : "above"} ${normal}. ` +
+              `That is not the index measured again: the index is the mean of the whole region against a thirty-year normal, and one cell on the equator swings more. The check is only that both point the same way.`
             : null,
         limits:
           `${phase} is a climate pattern, not an event at one place. It shifts the odds of drought, heavy rain and coral bleaching in many regions but does not decide any of them. ` +
-          "The index is a three-month average, so an event is declared months after it starts.",
+          "The index is a three-month average, so an event is declared months after it starts, and NOAA revises its recent values.",
         numbers: [
           ["Oceanic Niño Index (°C)", v.oni_c, e],
           ["Seasons in a row beyond half a degree", v.consecutive_seasons, e],
-          ...(k.sig ? ([["Sea-surface reading against normal (°C)", c.nino34_point_anomaly_c, k.sig]] as KeyNumber[]) : []),
+          ...(k.sig ? ([["Sea surface at one equatorial grid cell, against its own recent years (°C)", c.nino34_point_anomaly_c, k.sig]] as KeyNumber[]) : []),
         ],
+        secondCaveat: "The second check is one grid cell, not the mean of the region, in another dataset of the same agency, and its normal is a different and shorter set of years than the index uses. Its size cannot be compared with the index. It shows that both point the same way, not that the index value is confirmed.",
       };
     }
     case "quake": {
@@ -840,6 +928,10 @@ function indicatorTrend(k: Case): Draft {
       [`Value in ${v.tenYearsAgoYear}`, v.tenYearsAgo, e],
       ["The value before", v.previous, e],
     ],
+    caveats: [
+      "The direction comes from two single years about ten years apart; single years go up and down.",
+      ind.slug === "global-living-planet-index" && "The index is a modelled composite of many counts of animal populations, with a wide uncertainty that this one figure does not show.",
+    ],
   };
 }
 
@@ -901,8 +993,9 @@ export function templateNarration(f: Finding): Narration {
   const ring = f.context?.baseline;
   const caveats = [
     ...(d.caveats ?? []),
-    k.ind === "sensor" && f.rule.name === "indicator_threshold" ? "The second signal comes from other instruments that measure the same thing. Neither shows conditions at any one spot." : k.ind ? CAVEAT[k.ind] : "No second signal has confirmed this yet.",
-    ring && typeof ring.ratio === "number" && ring.ratio < 1 && PER_AREA.test(ring.metric) && "The surroundings show more of this per unit area than the watch area itself, so it is part of a wider pattern, not a local spike.",
+    k.ind === "sensor" && f.rule.name === "indicator_threshold" ? "The second signal comes from other instruments that measure the same thing. Neither shows conditions at any one spot." : k.ind ? (d.secondCaveat ?? CAVEAT[k.ind]) : "No second signal has confirmed this yet.",
+    // (A good-news case reports a drop: "not a local spike" would say the opposite of what its ring shows.)
+    f.rule.name !== "improvement" && ring && typeof ring.ratio === "number" && ring.ratio < 1 && PER_AREA.test(ring.metric) && "The surroundings show more of this per unit area than the watch area itself, so it is part of a wider pattern, not a local spike.",
     later && "The numbers are from when the case was opened. Later readings are listed with the evidence and can differ.",
   ].filter((x): x is string => Boolean(x));
   // A method or provider signal says how independent the second look was; no template claims "high".

@@ -44,7 +44,7 @@ export const INDICATOR_DEFAULTS: Record<IndicatorKind, Record<string, unknown>> 
   quake: { minMagnitude: 7.0, days: 7, maxAgeDays: 14 },
 };
 
-const NINO34 = { lat: 0, lon: -145 }; // centre of the Niño3.4 box (5°N–5°S, 170°W–120°W)
+const NINO34 = { lat: 0, lon: -145 }; // one point in the middle of the Niño3.4 box (5°N–5°S, 170°W–120°W), on the equator
 const WHO_PM25 = 15;
 
 // ---- tool result shapes (the fields this rule reads) --------------------------------------
@@ -716,7 +716,8 @@ async function confirmEnso(ctx: RuleContext, p: P, c0: Pick<Candidate, "values" 
       asOf: ctx.now,
       records: a.days.map((d) => ({ t: d.t, v: d.v })),
       method: method("enso", { confirmAnomalyC: need, lat: NINO34.lat, lon: NINO34.lon }),
-      summary: `OISST at the Niño3.4 centre (${a.gridCell.lat}, ${a.gridCell.lon}) averaged ${a.meanAnomaly} °C vs the same season of ${a.baseline.from.slice(0, 4)}–${a.baseline.to.slice(0, 4)}, ${a.window.from}…${a.window.to}.`,
+      // One grid cell, not the box mean ONI is, and a different normal (ONI: 1991–2020): the two agree in sign, not in size.
+      summary: `OISST at one grid cell on the equator in the middle of the Niño3.4 box (${a.gridCell.lat}, ${a.gridCell.lon}) averaged ${a.meanAnomaly} °C vs the same season of ${a.baseline.from.slice(0, 4)}–${a.baseline.to.slice(0, 4)}, ${a.window.from}…${a.window.to}. Not the box mean, and not ONI's 1991–2020 normal: only the sign is compared with ONI.`,
       values: { nino34_point_anomaly_c: a.meanAnomaly },
     },
   };
@@ -847,7 +848,7 @@ export const indicatorThreshold = defineRule({
     "Air quality: CAMS is a ~40 km model; it smooths city hotspots and can misplace dust and smoke. Its record starts in 2022, so normal for the season rests on few years.",
     "Air quality: a handful of ground monitors stand for a whole city, some of them low-cost sensors; a place without open monitors stays single-source.",
     "Air quality: PM2.5 only — ozone, NO₂ and indoor air are not judged. Air that is always bad opens no case, however unhealthy it is.",
-    "ENSO: ONI is a 3-month running mean released monthly, so an event is declared months after it starts; the confirmation is one OISST point, not the Niño3.4 box.",
+    "ENSO: ONI is a 3-month running mean released monthly, so an event is declared months after it starts; the confirmation is one OISST grid cell on the equator against its own last ten years, not the Niño3.4 box mean against 1991–2020 that ONI is, so it can read well above or below ONI.",
     "Earthquakes: magnitude says nothing about damage — depth, building codes and population decide that.",
     "Earthquakes: a sweep more than 30 days late misses older events; only the strongest quake per region per case window leads the case.",
     "All: global zero-key feeds can go stale or be revised; an unusual reading is a signal to look, not a verdict on cause or impact.",

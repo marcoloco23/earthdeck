@@ -1827,6 +1827,70 @@
             },
             "kind": {
               "type": "string",
+              "const": "reinstated"
+            },
+            "from": {
+              "type": "string",
+              "enum": [
+                "false_positive",
+                "expired"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "v",
+            "eventId",
+            "findingId",
+            "at",
+            "actor",
+            "prev",
+            "kind",
+            "from",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": "number",
+              "const": 1
+            },
+            "eventId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "findingId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+            },
+            "actor": {
+              "type": "string",
+              "pattern": "^(system|reviewer|model|template):[^\\s].*$"
+            },
+            "prev": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string",
               "const": "commented"
             },
             "reply": {

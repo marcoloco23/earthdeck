@@ -1,0 +1,206 @@
+{
+  "note": "The five reviews of the production analyst run 01a2a270-c67b-7a07-8fad-f1ff293afa44 (2026-12-23 10:27 UTC, reviewer claude-haiku-5-5). `recorded` and `answer.reasons` are copied from the run's journal (analyst_append). The model's raw answers were not stored, only their SHA-256 (`responseSha256`), so the rest of `answer` is reconstructed: `checks.controlAoi` is certain (the old gate forced a reject only on that box, and no watch area here is tagged control); `answer.verdict` and the other three checks are read off the reasons and are not on record. The test therefore tries every verdict.",
+  "reviews": [
+    {
+      "findingId": "01a262ca-3b9c-7613-b237-5c1d80f08252",
+      "rule": "improvement@1.0",
+      "title": "No fire clusters in Selous Game Reserve, south-east (Tanzania) so far this season — 59 hot fire detections in the same weeks last year",
+      "tier": 1,
+      "aoi": {
+        "id": "gn-wdpa-1399-4",
+        "name": "Selous Game Reserve, south-east (Tanzania)",
+        "tags": [
+          "good-news",
+          "protected-area",
+          "tza",
+          "improvement"
+        ]
+      },
+      "reviewer": "model:claude-haiku-5-5",
+      "responseSha256": "dd64666e4ba4d5ff5d9d77b23e0e46ae3c32e6a345e0a2d309e9c21eb59b7dca",
+      "recorded": {
+        "verdict": "reject",
+        "outcome": "false_positive",
+        "forced": [
+          "forced reject: control AOI (expected quiet) — counts against the rule's error rate"
+        ]
+      },
+      "answer": {
+        "verdict": "publish",
+        "reasons": [
+          "The narrated counts match the evidence: 0 clusters this year, 5 clusters and 59 hot detections a year earlier, 16 strong detections this year, all for the 30 days to 11 December 2026.",
+          "The 354 detections in the wider region are described as 'in the last days of the period', but the evidence says within 100 km over the last 5 days. This is close enough to stand.",
+          "The second signal is the same VIIRS_NOAA21_NRT source over 12 to 22 December 2026 (13 detections, 0 hot), and the narration says it is the same sensor rather than an independent instrument.",
+          "The narration names the causes it cannot see (rain, cloud, smoke, late season, missed small fires) and says the finding is not proof of better protection.",
+          "The watch area is not tagged control (control: false), so the reject condition does not apply."
+        ],
+        "checks": {
+          "evidenceSupportsClaims": true,
+          "blindSpotsAcknowledged": true,
+          "noIndividualsNamed": true,
+          "controlAoi": true
+        }
+      }
+    },
+    {
+      "findingId": "01a29f2f-b141-7390-a388-c92676b2aab9",
+      "rule": "flaring@2.0",
+      "title": "Possible new gas flare in Al-Basrah District, Basra Governorate (Iraq): lit 21 of 30 nights",
+      "tier": 2,
+      "aoi": {
+        "id": "flare-irq-31p0n-47p3e",
+        "name": "Al-Basrah District, Basra Governorate (Iraq)",
+        "tags": [
+          "flaring",
+          "oil-gas",
+          "discovered",
+          "irq",
+          "irq_ups_47.2837e_31.0286n",
+          "new-flare"
+        ]
+      },
+      "reviewer": "model:claude-haiku-5-5",
+      "responseSha256": "2f5331cf0616194b98bb384a58176a904803280d8e8309baec700df3a54e7aad",
+      "recorded": {
+        "verdict": "reject",
+        "outcome": "false_positive",
+        "forced": [
+          "forced reject: control AOI (expected quiet) — counts against the rule's error rate"
+        ]
+      },
+      "answer": {
+        "verdict": "hold",
+        "reasons": [
+          "The 'new flare' claim (no site within 2 km in the 2023/2024 surveys or the 2012–2025 catalogue) conflicts with the evidence values, which show vnfMatched 1 and vnfYear 2024 alongside new_flare 1 and registry status 'none'. A human needs to resolve this before publication.",
+          "The narration's claim that '2 such sources, this one included, burn in the small area shown around it' is unsupported: persistentClusters is 2, but no area or map is shown and the sentence is unexplained.",
+          "The second signal (22 Dec 2026 revisit, 9.47 MW, one cluster within 1 km) is a plausible later pass at the same spot and supports the narration's description of it.",
+          "The narration acknowledges that the rule cannot tell a flare from a furnace or kiln, that the industry map check failed, and that it does not establish cause, operator or volume."
+        ],
+        "checks": {
+          "evidenceSupportsClaims": false,
+          "blindSpotsAcknowledged": false,
+          "noIndividualsNamed": true,
+          "controlAoi": true
+        }
+      }
+    },
+    {
+      "findingId": "01a2a091-eb17-7b56-88c0-4b8105cccdb2",
+      "rule": "indicator_threshold@2.0",
+      "title": "El Niño is here: the Pacific has been warmer than normal for 6 seasons in a row (ONI +2.73 °C)",
+      "tier": 1,
+      "aoi": {
+        "id": "enso-global",
+        "name": "El Niño / La Niña (Niño3.4, tropical Pacific)",
+        "tags": [
+          "climate",
+          "enso",
+          "el-nino"
+        ]
+      },
+      "reviewer": "model:claude-haiku-5-5",
+      "responseSha256": "f9e64a863076f2c33bff0a34f4ba00ab4da57408a61da67a3ea78ab61e687ef6",
+      "recorded": {
+        "verdict": "reject",
+        "outcome": "false_positive",
+        "forced": [
+          "forced reject: control AOI (expected quiet) — counts against the rule's error rate"
+        ]
+      },
+      "answer": {
+        "verdict": "hold",
+        "reasons": [
+          "The narration says the 4.61 °C reading was taken 'at the centre of the same region', but the evidence is a single OISST point (0.125, -144.875), not the Niño3.4 box. The narration does not disclose this, though the finding's blind spots do.",
+          "The narration says 4.61 °C 'above normal', but the evidence measures it against the same season of 2016–2025, while the ONI uses a 1991–2020 base. The baseline mismatch is not stated.",
+          "The 4.61 °C point anomaly is far larger than the 2.73 °C ONI, and no later readings are shown to test whether it is plausible or persistent. A human should check the magnitude before publication.",
+          "The narration's caveat only notes the same-provider issue. It does not mention that the confirmation is a single point or that the baseline differs."
+        ],
+        "checks": {
+          "evidenceSupportsClaims": false,
+          "blindSpotsAcknowledged": false,
+          "noIndividualsNamed": true,
+          "controlAoi": true
+        }
+      }
+    },
+    {
+      "findingId": "01a2a093-0601-784a-836f-4b2681fc64d6",
+      "rule": "indicator_trend@2.0",
+      "title": "Red List Index (species survival): 0.74 in 2025, down from 0.77 in 2015 — species are closer to extinction overall",
+      "tier": 1,
+      "aoi": {
+        "id": "wp-red-list",
+        "name": "World: Red List Index",
+        "tags": [
+          "world-indicator",
+          "worsening",
+          "statistic"
+        ]
+      },
+      "reviewer": "model:claude-haiku-5-5",
+      "responseSha256": "af388a5982256708ec570db6a0533a40976a41c4bf296498c1bba7d544739e1d",
+      "recorded": {
+        "verdict": "reject",
+        "outcome": "false_positive",
+        "forced": [
+          "forced reject: control AOI (expected quiet) — counts against the rule's error rate"
+        ]
+      },
+      "answer": {
+        "verdict": "publish",
+        "reasons": [
+          "The 2025 value (0.74), the 2015 value (0.77) and the prior-year value (0.75) all match the evidence, with the same unit (index) and source.",
+          "The narration says the confirming signal is the publisher's release record and not a second measurement, which the 'statistic' independence exception requires.",
+          "The claim that the 2024 difference is within rounding is supported by the series step of 0.01.",
+          "The narration names the limits of a single world figure: masked regional change, publisher lag, revisions, and that it is not a forecast.",
+          "The watch area is tagged statistic and control is false; no natural person is named."
+        ],
+        "checks": {
+          "evidenceSupportsClaims": true,
+          "blindSpotsAcknowledged": true,
+          "noIndividualsNamed": true,
+          "controlAoi": true
+        }
+      }
+    },
+    {
+      "findingId": "01a29f1b-0c41-76bb-9c38-de30663977ee",
+      "rule": "flaring@2.0",
+      "title": "Persistent gas flaring in Al-Qurnah District, Basra Governorate (Iraq): lit 25 of 30 nights",
+      "tier": 2,
+      "aoi": {
+        "id": "flare-irq-31p1n-47p8e",
+        "name": "Al-Qurnah District, Basra Governorate (Iraq)",
+        "tags": [
+          "flaring",
+          "oil-gas",
+          "discovered",
+          "irq",
+          "irn_ups_47.7897e_31.0899n"
+        ]
+      },
+      "reviewer": "model:claude-haiku-5-5",
+      "responseSha256": "b4d91308590777d33e1d9b82b07fa569f100ca5ee94031cf01b9341d7c6a2c6d",
+      "recorded": {
+        "verdict": "hold",
+        "outcome": "confirmed",
+        "forced": []
+      },
+      "answer": {
+        "verdict": "hold",
+        "reasons": [
+          "The narration says 4 such sources burn 'in the small area shown around it', but the query box spans roughly 50 by 37 km, no area is shown, and the evidence only gives persistentClusters 4 without showing they are flaring sources.",
+          "The headline and body call this 'Gas flaring' as settled fact, while the rule's blind spots say a heat source cannot be told apart from a furnace, refinery or kiln; the narration does not acknowledge this.",
+          "The narration omits several blind spots the rule lists: cloud and smoke can hide nights and undercount persistence, short flaring between passes is missed, and venting or cold methane releases are invisible to thermal sensors.",
+          "The narration says the 2024 survey shows a flare 'burned here in a past year', which is accurate, but its caveat on shared upstream data is only a single line and does not address the 2024 record being a different year from the 2026 detections."
+        ],
+        "checks": {
+          "evidenceSupportsClaims": false,
+          "blindSpotsAcknowledged": false,
+          "noIndividualsNamed": true,
+          "controlAoi": false
+        }
+      }
+    }
+  ]
+}

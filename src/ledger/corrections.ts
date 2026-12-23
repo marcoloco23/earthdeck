@@ -5,6 +5,8 @@
 //   retract    → `retracted` (reason)                      the case is withdrawn, and stays public
 //   supersede  → `retracted` (reason, supersededBy)        withdrawn because another case replaces it
 //   expire     → `status_changed` candidate|confirmed → expired (reason)   an unpublished case is dropped
+//   reinstate  → `reinstated` (from, reason)                a never-published case a machine closed by mistake
+//                is open again as `confirmed`; the closing events stay in the log (schema.ts, checkReinstate)
 //   renarrate  → `reviewed` (hold, "correction: <reason>") by the deciding reviewer, then a fresh
 //                `narrated` by the fixed template. The new text is NOT current until an independent
 //                review approves it; until then the page keeps the last reviewed text and says a
@@ -16,7 +18,7 @@
 // key and records who decided: the actor `reviewer:<handle>`.
 
 import { z } from "zod";
-import { applyEvent, checkAppend, checkReferences, eventPayload, type Finding, type FindingEvent } from "./schema.js";
+import { applyEvent, checkAppend, checkReferences, eventPayload, TERMINAL_STATUSES, type Finding, type FindingEvent } from "./schema.js";
 import type { EventInput, Ledger } from "./store.js";
 import { nowIso, uuidv7 } from "../util.js";
 
@@ -29,6 +31,7 @@ export const correction = z.discriminatedUnion("action", [
   z.object({ findingId: uuid, action: z.literal("supersede"), supersededBy: uuid, reason }).strict(),
   z.object({ findingId: uuid, action: z.literal("expire"), reason }).strict(),
   z.object({ findingId: uuid, action: z.literal("renarrate"), reason }).strict(),
+  z.object({ findingId: uuid, action: z.literal("reinstate"), reason }).strict(),
 ]);
 export type Correction = z.infer<typeof correction>;
 
@@ -91,7 +94,7 @@ export interface CorrectionsPlan {
 /** The note that marks a text correction in the ledger (and that the case page shows, without the prefix). */
 export const CORRECTION_NOTE = "correction: ";
 
-type Reader = Pick<Ledger, "get" | "eventsOf">;
+type Reader = Pick<Ledger, "get" | "eventsOf" | "list">;
 
 /** Would the ledger accept `inputs`, one after the other, on finding `f`? Throws the contract's own words if not. */
 function simulate(ledger: Reader, f: Finding, inputs: EventInput[]): void {
@@ -127,6 +130,14 @@ function eventsFor(ledger: Reader, f: Finding, c: Correction, o: PlanOptions): E
       const last = [...ledger.eventsOf(findingId)].reverse().find((e) => e.kind === "status_changed");
       if (f.status === "expired" && last?.kind === "status_changed" && last.to === "expired" && last.reason === c.reason) return []; // already applied
       return [{ kind: "status_changed", findingId, actor: o.actor, from: f.status, to: "expired", reason: c.reason }];
+    }
+    case "reinstate": {
+      if (f.reinstated && f.reinstated.reason === c.reason && f.reinstated.by === o.actor && f.status !== "false_positive" && f.status !== "expired") return []; // already applied
+      if (f.status !== "false_positive" && f.status !== "expired") throw new Error(`only a case closed as a false alarm or dropped can be reinstated (status is ${f.status})`);
+      // The watch keeps one open case per rule and area. If it has opened a new one since the closure, reopening the old one would make two.
+      const successor = f.aoi && ledger.list().find((g) => g.findingId !== findingId && g.rule.name === f.rule.name && g.aoi?.id === f.aoi!.id && !TERMINAL_STATUSES.includes(g.status) && g.createdAt > f.updatedAt);
+      if (successor) throw new Error(`since this case was closed the watch has opened a new one for the same rule and area (${successor.findingId}, ${successor.status}): reinstating would leave two open cases about one thing — leave this one closed, or close the new one first`);
+      return [{ kind: "reinstated", findingId, actor: o.actor, from: f.status, reason: c.reason }];
     }
     case "renarrate": {
       if (f.status === "candidate" || f.retracted || f.status === "expired" || f.status === "false_positive") {

@@ -113,7 +113,8 @@ test("replay: a case is named after where its source lies, in a box of at most 0
     const d = templateNarration(finding);
     assert.deepEqual(faithfulness(finding, d), [], pub.id);
     assert.deepEqual(personalNames(`${d.headline}\n${d.narrative}`, JSON.stringify(dossier(finding))), [], pub.id);
-    assert.match(d.headline, new RegExp(finding.evidence[0]!.values!.new_flare === 1 ? "new gas flare" : "[Gg]as flaring"));
+    assert.match(d.headline, new RegExp(finding.evidence[0]!.values!.new_flare === 1 ? "^Possible new gas flare" : "^Recurring night-time heat at a (listed gas flare|known flare site)"));
+    assert.doesNotMatch(d.headline, /[Gg]as flaring/, "the heat is never called flaring as a fact");
   }
 });
 

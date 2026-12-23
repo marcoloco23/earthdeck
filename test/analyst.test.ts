@@ -9,10 +9,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { novelty, runAnalyst, select, type AnalystLedger } from "../src/analyst/analyst.js";
+import { enforce, novelty, REVIEWER_SYSTEM, runAnalyst, select, type AnalystLedger } from "../src/analyst/analyst.js";
 import { TEMPLATE_VERSION, templateActor, templateVersion } from "../src/analyst/template.js";
 import { callJson, costUsd, ProviderError } from "../src/analyst/anthropic.js";
-import { canPublish, faithfulness, personalNames, type Narration } from "../src/analyst/checks.js";
+import { canPublish, faithfulness, personalNames, REVIEW_JSON_SCHEMA, reviewSchema, type Narration } from "../src/analyst/checks.js";
 import { anthropicProvider, reviewProvider } from "../src/analyst/providers.js";
 import { OverviewError } from "../src/errors.js";
 import { applyEvent, PUBLISH_POLICY_VERSION, type Finding, type FindingEvent, type Status } from "../src/ledger/schema.js";
@@ -35,7 +35,7 @@ function withText(fx: typeof NARRATION_FIXTURE, obj: unknown, model?: string) {
   return { ...fx, model: model ?? fx.model, content: [fx.content[0]!, { type: "text", text: JSON.stringify(obj) }] };
 }
 const review = (verdict: string, checks: Partial<Record<string, boolean>> = {}) =>
-  withText(REVIEW_FIXTURE, { verdict, reasons: [`reviewer says ${verdict}`], checks: { evidenceSupportsClaims: true, blindSpotsAcknowledged: true, noIndividualsNamed: true, controlAoi: false, ...checks } });
+  withText(REVIEW_FIXTURE, { verdict, reasons: [`reviewer says ${verdict}`], checks: { evidenceSupportsClaims: true, blindSpotsAcknowledged: true, noIndividualsNamed: true, ...checks } });
 
 function createdInput(o: { tier?: number; control?: boolean } = {}) {
   return {
@@ -257,6 +257,63 @@ test("analyst: control AOI → forced reject → false_positive, even if the rev
   assert.match(reviewed!.note as string, /forced reject: control AOI/);
   assert.equal(changed!.to, "false_positive");
   assert.equal(l.get(id)!.status, "false_positive");
+});
+
+test("analyst: a reviewer's reject holds the case — a model's say-so never closes one", async (t) => {
+  const l = new PolicyLedger();
+  const id = l.seed();
+  const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [review("reject", { evidenceSupportsClaims: false })] });
+  t.after(m.restore);
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
+  assert.deepEqual(r.rejected, []);
+  assert.deepEqual(r.held, [id]);
+  assert.deepEqual(l.events.map((e) => e.kind), ["narrated", "reviewed"], "no status_changed: the case is not closed");
+  const reviewed = l.events[1] as unknown as { verdict: string; note: string };
+  assert.equal(reviewed.verdict, "hold");
+  assert.match(reviewed.note, /forced hold: the reviewer's verdict was reject/);
+  assert.equal(l.get(id)!.status, "confirmed");
+});
+
+test("analyst: a ticked 'control area' box on an area that is not one changes nothing (production, 2026-12-23)", async (t) => {
+  const l = new PolicyLedger();
+  const id = l.seed();
+  // The answer that closed four cases: verdict publish, every check fine, and controlAoi: true.
+  const m = anthropicMock({ "claude-opus-5": [NARRATION_FIXTURE], "claude-sonnet-5": [review("publish", { controlAoi: true })] });
+  t.after(m.restore);
+  const r = await runAnalyst({ ledger: l as unknown as AnalystLedger, journal: journal(), ...MODELS });
+  assert.deepEqual(r.rejected, []);
+  assert.deepEqual(r.published, [id]);
+  assert.equal(l.get(id)!.status, "published");
+  // The model is no longer asked: neither the prompt nor the answer schema names the box.
+  assert.doesNotMatch(REVIEWER_SYSTEM, /controlAoi/);
+  assert.doesNotMatch(JSON.stringify(REVIEW_JSON_SCHEMA), /controlAoi/);
+});
+
+test("analyst: the five real reviews of 2026-12-23 — none is closed by the checkbox, whatever the verdict", () => {
+  const fx = JSON.parse(readFileSync("test/fixtures/analyst-reviews-2026-12-23.json", "utf8")) as {
+    reviews: { findingId: string; title: string; tier: number; aoi: Finding["aoi"]; recorded: { outcome: string }; answer: { verdict: "publish" | "hold" | "reject"; reasons: string[]; checks: Record<string, boolean> } }[];
+  };
+  assert.equal(fx.reviews.length, 5);
+  assert.equal(fx.reviews.filter((r) => r.recorded.outcome === "false_positive").length, 4, "what the old gate did");
+  const outcomes: string[] = [];
+  for (const r of fx.reviews) {
+    const f = applyEvent(null, { ...createdInput({ tier: r.tier }), v: 1, eventId: uuidv7(), findingId: r.findingId, prev: null, title: r.title, aoi: r.aoi } as unknown as FindingEvent);
+    assert.equal(f.aoi?.tags?.includes("control"), false, "none of the five areas is a control");
+    // The answer as reconstructed, with the box as the model ticked it …
+    const parsed = reviewSchema.parse(r.answer);
+    assert.equal("controlAoi" in parsed.checks, false, "the box is dropped on parse");
+    outcomes.push(enforce(f, parsed).verdict);
+    // … and every verdict the model could have given: none closes the case.
+    for (const verdict of ["publish", "hold", "reject"] as const) {
+      for (const ok of [true, false]) {
+        const out = enforce(f, reviewSchema.parse({ ...r.answer, verdict, checks: { ...r.answer.checks, evidenceSupportsClaims: ok, blindSpotsAcknowledged: ok } }));
+        assert.notEqual(out.verdict, "reject", `${r.findingId} ${verdict}/${ok}`);
+        if (verdict !== "publish" || !ok) assert.equal(out.verdict, "hold");
+      }
+    }
+  }
+  // Selous (accurate) and the Red List Index (accurate) pass; the two flares and El Niño are held on real points.
+  assert.deepEqual(outcomes, ["publish", "hold", "hold", "publish", "hold"]);
 });
 
 test("analyst: tier 3 is narrated and reviewed but never auto-published", async (t) => {

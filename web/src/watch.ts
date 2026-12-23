@@ -46,6 +46,7 @@ export interface Finding {
   notifications: { to: { kind: string; name: string; channel?: string }; publicAt: string; at: string }[];
   replies: { from: string; text: string; receivedAt: string }[];
   retracted: null | { at: string; reason: string };
+  reinstated?: { at: string; reason: string; closedAt: string };
   history: { at: string; kind: string; status: string; actor: string }[];
   eventCount: number;
   lastEventHash: string;
@@ -251,6 +252,7 @@ export function initWatch(
     page.appendChild(h);
     page.appendChild(el("p", "case-summary", f.summary));
     if (f.retracted) page.appendChild(el("p", "banner banner--danger", `Retracted ${dateOf(f.retracted.at)} — ${f.retracted.reason}`));
+    if (f.reinstated) page.appendChild(el("p", "banner", `Closed by mistake on ${dateOf(f.reinstated.closedAt)}, reinstated on ${dateOf(f.reinstated.at)}: ${f.reinstated.reason}`));
 
     page.appendChild(stepper(f));
 

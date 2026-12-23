@@ -5,6 +5,29 @@ status, next priorities. The live task pointer is in [CONTINUITY.md](CONTINUITY.
 
 ---
 
+## Session: 2026-12-23 — Analyst gate: a model cannot close a case; `reinstate`; reviewer measured
+
+Cause: the run of 2026-12-23 10:27 UTC closed four sound cases as false alarms because the reviewer (claude-haiku-5-5)
+ticked `checks.controlAoi` for areas that are not control areas and `enforce()` turned the tick into a reject.
+
+- [x] Gate (`src/analyst/analyst.ts`): only `isControl(f)` closes a case; `controlAoi` is gone from the review schema and
+      prompt (old answers still parse, the field is dropped); a model `reject` is recorded as a forced hold. Stated in TRUST.md.
+- [x] `reinstated` event + corrections action `reinstate` (reviewer only, from `false_positive`/`expired`, closing entry by
+      `model:`/`system:`, never published, no successor case open). Case page banner, metrics by status, JSON schema,
+      TRUST.md, `schema/README.md`, runbook. `docs/audits/2026-12-23_reinstate.proposed.json` (4 cases) — NOT applied.
+- [x] Templates say what the evidence shows: flaring (headline names the registry result, counts are counts of the case
+      box, last-lit date only where the evidence states it, furnace limit on listed flares), El Niño second check (one
+      grid cell, own ten-year normal, sign only), improvement (ring caveat no longer reversed), blind-spot caveats in
+      every template that lacked them. New template versions; a narrated, unpublished case is written and reviewed again.
+- [x] Flaring evidence keys renamed for new cases (`sourcesInCaseBox`, `registeredFlaresInCaseBox`, `registryYear`); the
+      summary states the last lit night. Rule version unchanged (no threshold or check changed).
+- [x] `terrakeep analyst --shadow` (`src/analyst/shadow.ts`): narration + review on a ledger copy, appends nothing.
+- Proof on a scratch copy of the production ledger (8,970 events replayed under a throwaway key, all accepted by
+  today's contract; the untouched copy verifies byte for byte; `verify.mjs` accepts the log with the new event).
+- Not deployed, nothing applied to production. Publishing stays paused.
+
+---
+
 ## Session: 2026-12-23 — Global Forest Watch: every forest area once a day, fires keep their share
 
 - [x] `Rule.everyHours` (forest_loss, improvement: 24): each area has its own fixed time in the day; about 150 of 605 per window.

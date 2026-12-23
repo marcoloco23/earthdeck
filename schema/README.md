@@ -72,3 +72,24 @@ asked about; those cases report "not reproducible" and are never guessed at.
 
 A `retracted` event may carry `supersededBy`: the id of the finding that replaces this one (a
 revised source, a duplicate). The ledger refuses an id that does not exist, or the finding's own.
+
+## Reopening a wrong machine closure
+
+A `reinstated` event (added 2026-12-23) returns a closed finding to `confirmed`. It carries
+`from` (`false_positive` or `expired`, the status it leaves) and a `reason` of at least ten
+characters. The ledger accepts it only when all of this holds:
+
+- the actor is `reviewer:<handle>`;
+- the finding's status is `false_positive` or `expired`, and equals `from`;
+- the event that closed it was written by a `model:` or `system:` actor, not by a reviewer;
+- the finding has a `confirmed` event (there is a state to return to) and was never public
+  (no `published`, `notified` or `resolved` step in its history).
+
+Nothing is rewritten: the closing `status_changed` event stays where it is, and the folded
+finding gains `reinstated: { at, by, reason, from, closedAt, closedBy }`. `status_changed`
+still has no step out of `false_positive` or `expired`; this event is the only way back. The
+analyst takes a reinstated finding up again as a case awaiting review, so the review that
+came with the wrong closure never publishes it. In a corrections file the action is `reinstate` (`findingId`, `reason`).
+
+A verifier built before this event existed rejects a log that contains one, as it would any
+unknown event kind. Logs without one verify exactly as before, byte for byte.

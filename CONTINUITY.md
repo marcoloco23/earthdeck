@@ -106,6 +106,17 @@ fires; arithmetic in `infra/README.md`, Quotas), effective with the next deploy.
 meta says "human review". (7) Machine: `/usr/local/bin/shasum` (Intel Homebrew perl) hangs; run
 `PATH=/usr/bin:$PATH scripts/deploy.sh`. (8) Reviewer key still missing; publishing paused.
 
+**2026-12-23 — analyst gate and reinstatement (PR `analyst-gate-reinstate`, not deployed, nothing applied):** the
+one live review run (10:27 UTC, claude-haiku-5-5) closed four sound cases as false alarms: the model ticked
+`checks.controlAoi` and `enforce()` trusted it. Now only the watch list's control tag closes a case; a model `reject`
+is a hold. New ledger event `reinstated` (corrections action `reinstate`); new template versions for most rules;
+`terrakeep analyst --shadow` measures a reviewer without appending. **Next, in this order:** (1) merge + deploy;
+(2) `scripts/run-job.sh corrections docs/audits/2026-12-23_reinstate.proposed.json --reviewer audit-2026-12-23`
+(dry run first), rename to `.applied.json`; (3) decide the reviewer model and the daily cap from the shadow numbers in
+the PR, then resume. The next analyst run re-narrates the held Al-Qurnah case and the four reinstated ones under the
+new template versions and reviews them again. Open: the El Niño second check is still one OISST cell (now described
+as such); a box-mean check from CPC's weekly Niño-3.4 file is the better confirmation and is not built.
+
 Read-only production access: `/opt/homebrew/bin/aws --profile personal --region us-east-1 …`
 (state bucket `earthdeck-state-185692190330`, logs `/aws/lambda/earthdeck`, 30-day retention).
 

@@ -209,7 +209,7 @@ test("renarrate refuses a rewrite that changes nothing, and a text the checks re
   assert.match(planCorrections(l, file({ findingId: A, action: "renarrate", reason: REASON }), { actor: ACTOR, narrate: failing }).refused[0]!.message, /fails the checks/);
   // The real template narrator writes this forest case, and what it writes is a valid `narrated` event.
   const body = templateNarrated(l.get(A)!);
-  assert.equal(body.actor, "template:forest_loss@2.0");
+  assert.equal(body.actor, "template:forest_loss@3.0");
   assert.ok(body.text.includes("412") || body.text.includes("38"));
   assert.equal(planCorrections(l, file({ findingId: A, action: "renarrate", reason: REASON }), { actor: ACTOR, narrate: templateNarrated }).ok, true);
 });

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": "PROPOSED, not applied. The analyst run of 2026-12-23 10:27 UTC closed four confirmed, unpublished cases as false alarms: the reviewing model ticked 'control area' for areas that are not one, and the gate of that day turned the tick into a rejection. Apply only after the fixed gate is deployed: scripts/run-job.sh corrections <this file> --reviewer audit-2026-12-23 (--dry-run first). Each case returns to confirmed and is reviewed again before anything is published.",
+  "corrections": [
+    {
+      "findingId": "01a262ca-3b9c-7613-b237-5c1d80f08252",
+      "action": "reinstate",
+      "reason": "Closed as a false alarm by a processing error: the reviewing model ticked 'control area' for an area that is not one. Nothing in the evidence was contradicted."
+    },
+    {
+      "findingId": "01a29f2f-b141-7390-a388-c92676b2aab9",
+      "action": "reinstate",
+      "reason": "Closed as a false alarm by a processing error: the reviewing model ticked 'control area' for an area that is not one. Nothing in the evidence was contradicted."
+    },
+    {
+      "findingId": "01a2a091-eb17-7b56-88c0-4b8105cccdb2",
+      "action": "reinstate",
+      "reason": "Closed as a false alarm by a processing error: the reviewing model ticked 'control area' for an area that is not one. Nothing in the evidence was contradicted."
+    },
+    {
+      "findingId": "01a2a093-0601-784a-836f-4b2681fc64d6",
+      "action": "reinstate",
+      "reason": "Closed as a false alarm by a processing error: the reviewing model ticked 'control area' for an area that is not one. Nothing in the evidence was contradicted."
+    }
+  ]
+}

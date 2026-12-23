@@ -119,6 +119,13 @@ the registry has something too cool for a flame (under 1,400 K) or of no stated 
 
 **Second signal.** A registry record of a flame-hot flare within 1 km; otherwise a later pass, at least 18 hours on.
 
+**What the case says.** The title and the text name what the registry establishes: "recurring night-time heat at a
+registered gas flare", "at a catalogued flare site", or a "possible new gas flare". The heat itself is never called
+flaring. The opening evidence also counts the recurring heat sources in the case's own box (at most 0.5° on a side)
+and how many of them lie on a registered flare (`sourcesInCaseBox`, `registeredFlaresInCaseBox`, `registryYear`;
+cases opened before 2026-12-23 hold the same numbers as `persistentClusters`, `vnfMatched`, `vnfYear`). Those two
+counts describe the box, not the source the case is about.
+
 **Thresholds.** All UNCONFIRMED: we have no measurement of the 7, 5 and 30 nights, 5 and 20 MW, or the distances. The
 registry files are pinned by checksum in `src/clients/flareRegistry.ts`.
 
@@ -179,7 +186,7 @@ already warm years. ERA5 also uses station data, so it is not fully separate.
 | Sea heat | the sea surface (Coral Reef Watch) is over the "strong heatwave" line for 5 days or more: 1.5 °C over normal, or twice the gap between normal and the warmest tenth if that is more | NOAA OISST is at least 1.5 °C over its own normal on every one of those days it has (it must have 60 % of them) |
 | River | modelled flow (GloFAS) is above every same-season day of the last 20 years for 2 days or more | a river gauge where one is open (USGS, WSV), otherwise a flood reported by NASA EONET within 100 km |
 | Air | for 3 days or more, fine dust (CAMS) is more than 25 % over the season's 95th percentile or the WHO guideline of 15 µg/m³, whichever is higher | ground monitors (OpenAQ) are over 15 µg/m³ and at least 1.25 times their previous 30-day median |
-| El Niño / La Niña | NOAA's index has just met NOAA's own definition: five seasons in a row beyond ±0.5 °C | OISST in the central Pacific is off by 0.3 °C or more the same way (another product, not another agency) |
+| El Niño / La Niña | NOAA's index has just met NOAA's own definition: five seasons in a row beyond ±0.5 °C | OISST at one grid cell on the equator at 145° W is off by 0.3 °C or more the same way, against its own last ten years (another product, not another agency; one cell, not the Niño-3.4 box mean, so only the sign is compared) |
 | Earthquake | the USGS reports magnitude 7.0 or more | EMSC, a separate agency, located it within 60 seconds and 100 km |
 
 A reading that finds no second signal in time expires.
