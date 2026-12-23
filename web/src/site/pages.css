@@ -83,6 +83,32 @@
   .case-hero-geom {
     aspect-ratio: 5 / 2;
   }
+  /* A narrow screen opens on what happened, where, when and how sure. The picture of the place, which
+     is not a picture of the event and comes from another server, follows those. The article's parts
+     become the page's own rows for that; the order in the document stays as it is. */
+  .case-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .case-layout .case {
+    display: contents;
+  }
+  .case-layout .case > * {
+    order: 3;
+    width: 100%;
+    max-width: 44rem;
+  }
+  .case-layout .case > :is(.case-head, .glance) {
+    order: 1;
+  }
+  .case-layout .case > .case-head {
+    padding-top: 0.75rem;
+  }
+  .case-map {
+    order: 2;
+    max-width: 44rem;
+    margin-top: 1rem;
+  }
 }
 @media (min-width: 1000px) {
   .case-layout {

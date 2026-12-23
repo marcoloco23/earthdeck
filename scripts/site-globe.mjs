@@ -14,6 +14,7 @@ import { chromium } from "playwright";
 const PUB = new URL("../web/site/public/", import.meta.url).pathname;
 const src = readFileSync(new URL("../src/watch/site-render.ts", import.meta.url), "utf8");
 const [lon0, lat0] = /GLOBE_CENTER = \[(-?\d+), (-?\d+)\]/.exec(src).slice(1).map(Number);
+const eye = Number(/GLOBE_DISTANCE = ([\d.]+)/.exec(src)[1]); // the eye's distance from the Earth's centre, in radii
 const SRC = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=BlueMarble_ShadedRelief_Bathymetry&STYLES=&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=4096&HEIGHT=2048&FORMAT=image/jpeg";
 
 const res = await fetch(SRC);
@@ -22,7 +23,7 @@ const jpeg = `data:image/jpeg;base64,${Buffer.from(await res.arrayBuffer()).toSt
 const browser = await chromium.launch();
 const page = await browser.newPage();
 const [globe, earth] = await page.evaluate(
-  async ({ jpeg, lon0, lat0 }) => {
+  async ({ jpeg, lon0, lat0, eye }) => {
     const img = new Image();
     img.src = jpeg;
     await img.decode();
@@ -39,18 +40,23 @@ const [globe, earth] = await page.evaluate(
     const [l0, p0] = [lon0 * rad, lat0 * rad];
     for (let j = 0; j < N * 2; j++)
       for (let i = 0; i < N * 2; i++) {
-        const x = (i + 0.5) / N - 1;
-        const y = 1 - (j + 0.5) / N;
-        const r2 = x * x + y * y;
-        if (r2 >= 1) continue;
-        const z = Math.sqrt(1 - r2);
+        // The picture's edge is the globe's edge as seen from `eye` radii away: follow the line of
+        // sight through this pixel to where it meets the sphere (the live map's view, not one from infinity).
+        const sx = (i + 0.5) / N - 1;
+        const sy = 1 - (j + 0.5) / N;
+        const rho = Math.hypot(sx, sy);
+        if (rho >= 1) continue;
+        const g = Math.atan(rho / Math.sqrt(eye * eye - 1));
+        const t = eye * Math.cos(g) - Math.sqrt(1 - (eye * Math.sin(g)) ** 2);
+        const [x, y] = rho ? [(t * Math.sin(g) * sx) / rho, (t * Math.sin(g) * sy) / rho] : [0, 0];
+        const z = eye - t * Math.cos(g);
         const lat = Math.asin(y * Math.cos(p0) + z * Math.sin(p0));
         const lon = l0 + Math.atan2(x, z * Math.cos(p0) - y * Math.sin(p0));
         const u = Math.floor((((lon / rad + 540) % 360) / 360) * img.width) % img.width;
         const v = Math.min(img.height - 1, Math.floor(((90 - lat / rad) / 180) * img.height));
         const a = (v * img.width + u) * 4;
         const b = (j * N * 2 + i) * 4;
-        const shade = 0.55 + 0.45 * Math.sqrt(z); // darker toward the limb, so it reads as a ball
+        const shade = 0.55 + 0.45 * Math.sqrt(Math.max(0, (z - 1 / eye) / (1 - 1 / eye))); // darker toward the limb, so it reads as a ball
         for (let k = 0; k < 3; k++) out.data[b + k] = s[a + k] * shade;
         out.data[b + 3] = 255;
       }
@@ -64,7 +70,7 @@ const [globe, earth] = await page.evaluate(
     };
     return [scaled(big, N, N), scaled(full, 1440, 720)];
   },
-  { jpeg, lon0, lat0 },
+  { jpeg, lon0, lat0, eye },
 );
 await browser.close();
 for (const [name, url] of [["globe.webp", globe], ["earth.webp", earth]]) {

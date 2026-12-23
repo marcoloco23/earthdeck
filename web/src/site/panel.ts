@@ -1,7 +1,7 @@
-// The landing's reading column: five modes (Cases, Planet, Live, Metrics, About), the case list and
-// its filters, a case opened in full without leaving the map, the planet dashboard, and the metrics
-// screen. On a phone it is a bottom sheet (peek / half / full). It runs from api/map.json alone; the
-// map chunk joins when it arrives and listens to the same hub.
+// The landing's panel: six modes (Today, Cases, Planet, Live, Record, About), the case list and its
+// filters, a case opened in full without leaving the map, the vital signs, and the record's own
+// numbers. On a phone it is a bottom sheet (peek / half / full). It runs from the server-rendered
+// page and api/map.json; the map chunk joins when it arrives and listens to the same hub.
 //
 // Ledger text is public input: every string from data goes in with textContent. The one exception
 // is a case's own server-rendered article (fetched from its static page on this site, already
@@ -81,10 +81,20 @@ export function mountPanel(hub: Hub): void {
       e.preventDefault();
       hub.touch();
       const m = t.dataset.mode as Mode;
-      hub.set({ mode: m, open: false, panel: true });
-      if (phone.matches && snap === "peek") setSnap("half");
+      go(m);
     });
   }
+  /** Switch mode from a tap or click: the new content fades in (a key press switches at once). */
+  let fadeNext = false;
+  function go(m: Mode): void {
+    fadeNext = hub.get().mode !== m || hub.get().open;
+    hub.set({ mode: m, open: false, panel: true });
+    fadeNext = false;
+    if (phone.matches && snap === "peek") setSnap("half");
+  }
+  const fadeIn = (n: HTMLElement | null | undefined) => {
+    if (n && fadeNext && !reducedMotion()) n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: EASE_OUT });
+  };
   tablist?.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     e.preventDefault();
@@ -101,7 +111,11 @@ export function mountPanel(hub: Hub): void {
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on ? 0 : -1;
     }
-    for (const [m, p] of panes) p?.classList.toggle("is-on", m === v.mode && !v.open);
+    for (const [m, p] of panes) {
+      const on = m === v.mode && !v.open;
+      if (on && !p?.classList.contains("is-on")) fadeIn(p);
+      p?.classList.toggle("is-on", on);
+    }
     caseView.hidden = !v.open;
     panel!.dataset.mode = v.mode;
     if (v.mode === "planet") void loadPulse();
@@ -119,21 +133,37 @@ export function mountPanel(hub: Hub): void {
   }
   function renderFold(v: View): void {
     const folded = !v.panel && !phone.matches;
+    // The stage (what the panel leaves free) just changed: the map re-centres the globe in it.
+    if (hero!.classList.contains("is-folded") !== folded) window.setTimeout(() => hub.emit("inset", {}), 0);
     hero!.classList.toggle("is-folded", folded);
-    body!.inert = folded;
+    body!.inert = folded || (phone.matches && snap === "peek"); // lowered to its tabs, the text is out of reach
     const open = phone.matches ? snap === "full" : !folded;
     toggle?.setAttribute("aria-expanded", String(open));
     toggle?.setAttribute("aria-label", phone.matches ? (open ? "Make the panel smaller" : "Make the panel bigger") : open ? "Hide the panel" : "Show the panel");
   }
 
   // Bottom sheet: 1:1 drag on the grip + tabs, momentum-projected snap, drawer curve to settle.
+  // Half open leaves the globe the larger part of the screen (58 %): it is the page's subject.
+  const HALF_DOWN = 0.58;
   let snap: Snap = "half";
   const safeBottom = () => parseFloat(getComputedStyle(panel!).getPropertyValue("padding-bottom")) || 0;
   const offsets = (): Record<Snap, number> => {
     const h = panel!.offsetHeight;
-    return { full: 0, half: Math.round(h * 0.45), peek: Math.max(0, h - 76 - safeBottom()) }; // .45 = --sheet-h in landing.css
+    return { full: 0, half: Math.round(h * HALF_DOWN), peek: Math.max(0, h - 76 - safeBottom()) }; // = --sheet-h in landing.css
+  };
+  // At rest, the text's box ends at the screen's edge instead of running on below it. Everything in it
+  // can then be brought into view by scrolling the text alone: a focus, a screen reader's step or a
+  // "scroll into view" that had to reach below the screen would scroll the whole page instead and
+  // push the map out. While the sheet moves the box is whole, so nothing is cut off on the way.
+  let resting = 0;
+  const fit = (on: boolean): void => {
+    window.clearTimeout(resting);
+    const room = on && phone.matches ? panel!.offsetHeight - offsets()[snap] - body!.offsetTop : -1;
+    body!.style.maxHeight = room >= 0 ? `${room}px` : "";
+    panel!.classList.toggle("is-fit", room >= 0);
   };
   function setSnap(s: Snap, velocity = 0): void {
+    fit(false);
     snap = s;
     panel!.dataset.snap = s;
     const y = offsets()[s];
@@ -143,10 +173,28 @@ export function mountPanel(hub: Hub): void {
     if (phone.matches) hero!.style.setProperty("--sheet-h", `${panel!.offsetHeight - y}px`);
     else hero!.style.removeProperty("--sheet-h");
     renderFold(hub.get());
-    window.setTimeout(() => hub.emit("inset", {}), reducedMotion() ? 0 : 400); // once the sheet has settled
+    // The map is told at once where the sheet will rest (the stage is laid out from --sheet-h already),
+    // so its centre moves with the sheet and not after it, and a flight begun in the same moment aims at
+    // the right place. Once more when the sheet has settled, for whatever changed meanwhile.
+    hub.emit("inset", {});
+    resting = window.setTimeout(
+      () => {
+        fit(true);
+        hub.emit("inset", {});
+      },
+      reducedMotion() ? 0 : 400,
+    );
   }
+  /** Past its top the sheet gives way less and less, 20 px at most: further and its tabs would slide under the header and its foot would leave the screen's edge. */
+  const bandUp = (y: number): number => -((-y * 0.55 * 20) / (20 + 0.55 * -y));
   const grip = panel.querySelector<HTMLElement>(".panel-grip");
   const dragZone = [grip, panel.querySelector<HTMLElement>(".panel-head")].filter((x): x is HTMLElement => !!x);
+  /** px/s at the moment of release. A finger that came to rest before lifting throws nothing: the last moves are old by then. */
+  const releaseSpeed = (hist: [number, number][], at: number): number => {
+    const [y0, t0] = hist[0]!;
+    const [y1, t1] = hist[hist.length - 1]!;
+    return t1 > t0 && at - t1 < 80 ? ((y1 - y0) / (t1 - t0)) * 1000 : 0;
+  };
   let drag: { start: number; base: number; id: number; hist: [number, number][]; moved: boolean } | null = null;
   for (const z of dragZone) {
     z.addEventListener("pointerdown", (e) => {
@@ -162,10 +210,11 @@ export function mountPanel(hub: Hub): void {
       drag.moved = true;
       (e.target as Element).setPointerCapture?.(e.pointerId);
       panel.style.transition = "none";
+      fit(false);
     }
     const o = offsets();
     let y = drag.base + dy;
-    if (y < 0) y = -((-y * 0.55 * 60) / (60 + 0.55 * -y)); // rubber-band past the top
+    if (y < 0) y = bandUp(y); // rubber-band past the top
     y = Math.min(o.peek + 40, y);
     panel.style.transform = `translateY(${y}px)`;
     drag.hist.push([e.clientY, e.timeStamp]);
@@ -176,19 +225,77 @@ export function mountPanel(hub: Hub): void {
     const d = drag;
     drag = null;
     if (!d.moved) return;
-    const [y0, t0] = d.hist[0]!;
-    const [y1, t1] = d.hist[d.hist.length - 1]!;
-    const v = t1 > t0 ? ((y1 - y0) / (t1 - t0)) * 1000 : 0;
+    const v = releaseSpeed(d.hist, e.timeStamp);
     const now = d.base + (e.clientY - d.start);
     setSnap(nearestSnap(now, v, offsets()), Math.abs(v));
-    // A drag that ends on a tab must not also switch it.
-    addEventListener("click", (c) => c.stopPropagation(), { capture: true, once: true });
+    if (e.pointerType === "mouse") swallowClick(); // a mouse drag that ends on a tab must not also switch it (a finger's drag makes no click)
   };
+  /** Stop the click a finished drag may produce, and only that one: the guard is gone again in a moment. */
+  function swallowClick(): void {
+    const stop = (c: Event) => c.stopPropagation();
+    addEventListener("click", stop, { capture: true, once: true });
+    window.setTimeout(() => removeEventListener("click", stop, true), 350);
+  }
   addEventListener("pointerup", endDrag);
   addEventListener("pointercancel", endDrag);
   const onPhone = () => setSnap(phone.matches ? snap : "half");
   phone.addEventListener("change", onPhone);
   addEventListener("resize", () => phone.matches && setSnap(snap));
+
+  // The text itself is a handle too, so one thumb is enough. Below "full" any vertical drag on it
+  // moves the sheet (CSS keeps the browser from scrolling it there: touch-action none); at "full" the
+  // text scrolls, and pulling down from its very top lowers the sheet. Touch events, because the
+  // browser ends a pointer stream the moment it decides a gesture is a scroll.
+  let touch: { y0: number; x0: number; base: number; hist: [number, number][]; mode: "?" | "sheet" | "text" } | null = null;
+  const sheetTo = (y: number) => {
+    const o = offsets();
+    if (y < 0) y = bandUp(y);
+    panel.style.transform = `translateY(${Math.min(o.peek + 40, y)}px)`;
+  };
+  body.addEventListener(
+    "touchstart",
+    (e) => {
+      const t = e.touches[0];
+      touch = phone.matches && e.touches.length === 1 && t ? { y0: t.clientY, x0: t.clientX, base: offsets()[snap], hist: [[t.clientY, e.timeStamp]], mode: "?" } : null;
+    },
+    { passive: true },
+  );
+  body.addEventListener(
+    "touchmove",
+    (e) => {
+      const t = e.touches[0];
+      if (!touch || !t) return;
+      const [dy, dx] = [t.clientY - touch.y0, t.clientX - touch.x0];
+      if (touch.mode === "?") {
+        if (snap === "full") {
+          // Decided on the first move, while the browser still lets us take the gesture.
+          touch.mode = dy > 0 && Math.abs(dy) > Math.abs(dx) && body.scrollTop <= 0 ? "sheet" : "text";
+        } else {
+          if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return; // a tap stays a tap
+          touch.mode = Math.abs(dy) > Math.abs(dx) ? "sheet" : "text";
+        }
+        if (touch.mode === "sheet") {
+          panel.style.transition = "none";
+          fit(false);
+        }
+      }
+      if (touch.mode !== "sheet") return;
+      if (e.cancelable) e.preventDefault();
+      sheetTo(touch.base + dy);
+      touch.hist.push([t.clientY, e.timeStamp]);
+      if (touch.hist.length > 6) touch.hist.shift();
+    },
+    { passive: false },
+  );
+  const endTouch = (e: TouchEvent) => {
+    const d = touch;
+    touch = null;
+    if (!d || d.mode !== "sheet") return;
+    const v = releaseSpeed(d.hist, e.timeStamp);
+    setSnap(nearestSnap(d.base + (d.hist[d.hist.length - 1]![0] - d.y0), v, offsets()), Math.abs(v));
+  };
+  body.addEventListener("touchend", endTouch);
+  body.addEventListener("touchcancel", endTouch);
 
   // ---- Cases: the tally as filter, topic + time, the list ---------------------------------------------
   const pane = panes.get("cases")!;
@@ -387,7 +494,16 @@ export function mountPanel(hub: Hub): void {
     articles.set(id, p);
     return p;
   }
-  const MODE_NAME: Record<Mode, string> = { cases: "the list", planet: "Planet", live: "Live", metrics: "Metrics", about: "About" };
+  // A case's page is asked for as soon as the reader reaches for its row (the press, or resting the
+  // pointer on it), so it is usually there by the time the click lands.
+  const thrifty = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+  const reach = (e: Event) => {
+    const id = (e.target as Element).closest?.<HTMLElement>("a.case-row[data-case], a.sit-link[data-case]")?.dataset.case;
+    if (id) void fetchArticle(id);
+  };
+  body.addEventListener("pointerdown", reach, { passive: true });
+  if (!thrifty && matchMedia("(hover: hover) and (pointer: fine)").matches) body.addEventListener("pointerover", reach, { passive: true });
+  const MODE_NAME: Record<Mode, string> = { today: "Today", cases: "the list", planet: "Planet", live: "Live", metrics: "the record", about: "About" };
   let shown: string | null = null;
   async function renderCase(v: View): Promise<void> {
     if (!v.open || !v.sel) {
@@ -411,7 +527,20 @@ export function mountPanel(hub: Hub): void {
     if (c) caseView.appendChild(overlayChips(c));
     const box = el("div", "cv-body");
     box.tabIndex = -1;
-    box.appendChild(el("p", "cv-loading", c ? c.title : "Loading the case…"));
+    // Until its page has arrived: what the map data already knows, laid out as the case's own head, so
+    // nothing jumps when the rest comes in.
+    if (c) {
+      const wait = el("article", "case");
+      const head = el("header", "case-head");
+      const top = el("div", "case-top");
+      const badge = el("span", "status-badge");
+      badge.append(el("span", `key key--${c.group}`), c.statusLabel);
+      top.appendChild(badge);
+      const h = el("h2", "case-h", c.title);
+      head.append(top, h, el("p", "case-sub", c.meta));
+      wait.appendChild(head);
+      box.appendChild(wait);
+    } else box.appendChild(el("p", "cv-loading", "Loading the case…"));
     caseView.appendChild(box);
     body!.scrollTop = 0;
     const art = await fetchArticle(id);
@@ -425,12 +554,13 @@ export function mountPanel(hub: Hub): void {
       return;
     }
     box.appendChild(art);
-    wireCopy(art);
+    wireCopy(art, true);
     mountReplyForms(art);
     const vb = art.querySelector<HTMLElement>(".verify");
     const tech = art.querySelector<HTMLDetailsElement>("details.tech");
     if (vb && tech) tech.addEventListener("toggle", () => tech.open && void verifyCase(vb, root), { once: true });
-    if (!reducedMotion()) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: EASE_OUT });
+    // The head was already there; what is new fades in under it.
+    if (!reducedMotion()) for (const n of art.children) if (!n.matches("header")) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: EASE_OUT });
     box.focus({ preventScroll: true }); // a screen reader starts at the case
   }
   function closeCase(): void {
@@ -564,7 +694,7 @@ export function mountPanel(hub: Hub): void {
   const goCases = (patch: Partial<View>, bbox?: [number, number, number, number] | null) => {
     hub.touch();
     hub.set({ mode: "cases", open: false, metric: null, groups: [...GROUPS], topics: [...TOPICS], win: 0, end: null, ...patch });
-    body.scrollTop = 0;
+    body!.scrollTop = 0;
     if (bbox) hub.emit("fit", { bbox, maxZoom: 7 });
   };
   type Segment = [cls: string, n: number];
@@ -715,26 +845,116 @@ export function mountPanel(hub: Hub): void {
   if (location.hash === "#challenge") toChallenge();
   addEventListener("hashchange", () => location.hash === "#challenge" && toChallenge());
 
-  // ---- Situation: the strip opens Planet at the briefing; indicator items scroll to their row ----
-  const toBrief = () => document.getElementById("sit-brief")?.scrollIntoView({ block: "start", behavior: smooth() });
-  document.querySelector<HTMLAnchorElement>(".sit-strip[data-situation]")?.addEventListener("click", (e) => {
+  // ---- Today: links into the other modes; a briefing line or a tile opens its vital sign ----------
+  const flag = (n: HTMLElement | null) => {
+    if (!n) return;
+    // Within the panel only: scrollIntoView would move the page as well.
+    body!.scrollTo({ top: body!.scrollTop + n.getBoundingClientRect().top - body!.getBoundingClientRect().top - 8, behavior: smooth() });
+    n.classList.add("is-flagged");
+    window.setTimeout(() => n.classList.remove("is-flagged"), 2200);
+  };
+  body.addEventListener("click", (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const t = e.target as Element;
+    const to = t.closest<HTMLAnchorElement>("a[data-go]");
+    if (to && MODES.includes(to.dataset.go as Mode)) {
+      e.preventDefault();
+      hub.touch();
+      go(to.dataset.go as Mode);
+      return;
+    }
+    const tile = t.closest<HTMLAnchorElement>("a.vt[data-vital], a.sit-link[data-indicator]");
+    if (!tile) return;
     e.preventDefault();
     hub.touch();
-    hub.set({ mode: "planet", open: false, panel: true });
-    if (phone.matches && snap === "peek") setSnap("half");
-    requestAnimationFrame(toBrief);
+    const id = (tile.getAttribute("href") ?? "").slice(1);
+    go("planet");
+    if (phone.matches && snap !== "full") setSnap("full");
+    // A world-pulse row only exists once that list has loaded.
+    void (id.startsWith("pulse-") ? loadPulse() : Promise.resolve()).then(() => requestAnimationFrame(() => flag(document.getElementById(id))));
   });
-  body.addEventListener("click", (e) => {
-    const a = (e.target as Element).closest<HTMLAnchorElement>("a.sit-link[data-indicator]");
-    if (!a) return;
-    e.preventDefault();
-    void loadPulse().then(() => {
-      const row = document.getElementById(`pulse-${a.dataset.indicator}`);
-      if (!row) return;
-      row.scrollIntoView({ block: "center", behavior: smooth() });
-      row.classList.add("is-flagged");
+
+  // ---- Planet: the vital signs (drawn by the server; this adds what needs the reader) --------------------
+  // How old each reading is, by the reader's own clock: a page left open, or an export that fell
+  // behind, says so by itself.
+  const DAY = 86_400_000;
+  const periodEnd = (asOf: string) => (asOf.length >= 10 ? Date.parse(`${asOf.slice(0, 10)}T00:00:00Z`) : Date.UTC(Number(asOf.slice(0, 4)), Number(asOf.slice(5, 7)), 0));
+  for (const n of body.querySelectorAll<HTMLElement>("[data-vital][data-asof]")) {
+    const age = Math.floor((Date.now() - periodEnd(n.dataset.asof!)) / DAY);
+    if (!(age > Number(n.dataset.staleAfter))) continue;
+    n.classList.add("is-old");
+    const o = n.querySelector<HTMLElement>(".vt-old, .vc-old");
+    if (!o) continue;
+    o.hidden = false;
+    if (o.classList.contains("vc-old") && !o.textContent) o.textContent = `This reading is ${age} days old: the source has not published a newer value, or this page has not been refreshed.`;
+  }
+  // "Show … on the map": the layer goes through the shared view, so the map, the Live list and a copied link agree.
+  const mapBtns = [...body.querySelectorAll<HTMLButtonElement>("button.vc-map[data-layer]")];
+  for (const b of mapBtns) {
+    b.addEventListener("click", () => {
+      hub.touch();
+      const id = b.dataset.layer!;
+      const l = hub.get().layers.filter((x) => x !== id);
+      const on = !hub.get().layers.includes(id);
+      hub.set({ layers: on ? [...l, id] : l });
+      if (!on) return;
+      const [lon, lat, zoom] = (b.dataset.look ?? "").split(",").map(Number);
+      if (Number.isFinite(lon) && Number.isFinite(lat) && Number.isFinite(zoom)) hub.emit("look", { center: [lon!, lat!], zoom: zoom! });
+      if (phone.matches && snap === "full") setSnap("half"); // let the map be seen
     });
+  }
+  const syncMapBtns = (v: View) => {
+    for (const b of mapBtns) b.setAttribute("aria-pressed", String(v.layers.includes(b.dataset.layer!)));
+  };
+  // Read a chart: the pointer picks the nearest measurement; a line, a dot and the number say which.
+  type VitalData = { id: string; chart: "line" | "bars"; seriesUnit: string; series: { t: string; v: number }[] };
+  let vitals: Promise<Map<string, VitalData>> | null = null;
+  const loadVitals = () =>
+    (vitals ??= fetch(`${root}api/vitals.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ vitals?: VitalData[] }>) : null))
+      .then((j) => new Map((j?.vitals ?? []).map((v) => [v.id, v])))
+      .catch(() => new Map()));
+  const BOX = { w: 340, h: 136, l: 40, r: 8, t: 8, b: 22 }; // = CARD_BOX in src/watch/vitals-html.ts
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const tick = (t: string) => (t.length <= 4 ? t : t.length >= 10 ? fmtDay(t) : `${MON[Number(t.slice(5, 7)) - 1]} ${t.slice(0, 4)}`);
+  async function readChart(svg: SVGSVGElement, clientX: number): Promise<void> {
+    const card = svg.closest<HTMLElement>("[data-vital]");
+    const d = (await loadVitals()).get(card?.dataset.vital ?? "");
+    const hover = svg.querySelector<SVGGElement>(".ch-hover");
+    const read = card?.querySelector<HTMLElement>(".vc-read");
+    if (!d || !hover || !read || d.series.length < 2) return;
+    const r = svg.getBoundingClientRect();
+    const k = Math.max(0, Math.min(1, (((clientX - r.left) / r.width) * BOX.w - BOX.l) / (BOX.w - BOX.l - BOX.r)));
+    const n = d.series.length;
+    const bars = d.chart === "bars";
+    const i = bars ? Math.min(n - 1, Math.floor(k * n)) : Math.round(k * (n - 1));
+    const p = d.series[i]!;
+    const [lo, hi] = [Number(svg.dataset.lo), Number(svg.dataset.hi)];
+    const x = BOX.l + (bars ? (i + 0.5) / n : i / (n - 1)) * (BOX.w - BOX.l - BOX.r);
+    const y = BOX.t + (1 - (p.v - lo) / (hi - lo)) * (BOX.h - BOX.t - BOX.b);
+    const [line, dot] = [hover.querySelector("line")!, hover.querySelector("circle")!];
+    line.setAttribute("x1", x.toFixed(1));
+    line.setAttribute("x2", x.toFixed(1));
+    dot.setAttribute("cx", x.toFixed(1));
+    dot.setAttribute("cy", y.toFixed(1));
+    hover.removeAttribute("hidden");
+    read.textContent = `${tick(p.t)}: ${String(p.v).replace("-", "−")} ${d.seriesUnit}`;
+    card!.classList.add("is-read");
+  }
+  const chartOf = (e: Event) => (e.target as Element).closest?.<SVGSVGElement>("svg.vc-chart") ?? null;
+  body.addEventListener("pointermove", (e) => {
+    const svg = chartOf(e);
+    if (svg) void readChart(svg, e.clientX);
+  });
+  body.addEventListener("pointerdown", (e) => {
+    const svg = chartOf(e);
+    if (svg) void readChart(svg, e.clientX);
+  });
+  body.addEventListener("pointerout", (e) => {
+    const svg = chartOf(e);
+    if (!svg || svg.contains(e.relatedTarget as Node | null) || (e as PointerEvent).pointerType !== "mouse") return;
+    svg.querySelector(".ch-hover")?.setAttribute("hidden", "");
+    svg.closest(".vc")?.classList.remove("is-read");
   });
 
   // ---- Esc: innermost first ------------------------------------------------------------------------
@@ -751,13 +971,21 @@ export function mountPanel(hub: Hub): void {
   // ---- wire up --------------------------------------------------------------------------------------
   let lastSel: string | null = null;
   let listScroll = 0;
+  let listSnap: Snap | null = null;
   hub.subscribe((v, prev, origin) => {
     if (origin === "camera") return;
     if (v.mode !== prev.mode || v.open !== prev.open) {
-      if (v.open && !prev.open) listScroll = body.scrollTop;
+      if (v.open && !prev.open) {
+        listScroll = body.scrollTop;
+        listSnap = snap;
+      }
       renderMode(v);
-      // A new mode starts at its top; closing a case returns to where the list was.
-      body.scrollTop = !v.open && prev.open && v.mode === prev.mode ? listScroll : 0;
+      // A new mode starts at its top; closing a case returns to where the list was, and the sheet to
+      // the height it had: reading a case may have raised it over the map.
+      const back = !v.open && prev.open;
+      if (back && listSnap && phone.matches && snap !== listSnap) setSnap(listSnap);
+      if (back) listSnap = null;
+      body.scrollTop = back && v.mode === prev.mode ? listScroll : 0;
     }
     if (v.panel !== prev.panel) renderFold(v);
     if (v.metric !== prev.metric) void renderMetricChip(v).then(() => renderList(hub.get()));
@@ -766,6 +994,7 @@ export function mountPanel(hub: Hub): void {
       renderList(v);
     }
     renderFilters(v);
+    if (v.layers !== prev.layers) syncMapBtns(v);
     if (v.sel !== lastSel) {
       lastSel = v.sel;
       markSel(v.sel);
@@ -775,6 +1004,7 @@ export function mountPanel(hub: Hub): void {
   const v0 = hub.get();
   renderMode(v0);
   renderFold(v0);
+  syncMapBtns(v0);
   setSnap("half");
   void hub.data.then(async (d) => {
     if (!d) return;

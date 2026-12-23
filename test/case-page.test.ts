@@ -12,6 +12,7 @@ import { applyCorrections, planCorrections, reviewerActor, type NarratedBody } f
 import { publishGates, type Evidence, type Finding } from "../src/ledger/schema.js";
 import { Ledger, type EventInput } from "../src/ledger/store.js";
 import { exportSite } from "../src/watch/export.js";
+import { dayImage, keyNumbers } from "../src/watch/site-render.js";
 import { collapseEvidence, explain, mergeCaveats, plainDay, plainHeadline, plainNumber, plainPlace, plainSummary, plainText, termsIn } from "../src/watch/plain.js";
 
 const ID = (c: string) => `01923e5a-0000-7000-8000-00000000000${c}`;
@@ -221,6 +222,63 @@ test("a published statistic is never called confirmed; a case its rule closed sa
   assert.deepEqual(stat.match(/.{60}(Second check|Yes — by|agreed with the first signal).{80}/g), null);
   assert.match(page(FORECAST), /Closed on 5 Oct 2026\. The storm turned away and never entered the watched area\./);
   assert.ok(!page(FORECAST).includes("This was a forecast."), "the outcome replaces the stock sentence");
+});
+
+test("at a glance: where, when and how sure before any prose; key numbers straight from the first reading; the day's own picture only where one can show the case", async () => {
+  const s = await site();
+  const page = s.page(STANDS);
+  const text = s.text(STANDS);
+  // Order: status and headline, then the glance, then the account.
+  assert.ok(page.indexOf('class="glance"') > page.indexOf('class="case-h"') && page.indexOf('class="glance"') < page.indexOf("case-summary"), "the glance sits between the headline and the text");
+  assert.match(page, /<dt>Where<\/dt><dd>Virunga \(DR Congo\) <span class="glance-geo">1\.40°S 29\.20°E<\/span><\/dd>/);
+  assert.match(page, /<dt>Seen<\/dt><dd><time datetime="2026-09-26T00:00:00Z">26 Sep 2026<\/time><\/dd>/);
+  assert.match(text, /How sure\s*Seen twice\. The second check \(\d+ \w+ 2026\) was a different data provider\./);
+  assert.match(page, /<ul class="keynums"><li><b>17<\/b> <span>strong heat detections<\/span><\/li><li><b>88\.4<\/b> <span>megawatts, the strongest<\/span><\/li><\/ul>/, "numbers come from the reading, rounded for reading, never recomputed");
+  assert.match(text, /As first measured: NASA fire detections, 26 Sep 2026\./);
+  // How sure never says more than the record does.
+  assert.match(s.text(WITHDRAWN), /How sure\s*Withdrawn\. This case no longer stands\./);
+  assert.match(s.text(DROPPED), /How sure\s*One signal only\. No second check has confirmed it\./);
+  assert.match(s.text(SAME_SENSOR), /The second check \(\d+ \w+ 2026\) was the same source again, on a later date\./, "a second pass of the same sensor is not called a different instrument");
+  // The life of the case, dated, in plain words; later readings fold into one line.
+  const when = page.slice(page.indexOf('<ol class="when">'), page.indexOf("</ol>", page.indexOf('<ol class="when">')));
+  assert.deepEqual([...when.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]!.replace(/&#39;|’/g, "'")).map((x) => x.split(".")[0]), [
+    "The satellite data this case rests on is dated to this day",
+    "Signal picked up by a rule",
+    "Second check passed: a different data provider",
+    "Account written by AI",
+    "Account checked by a separate reviewer",
+    "Published",
+    "4 later readings recorded, the latest on this day",
+  ]);
+  // Use it: proof, data, a citation that carries the ledger id; a withdrawn case's citation says so first.
+  assert.match(page, /<a class="btn" href="#verify" data-open="technical">Check the proof<\/a><a class="btn" href="..\/..\/..\/api\/ledger\/[\w-]+\.json">Get the data<\/a>/);
+  assert.match(page, new RegExp(`data-copy="TerraKeep: “[^"]+”\\. Seen 26 Sep 2026, published \\d+ \\w+ 2026\\. Ledger id ${STANDS}\\.[^"]*" data-label="Copy citation"`));
+  assert.match(s.page(WITHDRAWN), /data-copy="WITHDRAWN on \d+ \w+ 2026\. TerraKeep: /);
+  // A fire case gets that day's picture with its date and source in the caption; a forest total gets none.
+  assert.match(page, /<figure class="case-day"><img src="https:\/\/gibs\.earthdata\.nasa\.gov\/wms\/epsg4326\/best\/wms\.cgi\?[^"]*LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor,VIIRS_NOAA20_Thermal_Anomalies_375m_All[^"]*TIME=2026-09-26" width="800" height="450" alt="Satellite picture of Virunga \(DR Congo\) on 26 Sep 2026" loading="lazy"/);
+  assert.match(text, /26 Sep 2026, as the satellite saw it: true colour, with every place it measured strong heat that day in red \(NASA VIIRS on NOAA-20, via GIBS\)\. Cloud and smoke can hide the ground\. A red dot is a heat detection; it does not say what burned or why\./);
+  assert.ok(!s.page(DROPPED).includes("case-day"), "no daily picture is offered for a 90-day forest total");
+});
+
+test("key numbers and the day's picture: only what the rule defines, nothing guessed", () => {
+  const f = (rule: string, values: Record<string, number>, extra: Partial<Finding> = {}) =>
+    ({ rule: { name: rule, version: "1.0" }, evidence: [{ id: "e", kind: "alert", source: "x", datetime: "2026-10-13T00:00:00Z", values }], bbox: [37.75, -4.14, 38.56, -2.68], observedAt: "2026-10-13T00:00:00Z", aoi: { id: "a", name: "Tsavo West (KEN)" }, context: null, ...extra }) as unknown as Finding;
+  const fires = f("fires_in_protected", { detections: 10, maxFrp: 62.4, mystery: 7 }, { context: { baseline: { metric: "m", ringKm: 30, aoiValue: 8.398, regionalValue: 3.68, ratio: 2.282 } } } as unknown as Partial<Finding>);
+  assert.deepEqual(keyNumbers(fires, fires.evidence), [
+    { value: "10", label: "strong heat detections" },
+    { value: "62.4", label: "megawatts, the strongest" },
+    { value: "2.28×", label: "the rate in the 30 km around it" },
+  ]);
+  assert.deepEqual(keyNumbers(f("some_new_rule", { detections: 3 }), f("some_new_rule", { detections: 3 }).evidence), [], "a rule without defined key numbers shows none");
+  assert.deepEqual(keyNumbers(f("indicator_threshold", { anomaly_mkm2: -1.371, extent_mkm2: 5.169 }), f("indicator_threshold", { anomaly_mkm2: -1.371, extent_mkm2: 5.169 }).evidence).map((x) => x.value), ["5.17", "−1.37"]);
+  const d = dayImage(fires)!;
+  assert.equal(d.day, "2026-10-13");
+  const box = /BBOX=([-\d.,]+)/.exec(d.url)![1]!.split(",").map(Number);
+  assert.ok(box[0]! < 37.75 && box[2]! > 38.56 && box[1]! < -4.14 && box[3]! > -2.68, "the picture holds the whole watched area");
+  assert.equal(dayImage(f("forest_loss", { ha: 30 })), null);
+  assert.equal(dayImage(f("weather_extreme", { hazardCode: 1 })), null, "a heatwave cannot be seen in a photograph");
+  assert.match(dayImage(f("weather_extreme", { hazardCode: 2 }))!.url, /LAYERS=VIIRS_NOAA20_CorrectedReflectance_TrueColor&/, "a storm shows its clouds, without the heat layer");
+  assert.equal(dayImage(f("flaring", {}, { observedAt: "2017-06-01T00:00:00Z" })), null, "no picture from before the satellite flew");
 });
 
 test("readable: no raw floats, timestamps, tile numbers or bare coordinates in what a reader sees; jargon explained once", async () => {

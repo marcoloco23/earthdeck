@@ -3,6 +3,7 @@
 // skip, storage retention, and the export (api/situation*.json + the landing's strip).
 
 import { test } from "node:test";
+import { situationBrief } from "../src/watch/site-render.js";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -79,15 +80,16 @@ test("quiet when nothing fires", () => {
   assert.deepEqual(r.reasons, []);
 });
 
-test("U1 ENSO: newly declared phase → urgent; unchanged phase → not", () => {
+test("ENSO: a newly declared phase → watch, never urgent; an opened case alone sets no level", () => {
   // Fifth season ≥ +0.5 declares El Niño this release.
   assert.ok(codes([], { oni: oni([0.1, 0.6, 0.7, 0.8, 0.9, 1.0]) }).includes("enso_change"));
-  assert.equal(computeLevel([], { oni: oni([0.1, 0.6, 0.7, 0.8, 0.9, 1.0]) }, NOW).level, "urgent");
+  assert.equal(computeLevel([], { oni: oni([0.1, 0.6, 0.7, 0.8, 0.9, 1.0]) }, NOW).level, "watch");
   assert.ok(!codes([], { oni: oni([0.6, 0.7, 0.8, 0.9, 1.0, 1.1]) }).includes("enso_change"), "still El Niño: no change");
   assert.ok(!codes([], { oni: oni([0.1, 0.2, 0.1]) }).includes("enso_change"));
-  // An ENSO case opened this month also counts; one from last month doesn't.
-  assert.ok(codes([mk({ rule: "indicator_threshold", indicator: "enso", createdAt: "2026-09-03T00:00:00Z" })]).includes("enso_change"));
-  assert.ok(!codes([mk({ rule: "indicator_threshold", indicator: "enso", createdAt: "2026-08-20T00:00:00Z" })]).includes("enso_change"));
+  // A case that was only opened is not a reason: it may be closed again tomorrow.
+  const opened = computeLevel([mk({ rule: "indicator_threshold", indicator: "enso", createdAt: "2026-09-03T00:00:00Z" })], {}, NOW);
+  assert.equal(opened.level, "quiet");
+  assert.deepEqual(opened.reasons, []);
 });
 
 test("U2 quake: M7+ in 48 h → urgent; M6.8 or older → not", () => {
@@ -114,11 +116,11 @@ const daily = (today: number) => [
   { t: "2026-09-27", v: today },
 ];
 
-test("U4 sea ice below the record for the date → urgent; below p10 only → watch; normal → nothing", () => {
+test("sea ice below the record for the date → watch (a record low can last months); below p10 → watch; normal → nothing", () => {
   assert.equal(seaIceRecordFor(daily(3.4), "2026-09-27"), 3.5);
   const r1 = computeLevel([], { seaIce: [{ pole: "north", daily: daily(3.4), clim }] }, NOW);
-  assert.equal(r1.level, "urgent");
-  assert.deepEqual(r1.reasons.map((r) => r.code), ["sea_ice_record"]);
+  assert.equal(r1.level, "watch");
+  assert.deepEqual(r1.reasons.map((r) => [r.code, r.level]), [["sea_ice_record", "watch"]]);
   const r2 = computeLevel([], { seaIce: [{ pole: "north", daily: daily(4.2), clim }] }, NOW);
   assert.deepEqual([r2.level, r2.reasons.map((r) => r.code)], ["watch", ["sea_ice_p10"]]);
   assert.deepEqual(codes([], { seaIce: [{ pole: "north", daily: daily(5.2), clim }] }), []);
@@ -321,13 +323,27 @@ test("export writes api/situation.json + per-day files and the strip/briefing, e
   assert.ok(!readFileSync(join(out, "api/situation.json"), "utf8").includes("REJECTED DRAFT"), "a rejected draft never reaches the site");
   assert.ok(!readFileSync(join(out, "api/situation/2026-09-27.json"), "utf8").includes("REJECTED DRAFT"));
   const html = readFileSync(join(out, "index.html"), "utf8");
-  assert.match(html, /class="sit-strip sit--watch"/);
-  assert.match(html, /id="sit-brief"/);
-  assert.match(html, /id="situation"/);
-  assert.match(html, /href="#pulse-enso" data-indicator="enso"/);
+  assert.match(html, /class="sit-brief sit--watch" id="sit-brief"/);
+  assert.match(html, /The planet today, written <time datetime="2026-09-27T12:00:00.000Z">12:00 UTC<\/time>/, "the briefing says when its readings were taken");
+  // A briefing older than the day the page was made says so, and loses its level mark's colour.
+  const stale = situationBrief(fakeRecord(), "2026-09-30T06:00:00Z");
+  assert.match(stale, /class="sit-brief sit--watch is-old"/);
+  assert.match(stale, /The planet on 27 Sep 2026/);
+  assert.match(stale, /This is the briefing from 27 Sep 2026, 3 days before this page was made\. No newer one has been written\./);
+  assert.match(html, /href="#vital-enso" data-indicator="enso"/, "an indicator line opens that vital sign");
   assert.ok(html.includes("Watch: &lt;b&gt;one&lt;/b&gt; new case"), "headline escaped");
   assert.ok(!/marc|sperzel|mailto:/i.test(readFileSync(join(out, "api/situation.json"), "utf8")));
   assert.ok(!readFileSync(join(out, "api/situation.json"), "utf8").includes("@"));
+});
+
+test("situationBrief: a rules headline that only repeats the first item is said once", () => {
+  const line = "A new El Niño case was opened this month.";
+  const echo: SituationRecord = { ...fakeRecord(), level: "urgent", text: { headline: "Urgent: A new El Niño case was opened this month", summary: line, items: [{ line }] } };
+  const html = situationBrief(echo);
+  assert.equal(html.split("A new El Niño case was opened this month").length - 1, 1, "the sentence appears once, as the item");
+  assert.ok(!html.includes('class="sit-title"'));
+  // A headline that says something of its own stays.
+  assert.match(situationBrief({ ...echo, text: { ...echo.text, headline: "Urgent: two things changed" } }), /class="sit-title">Urgent: two things changed</);
 });
 
 test("runSituation: with no model wired (the default) the rules write the text — free, stored, and marked as such", async () => {

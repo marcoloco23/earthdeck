@@ -15,6 +15,8 @@ export interface HubEvents {
   hot: { id: string | null };
   fit: { bbox: [number, number, number, number]; maxZoom?: number };
   fade: { value: number };
+  /** Turn the globe to a place (a vital sign's "show on the map"): centre and the least zoom wanted. */
+  look: { center: [number, number]; zoom: number };
   /** The panel/sheet moved: the map re-pads so the globe stays in the part you can see. */
   inset: Record<string, never>;
 }

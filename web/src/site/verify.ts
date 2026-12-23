@@ -69,8 +69,19 @@ export async function verifyCase(box: HTMLElement, prefix: string): Promise<void
   }
 }
 
-/** Reveal and wire the server-rendered copy buttons under `root`. */
-export function wireCopy(root: ParentNode): void {
+/** Reveal and wire the server-rendered copy buttons under `root`, and the links into a folded section (`data-open`). */
+export function wireCopy(root: ParentNode, inPanel = false): void {
+  for (const a of root.querySelectorAll<HTMLAnchorElement>("a[data-open]")) {
+    a.addEventListener("click", (e) => {
+      const fold = document.getElementById(a.dataset.open ?? "");
+      if (fold instanceof HTMLDetailsElement) fold.open = true;
+      if (!inPanel) return; // on its own page the link then jumps there by itself
+      e.preventDefault(); // beside the map the address holds the view: scroll, do not navigate
+      const to = document.getElementById((a.getAttribute("href") ?? "").slice(1));
+      const box = to?.closest<HTMLElement>(".panel-body");
+      if (to && box) box.scrollTop += to.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+    });
+  }
   for (const b of root.querySelectorAll<HTMLButtonElement>("button[data-copy]")) {
     if (!b.hidden) continue;
     b.hidden = false;
@@ -82,7 +93,7 @@ export function wireCopy(root: ParentNode): void {
           b.classList.add("is-done");
           clearTimeout(timer);
           timer = window.setTimeout(() => {
-            b.textContent = "Copy";
+            b.textContent = b.dataset.label ?? "Copy";
             b.classList.remove("is-done");
           }, 1400);
         },

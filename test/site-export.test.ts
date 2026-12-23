@@ -15,7 +15,7 @@ import { tilePath as nodeTilePath } from "../src/ledger/merkle.js";
 import type { Finding } from "../src/ledger/schema.js";
 import { computeStats, exportSite, livingValueOf } from "../src/watch/export.js";
 import { feedItems } from "../src/watch/feeds.js";
-import { esc, fillTemplate, parseNarration, pauseNotice, plainArea, renderMarkdown, safeUrl } from "../src/watch/site-render.js";
+import { esc, fillTemplate, parseNarration, pauseNotice, plainArea, renderMarkdown, safeUrl, watchActivity } from "../src/watch/site-render.js";
 import { SITE } from "../src/site.config.js";
 import { apiPaths } from "../web/src/api.js";
 import { leafTile, parseCheckpoint, tilePath, verifyCheckpointSignature, verifyInclusion } from "../web/src/proof.js";
@@ -182,7 +182,11 @@ test("export writes a self-contained, relative, server-rendered site", async () 
   // First screen: the one sentence is the h1; the standing cases as markers and in plain words, and
   // the whole record in five numbers, so an unchecked signal never looks like a finding.
   assert.match(landing, new RegExp(`<h1 class="top-line">${SITE.oneLine.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</h1>`));
-  assert.equal(landing.match(/class="case-row/g)?.length, 1, "only the case that stands");
+  const paneOf = (id: string) => landing.slice(landing.indexOf(`id="pane-${id}"`), landing.indexOf('role="tabpanel"', landing.indexOf(`id="pane-${id}"`) + 40));
+  assert.equal(paneOf("cases").match(/class="case-row/g)?.length, 1, "the list of published cases holds only the case that stands");
+  // Today also shows the newest open signals, and each one says it is unchecked.
+  const fresh = landing.slice(landing.indexOf('id="fresh-rows"'), landing.indexOf("</ol>", landing.indexOf('id="fresh-rows"')));
+  for (const row of fresh.split("<li>").slice(1)) assert.ok(row.includes(`data-case="${PUB_ID}"`) || /class="case-meta">(Being checked|Being reviewed) · /.test(row), row.slice(0, 200));
   assert.ok((landing.match(/class="pin pin--published"/g)?.length ?? 0) <= 1 && !/pin--(checking|dropped|expired)/.test(landing));
   assert.deepEqual([...landing.matchAll(/data-group="(\w+)"><b><span class="key key--\w+"><\/span>(\d+)<\/b>/g)].map((m) => [m[1], m[2]]), [["published", "1"], ["withdrawn", "0"], ["dropped", "0"], ["expired", "0"], ["checking", "3"]]);
   for (const k of ["Publishing is paused", "Last check", "Latest cases", "How the planet is doing", "Being checked", "34 hectares — about 48 football fields"]) {
@@ -340,6 +344,28 @@ test("landing: a withdrawn case counts among those once published, not among tho
   assert.match(page, /<title>Withdrawn: /);
   assert.ok(!page.includes("noindex") && page.includes("CorrectionComment"));
   assert.ok(readFileSync(join(out, "sitemap.xml"), "utf8").includes(PUB_ID), "stays indexable");
+});
+
+test("the watch's activity: counted from the record's own dates, per window, never from a counter", () => {
+  const now = "2026-12-23T12:00:00.000Z";
+  const at = (h: number) => new Date(Date.parse(now) - h * 3_600_000).toISOString();
+  const f = (o: Partial<Finding>): Finding => ({ status: "candidate", createdAt: at(1000), history: [], confirmed: null, ...o }) as unknown as Finding;
+  const rows = watchActivity(
+    [
+      f({ createdAt: at(2) }),
+      f({ createdAt: at(30), confirmed: { at: at(3) } as Finding["confirmed"] }),
+      f({ createdAt: at(200), confirmed: { at: at(100) } as Finding["confirmed"], status: "published", history: [{ at: at(90), kind: "status_changed", status: "published", actor: "model:x" }] as Finding["history"] }),
+      f({ createdAt: at(20), status: "false_positive", history: [{ at: at(5), kind: "status_changed", status: "false_positive", actor: "system:x" }] as Finding["history"] }),
+      f({ createdAt: at(-5) }), // a clock ahead of the export is not "in the last 24 hours"
+    ],
+    now,
+  );
+  assert.deepEqual(rows, [
+    { label: "Signals picked up", day: 2, week: 3 },
+    { label: "Confirmed by a second source", day: 1, week: 2 },
+    { label: "Published", day: 0, week: 1 },
+    { label: "Closed as false alarms", day: 1, week: 1 },
+  ]);
 });
 
 test("pause notice: only when nothing was published for a while, and it says since when", () => {

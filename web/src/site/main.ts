@@ -1,10 +1,11 @@
 // The landing. It arrives server-rendered: the sentence, the tally, the latest cases, and a still
 // globe with the standing cases on it. The panel (panel.ts) then runs from api/map.json. The live
 // map (map/explore.ts + the MapLibre chunk) is loaded after the page has painted and gone quiet, or
-// at once when the reader reaches for the globe or arrives by a link into it. On a phone, where
-// starting it holds up the page for seconds, it waits for the first touch, scroll or key, or for a
-// while without any. With data saving on or a very slow connection it waits until it is asked for.
-// If it fails, the still globe stays.
+// at once when the reader reaches for the globe or arrives by a link into it. A phone no longer waits
+// longer than a desktop: measured on 2026-12-23 (Lighthouse 13.9.1, mobile), starting the map right
+// after load costs 20 to 40 ms of blocking time, since the first view needs no vector tiles any more.
+// With data saving on or a very slow connection it waits until it is asked for. If it fails, the still
+// globe stays.
 
 import { root } from "./common";
 import "./landing.css";
@@ -42,9 +43,7 @@ if (figure) {
       start();
     });
     if (!thrifty) {
-      const phone = matchMedia("(max-width: 899px)").matches;
-      if (phone) for (const ev of ["pointerdown", "scroll", "keydown"] as const) addEventListener(ev, start, { once: true, passive: true, capture: true });
-      const quiet = () => (phone ? setTimeout(start, 8000) : "requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 300));
+      const quiet = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 300));
       if (document.readyState === "complete") quiet();
       else addEventListener("load", quiet, { once: true });
     }

@@ -14,6 +14,8 @@ import type { NewsItem } from "../clients/gdelt.js";
 import { livingValueOf, type SiteStats, type RateCell } from "./export.js";
 import { groupOf, indicatorOf, isGlobalCase, type MapGroup } from "./map-data.js";
 import { publishedAt } from "./metrics.js";
+import { vitalCards, vitalText, vitalTiles } from "./vitals-html.js";
+import type { Vitals } from "./vitals.js";
 import { LEVEL_LABEL, type SituationRecord } from "./situation.js";
 import { collapseEvidence, explain, mergeCaveats, plainCounts, plainDay, plainHeadline, plainNumber, plainPlace, plainSummary, plainText, termsIn, tilePart, type EvidenceGroup, type Explained } from "./plain.js";
 import { indicatorBlindSpots } from "./rules/indicatorThreshold.js";
@@ -328,11 +330,14 @@ const section = (title: string, body: string, count?: number | string, id?: stri
   `<section class="case-section"${id ? ` id="${id}"` : ""}><h2 class="section-h">${esc(title)}${count !== undefined ? `<span class="section-n">${esc(count)}</span>` : ""}</h2>${body}</section>`;
 
 /** A case in plain words: status word, date, headline, then place · size · value of nature at stake. */
-function caseRow(f: Finding, href: string, cls = ""): string {
+function caseRow(f: Finding, href: string, cls = "", brief = false): string {
   const ha = areaHaOf(f);
   const lv = livingValueOf(f);
-  const meta = [f.aoi?.name ? plainPlace(f.aoi.name) : "", ha !== null ? plainArea(ha) : "", lv !== null ? `nature’s work worth ≈ ${fmtUsd(lv)} a year` : ""].filter(Boolean).join(" · ");
-  const title = plainTitle(f);
+  // Brief (the newest signals on Today): a rule's own title is "what, where: measure", and the place and the
+  // measure are then said once, the measure in plain words.
+  const cut = brief && !f.narration && ha !== null ? f.title.lastIndexOf(": ") : -1;
+  const meta = (brief ? [ha !== null ? plainArea(ha) : ""] : [f.aoi?.name ? plainPlace(f.aoi.name) : "", ha !== null ? plainArea(ha) : "", lv !== null ? `nature’s work worth ≈ ${fmtUsd(lv)} a year` : ""]).filter(Boolean).join(" · ");
+  const title = cut > 0 ? plainHeadline(plainCounts(f.title.slice(0, cut)), f.aoi?.name) : plainTitle(f);
   // The date is when it was seen, not when the record last changed: a correction must not make an old case look new.
   return `<a class="case-row${cls ? ` ${cls}` : ""}" href="${esc(href)}" data-case="${esc(f.findingId)}"><span class="key key--${groupOf(f.status)}"></span><span class="case-title">${esc(title)}</span><span class="case-meta">${stands(f) ? "" : `${esc(statusWord(f))} · `}Seen ${time(f.observedAt, plainDay(f.observedAt))}${meta ? ` · ${esc(meta)}` : ""}</span></a>`;
 }
@@ -444,13 +449,22 @@ function pinsHtml(cases: Finding[], caseBase: string, at: (lon: number, lat: num
  * tab order: the list beside the globe holds the same links with their names.
  */
 export const GLOBE_CENTER = [-20, 12] as const; // = DEFAULT_VIEW.center in web/src/site/map/model.ts
+/**
+ * How far the picture's eye is from the Earth's centre, in Earth radii. The live map looks from 4 radii
+ * on a desktop screen and 7 on a phone (1.5 screen heights from the surface), so continents are larger
+ * in the middle than seen from infinitely far: 5 keeps the still picture within a few percent of both.
+ */
+export const GLOBE_DISTANCE = 5;
 function globeFigure(cases: Finding[], caseBase: string): string {
   const rad = Math.PI / 180;
   const [lon0, lat0] = GLOBE_CENTER.map((v) => v * rad) as [number, number];
+  const k = GLOBE_DISTANCE;
   const at = (lon: number, lat: number): [number, number] | null => {
     const [l, p] = [lon * rad - lon0, lat * rad];
-    if (Math.sin(lat0) * Math.sin(p) + Math.cos(lat0) * Math.cos(p) * Math.cos(l) < 0.08) return null;
-    return [50 + 50 * Math.cos(p) * Math.sin(l), 50 - 50 * (Math.cos(lat0) * Math.sin(p) - Math.sin(lat0) * Math.cos(p) * Math.cos(l))];
+    const z = Math.sin(lat0) * Math.sin(p) + Math.cos(lat0) * Math.cos(p) * Math.cos(l); // toward the eye
+    if (z < 1 / k + 0.06) return null; // behind the edge, or so close to it that a dot would hang over
+    const m = Math.sqrt(k * k - 1) / (k - z); // the edge of the globe lands at 1
+    return [50 + 50 * m * Math.cos(p) * Math.sin(l), 50 - 50 * m * (Math.cos(lat0) * Math.sin(p) - Math.sin(lat0) * Math.cos(p) * Math.cos(l))];
   };
   return `<figure class="world" data-map>
             <div class="stage"><div class="globe"><img src="globe.webp" width="900" height="900" alt="The Earth from space, with a dot on each place where a published case still stands" fetchpriority="high" /><div class="pins" aria-hidden="true">${pinsHtml(cases, caseBase, at)}</div></div></div>
@@ -496,43 +510,51 @@ export function pauseNotice(findings: readonly Finding[], s: Pick<SiteStats, "ge
 /** The three levels as they read after “Planet today:”. */
 const LEVEL_SAYS: Record<SituationRecord["level"], string> = { quiet: "quiet", watch: "something to watch", urgent: "urgent" };
 const SIT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** A briefing's indicator → the vital sign that shows it (src/watch/vitals.ts); the rest are world-pulse rows. */
+const SIT_VITAL: Record<string, string> = { enso: "enso", sea_ice_north: "ice_n", sea_ice_south: "ice_s", quake: "quakes", co2: "co2" };
 /** A briefing line for a reader: plain numbers and dates, and the percentile shorthand said in words. */
 const sitText = (s: string) => plainText(s).replace(/\((\d{4}–\d{4}) p10 ([\d.,]+)\)/g, "(in $1, only one year in ten was below $2)");
 /** One briefing item: a case opens in the map (`#case=<id>`), an indicator scrolls to its Planet row. */
 function situationItem(i: SituationRecord["text"]["items"][number]): string {
   const line = esc(sitText(i.line));
   if (i.caseId && SIT_ID.test(i.caseId)) return `<li><a class="sit-link" href="#case=${esc(i.caseId)}" data-case="${esc(i.caseId)}">${line}</a></li>`;
-  if (i.indicator && SIT_ID.test(i.indicator)) return `<li><a class="sit-link" href="#pulse-${esc(i.indicator)}" data-indicator="${esc(i.indicator)}">${line}</a></li>`;
+  if (i.indicator && SIT_ID.test(i.indicator)) return `<li><a class="sit-link" href="#${SIT_VITAL[i.indicator] ? `vital-${SIT_VITAL[i.indicator]}` : `pulse-${esc(i.indicator)}`}" data-indicator="${esc(i.indicator)}">${line}</a></li>`;
   return `<li>${line}</li>`;
 }
 /** The rules' own texts repeat: a cut-off headline and a summary that just joins the items. Say each thing once. */
 const sitParts = (r: SituationRecord) => {
   const t = r.text;
   const joined = t.items.length > 0 && t.items.every((i) => t.summary.includes(i.line));
-  return { headline: t.headline.endsWith("…") ? "" : sitText(t.headline), summary: joined ? "" : sitText(t.summary) };
+  // "Urgent: <the first item>": the level is shown beside it and the item right below.
+  const said = t.headline.replace(/^[A-Z][a-z ]+: /, "").replace(/\.$/, "");
+  const echo = t.items.some((i) => i.line.replace(/\.$/, "") === said);
+  return { headline: t.headline.endsWith("…") || echo ? "" : sitText(t.headline), summary: joined ? "" : sitText(t.summary) };
 };
 const sitWhy = (r: SituationRecord) =>
   r.reasons.length ? `<ul class="sit-reasons">${r.reasons.map((x) => `<li><b>${esc(LEVEL_LABEL[x.level])}</b> ${esc(sitText(x.text))}</li>`).join("")}</ul>` : `<p class="sit-note">No rule fired: no newly confirmed case in 7 days, no watched indicator outside its usual range.</p>`;
 const sitBy = (r: SituationRecord) =>
   r.source === "model" ? "Level set by fixed rules. Briefing written by AI and checked by a second, separate AI against the facts before it went up." : "Level set by fixed rules. This text comes straight from those rules — no AI wording today.";
 
-/** One line on the landing's first screen: today's level and its first reason; opens the briefing. */
-export function situationStrip(r: SituationRecord | null | undefined): string {
-  if (!r) return "";
-  const first = sitParts(r).headline || sitText(r.text.items[0]?.line ?? r.text.summary);
-  return `<a class="sit-strip sit--${r.level}" href="#situation" data-situation=""><b>Planet today: ${LEVEL_SAYS[r.level]}</b> <span>${esc(first)}</span></a>`;
+/** Said under a briefing that is not from the day the page was made: a level is only "today's" on its own day. */
+/** When today's briefing was written: its numbers are the readings of that moment, and a vital sign below may already be a day newer. */
+const sitAt = (r: SituationRecord) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(r.generatedAt ?? "") ? `, written <time datetime="${esc(r.generatedAt)}">${esc(r.generatedAt.slice(11, 16))} UTC</time>` : "");
+function sitAge(r: SituationRecord, nowIso: string | undefined): string {
+  if (!nowIso || r.date >= nowIso.slice(0, 10)) return "";
+  const days = Math.round((Date.parse(nowIso.slice(0, 10)) - Date.parse(r.date)) / 86_400_000);
+  return `This is the briefing from ${plainDay(r.date)}, ${days} day${days === 1 ? "" : "s"} before this page was made. No newer one has been written.`;
 }
 
-/** The full briefing at the top of Planet mode. */
-export function situationBrief(r: SituationRecord | null | undefined): string {
+/** The day's briefing, at the top of Today: the level, what is behind it, why, and the day it is for. */
+export function situationBrief(r: SituationRecord | null | undefined, nowIso?: string): string {
   if (!r) return "";
   const p = sitParts(r);
-  return `<section class="sit-brief sit--${r.level}" id="sit-brief" aria-label="Today's situation">
-    <h2 class="pane-h">Planet today: ${LEVEL_SAYS[r.level]}</h2>
+  const old = sitAge(r, nowIso);
+  return `<section class="sit-brief sit--${r.level}${old ? " is-old" : ""}" id="sit-brief" aria-label="The planet today">
+    <p class="sit-level"><span class="sit-mark" aria-hidden="true"></span><span class="sit-k">${old ? `The planet on ${esc(plainDay(r.date))}` : `The planet today${sitAt(r)}`}</span> <b>${LEVEL_SAYS[r.level]}</b></p>
     ${p.headline ? `<p class="sit-title">${esc(p.headline)}</p>` : ""}${p.summary ? `<p class="sit-sum">${esc(p.summary)}</p>` : ""}
     ${r.text.items.length ? `<ul class="sit-items">${r.text.items.map(situationItem).join("")}</ul>` : ""}
-    <details class="sit-why"><summary>Why this level</summary>${sitWhy(r)}<p class="sit-note">${esc(sitBy(r))}</p></details>
-    <p class="sit-note">As of ${time(r.date, plainDay(r.date))}</p>
+    ${old ? `<p class="sit-note sit-stale">${esc(old)}</p>` : ""}
+    <details class="sit-why"><summary>Why this level</summary>${sitWhy(r)}<p class="sit-note">${esc(sitBy(r))} ${time(r.date, `As of ${plainDay(r.date)}.`)}</p></details>
   </section>`;
 }
 
@@ -544,7 +566,35 @@ export function situationStatic(r: SituationRecord | null | undefined): string {
   return `<div id="situation"><h2 class="strip-h">Planet today: ${LEVEL_SAYS[r.level]} (${esc(plainDay(r.date))})</h2><p>${esc(text)}</p></div>`;
 }
 
-export function landingPage(c: Ctx, findings: Finding[], situation: SituationRecord | null = null): { head: string; body: string } {
+/** What the watch did in the last 24 hours and 7 days, counted from the ledger's own dated entries. */
+export function watchActivity(findings: readonly Finding[], nowIso: string): { label: string; day: number; week: number }[] {
+  const now = Date.parse(nowIso);
+  const within = (iso: string | null | undefined, hours: number) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    return Number.isFinite(t) && t <= now && now - t <= hours * 3_600_000;
+  };
+  const count = (at: (f: Finding) => string | null | undefined) => ({ day: findings.filter((f) => within(at(f), 24)).length, week: findings.filter((f) => within(at(f), 168)).length });
+  return [
+    { label: "Signals picked up", ...count((f) => f.createdAt) },
+    { label: "Confirmed by a second source", ...count((f) => f.confirmed?.at) },
+    { label: "Published", ...count(publishedAt) },
+    { label: "Closed as false alarms", ...count((f) => (f.status === "false_positive" ? f.history.find((h) => h.status === "false_positive")?.at : null)) },
+  ];
+}
+
+function activityHtml(findings: readonly Finding[], s: SiteStats): string {
+  const rows = watchActivity(findings, s.generatedAt);
+  const n = (x: number) => (x ? x.toLocaleString("en-US") : `<span class="wa-0">0</span>`);
+  return `<table class="wa">
+      <caption class="sr-only">What the watch did, counted from its record</caption>
+      <thead><tr><th scope="col"><span class="sr-only">Step</span></th><th scope="col">24 hours</th><th scope="col">7 days</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${n(r.day)}</td><td>${n(r.week)}</td></tr>`).join("")}</tbody>
+    </table>`;
+}
+
+const lastCheck = (s: SiteStats) => (s.lastSweep ? `Last check ${time(s.lastSweep.at, `${plainDay(s.lastSweep.at)}, ${s.lastSweep.at.slice(11, 16)} UTC`, "ago")}. ` : "");
+
+export function landingPage(c: Ctx, findings: Finding[], situation: SituationRecord | null = null, vitals: Vitals | null = null): { head: string; body: string } {
   const s = c.stats;
   const site = c.baseUrl ?? SITE.organization.url;
   const orgId = `${site}#org`;
@@ -553,11 +603,15 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.fullName, alternateName: SITE.name, url: abs(c, "") ?? undefined, description: SITE.description, publisher: { "@id": orgId } },
     datasetLd(c, orgId),
   ];
-  // The first screen shows what stands. Everything else is counted beside it and one tap away.
+  // Cases shows what stands. Everything else is counted beside it and one tap away.
   const standing = findings.filter(stands).sort(bySeen);
   const planet = standing.filter((f) => !isPlace(f));
   const row = (f: Finding) => `<li>${caseRow(f, `watch/case/${f.findingId}/`)}</li>`;
   const rows = standing.length ? standing.slice(0, 12).map(row).join("") : `<li class="live-empty">No case has been published yet.</li>`;
+  // Today leads with what the watch saw most recently, whatever became of it: each row says its status.
+  // (Only what is still open or stands: a closed or withdrawn case is in the record, not in the news.)
+  const newest = findings.filter((f) => !f.retracted && !TERMINAL_STATUSES.includes(f.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
+  const nStanding = standing.length;
 
   const fp = s.falsePositiveRate.overall;
   const nWithdrawn = s.byStatus.retracted;
@@ -569,48 +623,66 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
     ["Keep the record", "nothing is edited or deleted"],
   ];
   const modes: [string, string][] = [
+    ["today", "Today"],
     ["cases", "Cases"],
     ["planet", "Planet"],
     ["live", "Live"],
-    ["metrics", "Metrics"],
+    ["metrics", "Record"],
     ["about", "About"],
   ];
-  const pane = (id: string, inner: string) => `<section class="pane${id === "cases" ? " is-on" : ""}" id="pane-${id}" role="tabpanel" aria-labelledby="tab-${id}">${inner}</section>`;
+  const pane = (id: string, inner: string) => `<section class="pane${id === "today" ? " is-on" : ""}" id="pane-${id}" role="tabpanel" aria-labelledby="tab-${id}">${inner}</section>`;
   const caughtInTime = !findings.some((f) => f.status === "false_positive" && publishedAt(f));
   const wrongLine = fp.decided
     ? `Of the ${fp.decided} cases we could settle so far, ${fp.falsePositives} turned out to be false alarms. ${caughtInTime ? "Our own second check caught them before anything went public — and they stay" : "They stay"} on this site, counted, not hidden.${nWithdrawn ? ` Of the ${s.cases.public + nWithdrawn} cases we did publish, ${nWithdrawn} ${nWithdrawn === 1 ? "has" : "have"} been withdrawn since. They stay online, marked as withdrawn, with the reason.` : ""}`
     : "No case has been settled yet, so there is no false-alarm rate to show. When there is, it is shown here — counted, not hidden.";
+  const pause = pauseNotice(findings, s);
 
   const body = `${siteTop(c, "landing")}
     <main class="land" id="main" tabindex="-1">
-      <section class="hero" id="hero" aria-label="What the watch has found">
+      <section class="hero" id="hero" aria-label="The planet today, and what the watch has found">
         <div class="hero-map">
           ${globeFigure(standing.filter(isPlace), "watch/")}
         </div>
         <div class="panel" id="panel">
           <div class="panel-grip" aria-hidden="true"><span></span></div>
           <div class="panel-head">
-            <div class="modes" role="tablist" aria-label="What to show">${modes.map(([k, label]) => `<a class="mode" role="tab" id="tab-${k}" href="#pane-${k}" data-mode="${k}" aria-controls="pane-${k}" aria-selected="${k === "cases"}">${label}</a>`).join("")}</div>
+            <div class="modes" role="tablist" aria-label="What to show">${modes.map(([k, label]) => `<a class="mode" role="tab" id="tab-${k}" href="#pane-${k}" data-mode="${k}" aria-controls="pane-${k}" aria-selected="${k === "today"}">${label}</a>`).join("")}</div>
             <button class="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body" aria-label="Hide the panel" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <div class="panel-body" id="panel-body" tabindex="-1">
             <h1 class="top-line">${esc(SITE.oneLine)}</h1>
             <div class="case-view" hidden></div>
             ${pane(
+              "today",
+              `${situationBrief(situation, s.generatedAt)}
+              ${vitalTiles(vitals, s.generatedAt)}
+              <section class="watchline" aria-labelledby="watch-h">
+                <div class="sec-head"><h2 class="pane-h" id="watch-h">The watch</h2><p class="last-check">${lastCheck(s)}</p></div>
+                ${activityHtml(findings, s)}
+                ${newest.length ? `<h3 class="pane-sub">Newest signals</h3><p class="pane-note">The latest things the satellites flagged that are still open. Each says where it stands.</p><ol class="rows" id="fresh-rows">${newest.map((f) => `<li>${caseRow(f, `watch/case/${f.findingId}/`, "", true)}</li>`).join("")}</ol>` : ""}
+              </section>
+              <section aria-labelledby="pub-h">
+                <div class="sec-head"><h2 class="pane-h" id="pub-h">Published cases</h2><a class="link" href="#pane-cases" data-go="cases">${nStanding ? `All ${nStanding}` : "The record"}</a></div>
+                ${pause}
+                <ol class="rows">${standing.length ? standing.slice(0, 3).map(row).join("") : `<li class="live-empty">No case has been published yet.</li>`}</ol>
+              </section>`,
+            )}
+            ${pane(
               "cases",
               `${tallyHtml(s, "watch/")}
-              ${pauseNotice(findings, s)}
-              ${situationStrip(situation)}
+              ${pause}
               <div class="list-head"><h2 class="pane-h" id="list-h" aria-live="polite">Latest cases</h2><div class="filters" hidden></div></div>
               <ol class="rows" id="case-rows">${rows}</ol>
-              <p class="last-check">${s.lastSweep ? `Last check ${time(s.lastSweep.at, `${plainDay(s.lastSweep.at)}, ${s.lastSweep.at.slice(11, 16)} UTC`, "ago")}. ` : ""}<a class="link" href="watch/">Every case on one page</a></p>`,
+              <p class="last-check">${lastCheck(s)}<a class="link" href="watch/">Every case on one page</a></p>`,
             )}
             ${pane(
               "planet",
-              `${situationBrief(situation)}
-              <h2 class="pane-h">How the planet is doing</h2>
-              <p class="pane-lede">Good news and bad: the world’s vital signs, and the planet-wide cases the watch has published.</p>
+              `<h2 class="pane-h">Vital signs</h2>
+              <p class="pane-lede">The latest reading of each, the date it is for, and how it compares with its own record. Every chart is the source’s own data.</p>
+              ${vitalCards(vitals, s.generatedAt) || `<p class="pane-note">The vital signs could not be fetched when this page was made.</p>`}
               ${planet.length ? `<h3 class="pane-sub">Planet-wide cases</h3><ol class="rows">${planet.map(row).join("")}</ol>` : ""}
+              <h3 class="pane-sub" id="pulse-h">Long-term trends, year by year</h3>
+              <p class="pane-note">Slower indicators, updated once a year by their publishers: wildlife, forests, energy, people.</p>
               <div id="pulse" class="pulse"></div>
               <p class="global-value">Nature does about $${GLOBAL_NATURE_VALUE.usdPerYear.low / 1e12}–${GLOBAL_NATURE_VALUE.usdPerYear.high / 1e12} trillion worth of work for us every year. <cite>${esc(GLOBAL_NATURE_VALUE.source)}</cite></p>`,
             )}
@@ -646,6 +718,7 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
       </section>
       <section class="wrap wrap--wide seo" aria-label="About ${esc(SITE.name)}">
         ${situationStatic(situation)}
+        ${vitals?.vitals.length ? `<div><h2 class="strip-h">Vital signs</h2><p>${esc(vitalText(vitals))}</p></div>` : ""}
         <div><h2 class="strip-h">What the watch has found</h2><p>${standing.length} published case${standing.length === 1 ? "" : "s"} that stand${standing.length === 1 ? "s" : ""}, in forests, fire, gas flaring, methane, oceans, ice, air and weather. <a class="link" href="watch/">See every case</a>.</p></div>
         <div><h2 class="strip-h">How a case is made</h2><p>${flow.map(([k, v]) => `${esc(k)}: ${esc(v)}.`).join(" ")}</p></div>
         <div><h2 class="strip-h">World pulse</h2><p>How the planet is doing — good news and bad: wildlife, forests, oceans, air and the energy we use, as long-running open indicators.</p></div>
@@ -988,10 +1061,14 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
           ${headTerms.length ? `<p class="case-sub case-terms">${esc(`In the headline — ${headTerms.join("; ")}.`)}</p>` : ""}
         </header>
         ${banners.join("\n        ")}
+        ${glanceHtml(f, account.evidence, indep, published)}
+        ${actionsHtml(c, f, title, published)}
         ${nar ? `<div class="case-summary narrative${f.retracted ? " narrative--withdrawn" : ""}" itemprop="articleBody">${renderMarkdown(explain(plainText(nar.body), seen), 1)}<p class="disclosure">${esc(writtenBy({ narration: shown }))}${esc(dated)}</p></div>` : `<p class="case-summary" itemprop="abstract">${esc(explain(plainSummary(f.summary), seen))}</p>`}
+        ${dayFigure(f)}
         ${section("What we saw", `${asOf ? `<p class="section-lede">${esc(`What the account above was written from, as of ${asOf}.`)}</p>` : ""}<ul class="plain-list">${seenList.join("")}</ul>`)}
         ${sinceHtml}
         ${newsHtml(wall.news)}
+        ${section("How it came about", timelineHtml(f, indep))}
         ${section("What it might not be", doubts.length ? `<ul class="plain-list">${doubts.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : `<p class="section-lede">${esc(NOT_SURE_DEFAULT)}</p>`)}
         ${section("What would change our mind", `<p class="section-lede">${esc(CHANGE_MIND)}</p>`)}
         ${section(isPublic ? "Why this was published" : "Why this is not published", `<p class="section-lede">${esc(notPublic || whySentence(f, pubEv, account.evidence))}</p>`)}
@@ -1048,6 +1125,149 @@ export function casePage(c: Ctx, d: CaseData, wall: { replies?: ShownReply[]; re
     }),
     body,
   };
+}
+
+// ---- a case at a glance ------------------------------------------------------------------------------------
+// The numbers a reader wants first, taken from the reading the account was written from (never from
+// the prose, never computed here). Only values whose meaning is fixed by their rule are listed: an
+// unknown key is left to "What we saw" and the technical details. [rule, key, what the number counts].
+const KEY_NUMBERS: readonly [rule: string, key: string, label: string][] = [
+  ["fires_in_protected", "detections", "strong heat detections"],
+  ["fires_in_protected", "maxFrp", "megawatts, the strongest"],
+  ["flaring", "maxNights", "nights lit, the steadiest source"],
+  ["flaring", "persistentClusters", "persistent heat sources"],
+  ["flaring", "maxFrp", "megawatts at peak"],
+  ["flaring_stopped", "stopped_sites", "registered flares gone dark"],
+  ["flaring_stopped", "windowDays", "nights without a detection"],
+  ["forest_loss", "alerts", "loss alerts"],
+  ["methane_anomaly", "deltaPpb", "ppb above its own baseline"],
+  ["mpa_fishing", "hours", "hours of apparent fishing"],
+  ["mpa_fishing", "flagStates", "flag states"],
+  ["indicator_threshold", "extent_mkm2", "million km² of sea ice"],
+  ["indicator_threshold", "anomaly_mkm2", "million km² against the average"],
+  ["indicator_threshold", "anomaly_c", "°C above normal"],
+  ["indicator_threshold", "pm25_mean_ugm3", "µg/m³ of fine dust, mean"],
+  ["indicator_threshold", "times_guideline", "times the WHO guideline"],
+  ["indicator_threshold", "days_over", "days over the threshold"],
+  ["weather_extreme", "tmaxC", "°C, the day’s high"],
+  ["weather_extreme", "anomalyC", "°C above normal"],
+  ["weather_extreme", "runDays", "days in a row"],
+  ["weather_extreme", "maxWindKt", "knots of wind"],
+];
+const keyFmt = (v: number) => (Number.isInteger(v) ? v.toLocaleString("en-US") : String(Number(v.toPrecision(3)))).replace("-", "−");
+
+/** Up to four key numbers of a case, each straight from its first reading or its baseline. Pure. */
+export function keyNumbers(f: Finding, evidence: readonly Evidence[]): { value: string; label: string }[] {
+  const first = evidence[0];
+  const out: { value: string; label: string }[] = [];
+  const ha = areaHaOf(f, [...evidence]);
+  if (ha !== null) out.push({ value: ha >= 10 ? Math.round(ha).toLocaleString("en-US") : String(Number(ha.toFixed(1))), label: "hectares" });
+  for (const [rule, key, label] of KEY_NUMBERS) {
+    const v = rule === f.rule.name ? first?.values?.[key] : undefined;
+    if (typeof v === "number" && Number.isFinite(v)) out.push({ value: keyFmt(v), label });
+  }
+  const b = f.context?.baseline;
+  if (b && typeof b.ratio === "number" && b.ratio > 0 && typeof b.ringKm === "number") out.push({ value: `${keyFmt(b.ratio)}×`, label: `the rate in the ${b.ringKm} km around it` });
+  return out.slice(0, 4);
+}
+
+/** How sure, in one sentence that never says more than the record does. */
+function howSure(f: Finding, indep: string | null): string {
+  if (f.retracted) return "Withdrawn. This case no longer stands.";
+  if (indep === "statistic") return "A published statistic. No second measurement: it rests on the publisher’s own release.";
+  if (f.confirmed) return `Seen twice. The second check (${plainDay(f.confirmed.at)}) was ${INDEPENDENCE[indep ?? ""] ?? "a second signal"}.`;
+  return f.status === "false_positive" ? "Closed as a false alarm." : "One signal only. No second check has confirmed it.";
+}
+
+/** Where, when, how sure, and the key numbers: readable in five seconds, before any prose. */
+function glanceHtml(f: Finding, evidence: readonly Evidence[], indep: string | null, published: string | undefined): string {
+  const [w, so, e, n] = f.bbox;
+  const wide = e - w > 300;
+  const where = f.aoi?.name ? plainPlace(f.aoi.name) : null;
+  const facts: [string, string][] = [
+    ["Where", `${where ? esc(where) : ""}${wide ? (where ? "" : "The whole planet") : `${where ? " " : ""}<span class="glance-geo">${esc(`${fmtLat((so + n) / 2)} ${fmtLon((w + e) / 2)}`)}</span>`}`],
+    ["Seen", time(f.observedAt, plainDay(f.observedAt))],
+    ["How sure", esc(howSure(f, indep))],
+    ["Status", `${esc(statusWord(f))}${published && PUBLIC_STATUSES.includes(f.status) && !f.retracted ? ` since ${time(published, plainDay(published))}` : ""}`],
+  ];
+  const nums = keyNumbers(f, evidence);
+  const first = evidence[0];
+  return `<section class="glance" aria-label="At a glance">
+          <dl class="glance-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+          ${nums.length ? `<ul class="keynums">${nums.map((x) => `<li><b>${esc(x.value)}</b> <span>${esc(x.label)}</span></li>`).join("")}</ul>${first ? `<p class="keynums-src">${esc(`As first measured: ${sourceName(first.source)}, ${obsDay(first)}.`)}</p>` : ""}` : ""}
+        </section>`;
+}
+
+/** The case's life as dated steps in plain words, from its own history. Later readings fold into one line. */
+function timelineHtml(f: Finding, indep: string | null): string {
+  const rows: { at: string; what: string }[] = [{ at: f.observedAt, what: "The satellite data this case rests on is dated to this day." }];
+  let later = 0;
+  let laterAt = "";
+  for (const h of f.history) {
+    const who = h.actor.startsWith("model:") ? "AI" : h.actor.startsWith("template") ? "a fixed template" : h.actor.startsWith("reviewer:") ? "a reviewer" : "a rule";
+    if (h.kind === "evidence_added") {
+      later++;
+      laterAt = h.at;
+      continue;
+    }
+    const what =
+      h.kind === "created" ? "Signal picked up by a rule. Not yet checked."
+      : h.kind === "confirmed" ? (indep === "statistic" ? "Release record found for the statistic." : `Second check passed: ${INDEPENDENCE[indep ?? ""] ?? "a second signal"}.`)
+      : h.kind === "narrated" ? `Account written by ${who}.`
+      : h.kind === "reviewed" ? "Account checked by a separate reviewer."
+      : h.kind === "retracted" ? "Withdrawn."
+      : h.kind === "status_changed" ? (h.status === "published" ? "Published." : h.status === "false_positive" ? "Closed as a false alarm." : h.status === "expired" ? (who === "a reviewer" ? "Dropped by a reviewer. The reason is at the top of this page." : "Closed without being published.") : h.status === "resolved" ? "Closed: the event is over." : `Status: ${words(h.status)}.`)
+      : (h.kind as string) === "reinstated" ? "Reinstated after a closure by mistake."
+      : "";
+    if (what) rows.push({ at: h.at, what });
+  }
+  if (later) rows.push({ at: laterAt, what: `${later} later reading${later === 1 ? "" : "s"} recorded, the latest on this day. Not part of the reviewed account.` });
+  rows.sort((a, b) => a.at.localeCompare(b.at));
+  return `<ol class="when">${rows.map((r) => `<li>${time(r.at, plainDay(r.at))}<span>${esc(r.what)}</span></li>`).join("")}</ol>`;
+}
+
+/**
+ * The day's own satellite picture for cases a daily picture can show: NASA's VIIRS true colour with that
+ * day's heat detections for fire and flaring cases, the clouds for a storm. Dated and credited in its
+ * caption; other kinds of case (a 90-day forest total, a gas reading, an index) get no such picture,
+ * because none would show them.
+ */
+export function dayImage(f: Finding, width = 800, height = 450): { url: string; day: string; caption: string; alt: string } | null {
+  const fire = f.rule.name === "fires_in_protected" || f.rule.name === "extreme_fire" || f.rule.name === "flaring";
+  const storm = f.rule.name === "weather_extreme" && f.evidence[0]?.values?.hazardCode === 2;
+  const day = f.observedAt.slice(0, 10);
+  if ((!fire && !storm) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < "2018-01-05") return null; // NOAA-20 imagery starts in January 2018
+  const [w, s, e, n] = f.bbox;
+  const k = width / height;
+  const cy = (s + n) / 2;
+  const stretch = Math.cos((Math.min(80, Math.abs(cy)) * Math.PI) / 180);
+  const spanLat = Math.min(60, Math.max(storm ? 12 : 2.4, (n - s) * 1.8, ((e - w) * 1.8 * stretch) / k));
+  const spanLon = Math.min(360, (spanLat * k) / stretch);
+  const S = Math.min(90 - spanLat, Math.max(-90, cy - spanLat / 2));
+  const W = Math.min(180 - spanLon, Math.max(-180, (w + e) / 2 - spanLon / 2));
+  const layers = `VIIRS_NOAA20_CorrectedReflectance_TrueColor${fire ? ",VIIRS_NOAA20_Thermal_Anomalies_375m_All" : ""}`;
+  const where = f.aoi?.name ? plainPlace(f.aoi.name) : "the area";
+  return {
+    url: `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=${layers}&STYLES=&SRS=EPSG:4326&BBOX=${[W, S, W + spanLon, S + spanLat].map((v) => v.toFixed(4)).join(",")}&WIDTH=${width}&HEIGHT=${height}&FORMAT=image/jpeg&TIME=${day}`,
+    day,
+    alt: `Satellite picture of ${where} on ${plainDay(day)}`,
+    caption: fire
+      ? `${plainDay(day)}, as the satellite saw it: true colour, with every place it measured strong heat that day in red (NASA VIIRS on NOAA-20, via GIBS). Cloud and smoke can hide the ground. A red dot is a heat detection; it does not say what burned or why.`
+      : `${plainDay(day)}, as the satellite saw it: true colour (NASA VIIRS on NOAA-20, via GIBS). The picture is of one daytime pass; the storm moved on after it.`,
+  };
+}
+const dayFigure = (f: Finding) => {
+  const d = dayImage(f);
+  return d ? `<figure class="case-day"><img src="${esc(d.url)}" width="800" height="450" alt="${esc(d.alt)}" loading="lazy" decoding="async" /><figcaption>${esc(d.caption)}</figcaption></figure>` : "";
+};
+
+/** Use this case: check it, take its data, quote it, pass it on. The quote says so first if the case was withdrawn. */
+function actionsHtml(c: Ctx, f: Finding, title: string, published: string | undefined): string {
+  const url = abs(c, c.path);
+  const state = f.retracted ? `WITHDRAWN on ${plainDay(f.retracted.at)}. ` : "";
+  const cite = `${state}${SITE.name}: “${title}”. Seen ${plainDay(f.observedAt)}${published && !f.retracted ? `, published ${plainDay(published)}` : `, status: ${statusWord(f).toLowerCase()}`}. Ledger id ${f.findingId}.${url ? ` ${url}` : ""}`;
+  const copy = (label: string, value: string) => `<button class="btn" type="button" data-copy="${esc(value)}" data-label="${esc(label)}" hidden>${esc(label)}</button>`;
+  return `<nav class="case-actions" aria-label="Use this case"><a class="btn" href="#verify" data-open="technical">Check the proof</a><a class="btn" href="../../../api/ledger/${esc(f.findingId)}.json">Get the data</a>${copy("Copy citation", cite)}${url ? copy("Copy link", url) : ""}</nav>`;
 }
 
 /** "Why this was published", in one plain sentence — saying what kind of second check it really was. */

@@ -10,7 +10,7 @@
 // Specs with `publicSafe: false` never appear on the public site.
 
 import type { Map as MlMap } from "maplibre-gl";
-import type { LayerHandle, LayerSpec } from "./weather";
+import type { LayerHandle, LayerSpec, Legend } from "./weather";
 
 export interface CustomLayer {
   kind: "custom";
@@ -22,6 +22,8 @@ export interface CustomLayer {
   publicSafe: boolean;
   /** Data file the export must have written (see MapData.files) for the public site to offer this layer. */
   file?: string;
+  legend?: Legend;
+  dimBase?: boolean;
   add(map: MlMap, opts?: { visible?: boolean; beforeId?: string }): Promise<LayerHandle>;
 }
 export type RegisteredLayer = LayerSpec | CustomLayer;
