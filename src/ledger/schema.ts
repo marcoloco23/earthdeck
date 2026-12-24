@@ -321,6 +321,20 @@ export const eventPayload = z.discriminatedUnion("kind", [
     unreachable: z.boolean().optional(),
     /** Required with `unreachable`: the channels actually tried (≥ 2), so "unreachable" is a record, not a claim. */
     attempts: z.array(z.object({ channel: z.string().min(1), at: rfc3339, note: z.string().max(500).optional() })).optional(),
+    /**
+     * When the notice left, if this entry was written later (docs/accountability.md: a notice to a party is
+     * recorded only once it may be public, so the entry is younger than the notice). Never after `at`. The
+     * private-notice clock runs from here.
+     */
+    sentAt: rfc3339.optional(),
+    /** What was sent: the SHA-256 of the exact notice text, how it travelled, and the channel's own receipt if it gave one. */
+    proof: z
+      .object({
+        noticeSha256: sha256Hex,
+        channelKind: z.enum(["web_form", "email", "post", "regulator", "other"]),
+        receipt: z.string().max(300).optional(),
+      })
+      .optional(),
   }),
   base.extend({
     kind: z.literal("replied"),
@@ -518,6 +532,8 @@ export function checkAppend(f: Finding | null, ev: FindingEvent): void {
       return;
     case "notified":
       if (!["confirmed", "published"].includes(f.status)) throw new Error(`cannot notify from status ${f.status}`);
+      if (ev.sentAt && ev.sentAt > ev.at) throw new Error("a notice cannot have been sent after it was recorded (sentAt is later than at)");
+      if (ev.sentAt && ev.unreachable) throw new Error("an unreachable notice was never sent: it lists attempts, not sentAt");
       if (ev.unreachable && ev.to.kind !== "party") throw new Error("only a notice to a party can record it as unreachable");
       if (ev.unreachable && (ev.attempts?.length ?? 0) < 2) throw new Error("an unreachable notice must list at least two attempted channels (attempts[])");
       return;
@@ -614,7 +630,7 @@ const HOUR_MS = 3_600_000;
 /** Age in hours (at `at`) of the oldest timed private notice to the party; whether one recorded `unreachable`. */
 function partyNotice(f: Finding, at: string): { hours: number | null; unreachable: boolean } {
   const notices = f.notifications.filter((n) => n.to.kind === "party");
-  const ages = notices.filter((n) => !n.unreachable).map((n) => (Date.parse(at) - Date.parse(n.at)) / HOUR_MS);
+  const ages = notices.filter((n) => !n.unreachable).map((n) => (Date.parse(at) - Date.parse(n.sentAt ?? n.at)) / HOUR_MS);
   return { hours: ages.length ? Math.max(...ages) : null, unreachable: notices.some((n) => n.unreachable === true) };
 }
 

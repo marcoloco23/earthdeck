@@ -5,7 +5,7 @@ import "./base.css";
 import { ago } from "../ui";
 import { wireCopy } from "./verify";
 
-const DEPTH: Record<string, number> = { landing: 0, trust: 0, watch: 1, developers: 1, case: 3 };
+const DEPTH: Record<string, number> = { landing: 0, trust: 0, watch: 1, developers: 1, flaring: 1, case: 3 };
 export const page = document.body.dataset.page ?? "";
 /** Relative prefix from this page to the site root. */
 export const root = "../".repeat(DEPTH[page] ?? 0);

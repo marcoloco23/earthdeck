@@ -93,6 +93,7 @@ test → build on every push/PR.
 | `AISSTREAM_KEY` | `api/marine/ships.json` (export only) | aisstream.io websocket key — runner-side 20 s sample, aggregates only; never shipped to the browser |
 | `EARTHDECK_MAX_GDELT_CALLS` | `watch export --news` | GDELT DOC lookups per export (default 40; zero-key, paced ≤1 req/5.5 s, 12 h cache; off without `--news`) |
 | `EARTHDECK_ARCGIS_KEY` | `watch export` → the public map's deep zoom | ArcGIS API key for the Esri World Imagery background past the Sentinel-2 mosaic: the one non-open source (rule 2). Goes into `api/map.json` (public by nature, referrer-restricted). Unset or `off` = open imagery only. `docs/runbook.md`, "Deep-zoom imagery" |
+| `EARTHDECK_ACCOUNTABILITY` | `watch export` → `/flaring/`, `api/flaring/scoreboard.json` | `off` (default) or `on`: the flaring record (operator per public record, commitments, responses). On names only operators the ledger names, which takes a notice sent by hand 72 h earlier. Stack parameter `Accountability`. See `docs/accountability.md` |
 | `EARTHDECK_DASHBOARD_URL` | card push target | default `http://127.0.0.1:5005` |
 | `EARTHDECK_DASHBOARD_PORT` | dashboard server | default `5005` |
 

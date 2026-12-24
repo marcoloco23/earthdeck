@@ -225,6 +225,8 @@ strategy: [VISION.md](VISION.md) §14. Loop = detect → verify → attribute �
 - [x] Rules `methane_anomaly@1.0`, `flaring@1.0` (tier 2, ring baseline, blind spots);
       `ledger_{list,get,verify,advance,narrate,review,propose_attribution}` — never publish;
       JSON Schema `schema/finding-event.v1.json` (`pnpm schema`)
+- [x] Flaring accountability, behind `EARTHDECK_ACCOUNTABILITY` (off): operator per public record, listed commitments,
+      scoreboard `/flaring/`, notice drafts, told-first flow on the ledger (`docs/accountability.md`, 2026-12-24)
 - [ ] Attribution *on cases*: kernel enriches `created` context with `protected_areas` +
       `emitters` hits (tools exist; wiring is the next step)
 

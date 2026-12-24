@@ -44,6 +44,9 @@ import { marineSnapshots } from "./marine-export.js";
 import { newsForCases } from "./news.js";
 import { listSituations } from "./situation.js";
 import { CallBudget, gdeltCapFromEnv } from "./quota.js";
+import { flaringPage } from "../accountability/page.js";
+import { operatorRegistry, type OperatorRegistry } from "../accountability/operators.js";
+import { buildScoreboard } from "../accountability/scoreboard.js";
 import { casePage, developersPage, FALLBACK_TEMPLATE, NEWS_NOTE, fillTemplate, landingPage, plainTitle, robots, sitemap, trustPage, watchIndexPage, webManifest, type CaseData, type Ctx } from "./site-render.js";
 
 const PKG_ROOT = fileURLToPath(new URL("../../", import.meta.url)); // dist/watch → root, src/watch → root
@@ -78,7 +81,7 @@ export interface RateCell {
 export interface SiteStats {
   generatedAt: string;
   /** `contact` is always null: the public site is anonymous (no address, no repo link). */
-  site: { name: string; baseUrl: string | null; contact: null; trust: boolean; deepImagery: boolean };
+  site: { name: string; baseUrl: string | null; contact: null; trust: boolean; deepImagery: boolean; accountability: boolean };
   ledger: { size: number; root: string | null; checkpoint: string | null };
   lastSweep: Heartbeat | null;
   /** `public` = published and standing; a withdrawn case keeps its page but is counted under `withdrawn`. */
@@ -108,7 +111,7 @@ export function computeStats(
   findings: readonly Finding[],
   ledger: { size: number; root: string | null; checkpoint: string | null },
   lastSweep: Heartbeat | null,
-  site: { baseUrl?: string | null; trust?: boolean; deepImagery?: boolean } = {},
+  site: { baseUrl?: string | null; trust?: boolean; deepImagery?: boolean; accountability?: boolean } = {},
   now = new Date(),
 ): SiteStats {
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>;
@@ -145,7 +148,7 @@ export function computeStats(
   for (const r of Object.values(byRule)) r.versions.sort();
   return {
     generatedAt: now.toISOString(),
-    site: { name: SITE.name, baseUrl: site.baseUrl ?? null, contact: null, trust: site.trust ?? false, deepImagery: site.deepImagery ?? false },
+    site: { name: SITE.name, baseUrl: site.baseUrl ?? null, contact: null, trust: site.trust ?? false, deepImagery: site.deepImagery ?? false, accountability: site.accountability ?? false },
     ledger,
     lastSweep,
     cases: {
@@ -183,6 +186,14 @@ export interface ExportOptions {
    * to the site's addresses (docs/runbook.md, "Deep-zoom imagery"). Absent, empty or malformed = no deep zoom.
    */
   arcgisKey?: string | null;
+  /**
+   * The flaring record (docs/accountability.md): "on" writes /flaring/ and api/flaring/scoreboard.json, naming
+   * only operators the signed ledger names. "preview" is for the owner's eyes: it also names operators that
+   * have not been told, marks the page as not published, and must never be uploaded. Default "off": nothing.
+   */
+  accountability?: "off" | "on" | "preview";
+  /** The operator records for the flaring record. Default: the pinned extracts in <ledger>/registry (tests pass their own). */
+  operators?: OperatorRegistry | null;
   /** Local mirror of the reply wall (`public/<caseId>/<id>.json` are shown). Default <ledger>/../replies. */
   repliesDir?: string;
   /** Built site bundle (index.html template, assets/, og.png). Default dist/site; null = unstyled fallback. */
@@ -242,6 +253,8 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   const arcgisKey = validArcgisKey(opts.arcgisKey) ? opts.arcgisKey : null;
   if (opts.arcgisKey && !arcgisKey && opts.arcgisKey !== "off") log("deep-zoom imagery: the ArcGIS key is not a key (one token of letters, digits, . _ ~ -), left out");
 
+  const accountability = opts.accountability ?? "off";
+
   prepareOut(out, opts.force === true);
   const write = (rel: string, body: string | Buffer) => {
     const abs = join(out, rel);
@@ -297,7 +310,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     findings,
     { size: ledger?.size ?? 0, root: ledger ? ledger.root().toString("hex") : null, checkpoint: ledger?.checkpointText() ?? null },
     readHeartbeat(join(lDir, "watch")),
-    { baseUrl, trust, deepImagery: !!arcgisKey },
+    { baseUrl, trust, deepImagery: !!arcgisKey, accountability: accountability !== "off" },
     now,
   );
   write("api/stats.json", JSON.stringify(stats));
@@ -386,6 +399,20 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     write(`${path}index.html`, fillTemplate(pageTpl, 3, "case", casePage(ctx(3, path), d, { replies, replyEndpoint: isPublic && d.finding.status !== "retracted" ? replyEndpoint : null, news: news.get(d.finding.findingId) })));
   }
   if (replyCount) log(`  replies: ${replyCount} public repl${replyCount === 1 ? "y" : "ies"} shown`);
+  if (accountability !== "off") {
+    // The operator records only explain why a row is unnamed (and fill the owner's preview); without them the page still stands.
+    let registry: OperatorRegistry | null = opts.operators ?? null;
+    try {
+      registry ??= operatorRegistry(join(resolve(lDir), "registry"));
+    } catch (e) {
+      if (accountability === "preview") throw e;
+      log(`  flaring record: ${e instanceof Error ? e.message.split(":")[0] : e}; unnamed rows say only "not attributed yet"`);
+    }
+    const board = buildScoreboard(shown, { registry, preview: accountability === "preview", now });
+    write("api/flaring/scoreboard.json", JSON.stringify(board));
+    write("flaring/index.html", fillTemplate(pageTpl, 1, "flaring", flaringPage(ctx(1, "flaring/"), board)));
+    log(`  flaring record${accountability === "preview" ? " (OWNER PREVIEW: do not publish)" : ""}: ${board.counts.sites} sites, ${board.counts.named} with a named operator`);
+  }
   if (trust) {
     const md = readFileSync(trustFile, "utf8");
     write("TRUST.md", md);
@@ -401,6 +428,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
       { path: "", lastmod: stats.generatedAt },
       { path: "watch/", lastmod: findings[0]?.updatedAt ?? stats.generatedAt },
       { path: "developers/" },
+      ...(accountability === "on" ? [{ path: "flaring/", lastmod: stats.generatedAt }] : []),
       ...published.map((f) => ({ path: `watch/case/${f.findingId}/`, lastmod: f.updatedAt })),
       ...(trust ? [{ path: "trust.html" }] : []),
     ];
@@ -520,6 +548,7 @@ export async function runExportCli(args: string[]): Promise<void> {
         "                              [--no-pulse | --pulse-cache <file>] [--no-marine] [--news] [--trust TRUST.md] [--force]",
         `Writes the public ${SITE.name} site (landing + case pages + ledger + feeds) as static files.`,
         `--base-url defaults to ${SITE.baseUrl} (src/site.config.ts); it drives canonical URLs, og:*, JSON-LD and sitemap.xml.`,
+        "EARTHDECK_ACCOUNTABILITY=on in the environment adds the flaring record (/flaring/); --accountability-preview is the owner's local preview, never to be published: docs/accountability.md.",
         "EARTHDECK_ARCGIS_KEY in the environment switches on the map's deep-zoom background (Esri World Imagery, commercial): docs/runbook.md.",
         "",
       ].join("\n"),
@@ -533,6 +562,7 @@ export async function runExportCli(args: string[]): Promise<void> {
     contact: opt("--contact"),
     replyUrl: opt("--reply-url"),
     arcgisKey: process.env.EARTHDECK_ARCGIS_KEY,
+    accountability: args.includes("--accountability-preview") ? "preview" : process.env.EARTHDECK_ACCOUNTABILITY === "on" ? "on" : "off",
     repliesDir: opt("--replies"),
     pulse: args.includes("--no-pulse") ? "off" : "auto",
     pulseCache: opt("--pulse-cache"),

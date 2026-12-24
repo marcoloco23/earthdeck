@@ -45,6 +45,15 @@ Parameters:
       the site that is not open data). "off" = none, the map stops at the open Sentinel-2 mosaic. Not a
       secret: the reader's browser sends it, so restrict it to the site's addresses and to the basemap
       privilege, and leave pay-as-you-go off in the ArcGIS account (docs/runbook.md, "Deep-zoom imagery").
+  Accountability:
+    Type: String
+    Default: "off"
+    AllowedValues: ["off", "on"]
+    Description: >-
+      The flaring record (/flaring/ and api/flaring/scoreboard.json): published cases site by site with the
+      operator a public record names, its listed commitments and whether it was told. "off" = nothing of it
+      is exported. Turning it on names nobody by itself: an operator appears only once the ledger names it,
+      which takes a notice sent by hand at least 72 hours earlier (docs/accountability.md).
   ArtifactKey:
     Type: String
     Default: pending
@@ -434,6 +443,8 @@ Resources:
           EARTHDECK_REPLY_URL: !GetAtt ReplyFunctionUrl.FunctionUrl
           # Deep-zoom background of the map (Esri World Imagery); "off" = open imagery only. The export puts it into api/map.json.
           EARTHDECK_ARCGIS_KEY: !Ref ArcgisApiKey
+          # The flaring record (docs/accountability.md): "off" = the export writes no /flaring/ page and no scoreboard.
+          EARTHDECK_ACCOUNTABILITY: !Ref Accountability
           # No EARTHDECK_CONTACT: the public site is anonymous — no personal email is ever exported.
           # Per-UTC-day caps (counted in ledger/watch/quota.json); see infra/README.md "Quotas".
           EARTHDECK_MAX_CDSE_CALLS: "40"

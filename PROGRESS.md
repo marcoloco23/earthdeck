@@ -5,6 +5,32 @@ status, next priorities. The live task pointer is in [CONTINUITY.md](CONTINUITY.
 
 ---
 
+## Session: 2026-12-24 — Flaring accountability: operator per public record, commitments, a scoreboard, notice drafts (behind a switch, off)
+
+Owner's direction: hold verified cases against who is responsible and what they pledged, and keep a signed public
+record of what happened next. First domain: gas flaring. Nothing of it is public: `EARTHDECK_ACCOUNTABILITY` is off.
+
+- [x] Research (`docs/research/2026-12-24_flaring-accountability.md`): operator sources with licence and date,
+      commitment lists, who already does this, ground rules, eight legal questions for the owner.
+- [x] Operator records (`src/accountability/operators.ts`, `attribute.ts`): OGIM v3.1 flare layer (CC BY 4.0), cross-checked
+      against the World Bank's flare-level file (linked and hashed, not republished). `record` / `likely` / `unknown`;
+      refuses when two operators are in range or the files disagree. Extracts built by `scripts/build-flare-operators.mjs`.
+- [x] Commitments (`commitments.ts`): "Zero Routine Flaring by 2030" endorsers, 60 companies and 37 governments, name for
+      name; a pledge attaches only when the record names the pledging company itself.
+- [x] Ledger (`record.ts`, `schema.ts`): attribution and commitments as new evidence beside the signed text; an operator is
+      written into the ledger no earlier than 72 h after its notice (`notified.sentAt`, `notified.proof`); replies word for
+      word; `no_response` after 30 days. Planned first, all or nothing, idempotent.
+- [x] Scoreboard (`scoreboard.ts`, `page.ts`): `/flaring/` and `api/flaring/scoreboard.json`; owner preview by flag only.
+- [x] Notice drafts (`notice.ts`, `terrakeep accountability notices`): plain text into a private folder. Nothing is sent.
+- [x] On a read-only copy of the production ledger: 132 flaring cases → record 104, likely 7, unknown 21. Hand-check of
+      26 against a second source: 19 agree, 4 name a parent or contractor, 3 are out of date (table in the research doc).
+
+**Build status**: `pnpm test` 796 pass · `pnpm typecheck` · `pnpm typecheck:test` · `pnpm build`.
+**Next**: the owner's answers to the legal questions; a third-source check per operator before any notice; a runner job
+for `accountability record`; TRUST.md paragraph when the switch goes on.
+
+---
+
 ## Session: 2026-12-23 — Public site: a live state-of-the-planet landing, a designed map, cases at a glance, a capture harness
 
 Who it is for (in the PR body): someone asking how the planet is today; a journalist or analyst who must cite and
