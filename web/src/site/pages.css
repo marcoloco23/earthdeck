@@ -285,3 +285,75 @@ details.case-group .group-h {
   padding-left: 1rem;
   border-left: 3px solid var(--line-strong);
 }
+
+/* ---- the flaring record: operators (a table that scrolls sideways on a phone), then one block per site */
+.board-limits {
+  margin-top: 0.4rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.board-limits li + li {
+  margin-top: 0.3rem;
+}
+.board-wrap {
+  overflow-x: auto;
+}
+.board {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  font-size: var(--fs-m);
+}
+.board th,
+.board td {
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.board thead th {
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.board-site {
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.board-site h3 {
+  font-size: var(--fs-l);
+}
+.board-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin-block: 0.75rem;
+}
+.board-facts div:nth-last-child(-n + 2) {
+  grid-column: 1 / -1;
+}
+.board-facts dt,
+.board-k {
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+}
+.board-facts dd {
+  font-size: var(--fs-m);
+}
+.board-src,
+.board-pledges,
+.board-fields span {
+  color: var(--fg-2);
+  font-size: var(--fs-s);
+}
+.board-flag {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--warn);
+  font-size: var(--fs-s);
+}
+.board-fields li {
+  display: grid;
+  gap: 0.1rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}

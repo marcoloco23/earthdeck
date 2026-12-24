@@ -16,7 +16,8 @@
 # EARTHDECK_NOTIFY_EMAIL: where alerts go. Required on the first deploy; later ones keep the stack's value.
 # Optional env: AWS_PROFILE (default personal), EARTHDECK_SCHEDULES=ENABLED|DISABLED,
 #   EARTHDECK_BUDGET_USD, EARTHDECK_NO_CONFIRMATION_HOURS, EARTHDECK_ANALYST_CASES (0 pauses publishing),
-#   EARTHDECK_ARCGIS_KEY (the map's deep-zoom background, Esri World Imagery; "off" removes it: docs/runbook.md);
+#   EARTHDECK_ARCGIS_KEY (the map's deep-zoom background, Esri World Imagery; "off" removes it: docs/runbook.md),
+#   EARTHDECK_ACCOUNTABILITY=off|on (the flaring record at /flaring/; default off: docs/accountability.md);
 #   an omitted one keeps the value the stack already has.
 set -euo pipefail
 
@@ -69,6 +70,7 @@ cfn_deploy() { # $1 = DeployFunction, $2 = ArtifactKey
   [ -n "${EARTHDECK_NO_CONFIRMATION_HOURS:-}" ] && extra+=("NoConfirmationHours=$EARTHDECK_NO_CONFIRMATION_HOURS")
   [ -n "${EARTHDECK_ANALYST_CASES:-}" ] && extra+=("AnalystCasesPerDay=$EARTHDECK_ANALYST_CASES")
   [ -n "${EARTHDECK_ARCGIS_KEY:-}" ] && extra+=("ArcgisApiKey=$EARTHDECK_ARCGIS_KEY")
+  [ -n "${EARTHDECK_ACCOUNTABILITY:-}" ] && extra+=("Accountability=$EARTHDECK_ACCOUNTABILITY")
   awsx cloudformation deploy \
     --stack-name "$STACK" \
     --template-file infra/earthdeck.yaml \

@@ -283,7 +283,7 @@ export function head(c: Ctx, h: HeadSpec): string {
 const BRAND_MARK = `<svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.1 12.2a7.2 7.2 0 0 0 13.8 0z" fill="currentColor" opacity="0.3"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.2 12.2h17.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
 /** The shared header. */
-export function siteTop(c: Ctx, current: "landing" | "cases" | "trust" | "developers" | null): string {
+export function siteTop(c: Ctx, current: "landing" | "cases" | "trust" | "developers" | "flaring" | null): string {
   const cur = (k: string) => (current === k ? ` aria-current="page"` : "");
   return `<a class="skip" href="#main">Skip to content</a>
     <header class="site-top">
@@ -291,6 +291,7 @@ export function siteTop(c: Ctx, current: "landing" | "cases" | "trust" | "develo
         <a class="brand" href="${rel(c, "")}">${BRAND_MARK}<span class="brand-name">${esc(SITE.name)}</span><span class="brand-sub">${esc(SITE.byline)}</span></a>
         <nav class="site-nav" aria-label="Site">
           <a href="${rel(c, "watch/")}"${cur("cases")}>All cases</a>
+          ${c.stats.site.accountability ? `<a class="nav-wide" href="${rel(c, "flaring/")}"${cur("flaring")}>Flaring record</a>` : ""}
           ${c.stats.site.trust ? `<a class="nav-wide" href="${rel(c, "trust.html")}"${cur("trust")}>How we decide</a>` : ""}
           <a href="${rel(c, "developers/")}"${cur("developers")}>Developers</a>
         </nav>
@@ -315,8 +316,9 @@ export function siteFoot(c: Ctx): string {
           <li><b>GBIF</b> — GBIF.org occurrence data; licence per dataset (CC0, CC BY or CC BY-NC).</li>
           <li><b>NOAA</b> — ONI (CPC), OISST, Mauna Loa CO₂ (GML), Coral Reef Watch. U.S. Government work, public domain.</li>
           <li><b>EOG</b> — VIIRS Nightfire, Earth Observation Group, Payne Institute, Colorado School of Mines. Monthly and annual aggregates only.</li>
+          ${c.stats.site.accountability ? `<li><b>OGIM</b> — operator and field names of listed flares: Oil and Gas Infrastructure Mapping (OGIM) database v3.1, Environmental Defense Fund and MethaneSAT. CC BY 4.0.</li><li><b>World Bank</b> — Global Flaring and Methane Reduction partnership, flare-level estimates (cross-check of operator names), and the list of endorsers of “Zero Routine Flaring by 2030”. The World Bank Group authorizes the use of this material subject to the terms and conditions on its website; it has not endorsed this site.</li>` : ""}
         </ul>
-        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a separate review and a second, independent signal (yearly statistics from official publishers are the exception and say so). ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
+        <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a separate review and a second, independent signal (yearly statistics from official publishers are the exception and say so). ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}${c.stats.site.accountability ? `<a class="link" href="${rel(c, "flaring/")}">Flaring record</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
       </div>
     </footer>`;
 }
@@ -765,6 +767,7 @@ export function developersPage(c: Ctx): { head: string; body: string } {
           ${link("api/ledger.json", "api/ledger.json", "every finding, public or not")}
           ${link("api/stats.json", "api/stats.json", "counts and false-positive rate per rule")}
           ${link("api/pulse.json", "api/pulse.json", "world pulse snapshot (when available)")}
+          ${s.site.accountability ? link("api/flaring/scoreboard.json", "api/flaring/scoreboard.json", "the flaring record: sites, operators per public record, commitments, responses") : ""}
           ${link("ledger/checkpoint", "ledger/checkpoint", "signed checkpoint")}
           ${link("ledger/pub", "ledger/pub", "ledger public key")}
           ${link("ledger/entries.jsonl", "ledger/entries.jsonl", "the full log")}

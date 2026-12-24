@@ -1650,6 +1650,38 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "sentAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+            },
+            "proof": {
+              "type": "object",
+              "properties": {
+                "noticeSha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "channelKind": {
+                  "type": "string",
+                  "enum": [
+                    "web_form",
+                    "email",
+                    "post",
+                    "regulator",
+                    "other"
+                  ]
+                },
+                "receipt": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "noticeSha256",
+                "channelKind"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

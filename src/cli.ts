@@ -50,6 +50,11 @@ function main(): void {
     return;
   }
 
+  if (cmd === "accountability") {
+    void import("./accountability/cli.js").then((m) => m.runAccountabilityCli(process.argv.slice(3))).catch(fail);
+    return;
+  }
+
   if (cmd === "recheck") {
     void import("./recheck/cli.js").then((m) => m.runRecheckCli(process.argv.slice(3))).catch(fail);
     return;
@@ -95,6 +100,7 @@ function main(): void {
         "  terrakeep analyst --once --dry-run [--max N] [--model-narrator id] [--model-reviewer id]",
         "  terrakeep watch export --out <dir> [--base-url URL]  write the public static site",
         "  terrakeep corrections apply <file.json> --reviewer <handle> [--dry-run]  retract / supersede / expire / renarrate, signed",
+        "  terrakeep accountability attribute | notices | record <file.json>  flaring: operator per public record, notice drafts, what was sent and answered",
         "  terrakeep recheck --published [--confirmed] [--status s] [--rule x] [--dry-run]  re-run today's confirmation on old cases (reports only)",
         "  terrakeep reproduce <case.json|url|id>  re-fetch what a case's evidence cites and compare",
         "  terrakeep backtest --all | --event <file.json>  replay the rules over documented past events (backtest/)",

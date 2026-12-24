@@ -16,6 +16,14 @@ reference is [CLAUDE.md](CLAUDE.md); the phase plan is [ROADMAP.md](ROADMAP.md).
   (no successful job in 14 h) stays OK because sweeps succeed. AWS billing metrics are not enabled.
 - Stack `earthdeck` healthy, 11 schedules enabled, ledger verifies (8,207 entries, 643 cases, 105 published).
 
+**2026-12-24, flaring accountability (built, switched off):** `src/accountability/` attributes a flaring case's
+site to the operator a public record names (OGIM v3.1, cross-checked against the World Bank flare file), lists
+public commitments (Zero Routine Flaring by 2030), writes notice drafts and a scoreboard (`/flaring/`). Nothing is
+public and nothing is sent: `EARTHDECK_ACCOUNTABILITY=off`. Before it goes on: the owner's answers to the legal
+questions (research doc, section 7), a third-source check of each operator (3 of 26 hand-checked were out of date),
+the operator extracts uploaded to `ledger/registry/`, a runner job for `terrakeep accountability record`, a TRUST.md
+paragraph. Rules and flow: `docs/accountability.md`.
+
 **Owner decisions 2026-12-22:** name is final: **TerraKeep**, domain stays vitalearth.io; the planner
 session may merge, push and deploy on its own after each green phase; make it **cheaper — free
 models / free resources** instead of topping up credit. Rule 4 in CLAUDE.md ("no commit/push
