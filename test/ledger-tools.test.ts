@@ -12,7 +12,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { seedDemo } from "../src/ledger/cli.js";
-import { Ledger } from "../src/ledger/store.js";
+import { Ledger, type EventInput } from "../src/ledger/store.js";
 import { registerLedgerTools } from "../src/tools/ledger.js";
 
 const PUBLISHED = "01994a2e-0000-7000-8000-00000000d001"; // notified (public), tier 1
@@ -232,11 +232,17 @@ test("ledger_review: verdict required; model or reviewer actors; reviews never p
 });
 
 test("ledger_propose_attribution: four-eyes rule for naming a party is the ledger's, not weakened", async (t) => {
-  const { call, size } = await setup(t);
+  const { dir, call, size } = await setup(t);
   const registry = { name: "Climate TRACE v7", url: "https://climatetrace.org/", id: "asset-demo-0001" };
   const subject = { kind: "asset", name: "Demo oil & gas production site", registry };
   const party = { name: "Demo Operator Inc.", registry: { ...registry, id: "owner-demo-01" }, stake: 1 };
   const actor = "model:claude-opus-5-5";
+  // Naming is switched on and the party was told 80 hours ago: what is left to refuse is the ledger's own.
+  const saved = process.env.EARTHDECK_ACCOUNTABILITY;
+  t.after(() => (saved === undefined ? delete process.env.EARTHDECK_ACCOUNTABILITY : (process.env.EARTHDECK_ACCOUNTABILITY = saved)));
+  process.env.EARTHDECK_ACCOUNTABILITY = "on";
+  const sentAt = new Date(Date.now() - 80 * 3_600_000).toISOString();
+  Ledger.open(dir, { createKey: false }).append({ kind: "notified", findingId: CONFIRMED, actor: "reviewer:ana", to: { kind: "party", name: party.name }, publicAt: new Date().toISOString(), sentAt } as EventInput);
 
   const person = await call("ledger_propose_attribution", { findingId: CONFIRMED, actor, subject: { kind: "person", name: "J. Doe" } });
   assert.equal(person.isError, true, "never natural persons");
@@ -247,10 +253,10 @@ test("ledger_propose_attribution: four-eyes rule for naming a party is the ledge
   const twice = await call("ledger_propose_attribution", { findingId: CONFIRMED, actor, subject, party, reviewers: ["reviewer:ana", "reviewer:ana"] });
   assert.match(twice.body.error, /attribution reviewers must be distinct/);
   const lowTier = await call("ledger_propose_attribution", { findingId: CANDIDATE, actor, subject, party, reviewers: ["reviewer:ana", "reviewer:ben"] });
-  assert.match(lowTier.body.error, /naming a party requires tier ≥ 2/);
+  assert.match(lowTier.body.error, /told first: this finding records no notice/);
   const noRegistry = await call("ledger_propose_attribution", { findingId: CONFIRMED, actor, subject, party: { name: "Someone" }, reviewers: ["reviewer:ana", "reviewer:ben"] });
   assert.equal(noRegistry.isError, true, "a party only via a cited registry");
-  assert.equal(size(), 8);
+  assert.equal(size(), 9);
 
   const place = await call("ledger_propose_attribution", { findingId: CANDIDATE, actor, subject: { kind: "place", name: "TI Kayapó" } });
   assert.equal(place.isError, false, JSON.stringify(place.body));
@@ -259,6 +265,47 @@ test("ledger_propose_attribution: four-eyes rule for naming a party is the ledge
   assert.equal(named.body.finding.status, "confirmed", "attribution never publishes");
   assert.equal(named.body.finding.public, false);
   assert.equal((await call("ledger_verify", {})).body.ok, true);
+});
+
+test("ledger_propose_attribution: a party is refused unless naming is switched on and the party was told first", async (t) => {
+  const { dir, call, size } = await setup(t);
+  const registry = { name: "Climate TRACE v7", url: "https://climatetrace.org/", id: "asset-demo-0001" };
+  const subject = { kind: "asset", name: "Demo oil & gas production site", registry };
+  const party = { name: "Demo Operator Inc.", registry: { ...registry, id: "owner-demo-01" } };
+  const args = { findingId: CONFIRMED, actor: "model:claude-opus-5-5", subject, party, reviewers: ["reviewer:ana", "reviewer:ben"] };
+  const saved = process.env.EARTHDECK_ACCOUNTABILITY;
+  t.after(() => (saved === undefined ? delete process.env.EARTHDECK_ACCOUNTABILITY : (process.env.EARTHDECK_ACCOUNTABILITY = saved)));
+  const before = size();
+
+  // Off (the default) and places: nobody is named, with or without reviewers.
+  for (const mode of [undefined, "off", "places", "preview"]) {
+    if (mode === undefined) delete process.env.EARTHDECK_ACCOUNTABILITY;
+    else process.env.EARTHDECK_ACCOUNTABILITY = mode;
+    const r = await call("ledger_propose_attribution", args);
+    assert.equal(r.isError, true, String(mode));
+    assert.match(r.body.error, /naming a party is switched off/);
+  }
+  // A subject without a party names nobody and is still taken.
+  process.env.EARTHDECK_ACCOUNTABILITY = "places";
+  assert.equal((await call("ledger_propose_attribution", { findingId: CANDIDATE, actor: args.actor, subject: { kind: "place", name: "TI Kayapó" } })).isError, false);
+
+  // On, but not told; told another party; told 24 hours ago: refused.
+  process.env.EARTHDECK_ACCOUNTABILITY = "on";
+  assert.match((await call("ledger_propose_attribution", args)).body.error, /told first: this finding records no notice to "Demo Operator Inc\."/);
+  const l = () => Ledger.open(dir, { createKey: false });
+  const notice = (name: string, hoursAgo: number) => l().append({ kind: "notified", findingId: CONFIRMED, actor: "reviewer:ana", to: { kind: "party", name }, publicAt: new Date().toISOString(), sentAt: new Date(Date.now() - hoursAgo * 3_600_000).toISOString() } as EventInput);
+  notice("Another Company Ltd.", 100);
+  assert.match((await call("ledger_propose_attribution", args)).body.error, /records no notice to "Demo Operator Inc\."/);
+  notice(party.name, 24);
+  assert.match((await call("ledger_propose_attribution", args)).body.error, /told first: the notice to "Demo Operator Inc\." is only 24 h old \(needs 72 h\)/);
+  assert.equal(size(), before + 3, "only the place and the two notices were appended");
+  assert.ok(!l().get(CONFIRMED)!.attribution, "nobody was named");
+
+  // 72 hours after the notice left: accepted.
+  notice(party.name, 73);
+  const named = await call("ledger_propose_attribution", args);
+  assert.equal(named.isError, false, JSON.stringify(named.body));
+  assert.equal(l().get(CONFIRMED)!.attribution!.party!.name, party.name);
 });
 
 test("ledger tools: missing ledger is reported, never created", async (t) => {

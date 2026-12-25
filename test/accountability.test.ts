@@ -9,9 +9,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { attribute } from "../src/accountability/attribute.js";
 import { governmentCommitment, operatorCommitments, ZRF_COMPANIES, ZRF_GOVERNMENTS } from "../src/accountability/commitments.js";
+import { accountabilityMode } from "../src/accountability/mode.js";
 import { noticeDraft } from "../src/accountability/notice.js";
 import { EXTRACT_COLUMNS, mirroredExtract, OGIM, operatorRegistry, parseOperatorExtract, type OperatorRegistry } from "../src/accountability/operators.js";
 import { applyRecord, commitmentsFor, onLedger, parseRecordFile, planRecord, proposeAttribution, type RecordOptions } from "../src/accountability/record.js";
+import { buildPlacesRecord, countryNameOf } from "../src/accountability/places.js";
 import { buildScoreboard } from "../src/accountability/scoreboard.js";
 import { siteRecord } from "../src/accountability/site.js";
 import { eventPayload, publishGates, type Finding } from "../src/ledger/schema.js";
@@ -292,7 +294,7 @@ const textOf = (out: string) => walk(out).filter((f) => /\.(html|json|xml|txt)$/
 
 test("switch: off (the default) exports nothing of the flaring record; on adds the page, the data and the links, and names nobody who was not told", async () => {
   const { dir } = ledgerWithCases();
-  const run = async (accountability?: "off" | "on" | "preview") => {
+  const run = async (accountability?: "off" | "places" | "on" | "preview") => {
     const out = join(mkdtempSync(join(tmpdir(), "earthdeck-acc-site-")), "s");
     await exportSite({ out, ledgerDir: dir, baseUrl: "https://vital.example.org", siteDir: null, pulse: "off", accountability, operators: REG, now: NOW });
     return out;
@@ -300,7 +302,8 @@ test("switch: off (the default) exports nothing of the flaring record; on adds t
   const off = await run();
   assert.equal(existsSync(join(off, "flaring")), false);
   assert.equal(existsSync(join(off, "api/flaring")), false);
-  const offText = textOf(off);
+  // What the export itself writes. TRUST.md (and its page) is the standing policy text, copied as it is: it describes the record by place.
+  const offText = walk(off).filter((f) => /\.(html|json|xml|txt)$/.test(f) && !f.startsWith("ledger/") && f !== "trust.html").map((f) => readFileSync(join(off, f), "utf8")).join("\n");
   assert.ok(!/flaring\/|Flaring record|scoreboard|OGIM|Zero Routine Flaring|Basra Oil Company|Aramco/.test(offText), "off: no page, no link, no source line, no operator");
   assert.equal(JSON.parse(readFileSync(join(off, "api/stats.json"), "utf8")).site.accountability, false);
 
@@ -327,4 +330,136 @@ test("switch: off (the default) exports nothing of the flaring record; on adds t
   assert.match(pre, /noindex/);
   assert.match(pre, /<b>Saudi Aramco<\/b> <span class="board-flag">preview: not told, not published<\/span>/);
   assert.ok(!readFileSync(join(preview, "sitemap.xml"), "utf8").includes("flaring/"));
+});
+
+// ---- places: the safe record. Countries, sites, governments' pledges. No company anywhere ----------------------
+
+const D = "01a29f1b-0000-7000-8000-00000000000e";
+const E = "01a29f1b-0000-7000-8000-00000000000f";
+const F = "01a29f1b-0000-7000-8000-000000000010";
+/** Every operator string of both extracts: what must never reach a published byte in `places`. */
+const OPERATOR_STRINGS = [...new Set([...REG.ogim, ...REG.worldBank!].map((r) => r.operator).filter((o): o is string => o !== null))];
+
+/** The four cases above, plus: a site where the two files disagree, one with only neighbours, a second site in Iraq. */
+function ledgerForPlaces(): { dir: string; l: Ledger } {
+  const { dir, l } = ledgerWithCases();
+  publishFlare(l, D, { lat: 4.29, lon: 8.168, place: "Ramshir County, Khuzestan Province (Iran)", country: "IRN", catalogue: "s_5", lit: [1, 2] });
+  publishFlare(l, E, { lat: 50, lon: 50, place: "Evenkiysky Rayon, Krasnoyarsk Krai (Russia)", lit: [4] });
+  publishFlare(l, F, { lat: 40, lon: 40, place: "Kirkuk District, Kirkuk Governorate (Iraq)", lit: [1, 2, 3, 4, 5, 6, 7, 8, 9] });
+  return { dir, l };
+}
+
+test("places: countries whose government endorsed come first, each with its sites; a site carries a flare id and never a name", () => {
+  const { l } = ledgerForPlaces();
+  assert.deepEqual(OPERATOR_STRINGS.length, 8);
+  const r = buildPlacesRecord(l.list(), { registry: REG, now: NOW });
+  assert.equal(r.mode, "places");
+  assert.deepEqual(r.countries.map((c) => [c.country, c.endorsement?.listedAs ?? null, c.sites.map((s) => s.caseId)]), [
+    ["Iraq", "Iraq", [F, A]], // most nights lit first
+    ["Mexico", "Mexico", [C]],
+    ["Russia", "Russia", [E]],
+    ["Saudi Arabia", "Saudi Arabia", [B]],
+    ["Iran", null, [D]],
+  ]);
+  assert.deepEqual(r.counts, { sites: 6, countries: 5, endorsedCountries: 4, sitesInEndorsedCountries: 5, withPublicRecord: 2 });
+  const e = r.countries[0]!.endorsement!;
+  assert.deepEqual([e.title, e.since, e.url, e.retrieved], ["Zero Routine Flaring by 2030", null, "https://www.worldbank.org/en/programs/zero-routine-flaring-by-2030/endorsers", "2026-12-24"]);
+  const site = (id: string) => r.countries.flatMap((c) => c.sites).find((s) => s.caseId === id)!;
+  // A pointer only for confidence "record": the dataset, the flare's id, the public page. Nothing else from the match.
+  assert.deepEqual(site(A).publicRecord, { dataset: "OGIM v3.1", flareId: "s_1", publisher: "EDF / MethaneSAT", licence: "CC BY 4.0", url: OGIM.page });
+  assert.equal(site(B).publicRecord?.flareId, "s_9");
+  for (const id of [C, D, E, F]) assert.equal(site(id).publicRecord, null, id); // nothing listed, files disagree, neighbours only, one file only
+  assert.deepEqual(site(A).nights, { asOf: "2026-12-24", d30: { lit: 7, checked: 26 }, d90: { lit: 7, checked: 30 }, lastLit: "2026-12-20" });
+  assert.deepEqual([site(A).caseUrl, site(A).evidenceUrl], [`watch/case/${A}/`, `api/ledger/${A}.json`]);
+  assert.deepEqual(r.fieldCases.map((f) => f.caseId), [OLD]);
+  assert.match(r.limits.join(" "), /We do not name companies\. A government's pledge is voluntary and covers routine flaring only\./);
+  assert.match(r.limits.join(" "), /not an estimate of how much that country flares\. Countries are listed in alphabetical order, not ranked\./);
+
+  const json = JSON.stringify(r);
+  for (const op of OPERATOR_STRINGS) assert.ok(!json.includes(op), op);
+  assert.ok(!/operator|told|replied|"name"|"field"/i.test(json), "no operator, no response, no field name: not even as a key");
+
+  // Without the pinned records nothing is matched, and the record says that it did not look.
+  const bare = buildPlacesRecord(l.list(), { now: NOW });
+  assert.deepEqual([bare.recordsChecked, bare.counts.withPublicRecord, bare.counts.sites], [false, 0, 6]);
+  // An attribution on the ledger is not read: the row is the same as before it.
+  applyRecord(l, planRecord(l, parseRecordFile({ version: 1, notices: [sentNotice(A, "2026-12-21T09:00:00Z")] }), OPTS));
+  const after = buildPlacesRecord(l.list(), { registry: REG, now: NOW });
+  assert.ok(!JSON.stringify(after).includes("Basra Oil Company"));
+  // The country is the one the case's own place name ends with; a bare code falls back to the listed name.
+  assert.equal(countryNameOf(l.get(E)!), "Russia");
+  assert.equal(countryNameOf({ ...l.get(A)!, aoi: { id: "x", name: "Flare field near 26.68, 52.12 (IRQ)" } }), "Iraq");
+  assert.equal(countryNameOf({ ...l.get(D)!, aoi: { id: "x", name: "offshore" } }), "Iran");
+  assert.equal(countryNameOf({ ...l.get(C)!, aoi: { id: "x", name: "A place without a country" } }), "Country not stated");
+});
+
+const everyByte = (out: string) => walk(out).map((f) => `${f}\n${readFileSync(join(out, f)).toString("latin1")}`).join("\n");
+
+test("switch: places publishes the record by country with no operator string in any exported byte, and appends nothing", async () => {
+  const { dir } = ledgerForPlaces();
+  const sizeBefore = Ledger.open(dir, { createKey: false }).size;
+  const out = join(mkdtempSync(join(tmpdir(), "earthdeck-acc-places-")), "s");
+  await exportSite({ out, ledgerDir: dir, baseUrl: "https://vital.example.org", siteDir: null, pulse: "off", accountability: "places", operators: REG, now: NOW });
+  assert.equal(Ledger.open(dir, { createKey: false }).size, sizeBefore, "the export appends nothing: no attribution evidence reaches the ledger");
+
+  // The whole export: pages, JSON, feeds, the copied ledger, file names. Case-insensitive.
+  const all = everyByte(out).toLowerCase();
+  assert.ok(walk(out).some((f) => f.startsWith("ledger/")) && walk(out).some((f) => f.startsWith("feeds/")), "the ledger copy and the feeds are part of what is searched");
+  for (const op of OPERATOR_STRINGS) assert.ok(!all.includes(op.toLowerCase()), `operator string in the export: ${op}`);
+
+  const page = readFileSync(join(out, "flaring/index.html"), "utf8");
+  assert.match(page, /<h1 class="page-h">Gas flaring: the record<\/h1>/);
+  assert.match(page, /We do not name companies\. A government&#39;s pledge is voluntary and covers routine flaring only\.|We do not name companies\. A government's pledge is voluntary and covers routine flaring only\./);
+  assert.match(page, /cannot tell routine flaring from safety or emergency flaring/);
+  assert.match(page, /It is not an estimate of that country's flaring\./);
+  // Endorsing countries first, then the rest.
+  const order = ["Countries whose government has endorsed", "<h3>Iraq<", "<h3>Mexico<", "<h3>Russia<", "<h3>Saudi Arabia<", "Countries without a listed endorsement", "<h3>Iran<", "Earlier cases about a whole flare field"].map((x) => page.indexOf(x));
+  assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1]!)), JSON.stringify(order));
+  assert.match(page, /The World Bank lists the government as an endorser of <a class="link" href="https:\/\/www\.worldbank\.org\/en\/programs\/zero-routine-flaring-by-2030\/endorsers" rel="noopener">“Zero Routine Flaring by 2030”<\/a>: endorsement date not published; list read 2026-12-24\./);
+  assert.match(page, /The open public record for this flare: <a class="link" href="https:\/\/doi\.org\/10\.5281\/zenodo\.24505991" rel="noopener">OGIM v3\.1, flare s_1<\/a> \(EDF \/ MethaneSAT, CC BY 4\.0\)\./);
+  assert.match(page, /The open public record: no listed flare matched\./);
+  assert.match(page, /<b>7<\/b> of 26 nights checked/);
+  assert.match(page, new RegExp(`href="\\.\\./watch/case/${A}/"`));
+  assert.match(page, new RegExp(`href="\\.\\./api/ledger/${A}\\.json"`));
+  assert.ok(!/operator|\btold\b|replied|reply is expected|not attributed|<table/i.test(page), "no operator column, no told or replied, no table of companies, no deadline for anyone");
+  assert.ok(!page.includes("noindex"));
+  assert.ok(!/marc|sperzel|marcoloco|github\.com|mailto:/i.test(page) && !/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(page), "the page is anonymous");
+
+  const board = JSON.parse(readFileSync(join(out, "api/flaring/scoreboard.json"), "utf8"));
+  assert.deepEqual([board.mode, board.counts.sites, board.counts.countries, board.recordsChecked, board.limits.length, board.operators, board.sites], ["places", 6, 5, true, 5, undefined, undefined]);
+  assert.equal(JSON.parse(readFileSync(join(out, "api/stats.json"), "utf8")).site.accountability, "places");
+  // Navigation, the landing's Today view, the sitemap, the developers page; the case pages name nobody either (searched above).
+  const landing = readFileSync(join(out, "index.html"), "utf8");
+  assert.match(landing, /href="flaring\/"[^>]*>Flaring record</);
+  assert.match(landing, /<p class="pane-note"><a class="link" href="flaring\/">Gas flaring, country by country: the record<\/a><\/p>/);
+  assert.match(readFileSync(join(out, "sitemap.xml"), "utf8"), /https:\/\/vital\.example\.org\/flaring\//);
+  assert.match(readFileSync(join(out, "developers/index.html"), "utf8"), /no company is named/);
+  assert.ok(!/operator and field names|cross-check of operator names/.test(landing), "the credits do not speak of operator names");
+});
+
+test("owner preview: refused where a site is deployed from, and marked so that it cannot be uploaded by mistake", async () => {
+  const { dir } = ledgerWithCases();
+  const base = { ledgerDir: dir, siteDir: null, pulse: "off" as const, operators: REG, now: NOW };
+  const root = mkdtempSync(join(tmpdir(), "earthdeck-acc-preview-"));
+  const pub = join(root, "public");
+  await exportSite({ ...base, out: pub, accountability: "places" });
+  await assert.rejects(exportSite({ ...base, out: pub, accountability: "preview" }), /holds a public export/);
+  assert.ok(existsSync(join(pub, "flaring/index.html")) && !readFileSync(join(pub, "flaring/index.html"), "utf8").includes("Aramco"), "the public export is untouched");
+  const saved = process.env.EARTHDECK_SITE_BUCKET;
+  process.env.EARTHDECK_SITE_BUCKET = "some-bucket";
+  try {
+    await assert.rejects(exportSite({ ...base, out: join(root, "p1"), accountability: "preview" }), /this process deploys the site/);
+  } finally {
+    if (saved === undefined) delete process.env.EARTHDECK_SITE_BUCKET;
+    else process.env.EARTHDECK_SITE_BUCKET = saved;
+  }
+  const pre = join(root, "preview");
+  await exportSite({ ...base, out: pre, accountability: "preview" });
+  assert.ok(existsSync(join(pre, "OWNER-PREVIEW-DO-NOT-PUBLISH")));
+  await exportSite({ ...base, out: pre, accountability: "preview" }); // a preview may be written over a preview
+  assert.equal(existsSync(join(pub, "OWNER-PREVIEW-DO-NOT-PUBLISH")), false);
+});
+
+test("mode: only the exact words switch anything on", () => {
+  assert.deepEqual([undefined, "", "off", "places", "on", "ON", "preview", "true"].map((v) => accountabilityMode(v)), ["off", "off", "off", "places", "on", "off", "off", "off"]);
 });

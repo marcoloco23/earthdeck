@@ -17,7 +17,8 @@
 # Optional env: AWS_PROFILE (default personal), EARTHDECK_SCHEDULES=ENABLED|DISABLED,
 #   EARTHDECK_BUDGET_USD, EARTHDECK_NO_CONFIRMATION_HOURS, EARTHDECK_ANALYST_CASES (0 pauses publishing),
 #   EARTHDECK_ARCGIS_KEY (the map's deep-zoom background, Esri World Imagery; "off" removes it: docs/runbook.md),
-#   EARTHDECK_ACCOUNTABILITY=off|on (the flaring record at /flaring/; default off: docs/accountability.md);
+#   EARTHDECK_ACCOUNTABILITY=off|places|on (the flaring record at /flaring/; places = by country and site, no
+#   company named; default off: docs/accountability.md);
 #   an omitted one keeps the value the stack already has.
 set -euo pipefail
 

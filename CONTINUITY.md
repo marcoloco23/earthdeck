@@ -16,6 +16,13 @@ reference is [CLAUDE.md](CLAUDE.md); the phase plan is [ROADMAP.md](ROADMAP.md).
   (no successful job in 14 h) stays OK because sweeps succeed. AWS billing metrics are not enabled.
 - Stack `earthdeck` healthy, 11 schedules enabled, ledger verifies (8,207 entries, 643 cases, 105 published).
 
+**2026-12-25, flaring record by place (`EARTHDECK_ACCOUNTABILITY=places`, built, not deployed):** owner decision: the
+site stays anonymous, no company is named or ranked by us, no notice is sent. `places` publishes `/flaring/` and
+`api/flaring/scoreboard.json` by country (governments that endorsed "Zero Routine Flaring by 2030" first) and site,
+with a flare id in OGIM instead of a name. `on`, notices and `accountability record` stay private and unused. To go
+live: upload the two operator extracts to `ledger/registry/` in the state bucket, then deploy with
+`EARTHDECK_ACCOUNTABILITY=places` (`docs/accountability.md`).
+
 **2026-12-24, flaring accountability (built, switched off):** `src/accountability/` attributes a flaring case's
 site to the operator a public record names (OGIM v3.1, cross-checked against the World Bank flare file), lists
 public commitments (Zero Routine Flaring by 2030), writes notice drafts and a scoreboard (`/flaring/`). Nothing is

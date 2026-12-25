@@ -48,12 +48,14 @@ Parameters:
   Accountability:
     Type: String
     Default: "off"
-    AllowedValues: ["off", "on"]
+    AllowedValues: ["off", "places", "on"]
     Description: >-
-      The flaring record (/flaring/ and api/flaring/scoreboard.json): published cases site by site with the
-      operator a public record names, its listed commitments and whether it was told. "off" = nothing of it
-      is exported. Turning it on names nobody by itself: an operator appears only once the ledger names it,
-      which takes a notice sent by hand at least 72 hours earlier (docs/accountability.md).
+      The flaring record (/flaring/ and api/flaring/scoreboard.json). "off" = nothing of it is exported.
+      "places" = published cases by country and site, with the government's listed endorsement of "Zero
+      Routine Flaring by 2030"; no company is named or ranked anywhere, and nothing is sent to anybody.
+      "on" = site by site with the operator a public record names, its listed commitments and whether it
+      was told; an operator appears only once the ledger names it, which takes a notice sent by hand at
+      least 72 hours earlier (docs/accountability.md).
   ArtifactKey:
     Type: String
     Default: pending
@@ -443,7 +445,7 @@ Resources:
           EARTHDECK_REPLY_URL: !GetAtt ReplyFunctionUrl.FunctionUrl
           # Deep-zoom background of the map (Esri World Imagery); "off" = open imagery only. The export puts it into api/map.json.
           EARTHDECK_ARCGIS_KEY: !Ref ArcgisApiKey
-          # The flaring record (docs/accountability.md): "off" = the export writes no /flaring/ page and no scoreboard.
+          # The flaring record (docs/accountability.md): "off" = the export writes no /flaring/ page and no scoreboard; "places" = by country and site, no company named.
           EARTHDECK_ACCOUNTABILITY: !Ref Accountability
           # No EARTHDECK_CONTACT: the public site is anonymous — no personal email is ever exported.
           # Per-UTC-day caps (counted in ledger/watch/quota.json); see infra/README.md "Quotas".

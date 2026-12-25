@@ -361,6 +361,23 @@ test("analyst/export missing from the build → 'unavailable', not a failure", a
   h.cleanup();
 });
 
+test("export: a directory that holds an owner preview of the flaring record is never uploaded", async () => {
+  const h = harness({
+    help: "terrakeep watch export --out DIR",
+    job: (_a, _dir, site) => {
+      mkdirSync(site, { recursive: true });
+      writeFileSync(join(site, "index.html"), "<h1>hi</h1>");
+      writeFileSync(join(site, "OWNER-PREVIEW-DO-NOT-PUBLISH"), "x");
+      return 0;
+    },
+  });
+  const r = await runPayload({ job: "export" }, h.cfg, h.deps);
+  assert.equal(r.ok, false);
+  assert.match(r.steps[0]!.reason ?? "", /owner preview of the flaring record; nothing was uploaded/);
+  assert.equal([...h.store.objects.keys()].some((k) => k.startsWith("site/")), false);
+  h.cleanup();
+});
+
 test("export: uploads the site with headers, then invalidates", async () => {
   const h = harness({
     help: "terrakeep watch export --out DIR",

@@ -5,10 +5,67 @@ and the government of the place have publicly committed to, and a signed public 
 was told and what it answered. Code: `src/accountability/`. Research and sources:
 [research/2026-12-24_flaring-accountability.md](research/2026-12-24_flaring-accountability.md).
 
-**It is off.** `EARTHDECK_ACCOUNTABILITY=off|on` (stack parameter `Accountability`, default `off`). Off: the
-export writes no `/flaring/` page, no `api/flaring/scoreboard.json`, no link and no source line. On: the page
-and the data are written, and they name only operators the signed ledger names. Turning the switch on names
-nobody by itself.
+## The switch: three modes
+
+`EARTHDECK_ACCOUNTABILITY=off|places|on` (stack parameter `Accountability`, default `off`; any other value means
+`off`). Code: `mode.ts`.
+
+| Mode | `/flaring/` and `api/flaring/scoreboard.json` | Companies | Ledger |
+| --- | --- | --- | --- |
+| `off` | not written; no link, no source line | none | nothing appended |
+| `places` | by country and site, with the government's listed endorsement | **none, anywhere** | nothing appended; a party is refused |
+| `on` | per operator and site, with commitments and responses | only operators the signed ledger names (told first) | `accountability record` appends |
+
+**Owner decision, 25 December 2026: the public site runs `places` at most.** The site stays anonymous, no company
+is named or ranked by us, and no notice is sent. `on`, the notices and `accountability record` stay in the code,
+private and unused; nothing in production runs them.
+
+### `places`: what is published
+
+- **By country.** First the countries whose government is on the World Bank's list of endorsers of "Zero Routine
+  Flaring by 2030" (with the link to the list and the day it was read; an endorsement date only where the World
+  Bank states one), then the countries that are not. Within each group in alphabetical order: countries are not
+  ranked. The number beside a country is the number of sites the watch has cases for, and the page says that it
+  is not a national estimate. A country is named as the cases' own place names name it (the trailing
+  "(Iraq)"); there is no separate list of territories.
+- **Per site**: nights lit of nights checked (30 and 90 days), last seen lit, the strongest reading, the yearly
+  survey's volume, the day the watch first saw it, and links to the case and to its signed record.
+- **A pointer instead of a name.** Where the site matches a listed flare with confidence `record`: "The open
+  public record for this flare: OGIM v3.1, flare `<id>` (EDF / MethaneSAT, CC BY 4.0)", linked to the dataset's
+  public page. Otherwise: "no listed flare matched". Only the flare's id leaves the match (`places.ts`); the
+  operator and field names of the record are never read into the result.
+- **No** operator table, no "told / replied", no reply deadline, no company pledge. An attribution the ledger
+  might hold is not read by this mode. (The ledger is public by itself: a party appended under `on` would still
+  show in the ledger and on its case page. The export logs a note if it meets one. Production holds none.)
+- The box "What this page cannot show" stays, with: "We do not name companies. A government's pledge is voluntary
+  and covers routine flaring only."
+- Earlier whole-field cases are listed as before, collapsed.
+- Navigation: "Flaring record" in the header and footer, one line under "Published cases" in the landing's Today
+  view, the sitemap, and the developers page.
+
+Tested in `test/accountability.test.ts`: a fixture ledger with attributable sites is exported with `places`, and
+every operator string of both extracts is searched for, case-insensitively, in every exported byte (pages, JSON,
+feeds, the ledger copy, file names). One hit fails the test.
+
+### Guards that hold in every mode
+
+- `--accountability-preview` (the owner's preview, which names operators that were not told) is refused in a
+  process that deploys the site (`EARTHDECK_SITE_BUCKET` or Lambda) and over a directory that holds a public
+  export. It writes `OWNER-PREVIEW-DO-NOT-PUBLISH` into its output, and the runner refuses to upload a directory
+  that holds that file.
+- The MCP tool `ledger_propose_attribution` refuses a party unless the mode is `on` **and** the finding already
+  records a notice to that same party sent at least 72 hours ago (or two failed attempts). A subject without a
+  party is still accepted (`src/tools/ledger.ts`, `test/ledger-tools.test.ts`).
+
+### What `places` needs in production
+
+The two pinned extracts in the private state mirror, `ledger/registry/` (see "Data"). Without them the page still
+stands, says that the record of listed flares was not at hand, and links no site to a flare id.
+
+## `on`: operators (built, not used)
+
+`on` writes the page and the data per operator, and they name only operators the signed ledger names. Turning
+the switch on names nobody by itself. Everything below this line describes `on`.
 
 ## The rules, and where the code enforces them
 
@@ -105,9 +162,9 @@ have pledged come first, most persistent first. Unattributed sites are listed wi
 not been told. It is marked "not published", carries `noindex`, is left out of the sitemap, and must not be
 uploaded: it is a command-line flag only, and no stack setting produces it.
 
-## Open before it goes on
+## Open before `on` could be used
 
 - The owner's answers to the legal questions in the research document (section 7).
-- A paragraph in TRUST.md on the flaring record and on `sentAt` (TRUST.md is public, so it was left untouched).
+- A paragraph in TRUST.md on `sentAt` (TRUST.md describes the `places` record; it says nothing of notices to operators).
 - A runner job that applies a record file in production.
 - A second domain, and a second commitment list (OGDC), once this one has run.

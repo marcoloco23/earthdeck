@@ -329,7 +329,7 @@ details.case-group .group-h {
   gap: 0.75rem 1.25rem;
   margin-block: 0.75rem;
 }
-.board-facts div:nth-last-child(-n + 2) {
+.board-facts:not(.board-facts--even) div:nth-last-child(-n + 2) {
   grid-column: 1 / -1;
 }
 .board-facts dt,
@@ -345,6 +345,26 @@ details.case-group .group-h {
 .board-fields span {
   color: var(--fg-2);
   font-size: var(--fs-s);
+}
+/* the record by place: a country, its government's pledge, then its sites */
+.board-country {
+  padding-top: 1.5rem;
+}
+.board-country > h3 {
+  font-size: var(--fs-l);
+}
+.board-country > h3 .section-n {
+  margin-left: 0.6rem;
+}
+.board-country > .board-src {
+  margin-top: 0.3rem;
+}
+.board-country .board-site h4 {
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+.board-country .board-site .board-src + .board-src {
+  margin-top: 0.3rem;
 }
 .board-flag {
   padding: 0.05rem 0.4rem;

@@ -4,11 +4,14 @@
 import { NOTICE_PRIVATE_HOURS, NOTICE_PUBLIC_DAYS } from "../ledger/schema.js";
 import { SITE } from "../site.config.js";
 import { esc, head, siteFoot, siteTop, type Ctx } from "../watch/site-render.js";
-import type { Commitment } from "./commitments.js";
+import { ZRF, type Commitment } from "./commitments.js";
+import type { CountryRow, PlaceSite, PlacesRecord } from "./places.js";
 import type { OperatorRow, Response, Scoreboard, SiteRow } from "./scoreboard.js";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const link = (href: string, text: string) => `<a class="link" href="${esc(href)}" rel="noopener">${esc(text)}</a>`;
+const ZRF_ENDORSERS = ZRF.url;
+const ZRF_READ = ZRF.retrieved;
 const SOURCE_NAME: Record<string, string> = { ogim: "OGIM v3.1", "worldbank-gfmr": "World Bank flare file" };
 
 function commitmentHtml(c: Commitment): string {
@@ -118,6 +121,93 @@ export function flaringPage(c: Ctx, b: Scoreboard): { head: string; body: string
       title: `Gas flaring: the record · ${SITE.name}`,
       description: "Published gas-flaring cases site by site: nights lit, the operator a public record names, its public commitments, and whether it was told and answered.",
       noindex: preview,
+    }),
+    body,
+  };
+}
+
+// ---- the record by place (EARTHDECK_ACCOUNTABILITY=places): countries and sites, no company anywhere --------
+
+function placeSiteHtml(s: PlaceSite, root: string, checked: boolean): string {
+  const facts: [string, string][] = [];
+  if (s.nights) {
+    facts.push(["Lit, last 30 nights", nightsText(s.nights.d30)], ["Lit, last 90 nights", nightsText(s.nights.d90)]);
+    facts.push(["Last seen lit", s.nights.lastLit ? esc(s.nights.lastLit) : "not in the stored nights"]);
+  }
+  if (s.strongest) facts.push(["Strongest reading", `${esc(s.strongest.mw)} MW${s.strongest.night ? ` (${esc(s.strongest.night)})` : ""}`]);
+  if (s.survey) facts.push([`Yearly survey, ${s.survey.year}`, `${esc(s.survey.bcm)} billion m³ flared`]);
+  facts.push(["First seen by the watch", esc(s.firstSeen)]);
+  const r = s.publicRecord;
+  const record = r
+    ? `The open public record for this flare: <a class="link" href="${esc(r.url)}" rel="noopener">${esc(r.dataset)}, flare ${esc(r.flareId)}</a> (${esc(r.publisher)}, ${esc(r.licence)}).`
+    : checked
+      ? "The open public record: no listed flare matched."
+      : "The open public record of listed flares was not at hand for this edition.";
+  return `<li class="board-site">
+          <h4><a class="link" href="${root}${esc(s.caseUrl)}">${esc(s.place)}</a></h4>
+          ${s.status === "resolved" ? `<p class="board-src">Case closed: the flare is no longer seen lit.</p>` : ""}
+          <dl class="board-facts board-facts--even">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
+          <p class="board-src">${record}</p>
+          <p class="board-src"><a class="link" href="${root}${esc(s.caseUrl)}">The case</a> · <a class="link" href="${root}${esc(s.evidenceUrl)}">its evidence and signed record (JSON)</a></p>
+        </li>`;
+}
+
+function countryHtml(c: CountryRow, root: string, checked: boolean): string {
+  const e = c.endorsement;
+  const pledge = e
+    ? `The World Bank lists the government${e.listedAs === c.country ? "" : ` (as “${esc(e.listedAs)}”)`} as an endorser of ${link(e.url, `“${e.title}”`)}: ${e.since ? `endorsed ${esc(e.since)}` : "endorsement date not published"}; list read ${esc(e.retrieved)}.`
+    : `The government is not on the World Bank's ${link(ZRF_ENDORSERS, "list of endorsers")} of “Zero Routine Flaring by 2030” (list read ${esc(ZRF_READ)}).`;
+  return `<li class="board-country">
+        <h3>${esc(c.country)}<span class="section-n">${plural(c.sites.length, "site")}</span></h3>
+        <p class="board-src">${pledge}</p>
+        <ol class="board-sites">${c.sites.map((s) => placeSiteHtml(s, root, checked)).join("")}</ol>
+      </li>`;
+}
+
+export function placesPage(c: Ctx, b: PlacesRecord): { head: string; body: string } {
+  const rel = (p: string) => `${"../".repeat(c.depth)}${p}`;
+  const root = rel("");
+  const n = b.counts;
+  const section = (title: string, body: string, count?: number) => `<section class="case-section"><h2 class="section-h">${esc(title)}${count !== undefined ? `<span class="section-n">${count}</span>` : ""}</h2>${body}</section>`;
+  const endorsed = b.countries.filter((x) => x.endorsement);
+  const others = b.countries.filter((x) => !x.endorsement);
+  const list = (rows: CountryRow[]) => `<ol class="board-countries">${rows.map((x) => countryHtml(x, root, b.recordsChecked)).join("")}</ol>`;
+  const counted = "The number beside a country is how many sites this watch has cases for there. It is not an estimate of that country's flaring.";
+  const body = `${siteTop(c, "flaring")}
+    <main class="wrap page" id="main" tabindex="-1">
+      <header class="page-head">
+        <h1 class="page-h">Gas flaring: the record</h1>
+        <p class="page-lede">Every published flaring case, country by country and site by site: on how many nights the satellites saw it lit, how strong it burned, and whether the government of the place has publicly pledged to end routine flaring by 2030.</p>
+        <div class="notice"><b>What this page cannot show.</b><ul class="board-limits">${b.limits.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>
+      </header>
+      ${
+        n.sites === 0
+          ? section("By country", `<p class="section-lede">No published case describes a single flare site yet.</p>`)
+          : `${section(
+              "Countries whose government has endorsed “Zero Routine Flaring by 2030”",
+              endorsed.length
+                ? `<p class="section-lede">${plural(n.sitesInEndorsedCountries, "site")} in ${plural(n.endorsedCountries, "country", "countries")}. The endorsement is the government's own public pledge, as the World Bank lists it. ${counted}</p>${list(endorsed)}`
+                : `<p class="section-lede">None of the sites lies in a country whose government is on the list.</p>`,
+              endorsed.length,
+            )}
+            ${others.length ? section("Countries without a listed endorsement", `<p class="section-lede">${plural(n.sites - n.sitesInEndorsedCountries, "site")} in ${plural(others.length, "country", "countries")}. ${counted}</p>${list(others)}`, others.length) : ""}`
+      }
+      ${
+        b.fieldCases.length
+          ? `<details class="case-group"><summary><h2 class="group-h">Earlier cases about a whole flare field</h2><span class="section-n">${b.fieldCases.length}</span></summary><p class="group-lede">These cases were opened under an earlier rule that described every flare in a watch area at once. They are not about a single site, so no nights are counted per site.</p><ul class="board-fields">${b.fieldCases.map((f) => `<li><a class="link" href="${root}watch/case/${esc(f.caseId)}/">${esc(f.place)}</a><span>opened ${esc(f.firstSeen)}${f.survey ? ` · largest listed flare ${esc(f.survey.bcm)} billion m³ in ${f.survey.year}` : ""}</span></li>`).join("")}</ul></details>`
+          : ""
+      }
+      ${section(
+        "Sources",
+        `<ul class="board-fields">${b.sources.map((s) => `<li>${link(s.url, s.title)}<span>${esc(s.publisher)} · ${esc(s.licence)}${s.published ? ` · dated ${esc(s.published)}` : ""} · read ${esc(s.retrieved)} · ${esc(s.use)}</span></li>`).join("")}</ul>
+        <p class="page-note">The same record as data: <a class="link" href="${rel("api/flaring/scoreboard.json")}">api/flaring/scoreboard.json</a>. Night counts are redone from each case's stored detections. If a case is wrong, say so under the case: a wrong record is corrected by an entry added to the signed log, and nothing is deleted.</p>`,
+      )}
+    </main>
+    ${siteFoot(c)}`;
+  return {
+    head: head(c, {
+      title: `Gas flaring: the record · ${SITE.name}`,
+      description: "Published gas-flaring cases by country and site: nights lit, the strongest reading, the yearly survey, and whether the government of the place has endorsed Zero Routine Flaring by 2030.",
     }),
     body,
   };
