@@ -227,6 +227,8 @@ strategy: [VISION.md](VISION.md) §14. Loop = detect → verify → attribute �
       JSON Schema `schema/finding-event.v1.json` (`pnpm schema`)
 - [x] Flaring accountability, behind `EARTHDECK_ACCOUNTABILITY` (off): operator per public record, listed commitments,
       scoreboard `/flaring/`, notice drafts, told-first flow on the ledger (`docs/accountability.md`, 2026-12-24)
+- [x] Flaring record by place, `EARTHDECK_ACCOUNTABILITY=places`: countries, sites and governments' own pledges; no
+      company named or ranked, no notices (`docs/accountability.md`, 2026-12-25; not deployed yet)
 - [ ] Attribution *on cases*: kernel enriches `created` context with `protected_areas` +
       `emitters` hits (tools exist; wiring is the next step)
 

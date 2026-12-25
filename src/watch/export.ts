@@ -44,7 +44,9 @@ import { marineSnapshots } from "./marine-export.js";
 import { newsForCases } from "./news.js";
 import { listSituations } from "./situation.js";
 import { CallBudget, gdeltCapFromEnv } from "./quota.js";
-import { flaringPage } from "../accountability/page.js";
+import { accountabilityMode, PREVIEW_MARKER } from "../accountability/mode.js";
+import { flaringPage, placesPage } from "../accountability/page.js";
+import { buildPlacesRecord } from "../accountability/places.js";
 import { operatorRegistry, type OperatorRegistry } from "../accountability/operators.js";
 import { buildScoreboard } from "../accountability/scoreboard.js";
 import { casePage, developersPage, FALLBACK_TEMPLATE, NEWS_NOTE, fillTemplate, landingPage, plainTitle, robots, sitemap, trustPage, watchIndexPage, webManifest, type CaseData, type Ctx } from "./site-render.js";
@@ -80,8 +82,8 @@ export interface RateCell {
 
 export interface SiteStats {
   generatedAt: string;
-  /** `contact` is always null: the public site is anonymous (no address, no repo link). */
-  site: { name: string; baseUrl: string | null; contact: null; trust: boolean; deepImagery: boolean; accountability: boolean };
+  /** `contact` is always null: the public site is anonymous (no address, no repo link). `accountability`: which flaring record this edition carries (docs/accountability.md). */
+  site: { name: string; baseUrl: string | null; contact: null; trust: boolean; deepImagery: boolean; accountability: false | "places" | "on" };
   ledger: { size: number; root: string | null; checkpoint: string | null };
   lastSweep: Heartbeat | null;
   /** `public` = published and standing; a withdrawn case keeps its page but is counted under `withdrawn`. */
@@ -111,7 +113,7 @@ export function computeStats(
   findings: readonly Finding[],
   ledger: { size: number; root: string | null; checkpoint: string | null },
   lastSweep: Heartbeat | null,
-  site: { baseUrl?: string | null; trust?: boolean; deepImagery?: boolean; accountability?: boolean } = {},
+  site: { baseUrl?: string | null; trust?: boolean; deepImagery?: boolean; accountability?: false | "places" | "on" } = {},
   now = new Date(),
 ): SiteStats {
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>;
@@ -187,11 +189,12 @@ export interface ExportOptions {
    */
   arcgisKey?: string | null;
   /**
-   * The flaring record (docs/accountability.md): "on" writes /flaring/ and api/flaring/scoreboard.json, naming
-   * only operators the signed ledger names. "preview" is for the owner's eyes: it also names operators that
-   * have not been told, marks the page as not published, and must never be uploaded. Default "off": nothing.
+   * The flaring record (docs/accountability.md). "places" writes /flaring/ and api/flaring/scoreboard.json by
+   * country and site and names no company anywhere. "on" writes them per operator, naming only operators the
+   * signed ledger names. "preview" is for the owner's eyes: it also names operators that have not been told,
+   * marks the page as not published, and must never be uploaded. Default "off": nothing.
    */
-  accountability?: "off" | "on" | "preview";
+  accountability?: "off" | "places" | "on" | "preview";
   /** The operator records for the flaring record. Default: the pinned extracts in <ledger>/registry (tests pass their own). */
   operators?: OperatorRegistry | null;
   /** Local mirror of the reply wall (`public/<caseId>/<id>.json` are shown). Default <ledger>/../replies. */
@@ -254,6 +257,13 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   if (opts.arcgisKey && !arcgisKey && opts.arcgisKey !== "off") log("deep-zoom imagery: the ArcGIS key is not a key (one token of letters, digits, . _ ~ -), left out");
 
   const accountability = opts.accountability ?? "off";
+  const preview = accountability === "preview";
+  // The owner preview names operators that were not told. It never goes where a site is deployed from:
+  // not in the runner, and not over a directory that holds a public export.
+  if (preview && (process.env.EARTHDECK_SITE_BUCKET || process.env.AWS_LAMBDA_FUNCTION_NAME)) throw new Error("--accountability-preview is refused here: this process deploys the site (EARTHDECK_SITE_BUCKET / Lambda)");
+  if (preview && existsSync(join(out, MARKER)) && !existsSync(join(out, PREVIEW_MARKER))) {
+    throw new Error(`--accountability-preview is refused: ${out} holds a public export. Write the owner preview into a directory of its own`);
+  }
 
   prepareOut(out, opts.force === true);
   const write = (rel: string, body: string | Buffer) => {
@@ -310,7 +320,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
     findings,
     { size: ledger?.size ?? 0, root: ledger ? ledger.root().toString("hex") : null, checkpoint: ledger?.checkpointText() ?? null },
     readHeartbeat(join(lDir, "watch")),
-    { baseUrl, trust, deepImagery: !!arcgisKey, accountability: accountability !== "off" },
+    { baseUrl, trust, deepImagery: !!arcgisKey, accountability: accountability === "off" ? false : accountability === "places" ? "places" : "on" },
     now,
   );
   write("api/stats.json", JSON.stringify(stats));
@@ -400,18 +410,29 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
   }
   if (replyCount) log(`  replies: ${replyCount} public repl${replyCount === 1 ? "y" : "ies"} shown`);
   if (accountability !== "off") {
-    // The operator records only explain why a row is unnamed (and fill the owner's preview); without them the page still stands.
+    // "on": the operator records only explain why a row is unnamed (and fill the owner's preview). "places":
+    // they give a site the id of its listed flare. Without them the page still stands and says so.
     let registry: OperatorRegistry | null = opts.operators ?? null;
     try {
       registry ??= operatorRegistry(join(resolve(lDir), "registry"));
     } catch (e) {
-      if (accountability === "preview") throw e;
-      log(`  flaring record: ${e instanceof Error ? e.message.split(":")[0] : e}; unnamed rows say only "not attributed yet"`);
+      if (preview) throw e;
+      log(`  flaring record: ${e instanceof Error ? e.message.split(":")[0] : e}; ${accountability === "places" ? "no site is matched to a listed flare" : 'unnamed rows say only "not attributed yet"'}`);
     }
-    const board = buildScoreboard(shown, { registry, preview: accountability === "preview", now });
-    write("api/flaring/scoreboard.json", JSON.stringify(board));
-    write("flaring/index.html", fillTemplate(pageTpl, 1, "flaring", flaringPage(ctx(1, "flaring/"), board)));
-    log(`  flaring record${accountability === "preview" ? " (OWNER PREVIEW: do not publish)" : ""}: ${board.counts.sites} sites, ${board.counts.named} with a named operator`);
+    if (accountability === "places") {
+      const record = buildPlacesRecord(shown, { registry, now });
+      write("api/flaring/scoreboard.json", JSON.stringify(record));
+      write("flaring/index.html", fillTemplate(pageTpl, 1, "flaring", placesPage(ctx(1, "flaring/"), record)));
+      const named = shown.filter((f) => f.attribution?.party).length;
+      if (named) log(`  flaring record: NOTE: ${named} case(s) in this ledger name a party; the ledger and their case pages show it, whatever this switch says`);
+      log(`  flaring record (places, no company named): ${record.counts.sites} sites in ${record.counts.countries} countries, ${record.counts.sitesInEndorsedCountries} where the government has endorsed`);
+    } else {
+      const board = buildScoreboard(shown, { registry, preview, now });
+      write("api/flaring/scoreboard.json", JSON.stringify(board));
+      write("flaring/index.html", fillTemplate(pageTpl, 1, "flaring", flaringPage(ctx(1, "flaring/"), board)));
+      if (preview) write(PREVIEW_MARKER, "Owner preview of the flaring record. It names operators that have not been told. Do not upload this directory.\n");
+      log(`  flaring record${preview ? " (OWNER PREVIEW: do not publish)" : ""}: ${board.counts.sites} sites, ${board.counts.named} with a named operator`);
+    }
   }
   if (trust) {
     const md = readFileSync(trustFile, "utf8");
@@ -428,7 +449,7 @@ export async function exportSite(opts: ExportOptions): Promise<ExportReport> {
       { path: "", lastmod: stats.generatedAt },
       { path: "watch/", lastmod: findings[0]?.updatedAt ?? stats.generatedAt },
       { path: "developers/" },
-      ...(accountability === "on" ? [{ path: "flaring/", lastmod: stats.generatedAt }] : []),
+      ...(accountability === "on" || accountability === "places" ? [{ path: "flaring/", lastmod: stats.generatedAt }] : []),
       ...published.map((f) => ({ path: `watch/case/${f.findingId}/`, lastmod: f.updatedAt })),
       ...(trust ? [{ path: "trust.html" }] : []),
     ];
@@ -548,7 +569,8 @@ export async function runExportCli(args: string[]): Promise<void> {
         "                              [--no-pulse | --pulse-cache <file>] [--no-marine] [--news] [--trust TRUST.md] [--force]",
         `Writes the public ${SITE.name} site (landing + case pages + ledger + feeds) as static files.`,
         `--base-url defaults to ${SITE.baseUrl} (src/site.config.ts); it drives canonical URLs, og:*, JSON-LD and sitemap.xml.`,
-        "EARTHDECK_ACCOUNTABILITY=on in the environment adds the flaring record (/flaring/); --accountability-preview is the owner's local preview, never to be published: docs/accountability.md.",
+        "EARTHDECK_ACCOUNTABILITY=places in the environment adds the flaring record (/flaring/) by country and site, with no company named; =on adds it per operator.",
+        "--accountability-preview is the owner's local preview, never to be published: docs/accountability.md.",
         "EARTHDECK_ARCGIS_KEY in the environment switches on the map's deep-zoom background (Esri World Imagery, commercial): docs/runbook.md.",
         "",
       ].join("\n"),
@@ -562,7 +584,7 @@ export async function runExportCli(args: string[]): Promise<void> {
     contact: opt("--contact"),
     replyUrl: opt("--reply-url"),
     arcgisKey: process.env.EARTHDECK_ARCGIS_KEY,
-    accountability: args.includes("--accountability-preview") ? "preview" : process.env.EARTHDECK_ACCOUNTABILITY === "on" ? "on" : "off",
+    accountability: args.includes("--accountability-preview") ? "preview" : accountabilityMode(),
     repliesDir: opt("--replies"),
     pulse: args.includes("--no-pulse") ? "off" : "auto",
     pulseCache: opt("--pulse-cache"),

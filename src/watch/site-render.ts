@@ -316,7 +316,13 @@ export function siteFoot(c: Ctx): string {
           <li><b>GBIF</b> — GBIF.org occurrence data; licence per dataset (CC0, CC BY or CC BY-NC).</li>
           <li><b>NOAA</b> — ONI (CPC), OISST, Mauna Loa CO₂ (GML), Coral Reef Watch. U.S. Government work, public domain.</li>
           <li><b>EOG</b> — VIIRS Nightfire, Earth Observation Group, Payne Institute, Colorado School of Mines. Monthly and annual aggregates only.</li>
-          ${c.stats.site.accountability ? `<li><b>OGIM</b> — operator and field names of listed flares: Oil and Gas Infrastructure Mapping (OGIM) database v3.1, Environmental Defense Fund and MethaneSAT. CC BY 4.0.</li><li><b>World Bank</b> — Global Flaring and Methane Reduction partnership, flare-level estimates (cross-check of operator names), and the list of endorsers of “Zero Routine Flaring by 2030”. The World Bank Group authorizes the use of this material subject to the terms and conditions on its website; it has not endorsed this site.</li>` : ""}
+          ${
+            c.stats.site.accountability === "places"
+              ? `<li><b>OGIM</b> — the open public record of listed flares, cited by flare id: Oil and Gas Infrastructure Mapping (OGIM) database v3.1, Environmental Defense Fund and MethaneSAT. CC BY 4.0.</li><li><b>World Bank</b> — the list of governments that have endorsed “Zero Routine Flaring by 2030”, and the Global Flaring and Methane Reduction partnership's flare-level estimates (a second list of flares). The World Bank Group authorizes the use of this material subject to the terms and conditions on its website; it has not endorsed this site.</li>`
+              : c.stats.site.accountability
+                ? `<li><b>OGIM</b> — operator and field names of listed flares: Oil and Gas Infrastructure Mapping (OGIM) database v3.1, Environmental Defense Fund and MethaneSAT. CC BY 4.0.</li><li><b>World Bank</b> — Global Flaring and Methane Reduction partnership, flare-level estimates (cross-check of operator names), and the list of endorsers of “Zero Routine Flaring by 2030”. The World Bank Group authorizes the use of this material subject to the terms and conditions on its website; it has not endorsed this site.</li>`
+                : ""
+          }
         </ul>
         <p class="foot-note">${esc(SITE.fullName)} — cases are found by automatic rules on open satellite data and written up from the evidence, by a fixed template or (where the case says so) by AI; nothing is published without a separate review and a second, independent signal (yearly statistics from official publishers are the exception and say so). ${esc(SITE.credit)} · ${c.stats.site.trust ? `<a class="link" href="${rel(c, "trust.html")}">How we decide</a> · ` : ""}${c.stats.site.accountability ? `<a class="link" href="${rel(c, "flaring/")}">Flaring record</a> · ` : ""}<a class="link" href="${rel(c, "developers/")}">For developers</a> · updated ${esc(gen)} UTC</p>
       </div>
@@ -668,6 +674,7 @@ export function landingPage(c: Ctx, findings: Finding[], situation: SituationRec
                 <div class="sec-head"><h2 class="pane-h" id="pub-h">Published cases</h2><a class="link" href="#pane-cases" data-go="cases">${nStanding ? `All ${nStanding}` : "The record"}</a></div>
                 ${pause}
                 <ol class="rows">${standing.length ? standing.slice(0, 3).map(row).join("") : `<li class="live-empty">No case has been published yet.</li>`}</ol>
+                ${s.site.accountability === "places" ? `<p class="pane-note"><a class="link" href="flaring/">Gas flaring, country by country: the record</a></p>` : ""}
               </section>`,
             )}
             ${pane(
@@ -767,7 +774,7 @@ export function developersPage(c: Ctx): { head: string; body: string } {
           ${link("api/ledger.json", "api/ledger.json", "every finding, public or not")}
           ${link("api/stats.json", "api/stats.json", "counts and false-positive rate per rule")}
           ${link("api/pulse.json", "api/pulse.json", "world pulse snapshot (when available)")}
-          ${s.site.accountability ? link("api/flaring/scoreboard.json", "api/flaring/scoreboard.json", "the flaring record: sites, operators per public record, commitments, responses") : ""}
+          ${s.site.accountability ? link("api/flaring/scoreboard.json", "api/flaring/scoreboard.json", s.site.accountability === "places" ? "the flaring record: sites by country, nights lit, governments' listed pledges; no company is named" : "the flaring record: sites, operators per public record, commitments, responses") : ""}
           ${link("ledger/checkpoint", "ledger/checkpoint", "signed checkpoint")}
           ${link("ledger/pub", "ledger/pub", "ledger public key")}
           ${link("ledger/entries.jsonl", "ledger/entries.jsonl", "the full log")}

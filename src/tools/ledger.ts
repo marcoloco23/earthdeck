@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { accountabilityMode } from "../accountability/mode.js";
 import { ledgerDir } from "../config.js";
 import { pushFindingCard } from "../dashboard/push.js";
 import { OverviewError } from "../errors.js";
@@ -73,6 +74,22 @@ function openWrite(): Ledger {
   const dir = ledgerDir();
   if (!hasLedger(dir)) throw new OverviewError(`no ledger at ${dir} (set EARTHDECK_LEDGER_DIR, or run a sweep first)`);
   return Ledger.open(dir, { createKey: false });
+}
+
+/**
+ * The ledger is public: a party written into it is published. So this tool names one only when the switch
+ * allows naming at all, and only after that party was told (docs/accountability.md, rule 5; the same rule
+ * `terrakeep accountability record` applies to its own appends).
+ */
+export function checkPartyMayBeNamed(f: Finding, party: string, now = Date.now(), mode = accountabilityMode()): void {
+  if (mode !== "on") {
+    throw new OverviewError(`naming a party is switched off: EARTHDECK_ACCOUNTABILITY is "${mode}", and only "on" lets a party into the ledger (docs/accountability.md). A subject without a party is still accepted.`);
+  }
+  const notices = f.notifications.filter((n) => n.to.kind === "party" && n.to.name === party);
+  if (notices.some((n) => n.unreachable === true)) return;
+  const hours = Math.max(...notices.map((n) => (now - Date.parse(n.sentAt ?? n.at)) / 3_600_000));
+  if (!notices.length) throw new OverviewError(`told first: this finding records no notice to "${party}". A party is named no earlier than ${NOTICE_PRIVATE_HOURS} h after its notice left (or once two failed attempts are on record)`);
+  if (hours < NOTICE_PRIVATE_HOURS) throw new OverviewError(`told first: the notice to "${party}" is only ${Math.floor(hours)} h old (needs ${NOTICE_PRIVATE_HOURS} h)`);
 }
 
 function mustGet(l: Ledger, id: string): Finding {
@@ -324,7 +341,10 @@ export function registerLedgerTools(server: McpServer): void {
         "institution — never a natural person) and, optionally, a responsible party, which must " +
         "come from a cited registry (Climate TRACE / GEM ownership etc.). Naming a party requires " +
         "tier ≥ 2 and two distinct reviewer identities (models allowed; neither the actor who opened " +
-        "the finding nor its narrator) — the ledger refuses otherwise. This is a PROPOSAL recorded in the ledger; it NEVER publishes " +
+        "the finding nor its narrator) — the ledger refuses otherwise. The ledger is public, so a party is also refused unless " +
+        "EARTHDECK_ACCOUNTABILITY is `on` and the finding already records a notice to that same party sent at least " +
+        `${NOTICE_PRIVATE_HOURS} hours ago (or two failed attempts to reach it): told first, named after. ` +
+        "This is a PROPOSAL recorded in the ledger; it NEVER publishes " +
         "and never changes the finding's status.",
       inputSchema: {
         findingId,
@@ -342,6 +362,11 @@ export function registerLedgerTools(server: McpServer): void {
       },
     },
     async ({ findingId: id, actor, subject, party, reviewers }) =>
-      safe(async () => write(id, () => ({ kind: "attributed", findingId: id, actor, subject, ...(party ? { party } : {}), reviewers }))),
+      safe(async () =>
+        write(id, (f) => {
+          if (party) checkPartyMayBeNamed(f, party.name);
+          return { kind: "attributed", findingId: id, actor, subject, ...(party ? { party } : {}), reviewers };
+        }),
+      ),
   );
 }

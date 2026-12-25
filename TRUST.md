@@ -96,6 +96,25 @@ To name a responsible party (an operator, an owner):
   tried, with timestamps;
 - for tier 3, the 30-day right-of-reply clock must also have run out.
 
+### The flaring record names no company
+
+The page "Gas flaring: the record" lists every published flaring case by country and by site.
+For each site it shows what the watch measured: on how many of the checked nights of the last
+30 and 90 days the satellites saw it lit, the day it was last seen lit, the strongest reading,
+and the volume the yearly survey gives for the listed flare. Each site links to its case and
+to the signed record.
+
+For each country it shows one thing more: whether the government is on the World Bank's list
+of endorsers of "Zero Routine Flaring by 2030", with a link to that list and the day we read
+it. That pledge is the government's own, it is voluntary, and it covers routine flaring only.
+The satellites cannot tell routine flaring from safety flaring, so the page never says that a
+pledge was broken. The number beside a country is the number of sites this watch has cases
+for. It is not an estimate of that country's flaring, and countries are not ranked.
+
+**We do not name companies on that page, and we do not rank them.** Where a site matches a
+flare in an open public dataset, the page gives the dataset and the flare's id in it, so that
+anyone can look the record up at its publisher. We send no notices to operators.
+
 ## How to challenge a finding
 
 - **Right of reply.** If you are named, you are told privately first. Your reply is

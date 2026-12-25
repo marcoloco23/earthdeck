@@ -5,6 +5,28 @@ status, next priorities. The live task pointer is in [CONTINUITY.md](CONTINUITY.
 
 ---
 
+## Session: 2026-12-25 — Flaring record by place: a third switch state that names no company
+
+Owner decision: no name on the project, no legal exposure. The site stays anonymous, no company is named or ranked,
+no notices are sent. What goes public is the record by place and governments' own pledges.
+
+- [x] `EARTHDECK_ACCOUNTABILITY=places` (`src/accountability/mode.ts`, `places.ts`, `placesPage` in `page.ts`): `/flaring/`
+      and `api/flaring/scoreboard.json` by country and site; endorsing governments first, alphabetical, not ranked; per
+      site nights lit of nights checked, last lit, strongest reading, yearly survey, links to case and signed record;
+      "OGIM v3.1, flare <id>" instead of a name, only for confidence `record`. `off` and `on` unchanged.
+- [x] Test: every operator string of the fixture extracts is searched in every exported byte; a hit fails.
+- [x] Guards: the owner preview is refused in a deploying process and over a public export, and marks its output so
+      the runner refuses to upload it; `ledger_propose_attribution` refuses a party unless the mode is `on` and the
+      party was told 72 h earlier.
+- [x] TRUST.md: what the flaring record shows, and that companies are not named. `docs/accountability.md`: the three modes.
+- [x] On a read-only copy of the production ledger: 14 sites in 7 countries (11 in 5 endorsing countries), 10 linked to a
+      listed flare, 34 whole-field cases; no operator named in any exported file.
+
+**Build status**: `pnpm test` · `pnpm typecheck` · `pnpm typecheck:test` · `pnpm build`.
+**Next**: upload the two extracts to `ledger/registry/`, deploy with `EARTHDECK_ACCOUNTABILITY=places`.
+
+---
+
 ## Session: 2026-12-24 — Flaring accountability: operator per public record, commitments, a scoreboard, notice drafts (behind a switch, off)
 
 Owner's direction: hold verified cases against who is responsible and what they pledged, and keep a signed public

@@ -11,6 +11,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { z } from "zod";
+import { PREVIEW_MARKER } from "../accountability/mode.js";
 import { REVIEW_PROVIDERS } from "../analyst/providers.js";
 import { PUBLIC_STATUSES } from "../ledger/schema.js";
 import { migrateJournal, segmentDay } from "../watch/journal.js";
@@ -604,6 +605,8 @@ export async function runStep(step: Step, cfg: RunnerConfig, deps: RunnerDeps, a
     if (run.code !== 0) return done({ ok: false, status: "failed", exitCode: run.code, reason: "export failed", outputTail });
     const files = walk(cfg.siteDir);
     if (files.length === 0) return done({ ok: false, status: "failed", exitCode: 0, reason: `export wrote nothing to ${cfg.siteDir}`, outputTail });
+    // An owner preview of the flaring record names operators that were not told: it is never uploaded.
+    if (files.includes(PREVIEW_MARKER)) return done({ ok: false, status: "failed", exitCode: 0, reason: `${cfg.siteDir} holds an owner preview of the flaring record; nothing was uploaded`, outputTail });
     await uploadDir(cfg.siteBucket, cfg.siteDir, (rel) => rel, files, deps);
     // Mirror deletions too (e.g. a reply taken down → its api/replies/<case>.json goes away).
     const exported = new Set(files);
